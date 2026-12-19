@@ -17,4 +17,10 @@ class Safety extends Component<{ children: ReactNode }, { failed: boolean }> {
 createRoot(document.getElementById('root')!).render(<StrictMode><Safety><App /></Safety></StrictMode>)
 
 // Only for the published link: the APK and the one-file version are already offline.
-if (location.protocol === 'https:' && location.hostname !== 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {})
+if (location.protocol === 'https:' && location.hostname !== 'localhost' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
+    // The first visit loads its files before the worker starts, so keep them now.
+    const used = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && !u.endsWith('/sw.js'))
+    await (await caches.open('tammeny')).addAll([...new Set([new URL('./', location.href).href, ...used])])
+  }).catch(() => {})
+}
