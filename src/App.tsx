@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type JSX } from 'react'
 import { APP, RULES } from './config'
 import { reduce } from './engine'
+import { Physio } from './Physio'
 import { l, type L } from './rules'
 import { Doctor, Family, Login, Measure, Sms, Verify, Visits } from './screensCare'
 import { Audit, Claims, Finale, Home, Letters, Ministry, Questions, Roles, Service, Unit } from './screensGov'
@@ -11,10 +12,10 @@ import { BACK, Btn, Ctx, Pulse, T } from './ui'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الرائدة سعاد', 'Visitor Soad'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('مركز المتابعة عن بعد', 'Telemonitoring hub'),
-  family: l('تطبيق الأسرة', 'Family app'), sms: l('رسائل ومكالمات', 'SMS and voice'), unit: l('وحدة طب الأسرة بالأشمونين', 'Al-Ashmunein health unit'), claims: l('هيئة التأمين الصحي الشامل · المطالبات', 'Universal Health Insurance · Claims'), audit: l('المراجعة الداخلية', 'Internal Audit'), questions: l('أسئلة المسؤولين', "Officials' questions"), ministry: l('لوحة المتابعة الوطنية', 'National dashboard'), letters: l('المخاطبات', 'Correspondence'),
+  family: l('تطبيق الأسرة', 'Family app'), sms: l('رسائل ومكالمات', 'SMS and voice'), unit: l('وحدة طب الأسرة بالأشمونين', 'Al-Ashmunein health unit'), claims: l('هيئة التأمين الصحي الشامل · المطالبات', 'Universal Health Insurance · Claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), audit: l('المراجعة الداخلية', 'Internal Audit'), questions: l('أسئلة المسؤولين', "Officials' questions"), ministry: l('لوحة المتابعة الوطنية', 'National dashboard'), letters: l('المخاطبات', 'Correspondence'),
 }
 const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions,
+  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio,
   'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Service, 'svc-map': Service,
 }
 const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions']

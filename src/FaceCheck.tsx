@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RULES } from './config'
+import { cameraError, model, WASM } from './mp'
 import { l, type L, type Method } from './rules'
 import { Btn, T, useApp, useT } from './ui'
 
@@ -20,11 +21,10 @@ function useLiveness(on: boolean, onLive: () => void) {
     if (!on) return
     let stop = false, raf = 0, stream: MediaStream | undefined, close: (() => void) | undefined
     ;(async () => {
-      const model = await fetch('mp/face_landmarker.task')
-      if (!model.ok || (model.headers.get('content-type') ?? '').includes('html')) throw new Error('model')
+      const bytes = await model('face_landmarker.task')
       const { FaceLandmarker } = await import('@mediapipe/tasks-vision')
-      const lm = await FaceLandmarker.createFromOptions({ wasmLoaderPath: 'mp/vision_wasm_internal.js', wasmBinaryPath: 'mp/vision_wasm_internal.wasm' },
-        { baseOptions: { modelAssetBuffer: new Uint8Array(await model.arrayBuffer()) }, runningMode: 'VIDEO', outputFaceBlendshapes: true, numFaces: 1 })
+      const lm = await FaceLandmarker.createFromOptions(WASM,
+        { baseOptions: { modelAssetBuffer: bytes }, runningMode: 'VIDEO', outputFaceBlendshapes: true, numFaces: 1 })
       close = () => lm.close()
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
       if (stop || !video.current) return
@@ -52,9 +52,7 @@ function useLiveness(on: boolean, onLive: () => void) {
       }
       tick()
     })().catch((e: Error) => {
-      if (stop) return
-      setErr(e.message === 'model' ? l('ملف الكاميرا الذكية لسه مش متركب. كمّل بالمحاكاة', 'The face model is not installed yet. Continue with simulation')
-        : e.name === 'NotAllowedError' ? l('الكاميرا مرفوضة. اسمح بيها، أو كمّل بالمحاكاة', 'Camera blocked. Allow it, or continue with simulation') : l('الكاميرا ما اشتغلتش. كمّل بالمحاكاة', 'The camera did not start. Continue with simulation'))
+      if (!stop) setErr(cameraError(e))
     })
     return () => { stop = true; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); close?.() }
   }, [on])

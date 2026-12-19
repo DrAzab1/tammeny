@@ -1,5 +1,6 @@
 import { RULES } from './config'
 import { escalate, newLetter, ORGS, step } from './letters'
+import { EXERCISES } from './pose'
 import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
 import { freshAuth, initial, OK, PLACE, REC_TO, WHO, type Action, type Case, type Claim, type ClaimStatus, type Msg, type Reading, type State, type Toast } from './state'
 
@@ -237,6 +238,16 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (!s.cases.some((x) => x.kind === 'referral' && x.claim === a.id)) openCase('referral', c.by, l(`شبهة تلفيق في ${a.id}`, `Suspected fabrication in ${a.id}`), a.id)
       log(WHO.insurer, `بلاغ للمراجعة الداخلية عن ${a.id}`, `${a.id} reported to Internal Audit`)
       toast('red', 'المطالبة اترفضت، والبلاغ راح للمراجعة الداخلية', 'Claim refused, and a report went to Internal Audit'); break
+    }
+    case 'physioSave': {
+      const e = EXERCISES.find((y) => y.id === a.ex)!
+      set({ sessions: [...s.sessions, { ts: now, ex: a.ex, side: a.side, reps: a.reps, best: a.best, pain: a.pain, real: a.real }] }); touch('physio')
+      log(WHO.physio, `${e.name.ar}: ${a.reps} عدات، أقصى مدى ${a.best}°، ألم ${a.pain}/10`, `${e.name.en}: ${a.reps} reps, best range ${a.best}°, pain ${a.pain}/10`)
+      if (a.pain >= 7) {
+        set({ alerts: [{ id: uid('al-ph'), pid: 'p4', level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false }, ...s.alerts] })
+        toast('yellow', 'الجلسة اتحفظت، والطبيب وصله تنبيه بالألم', 'Session saved, and the doctor was alerted about the pain')
+      } else toast('green', 'الجلسة اتحفظت في ملف المريض', "Session saved to the patient's file")
+      break
     }
     // Internal Audit never decides a payment: it checks samples and looks into reports.
     case 'drawSample': {

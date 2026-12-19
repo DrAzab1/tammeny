@@ -11,6 +11,7 @@ type Svc = { id: string; to: Screen; name: L; sub: L; live?: boolean; see?: { to
 export const SERVICES: Svc[] = [
   { id: 'id', to: 'roles', live: true, name: APP.service, sub: APP.tagline },
   { id: 'letters', to: 'letters', live: true, name: l('المخاطبات', 'Correspondence'), sub: l('خطابات الوزارة من غير ورق', 'Ministry letters with no paper') },
+  { id: 'physio', to: 'physio', live: true, name: l('العلاج الطبيعي', 'Physiotherapy'), sub: l('الكاميرا تتابع حركة المفاصل في التمارين', 'The camera follows joint movement in exercises') },
   { id: 'rx', to: 'svc-rx', name: l('الروشتة الإلكترونية', 'e-Prescription'), sub: l('من الطبيب للصيدلية', 'From doctor to pharmacy'), see: [{ to: 'doctor', t: l('الطبيب بيعدّل العلاج', 'The doctor changes a medicine') }, { to: 'unit', t: l('الصيدلية بتجهزه', 'The pharmacy packs it') }] },
   { id: 'claims', to: 'svc-claims', name: l('مطالبات التأمين', 'Insurance claims'), sub: l('الدفع للرعاية الموثّقة', 'Pay for verified care'), see: [{ to: 'claims', t: l('مراجعة بالأختام الأربعة', 'Review with four stamps') }] },
   { id: 'supply', to: 'svc-supply', name: l('الإمداد والتموين', 'Supply chain'), sub: l('من المخزن لحد المريض', 'From warehouse to patient'), see: [{ to: 'unit', t: l('شرائط السكر والأدوية الناقصة', 'Strips and missing medicines') }] },
@@ -18,12 +19,19 @@ export const SERVICES: Svc[] = [
   { id: 'map', to: 'svc-map', name: l('الخريطة الصحية', 'Health map'), sub: l('بيانات لصانع القرار', 'Data for decision makers'), see: [{ to: 'ministry', t: l('لوحة الوزارة', 'The Ministry dashboard') }] },
 ]
 
+const IDEAS: [L, L][] = [
+  [l('متابعة القدم السكري', 'Diabetic foot follow-up'), l('صور منتظمة للجرح، والطبيب يقارن بينها', 'Regular wound photos for a doctor to compare')],
+  [l('قراءة علبة الدوا', 'Medicine box reader'), l('الكاميرا تتأكد إنه الدوا الصح في ميعاده', 'The camera checks it is the right medicine at the right time')],
+  [l('تمارين النطق بعد الجلطة', 'Speech exercises after a stroke'), l('تمارين في البيت، والأخصائي يتابع التقدم', 'Home practice that a therapist can follow')],
+  [l('مين محتاج زيارة الأول؟', 'Who needs a visit first?'), l('ترتيب الزيارات حسب الخطورة، والقرار للإنسان', 'Visits ordered by risk, with a person deciding')],
+]
 export function Home({ play }: { play: (id: string) => void }) {
   const { d } = useApp()
   return <>
     <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p><h1><T x={APP.platform} /></h1><p><T ar="هوية واحدة، وملف واحد، ومن غير ورق" en="One identity, one record, no paper" /></p><div style={{ height: 46 }} />
       <svg className="pulse" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44h330l22-30 34 52 22-22h300l22-34 34 58 22-24h414" fill="none" stroke="#3fcf9f" strokeWidth="3" /></svg></div>
     {[true, false].map((live) => <div key={String(live)} className="grid wide">{SERVICES.filter((x) => !!x.live === live).map((x) => <button type="button" key={x.id} className={`card pick ${x.live ? 'green' : ''}`} onClick={() => d({ t: 'nav', to: x.to })}><Pill tone={x.live ? 'green' : 'yellow'} x={x.live ? l('جرّبها', 'Try it') : l('مرحلة قادمة', 'Coming phase')} /><h2><T x={x.name} /></h2><span className="small"><T x={x.sub} /></span></button>)}</div>)}
+    <h2><T ar="أفكار للمستقبل" en="Future ideas" /></h2><div className="grid wide">{IDEAS.map(([a, b]) => <div key={a.en} className="card"><Pill x={l('فكرة', 'Idea')} /><h3><T x={a} /></h3><span className="small muted"><T x={b} /></span></div>)}</div>
     <h2><T ar="عرض القصة" en="Story mode" /></h2>
     <div className="grid wide">{STORIES.map((x) => <button type="button" key={x.id} className="card pick" onClick={() => play(x.id)}><h3>▶ <T x={x.title} /></h3><span className="small muted"><T x={x.sub} /></span></button>)}</div>
     <Btn kind="full" ar="أسئلة المسؤولين: إيه الحقيقي، وإيه المحاكاة، ونبدأ إزاي" en="Questions officials ask: what is real, what is simulated, how to start" go={() => d({ t: 'nav', to: 'questions' })} />
@@ -92,7 +100,7 @@ export function Audit() {
 
 const ASKED: [L, L][] = [
   [l('هل ده نظام رسمي؟', 'Is this an official system?'), l('لا. ده نموذج مقترح ببيانات توضيحية، ومفيش فيه أي مريض حقيقي.', 'No. It is a proposed prototype with illustrative data and no real patients.')],
-  [l('إيه اللي شغال فعلاً، وإيه المحاكاة؟', 'What really works, and what is simulated?'), l('شغال: قواعد الإنذار، وقرارات الأختام الأربعة، والمطالبات، والمخاطبات، والحفظ من غير نت. محاكاة: مطابقة الوش، وجهاز الضغط، والبصمة، والرسائل، والمكالمات، والإسعاف. الأدوار كلها على نفس الجهاز، ولسه مفيش سيرفر بيربط الأجهزة.', 'Working: alert rules, four-stamp decisions, claims, correspondence and offline saving. Simulated: face matching, the BP device, fingerprint, SMS, calls and ambulance. All roles run on one device; no server links devices yet.')],
+  [l('إيه اللي شغال فعلاً، وإيه المحاكاة؟', 'What really works, and what is simulated?'), l('شغال: قواعد الإنذار، وقرارات الأختام الأربعة، والمطالبات، والمخاطبات، والحفظ من غير نت، وحساب زوايا المفاصل وعدّ التمارين. محاكاة: مطابقة الوش، وجهاز الضغط، والبصمة، والرسائل، والمكالمات، والإسعاف. الأدوار كلها على نفس الجهاز، ولسه مفيش سيرفر بيربط الأجهزة.', 'Working: alert rules, four-stamp decisions, claims, correspondence, offline saving, joint angles and exercise counting. Simulated: face matching, the BP device, fingerprint, SMS, calls and ambulance. All roles run on one device; no server links devices yet.')],
   [l('هيحل محل الأنظمة الموجودة؟', 'Does it replace existing systems?'), l('لا. بيكمّلها: ملف الوزارة، والشراء الموحد، والتتبع الدوائي، وهيئة التأمين الصحي الشامل. الإضافة هي المتابعة الموثّقة في البيت.', 'No. It complements Ministry records, unified procurement, drug track and trace, and the Universal Health Insurance Authority. What it adds is verified follow-up at home.')],
   [l('مين يراجع المطالبات، ومين يراقب؟', 'Who reviews claims, and who oversees?'), l('هيئة التأمين الصحي الشامل تفحص وتقرر الدفع. المراجعة الداخلية جهة منفصلة: عينات وبلاغات فساد. محدش بيراجع شغل نفسه.', 'The Universal Health Insurance Authority reviews and decides payment. Internal Audit is separate: samples and corruption reports. Nobody checks their own work.')],
   [l('وخصوصية المرضى؟', 'What about patient privacy?'), l('صورة الوش في التجربة مش بتتحفظ ولا بتخرج من الجهاز. قبل أي تشغيل حقيقي: مراجعة قانونية لقانون حماية البيانات الشخصية 151 لسنة 2020، وصلاحيات لكل دور، واختبار أمان.', 'In this demo the face image is never stored and never leaves the device. Before real use: legal review under Personal Data Protection Law 151 of 2020, access rights per role, and security testing.')],
