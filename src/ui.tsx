@@ -1,0 +1,72 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { l, type L, type Level } from './rules'
+import type { Action, Screen, State } from './state'
+
+export const Ctx = createContext<{ s: State; d: (a: Action) => void }>(null!)
+export const useApp = () => useContext(Ctx)
+
+/** Plain string in the current language, for inline use. */
+export function useT() {
+  const { s } = useApp()
+  return (x: L) => (s.lang === 'en' ? x.en : s.lang === 'ar' || x.ar === x.en ? x.ar : `${x.ar} · ${x.en}`)
+}
+/** Text block: in bilingual mode English sits under the Arabic. */
+export function T({ ar, en, x }: { ar?: string; en?: string; x?: L }) {
+  const { s } = useApp(), v = x ?? l(ar!, en!)
+  if (s.lang === 'en') return <span lang="en">{v.en}</span>
+  if (s.lang === 'ar' || v.ar === v.en) return <span>{v.ar}</span>
+  return <span>{v.ar}<span className="en" lang="en">{v.en}</span></span>
+}
+/** Latin-digit values keep their left-to-right order inside Arabic. */
+export const N = ({ children }: { children: ReactNode }) => <span className="ltr">{children}</span>
+
+export function Btn({ ar, en, x, go, kind = '', disabled, pressed }: { ar?: string; en?: string; x?: L; go: () => void; kind?: string; disabled?: boolean; pressed?: boolean }) {
+  return <button type="button" className={`btn ${kind}`} onClick={go} disabled={disabled} aria-pressed={pressed}><T ar={ar} en={en} x={x} /></button>
+}
+export const Pill = ({ tone = '', x }: { tone?: string; x: L }) => { const t = useT(); return <span className={`pill ${tone}`}>{t(x)}</span> }
+export const Kpi = ({ x, v, tone = '', go }: { x: L; v: ReactNode; tone?: string; go?: () => void }) => {
+  const body = <><span className="small muted"><T x={x} /></span><span className="num">{v}</span></>
+  return go ? <button type="button" className={`card pick edge-${tone}`} onClick={go}>{body}</button> : <div className={`card edge-${tone}`}>{body}</div>
+}
+export const LEVEL: Record<Level, L> = { green: l('أخضر', 'Green'), yellow: l('أصفر', 'Yellow'), red: l('أحمر', 'Red') }
+
+export function useCountdown(until: number, onEnd?: () => void) {
+  const [now, setNow] = useState(Date.now)
+  const left = Math.max(0, Math.ceil((until - now) / 1000)), over = until > 0 && left === 0
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(i) }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (over) onEnd?.() }, [over])
+  return { left, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` }
+}
+
+export const Pulse = () => <svg viewBox="0 0 32 32" width="26" aria-hidden="true"><path d="M4 17h6l3-8 5 15 3-7h7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+
+export function Trend({ values, target = 140, danger = 180 }: { values: number[]; target?: number; danger?: number }) {
+  const t = useT()
+  if (!values.length) return <p className="muted small">{t(l('لا توجد قراءات سابقة', 'No earlier readings'))}</p>
+  const x = (i: number) => 30 + (i * 250) / Math.max(1, values.length - 1), y = (v: number) => 108 - ((v - 100) / 100) * 92, last = values.length - 1
+  return (
+    <svg viewBox="0 0 310 130" role="img" aria-label={`${t(l('آخر القراءات', 'Last readings'))}: ${values.join(', ')}`} style={{ direction: 'ltr', width: '100%' }}>
+      {[[danger, '#c5302b'], [target, '#2c8a50']].map(([v, c]) => <g key={v}><line x1="22" x2="300" y1={y(+v)} y2={y(+v)} stroke={String(c)} strokeDasharray="4 4" /><text x="2" y={y(+v) + 4} fontSize="10" fill={String(c)}>{v}</text></g>)}
+      <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke="#14231f" strokeWidth="2.2" />
+      {values.map((v, i) => <g key={i}><circle cx={x(i)} cy={y(v)} r={i === last ? 5.5 : 3.6} fill={v >= danger ? '#c5302b' : '#14231f'} /><text x={x(i)} y={y(v) + 18} fontSize="11" textAnchor="middle" fontWeight={i === last ? 700 : 400}>{v}</text></g>)}
+    </svg>
+  )
+}
+
+export function LogList({ filter }: { filter?: (who: L) => boolean }) {
+  const { s } = useApp(), t = useT(), rows = s.log.filter((x) => !filter || filter(x.who)).slice(-8).reverse()
+  return (
+    <div className="card">
+      <h3><T ar="سجل القرارات (لا يتعدل)" en="Decision log (cannot be edited)" /></h3>
+      {rows.length ? rows.map((x, i) => <div key={i} className="line small"><span>{t(x.who)}: {t(x.what)}</span><N>{clock(x.ts)}</N></div>) : <p className="muted small"><T ar="كل إجراء هيظهر هنا بصاحبه ووقته" en="Each action will appear here with who and when" /></p>}
+    </div>
+  )
+}
+export const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+export const BACK: Partial<Record<Screen, Screen>> = {
+  roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
+  letters: 'home', audit: 'roles', questions: 'home', finale: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
+}

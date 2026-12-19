@@ -1,0 +1,26 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig, type Plugin } from 'vite'
+
+/** Packs script, styles and fonts into one HTML file that opens with a double click, with no server or internet. */
+const oneFile = (): Plugin => ({
+  name: 'one-file',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const page = Object.values(bundle).find((f) => f.fileName.endsWith('.html'))
+    if (page?.type !== 'asset') throw new Error('one-file: no HTML page in the build')
+    let html = String(page.source)
+    for (const f of Object.values(bundle)) {
+      if (f === page) continue
+      if (f.type === 'chunk') {
+        html = html.replace(/<script type="module"[^>]*><\/script>/, '').replace('</body>', () => `<script type="module">${f.code.replace(/<\/script/g, '<\\/script')}</script></body>`)
+      } else if (f.fileName.endsWith('.css')) html = html.replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${f.source}</style>`)
+      delete bundle[f.fileName]
+    }
+    page.source = html.replace(/<link rel="(icon|manifest|apple-touch-icon)"[^>]*>/g, '')
+  },
+})
+
+// Relative paths: the same build runs inside the APK, from a link and locally.
+export default defineConfig(({ mode }) => mode === 'onefile'
+  ? { base: './', publicDir: false, plugins: [react(), oneFile()], build: { outDir: 'dist-onefile', assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
+  : { base: './', plugins: [react()] })
