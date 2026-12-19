@@ -5,6 +5,13 @@ export const APP = {
   tagline: { ar: 'متابعة صحتك في بيتك', en: 'Verified home follow-up' },
 }
 
+/** The author's name appears on every page, in both languages. */
+export const AUTHOR = {
+  name: { ar: 'د/ أحمد محمود العزب', en: 'Dr. Ahmed Mahmoud ElAzab' },
+  role: { ar: 'متخصص في الحوكمة ومكافحة الفساد', en: 'Governance and anti-corruption specialist' },
+  year: 2026,
+}
+
 // PROVISIONAL: must be confirmed by a clinician before any real use.
 export const CLINICAL = {
   bp: { redSys: 180, redDia: 110, yellowSys: 140, yellowDia: 90, lowSys: 90 },

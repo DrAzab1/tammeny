@@ -1,9 +1,11 @@
 import { seedLetters, type Letter, type LetterOp, type Rank } from './letters'
+import type { Platform, PlatformAction } from './platform'
+import { seedPlatform } from './seed'
 import { l, reasonFor, type Decision, type Gps, type L, type Level, type Method, type Stamps, type Vitals } from './rules'
 
 export type ClaimStatus = Decision | 'asked' | 'review' | 'paidAfter' | 'refused'
 export type Screen =
-  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log'
+  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
@@ -22,7 +24,7 @@ export interface Toast { id: number; tone: Level | 'info'; text: L }
 export interface Auth { step: 'password' | 'face' | 'in'; pwTries: number; faceTries: number; locked: null | 'password' | 'face'; resetAsked: boolean }
 export interface Active { pid: string; source: 'visitor' | 'family'; method: Method | null; until: number; rid?: string }
 
-export interface State {
+export interface State extends Platform {
   lang: Lang; screen: Screen; sim: Sim; auth: Auth
   patients: Patient[]; todo: string[]; done: string[]; postponed: Record<string, L>
   active: Active | null; readings: Reading[]; queue: string[]
@@ -34,7 +36,9 @@ export interface State {
   touched: string[]; toast: Toast | null; story: { id: string; step: number } | null; seq: number
 }
 
+import './care'
 export type Action =
+  | PlatformAction
   | { t: 'nav'; to: Screen } | { t: 'lang'; lang: Lang } | { t: 'sim'; patch: Partial<Sim> } | { t: 'toast'; toast: Omit<Toast, 'id'> | null }
   | { t: 'reset' } | { t: 'loginPw'; ok: boolean } | { t: 'loginFace'; ok: boolean } | { t: 'askReset' } | { t: 'unlock' } | { t: 'sessionEnd' }
   | { t: 'openVisit'; pid: string } | { t: 'postpone'; pid: string; why: L } | { t: 'addPatient'; name: string; age: number; nid: string; consent: boolean }
@@ -77,6 +81,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
       P('p5', l('زينب علي', 'Zeinab Ali'), 59, PLACE.delga, l('سكر', 'Diabetes'), l('سكر مرتفع', 'High glucose'), 'red', '6120', [130, 134, 132], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
       P('f1', l('الحاج حسن', 'Hajj Hassan'), 64, PLACE.ps, l('ضغط', 'Hypertension'), l('ملف أسرة', 'Family file'), 'green', '1190', [134, 131, 128], l('أملوديبين 5 مجم', 'Amlodipine 5 mg')),
       P('f2', l('الحاجة سعاد', 'Hajja Soad'), 60, PLACE.ps, l('سكر', 'Diabetes'), l('ملف أسرة', 'Family file'), 'green', '4471', [126, 127, 125], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
+      P('g1', l('كريم محمد', 'Karim Mohamed'), 28, PLACE.tuna, l('سليم', 'Healthy'), l('داخل على جواز', 'Getting married'), 'green', '8032', [], l('لا يوجد', 'None')),
     ],
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')],
@@ -101,6 +106,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
       { id: 'strips', text: l('نقص شرائط في وحدتين بملوي. إعادة الطلب عبر الإمداد', 'Strip stock-outs in 2 Mallawi units. Reorder through supply'), started: false },
       { id: 'nudges', text: l('بورسعيد: 19% من الأسر فاتها قياس أسبوعي. رسائل تذكير', 'Port Said: 19% of families missed a weekly reading. Add SMS nudges'), started: false },
     ],
+    ...seedPlatform(now),
     letters: seedLetters(now), org: 'minya', rank: 'manager',
   }
 }

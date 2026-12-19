@@ -80,6 +80,37 @@ export const STORIES: Story[] = [
       END,
     ],
   },
+  {
+    id: 'chest', title: l('ملف واحد ينقذ حياة', 'One record saves a life'), sub: l('طوارئ ومعمل وقسطرة على ملف واحد', 'Emergency, lab and cath lab on one record'),
+    steps: [
+      { cap: l('الحاج محمد وصل الطوارئ. قبل ما يتكلم، حساسيته وأدويته وتاريخه قدام الطبيب.', 'Hajj Mohamed reaches emergency. Before he speaks, his allergies, medicines and history are in front of the doctor.'), run: [{ t: 'hosp', dept: 'er', pid: 'p1' }, { t: 'nav', to: 'hospital' }] },
+      { cap: l('الطبيب كتب أموكسيسيللين. المنصة وقفته: المريض عنده حساسية بنسلين.', 'The doctor orders amoxicillin. The platform stops it: the patient is allergic to penicillin.'), run: [{ t: 'order', item: 'amox', why: 'التهاب' }] },
+      { cap: l('تحليل القلب اتطلب، والمعمل رجّعه حرج في نفس اللحظة.', 'A heart test is ordered, and the laboratory reports it as critical at once.'), run: [{ t: 'order', item: 'troponin', why: '' }, { t: 'hosp', dept: 'lab', tab: 'ask' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'critical' }] },
+      { cap: l('الطبيب لازم يأكد إنه شافها. النتيجة الحرجة ما بتضيعش.', 'The doctor must confirm seeing it. A critical result never gets lost.'), run: [{ t: 'hosp', dept: 'er', tab: 'ask' }, { t: 'orderOp', id: '@', op: 'ack' }] },
+      { cap: l('قسم الحسابات فاتح نفس الملف: شايف بيانات إدارية بس.', 'Billing opens the same record and sees administrative data only.'), run: [{ t: 'hosp', dept: 'finance', tab: 'sum' }] },
+      END,
+    ],
+  },
+  {
+    id: 'wedding', title: l('شهادة من غير مشاوير', 'A certificate with no trips'), sub: l('كريم داخل على جواز، وملفه فيه نص المطلوب', 'Karim is getting married, and his record already holds most of it'),
+    steps: [
+      { cap: l('كريم محتاج شهادة المقبلين على الزواج. المنصة لقت 5 فحوصات سارية في ملفه.', 'Karim needs the premarital certificate. The platform finds 5 valid tests already on his record.'), run: [{ t: 'me', pid: 'g1', tab: 'home' }, { t: 'nav', to: 'me' }] },
+      { cap: l('طلب الناقص بس بضغطة واحدة. مش هيعيد تحليل ولا يدفع مرتين.', 'He requests only what is missing, in one tap. No repeated test, no second payment.'), run: [{ t: 'docMissing', pid: 'g1', doc: 'marriage' }] },
+      { cap: l('الوحدة والمستشفى خلصوا التلات خدمات، وكل خدمة نزلت في ملفه لوحدها.', 'The unit and hospital finish the three services, and each one lands on his record by itself.'), run: [{ t: 'hub', role: 'hospital' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'hub', role: 'unit' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'hub', role: 'hospital' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'hub', role: 'unit' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'hub', role: 'hospital' }, { t: 'txAct', id: '@', op: 'ok', p: {} }] },
+      { cap: l('الشهادة طلعت من الملف بكود تحقق. من غير شباك ولا ختم ولا مشوار.', 'The certificate comes out of the record with a verification code. No window, no stamp, no trip.'), run: [{ t: 'docIssue', pid: 'g1', doc: 'marriage' }] },
+      END,
+    ],
+  },
+  {
+    id: 'placement', title: l('تكليف من غير واسطة', 'Placement without favours'), sub: l('عجز معلن، وقاعدة معلنة، وسبب لكل نتيجة', 'Published need, published rule, a reason for each result'),
+    steps: [
+      { cap: l('كل منشأة ظاهر فيها العجز والزيادة، محسوبين من حجم الشغل.', 'Every facility shows its shortage or surplus, worked out from workload.'), run: [{ t: 'nav', to: 'staff' }] },
+      { cap: l('شئون التكليف شغّلت التوزيع. كل طبيب يعرف راح فين وليه.', 'Assignment affairs runs the placement. Every doctor knows where and why.'), run: [{ t: 'hub', role: 'takleef' }, { t: 'wfRun' }] },
+      { cap: l('حاولوا يعتمدوا لنفسهم. المنصة رفضت: اللي وزّع ما يعتمدش.', 'They try to approve it themselves. The platform refuses: whoever placed cannot approve.'), run: [{ t: 'wfApprove' }] },
+      { cap: l('رئيس القطاع اعتمد، والنتيجة اتنشرت بأسبابها، والعجز قل.', 'The sector head approves, results are published with reasons, and the shortage falls.'), run: [{ t: 'hub', role: 'profs' }, { t: 'wfApprove' }] },
+      END,
+    ],
+  },
 ]
 
 /** '@' stands for the latest visitor reading or the latest letter. */

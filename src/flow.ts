@@ -1,0 +1,114 @@
+import type { Stop } from './controls'
+import { l, type L } from './rules'
+
+// One engine runs every request: who holds it now, what they may do, by when, and what stops it.
+// Roles, limits, deadlines and steps are illustrative and must be matched to the real regulations.
+const R = (ar: string, en: string) => l(ar, en)
+export const ROLES = {
+  citizen: R('المواطن', 'Citizen'), emp: R('موظف الإدارة الطالبة', 'Requesting employee'), head: R('مدير الإدارة', 'Department head'), sector: R('رئيس القطاع المختص', 'Sector head'), minister: R('مكتب الوزير', "Minister's office"),
+  budget: R('الموازنة', 'Budget'), buy: R('التعاقدات', 'Contracting'), tech: R('اللجنة الفنية', 'Technical committee'), store: R('المخازن', 'Stores'), pay: R('الحسابات والصرف', 'Accounts and payment'), legal: R('الشئون القانونية', 'Legal'),
+  hr: R('الموارد البشرية', 'Human resources'), it: R('التحول الرقمي', 'Digital transformation'), gov: R('لجنة الحوكمة (مقترحة)', 'Governance committee (proposed)'), audit: R('المراجعة الداخلية والحوكمة', 'Internal audit and governance'),
+  unit: R('الوحدة الصحية', 'Health unit'), hospital: R('المستشفى', 'Hospital'), pharm: R('الصيدلية', 'Pharmacy'), insurer: R('التأمين الصحي', 'Health insurance'), council: R('المجالس الطبية المتخصصة', 'Specialised medical councils'), fund: R('تمويل علاج المواطنين', "Funding of citizens' treatment"),
+  license: R('التراخيص', 'Licensing'), prevent: R('الطب الوقائي', 'Preventive medicine'), quality: R('الجودة وسلامة المرضى', 'Quality and patient safety'), takleef: R('شئون التكليف', 'Assignment affairs'), profs: R('رئيس قطاع تنمية المهن الطبية', 'Head of medical professions development'),
+} as const
+export type Role = keyof typeof ROLES
+export const VERBS = {
+  check: R('مراجعة', 'Check'), approve: R('اعتماد', 'Approve'), decide: R('قرار', 'Decide'), act: R('تنفيذ', 'Carry out'), visit: R('معاينة', 'Inspect'), receive: R('استلام وفحص', 'Receive and inspect'), pay: R('صرف', 'Pay'), issue: R('إصدار', 'Issue'),
+} as const
+export type Verb = keyof typeof VERBS
+/** These must never be done by someone who already had a hand in the same request. */
+const INDEPENDENT: Verb[] = ['approve', 'decide', 'pay', 'receive']
+const EVIDENCE: Verb[] = ['visit', 'receive']
+export const LIMITS = { head: 100_000, sector: 1_000_000, budget: 5_000_000 }
+
+export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
+export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean }
+
+export interface Trail { ts: number; role: Role | 'system'; what: L; verb?: Verb }
+export interface Tx {
+  id: string; no: string; type: string; by: Role; pid?: string; item?: string; title: string; amount?: number; vendor?: string; steps: Step[]; at: number
+  status: 'open' | 'returned' | 'done' | 'refused'; ts: number; due: number; escalated: boolean; files: { name: string; hash: string }[]; invoice?: string; trail: Trail[]
+}
+export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string }
+export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict' }
+
+const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
+const UP: Role[] = ['head', 'sector', 'minister', 'gov']
+/** "head.approve.2", with ">100000" for a step that only big amounts need and "!" for a conflict declaration. */
+export function parseStep(x: string): Step {
+  const m = /^(\w+)\.(\w+)\.(\d+)(?:>(\d+))?(!)?$/.exec(x)
+  if (!m || !(m[1] in ROLES) || !(m[2] in VERBS)) throw new Error(`bad step ${x}`)
+  return { role: m[1] as Role, verb: m[2] as Verb, days: +m[3], over: m[4] ? +m[4] : undefined, coi: !!m[5] || undefined }
+}
+export const hands = (x: Tx): Role[] => [x.by, ...x.trail.slice(1).filter((e) => e.verb).map((e) => e.role as Role)]
+
+/** Who must act now. If the natural person already touched this request, it moves up by itself. */
+export function holder(x: Tx): Role | null {
+  if (x.status === 'returned') return x.by
+  if (x.status !== 'open') return null
+  const st = x.steps[x.at], used = hands(x)
+  return INDEPENDENT.includes(st.verb) && used.includes(st.role) ? (UP.find((r) => !used.includes(r)) ?? 'gov') : st.role
+}
+export const isLateTx = (x: Tx, now: number) => holder(x) !== null && now > x.due
+const committed = (all: Tx[]) => all.filter((x) => x.status !== 'refused').reduce((n, x) => n + (x.amount ?? 0), 0)
+export const budgetLeft = (all: Tx[]) => LIMITS.budget - committed(all)
+
+export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: string, no: string, now: number): Tx | Stop {
+  const title = p.title.trim(), vendor = p.vendor?.trim()
+  if (!title) return stop('reason', 'اكتب المطلوب باختصار', 'Say briefly what is needed')
+  if ((by === 'citizen') !== (type.side === 'patient')) return stop('access', 'النوع ده مش من صلاحيتك', 'You cannot start this type')
+  if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && holder(x))) return stop('dup', 'نفس الطلب مفتوح بالفعل', 'The same request is already open')
+  let steps = type.steps, split = false
+  const amount = type.money ? p.amount : undefined
+  if (type.money) {
+    if (!amount || !Number.isFinite(amount) || amount <= 0) return stop('limit', 'اكتب المبلغ', 'Enter the amount')
+    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${budgetLeft(all).toLocaleString('en')} جنيه بس`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
+    const near = vendor ? all.filter((x) => x.vendor === vendor && x.status !== 'refused' && now - x.ts < 30 * DAY).reduce((n, x) => n + x.amount!, 0) : 0
+    split = amount <= LIMITS.head && near > 0 && near + amount > LIMITS.head
+    steps = steps.filter((x) => !x.over || (split ? near + amount : amount) > x.over)
+    if (split) steps = [{ role: 'gov', verb: 'check', days: 2 }, ...steps]
+  }
+  return {
+    id, no, type: type.id, by, pid: p.pid, item: p.item, title, amount, vendor, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
+    trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه تجزئة شراء. اتضافت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
+  }
+}
+
+export type TxOp = 'ok' | 'return' | 'refuse'
+export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: number): Tx | Stop {
+  const h = holder(x), say = p.note?.trim()
+  if (!h) return stop('access', 'المعاملة دي مقفولة', 'This request is closed')
+  const st = x.steps[x.at]
+  if (role !== h) return hands(x).includes(role) && role === st.role ? stop('sod', `سبق واشتركت في المعاملة دي. القرار عند ${ROLES[h].ar}`, `You already had a part in this request. The decision is with: ${ROLES[h].en}`) : stop('access', `المعاملة دلوقتي عند ${ROLES[h].ar}`, `The request is now with: ${ROLES[h].en}`)
+  const mark = (y: Partial<Tx>, what: L, verb?: Verb): Tx => ({ ...x, ...y, trail: [...x.trail, { ts: now, role, what: say ? l(`${what.ar}: ${say}`, `${what.en}: ${say}`) : what, verb }] })
+  if (x.status === 'returned') return op === 'ok' ? mark({ status: 'open', due: now + st.days * DAY, escalated: false }, l('استكمال وإعادة تقديم', 'Completed and sent again')) : mark({ status: 'refused' }, l('سحب الطلب', 'Request withdrawn'))
+  if (op !== 'ok') {
+    if (!say) return stop('reason', 'اكتب السبب. الرفض والإرجاع من غير سبب ممنوع', 'Write the reason. Refusing or returning without one is not allowed')
+    return op === 'return' ? mark({ status: 'returned', due: now + 3 * DAY, escalated: false }, l('إرجاع للاستكمال', 'Returned for completion')) : mark({ status: 'refused' }, l('رفض', 'Refused'), st.verb)
+  }
+  if (st.coi && p.coi === 'conflict') return mark({ steps: x.steps.map((y, i) => (i === x.at ? { role: 'gov', verb: 'decide', days: y.days } : y)) }, l('تنحّى لتعارض المصالح. القرار انتقل للحوكمة', 'Stepped aside for a conflict of interest. Governance will decide'))
+  if (st.coi && p.coi !== 'none') return stop('coi', 'لازم إقرار عدم تعارض المصالح الأول', 'Declare any conflict of interest first')
+  if (EVIDENCE.includes(st.verb)) {
+    if (!p.file) return stop('evidence', 'الخطوة دي محتاجة صورة أو محضر', 'This step needs a photo or a report')
+    const other = all.find((y) => y.id !== x.id && y.files.some((f) => f.hash === p.file!.hash))
+    if (other) return stop('evidence', `نفس المستند اتقدم قبل كده في ${other.no}`, `The same document was already used in ${other.no}`)
+  }
+  const invoice = p.invoice?.trim().toUpperCase()
+  if (st.verb === 'pay' && INVOICED.has(x.type)) {
+    if (!invoice) return stop('invoice', 'اكتب رقم الفاتورة', 'Enter the invoice number')
+    const other = all.find((y) => y.id !== x.id && y.invoice === invoice && y.vendor === x.vendor)
+    if (other) return stop('invoice', `الفاتورة ${invoice} اتصرفت قبل كده في ${other.no}`, `Invoice ${invoice} was already paid in ${other.no}`)
+    if (p.invoiceAmount !== undefined && p.invoiceAmount > x.amount!) return stop('invoice', `الفاتورة أكبر من المعتمد (${x.amount!.toLocaleString('en')})`, `The invoice is above the approved amount (${x.amount!.toLocaleString('en')})`)
+  }
+  const last = x.at === x.steps.length - 1, verb = VERBS[st.verb]
+  return mark({ at: last ? x.at : x.at + 1, status: last ? 'done' : 'open', due: last ? x.due : now + x.steps[x.at + 1].days * DAY, escalated: false, files: p.file ? [...x.files, p.file] : x.files, invoice: invoice || x.invoice }, l(`تم: ${verb.ar}`, `Done: ${verb.en}`), st.verb)
+}
+/** Filled by the catalogue, so paying rules stay in one place. */
+export const INVOICED = new Set<string>()
+
+export function climb(x: Tx, now: number): Tx {
+  const h = holder(x)
+  if (!h || !isLateTx(x, now) || x.escalated) return x
+  const up = UP.find((r) => r !== h && (UP.indexOf(h) < 0 || UP.indexOf(r) > UP.indexOf(h))) ?? 'gov'
+  return { ...x, escalated: true, trail: [...x.trail, { ts: now, role: 'system', what: l(`فات الميعاد عند ${ROLES[h].ar}. إنذار إلى ${ROLES[up].ar}`, `Overdue with: ${ROLES[h].en}. Alert sent to: ${ROLES[up].en}`) }] }
+}

@@ -1,6 +1,20 @@
-# Tammeny demo
+# المنصة الطبية الموحدة · طمّني
+# Unified Medical Platform · Tammeny
 
-Prototype with illustrative data. Not an official system.
+**فكرة وإعداد: د/ أحمد محمود العزب · Concept and design: Dr. Ahmed Mahmoud ElAzab** © 2026. All rights reserved, see `LICENSE`.
+
+Personal prototype with illustrative data. Not an official system and not affiliated with the Ministry of Health and Population.
+
+Live: https://drazab1.github.io/tammeny/
+
+| Part | Code |
+|---|---|
+| One medical record, orders and safety rules | `src/hospital.ts` |
+| Service list, documents from the record, reminders | `src/care.ts` |
+| Requests, routes and limits | `src/flow.ts`, `src/catalog.ts` |
+| Approved Ministry structure (2024) | `src/org.ts` |
+| Workforce need and placement | `src/workforce.ts`, `src/rights.ts` |
+| Internal controls and the tests that try to break them | `src/controls.ts`, `src/probes.ts` |
 
 - `npm run dev`: run locally
 - `npx vitest run`: tests

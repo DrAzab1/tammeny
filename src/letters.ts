@@ -4,11 +4,11 @@ import { l, type L } from './rules'
 // Illustrative structure: names and reporting lines must be checked against the real chart.
 export const ORGS: Record<string, { name: L; kind: L; parent: string | null }> = {
   minister: { name: l('مكتب الوزير', "Minister's office"), kind: l('ديوان', 'HQ'), parent: null },
-  primary: { name: l('قطاع الرعاية الأساسية', 'Primary care sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
-  curative: { name: l('القطاع العلاجي', 'Curative sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
+  primary: { name: l('قطاع الرعاية الصحية الأولية وتنمية الأسرة', 'Primary health care sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
+  curative: { name: l('قطاع الطب العلاجي', 'Curative medicine sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
   audit: { name: l('المراجعة الداخلية والحوكمة', 'Internal Audit and Governance'), kind: l('إدارة', 'Department'), parent: 'minister' },
   uhia: { name: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), kind: l('هيئة مستقلة', 'Separate authority'), parent: null },
-  digital: { name: l('التحول الرقمي', 'Digital transformation'), kind: l('إدارة', 'Department'), parent: 'minister' },
+  digital: { name: l('نظم المعلومات والتحول الرقمي', 'Information systems and digital transformation'), kind: l('إدارة', 'Department'), parent: 'minister' },
   minya: { name: l('مديرية المنيا', 'Minya directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
   portsaid: { name: l('مديرية بورسعيد', 'Port Said directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
   mallawi: { name: l('إدارة ملوي', 'Mallawi district'), kind: l('إدارة صحية', 'District'), parent: 'minya' },

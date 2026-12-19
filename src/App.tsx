@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type JSX } from 'react'
-import { APP, RULES } from './config'
+import { APP, AUTHOR, RULES } from './config'
 import { reduce } from './engine'
 import { Physio } from './Physio'
 import { FullLog, PatientFile } from './screensFile'
 import { l, type L } from './rules'
 import { Doctor, Family, Login, Measure, Sms, Verify, Visits } from './screensCare'
+import { Hospital, Me } from './screensHospital'
+import { About, Controls, Hub, Staff, Views } from './screensHub'
 import { Audit, Claims, Finale, Home, Letters, Ministry, Questions, Roles, Service, Unit } from './screensGov'
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { load, save } from './storage'
 import { resolve, STORIES } from './stories'
-import { BACK, Btn, Ctx, Pulse, T } from './ui'
+import { BACK, Btn, Ctx, N, Pulse, T } from './ui'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الرائدة سعاد', 'Visitor Soad'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('مركز المتابعة عن بعد', 'Telemonitoring hub'),
   family: l('تطبيق الأسرة', 'Family app'), sms: l('رسائل ومكالمات', 'SMS and voice'), unit: l('وحدة طب الأسرة بالأشمونين', 'Al-Ashmunein health unit'), claims: l('هيئة التأمين الصحي الشامل · المطالبات', 'Universal Health Insurance · Claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('سجل القرارات', 'Decision log'), audit: l('المراجعة الداخلية', 'Internal Audit'), questions: l('أسئلة المسؤولين', "Officials' questions"), ministry: l('لوحة المتابعة الوطنية', 'National dashboard'), letters: l('المخاطبات', 'Correspondence'),
+  hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('معاملات الوزارة', 'Ministry work'), controls: l('الضوابط الرقابية', 'Internal controls'), about: l('عن المنصة وصاحبها', 'About and author'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('المنصة من كل ناحية', 'Every viewpoint'),
 }
 const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog,
-  'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Service, 'svc-map': Service,
+  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Hospital, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views,
+  'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Hospital, 'svc-map': Service,
 }
-const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log']
+const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'hub', 'controls', 'staff', 'views']
 const TUNA = { lat: 27.77, lon: 30.74 } // approximate village centre
 
 function Presenter({ s, d, close }: { s: State; d: (a: Action) => void; close: () => void }) {
@@ -83,9 +86,11 @@ export default function App() {
       {back && !story ? <button type="button" className="back" aria-label={s.lang === 'en' ? 'Back' : 'رجوع'} onClick={() => d({ t: 'nav', to: back })}><span className="flip">←</span></button> : null}
       <h2 className="grow"><T x={TITLE[s.screen] ?? (s.screen === 'roles' ? APP.service : APP.platform)} /></h2>
       <div className="langs" role="group" aria-label="Language">{([['ar', 'ع'], ['en', 'EN'], ['both', 'ع+EN']] as [Lang, string][]).map(([k, n]) => <button type="button" key={k} aria-pressed={s.lang === k} onClick={() => d({ t: 'lang', lang: k })}>{n}</button>)}</div>
+      <p className="by"><span>{AUTHOR.name.ar}</span><span>© {AUTHOR.year}</span><span lang="en">{AUTHOR.name.en}</span></p>
     </header>
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظاماً رسمياً · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
-    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home play={play} /> : <View />}</main>
+    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home play={play} /> : <View />}
+      <button type="button" className="author" onClick={() => (story ? undefined : d({ t: 'nav', to: 'about' }))}><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b> © <N>{AUTHOR.year}</N></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b> © {AUTHOR.year}</span></button></main>
     {s.toast && !story ? <button type="button" className={`toast ${s.toast.tone}`} role="status" onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null}
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>
       <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? raw('leaveStory') : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" ar="خروج" en="Exit" go={() => raw('leaveStory')} /></div></div></div> : null}

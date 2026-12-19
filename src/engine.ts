@@ -1,5 +1,7 @@
 import { RULES } from './config'
 import { escalate, newLetter, ORGS, step } from './letters'
+import { note, type Chart } from './hospital'
+import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
 import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
 import { freshAuth, initial, OK, PLACE, REC_TO, WHO, type Action, type Case, type Claim, type ClaimStatus, type Msg, type Reading, type State, type Toast } from './state'
@@ -18,6 +20,8 @@ const add = (xs: string[], x: string) => (xs.includes(x) ? xs : [...xs, x])
 const front = (xs: string[], x: string) => [x, ...xs.filter((y) => y !== x)]
 
 export function reduce(s0: State, a: Action, now = Date.now()): State {
+  const own = platform(s0, a, now)
+  if (own) return own
   let s = s0
   const set = (p: Partial<State>) => { s = { ...s, ...p } }
   const toast = (tone: Toast['tone'], ar: string, en: string) => set({ seq: s.seq + 1, toast: { id: s.seq + 1, tone, text: l(ar, en) } })
@@ -26,6 +30,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
   const msg = (key: string, pid: string, kind: Msg['kind'], ar: string, en: string) => {
     if (!s.msgs.some((m) => m.id === key)) set({ msgs: [...s.msgs, { id: key, pid, kind, text: l(ar, en), ts: now }] })
   }
+  const toChart = (pid: string, f: (c: Chart) => Chart) => set({ charts: { ...s.charts, [pid]: f(chartOf(s, pid)) } })
   const uid = (p: string) => { set({ seq: s.seq + 1 }); return `${p}${s.seq}` }
   const openCase = (kind: Case['kind'], by: string, text: L, c?: string) => { const id = uid('q'); set({ cases: [{ id, kind, by, text, claim: c, status: 'open' }, ...s.cases] }) }
   const letterNo = () => `2026/${1190 + s.seq}`
@@ -168,6 +173,8 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (vitalsLevel(r.first, r.preg) === 'red' && !r.ambulance && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض الأول، ولو مفيش اضغط "مفيش أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
       const { pid, source } = s.active, by = source === 'visitor' ? WHO.soad : l('الأسرة', 'Family'), pt = patientOf(s, pid)
       if (r.meds === 'out') { set({ packs: [{ id: uid('k'), pid, drug: pt.drug, by, status: 'topack' }, ...s.packs] }); touch('supply'); touch('rx') }
+      const v = r.repeat ?? r.first
+      toChart(pid, (c) => { const x = note({ ...c, orders: [...c.orders, { id: uid('hv'), item: 'bpvisit', from: 'unit', ts: now, status: 'done', checks: [], result: l(`${v.sys}/${v.dia}`, `${v.sys}/${v.dia}`) }] }, 'unit', l(`قياس في البيت: ضغط ${v.sys}/${v.dia} · سكر ${v.glu}`, `Home reading: BP ${v.sys}/${v.dia} · glucose ${v.glu}`), now, 'visit'); return { ...x, entries: x.entries.map((e, i) => (i === x.entries.length - 1 ? { ...e, site: 'home' } : e)) } })
       log(by, `تسجيل قراءة ${pt.name.ar}`, `Reading saved for ${pt.name.en}`)
       patchReading((x) => ({ ...x, done: true }))
       if (source === 'visitor') { const rest = { ...s.postponed }; delete rest[pid]; set({ done: add(s.done, pid), todo: s.todo.filter((x) => x !== pid), postponed: rest, screen: 'visits' }) }
@@ -189,6 +196,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       const al = alertAct(a.aid, `تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
       if (!al) break
       const id = uid('k')
+      toChart(al.pid, (c) => { const old = c.meds.find((m) => !m.stopped && (a.drug.ar.startsWith(m.name.ar) || m.name.ar === a.drug.ar)); return note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? id, name: old?.name ?? a.drug, dose: old ? l(a.drug.ar.replace(old.name.ar, '').trim(), a.drug.en.replace(old.name.en, '').trim()) : l('', ''), from: now, site: 'unit' }] }, 'unit', l(`تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`), now, 'med') })
       set({ packs: [{ id, pid: al.pid, drug: a.drug, by: WHO.soad, status: 'topack' }, ...s.packs], patients: at(s.patients, al.pid, (p) => ({ ...p, drug: a.drug })) })
       msg(id, al.pid, 'sms', `الدكتورة منى عدّلت علاجك إلى ${a.drug.ar}. الرائدة هتجيبلك العلاج الجديد.`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.`)
       touch('rx'); break

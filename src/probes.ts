@@ -1,0 +1,51 @@
+import { allocate, CANDIDATES, freshWorkforce, movePlaced } from './workforce'
+import { reportProblems, seedReports, TYPES, typeOf } from './catalog'
+import { firstBroken, sealAll } from './chain'
+import { isStop } from './controls'
+import { act, climb, start, type Tx } from './flow'
+import { breakGlass, confirmOld, discharge, orderStep, place, seedCharts, waitingAck, warnings, type Chart } from './hospital'
+import { platform } from './platform'
+import { l, type L } from './rules'
+import { advance } from './seed'
+import { initial } from './state'
+
+const T0 = 1_800_000_000_000
+/** `trust` unwraps a result that must be valid; the attempt after it is the one under test. */
+const trust = <X extends object>(x: X): Exclude<X, { control: string }> => { if (isStop(x)) throw new Error(x.msg.en); return x as Exclude<X, { control: string }> }
+const said = (x: object): L | null => (isStop(x) ? x.msg : null)
+const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v' }, all, `t${title}`, `N-${title}`, T0)
+const chart = (id: string): Chart => seedCharts(T0)[id]
+const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', false, 'z', T0))
+
+/** Each probe really tries to break one control on a throwaway copy. A missing message means the control failed. */
+export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | null> }> = {
+  access: { try: l('المخازن تحاول تعتمد شراء', 'Stores try to approve a purchase'), run: () => said(act(trust(buy(9000)), 'store', 'ok', {}, [], T0)) },
+  sod: { try: l('مدير يطلب شراء ويعتمده لنفسه', 'A head requests a purchase and approves it'), run: () => said(act(trust(buy(9000, 'x', 'head')), 'head', 'ok', {}, [], T0)) },
+  limit: { try: l('شراء بـ 2 مليون من غير مكتب الوزير', "A 2 million purchase without the minister's office"), run: () => { const r = trust(buy(2_000_000)).steps.filter((x) => x.over).length; return r === 2 ? l('المبلغ ضاف اعتماد القطاع ومكتب الوزير تلقائياً', "The amount added the sector's and the minister's approval by itself") : null } },
+  budget: { try: l('تعاقد أكبر من الرصيد', 'A commitment above the funds'), run: () => said(buy(9_000_000)) },
+  split: { try: l('تقسيم 180 ألف على فاتورتين', 'Splitting 180,000 into two requests'), run: () => { const a = trust(buy(90_000, 'a')), b = trust(buy(90_000, 'b', 'emp', [a])); return b.steps[0].role === 'gov' ? b.trail[1].what : null } },
+  dup: { try: l('نفس الطلب مرتين', 'The same request twice'), run: () => { const a = trust(buy(9000)); return said(buy(9000, 'x', 'emp', [a])) } },
+  invoice: { try: l('صرف نفس الفاتورة مرتين', 'Paying the same invoice twice'), run: () => { const a = advance(trust(buy(9000, 'a')), 9, [], T0), b = advance(trust(buy(8000, 'b')), 5, [a], T0); return said(act(b, 'pay', 'ok', { invoice: a.invoice }, [a, b], T0)) } },
+  evidence: { try: l('استلام بضاعة من غير محضر', 'Receiving goods with no report'), run: () => said(act(advance(trust(buy(9000)), 4, [], T0), 'store', 'ok', {}, [], T0)) },
+  reason: { try: l('رفض من غير سبب', 'Refusing without a reason'), run: () => said(act(trust(buy(9000)), 'head', 'refuse', {}, [], T0)) },
+  coi: { try: l('لجنة تقرر من غير إقرار مصالح', 'A committee deciding with no declaration'), run: () => said(act(advance(trust(buy(9000)), 2, [], T0), 'tech', 'ok', {}, [], T0)) },
+  deadline: { try: l('معاملة تنام بعد ميعادها', 'A request left past its deadline'), run: () => { const r = climb(trust(buy(9000)), T0 + 9 * 86_400_000); return r.escalated ? r.trail.at(-1)!.what : null } },
+  report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems(seedReports(T0)[0], { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
+  verify: { try: l('مديرية تقفل توجيه لنفسها', 'A directorate signing off its own work'), run: () => platform({ ...initial('both', T0), org: 'minya' }, { t: 'directiveOp', id: 'dv1', org: 'minya', op: 'ok' } as { t: string }, T0)?.stop?.msg ?? null },
+  allergy: { try: l('أموكسيسيللين لمريض حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', false, 'z', T0)) },
+  pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', true, 'z', T0)) },
+  kidney: { try: l('صبغة لمريض كلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', false, 'z', T0)) },
+  interaction: { try: l('أسبرين مع وارفارين', 'Aspirin on top of warfarin'), run: () => { const c = chart('p5'); return warnings('aspirin', { ...c, meds: [{ ...c.meds[0], id: 'warfarin' }] }, false, T0)[0]?.msg ?? null } },
+  repeat: { try: l('تكرار سكر تراكمي بعد 3 أيام', 'Repeating HbA1c after 3 days'), run: () => said(place(chart('p2'), 'hba1c', 'unit', '', false, 'z', T0)) },
+  consent: { try: l('قسطرة من غير موافقة المريض', 'Catheterisation without consent'), run: () => said(orderStep(withOrder('p1', 'er', 'cath'), 'z', 'accept', 'cardio', 1, '', T0)) },
+  checklist: { try: l('إنهاء عملية من غير قائمة الأمان', 'Finishing surgery without the checklist'), run: () => { const c = trust(orderStep(withOrder('p1', 'er', 'surgery'), 'z', 'consent', 'er', 1, '', T0)), b = trust(orderStep(c, 'z', 'accept', 'or', 1, '', T0)); return said(orderStep(b, 'z', 'result', 'or', 1, '', T0)) } },
+  twoperson: { try: l('نفس الشخص يأكد كيس الدم مرتين', 'One person confirming blood twice'), run: () => { let c = withOrder('p1', 'er', 'blood2'); for (const [op, dept] of [['consent', 'er'], ['accept', 'blood'], ['check', 'blood']] as const) c = trust(orderStep(c, 'z', op, dept, 1, '', T0)); return said(orderStep(c, 'z', 'check', 'blood', 1, '', T0)) } },
+  critical: { try: l('خروج ونتيجة القلب الحرجة ما اتشافتش', 'Leaving with an unseen critical heart test'), run: () => { let c = withOrder('p1', 'er', 'troponin'); for (const op of ['accept', 'critical'] as const) c = trust(orderStep(c, 'z', op, 'lab', 1, '', T0)); return c.orders.some(waitingAck) ? said(discharge(c, 'er', { dx: 'x', meds: true, follow: true }, T0)) : null } },
+  discharge: { try: l('خروج وفيه أشعة لسه مفتوحة', 'Leaving with a scan still open'), run: () => said(discharge(withOrder('p1', 'er', 'us'), 'er', { dx: 'x', meds: true, follow: true }, T0)) },
+  glass: { try: l('فتح ملف من غير سبب', 'Opening a record with no reason'), run: () => said(breakGlass(chart('p4'), 'icu', '', T0)) },
+  unverified: { try: l('الاستقبال يأكد ورقة قديمة', 'Reception confirms an old paper'), run: () => said(confirmOld(chart('p1'), 'desk', 0, true, T0)) },
+  derived: { try: l('شهادة زواج من غير تحاليل', 'A premarital certificate with no tests'), run: () => platform(initial('both', T0), { t: 'docIssue', pid: 'f1', doc: 'marriage' } as { t: string }, T0)?.stop?.msg ?? null },
+  fair: { try: l('نقل طبيب لمكان من غير سبب', 'Moving a doctor with no reason'), run: () => { const w = freshWorkforce(); return said(movePlaced({ ...w, status: 'proposed', placed: allocate(w.have) }, CANDIDATES[0].id, 'del', '')) } },
+  audit: { try: l('البحث عن خطوة اعتماد أو صرف عند المراجعة الداخلية', 'Looking for any approval or payment given to internal audit'), run: () => (TYPES.some((x) => x.steps.some((y) => y.role === 'audit' && y.verb !== 'check')) ? null : l(`${TYPES.length} إجراء: المراجعة بتفحص بس، وما بتعتمدش ولا بتصرف`, `${TYPES.length} procedures: audit only examines; it never approves or pays`)) },
+  log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('السلسلة اتكسرت عند السطر 2', 'The chain broke at row 2') : null } },
+}

@@ -13,10 +13,10 @@ export const SERVICES: Svc[] = [
   { id: 'id', to: 'roles', live: true, name: APP.service, sub: APP.tagline },
   { id: 'letters', to: 'letters', live: true, name: l('المخاطبات', 'Correspondence'), sub: l('خطابات الوزارة من غير ورق', 'Ministry letters with no paper') },
   { id: 'physio', to: 'physio', live: true, name: l('العلاج الطبيعي', 'Physiotherapy'), sub: l('الكاميرا تتابع حركة المفاصل في التمارين', 'The camera follows joint movement in exercises') },
+  { id: 'hospital', to: 'hospital', live: true, name: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), sub: l('ملف واحد يمشي مع المريض في كل الأقسام', 'One record follows the patient through every department') },
   { id: 'rx', to: 'svc-rx', name: l('الروشتة الإلكترونية', 'e-Prescription'), sub: l('من الطبيب للصيدلية', 'From doctor to pharmacy'), see: [{ to: 'doctor', t: l('الطبيب بيعدّل العلاج', 'The doctor changes a medicine') }, { to: 'unit', t: l('الصيدلية بتجهزه', 'The pharmacy packs it') }] },
   { id: 'claims', to: 'svc-claims', name: l('مطالبات التأمين', 'Insurance claims'), sub: l('الدفع للرعاية الموثّقة', 'Pay for verified care'), see: [{ to: 'claims', t: l('مراجعة بالأختام الأربعة', 'Review with four stamps') }] },
   { id: 'supply', to: 'svc-supply', name: l('الإمداد والتموين', 'Supply chain'), sub: l('من المخزن لحد المريض', 'From warehouse to patient'), see: [{ to: 'unit', t: l('شرائط السكر والأدوية الناقصة', 'Strips and missing medicines') }] },
-  { id: 'hospital', to: 'svc-hospital', name: l('ملفات المستشفيات', 'Hospital records'), sub: l('ملف واحد في كل مكان', 'One file everywhere'), see: [{ to: 'file', t: l('ملف مريض واحد', 'One patient file') }, { to: 'unit', t: l('الملف بيسبق المريض للوحدة', 'The file reaches the unit first') }] },
   { id: 'map', to: 'svc-map', name: l('الخريطة الصحية', 'Health map'), sub: l('بيانات لصانع القرار', 'Data for decision makers'), see: [{ to: 'ministry', t: l('لوحة الوزارة', 'The Ministry dashboard') }] },
 ]
 
@@ -25,6 +25,14 @@ const IDEAS: [L, L][] = [
   [l('قراءة علبة الدوا', 'Medicine box reader'), l('الكاميرا تتأكد إنه الدوا الصح في ميعاده', 'The camera checks it is the right medicine at the right time')],
   [l('تمارين النطق بعد الجلطة', 'Speech exercises after a stroke'), l('تمارين في البيت، والأخصائي يتابع التقدم', 'Home practice that a therapist can follow')],
   [l('مين محتاج زيارة الأول؟', 'Who needs a visit first?'), l('ترتيب الزيارات حسب الخطورة، والقرار للإنسان', 'Visits ordered by risk, with a person deciding')],
+]
+const BIG: { to: Screen; i: string; name: L; sub: L }[] = [
+  { to: 'me', i: '🧑‍⚕️', name: l('ملفي وخدماتي', 'My record and services'), sub: l('كل خدمات المريض، ووثايق بتطلع من الملف، وتذكير بالمواعيد', 'Every patient service, documents from the record, and reminders') },
+  { to: 'hospital', i: '🏥', name: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), sub: l('ملف واحد يمشي مع المريض في كل الأقسام', 'One record follows the patient through every department') },
+  { to: 'hub', i: '🏛️', name: l('معاملات الوزارة', 'Ministry work'), sub: l('المعاملات والتقارير والتوجيهات على الهيكل المعتمد', 'Requests, reports and directives on the approved structure') },
+  { to: 'staff', i: '👥', name: l('القوى العاملة والتكليف', 'Workforce and placement'), sub: l('مين ناقصه أطباء، وتوزيع بقاعدة معلنة', 'Who is short of doctors, and placement by a public rule') },
+  { to: 'views', i: '🔭', name: l('المنصة من كل ناحية', 'Every viewpoint'), sub: l('المريض والدولة والمالية والرقابة والمجتمع', 'Patient, state, finance, oversight and public') },
+  { to: 'controls', i: '🛡️', name: l('جرّب تكسرها', 'Try to break it'), sub: l('ضوابط رقابية بتتختبر قدامك', 'Internal controls tested in front of you') },
 ]
 export const LINK = 'https://drazab1.github.io/tammeny/'
 function Share() {
@@ -39,7 +47,8 @@ export function Home({ play }: { play: (id: string) => void }) {
       <div className="row"><button type="button" className="btn gold" onClick={() => play('rescue')}>▶ <T ar="شوف القصة في دقيقتين" en="Watch the story in two minutes" /></button><button type="button" className="btn ghost" onClick={() => d({ t: 'nav', to: 'roles' })}><T ar="جرّب بنفسك" en="Try it yourself" /></button></div><div style={{ height: 40 }} />
       <svg className="pulse" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44h330l22-30 34 52 22-22h300l22-34 34 58 22-24h414" fill="none" stroke="#3fcf9f" strokeWidth="3" /></svg></div>
     <h2><T ar="شغال دلوقتي" en="Working now" /></h2>
-    <div className="grid wide">{SERVICES.filter((x) => x.live).map((x) => <button type="button" key={x.id} className="card pick green" onClick={() => d({ t: 'nav', to: x.to })}><h2><T x={x.name} /></h2><span className="small"><T x={x.sub} /></span></button>)}</div>
+    <div className="grid big">{BIG.map((x) => <button type="button" key={x.to} className="card pick" onClick={() => d({ t: 'nav', to: x.to })}><span style={{ fontSize: '1.7rem', lineHeight: 1 }} aria-hidden="true">{x.i}</span><h2><T x={x.name} /></h2><span className="small muted"><T x={x.sub} /></span></button>)}</div>
+    <div className="grid wide">{SERVICES.filter((x) => x.live && x.to !== 'hospital').map((x) => <button type="button" key={x.id} className="card pick green" onClick={() => d({ t: 'nav', to: x.to })}><h2><T x={x.name} /></h2><span className="small"><T x={x.sub} /></span></button>)}</div>
     <h2><T ar="قصص جاهزة للعرض" en="Stories to present" /></h2>
     <div className="grid tight">{STORIES.map((x) => <button type="button" key={x.id} className="card pick" onClick={() => play(x.id)}><h3>▶ <T x={x.title} /></h3><span className="small muted"><T x={x.sub} /></span></button>)}</div>
     <h2><T ar="مرحلة قادمة" en="Coming phase" /></h2>
@@ -112,6 +121,9 @@ export function Audit() {
 
 const ASKED: [L, L][] = [
   [l('هل ده نظام رسمي؟', 'Is this an official system?'), l('لا. ده نموذج مقترح ببيانات توضيحية، ومفيش فيه أي مريض حقيقي.', 'No. It is a proposed prototype with illustrative data and no real patients.')],
+  [l('ولو فيه مشروع منصة قائم أو بيتدرس؟', 'What if a platform project already exists or is being studied?'), l('النموذج ده بيكمّله وما بينافسوش. بيوري شكل الخدمة والضوابط والمسئوليات قبل اختيار أي تقنية أو شركة، وأي مشروع يقدر يبني عليه بإذن صاحبه.', 'This complements it and does not compete. It shows the service, controls and responsibilities before any technology or company is chosen, and any project can build on it with the author\'s permission.')],
+  [l('مين المسئول عن كل خدمة؟', 'Who answers for each service?'), l('كل خدمة مربوطة بإدارة من الهيكل المعتمد، وكل معاملة لها مسئول واحد وميعاد. الربط مقترح ومحتاج تأكيد من الوزارة. المراجعة الداخلية بتفحص بس، وما بتعتمدش ولا بتصرف.', 'Each service is linked to a department in the approved structure, and each request has one responsible role and a date. The link is proposed and needs confirming. Internal audit only examines; it never approves or pays.')],
+  [l('يعني المبادرات والقوافل هتتلغي؟', 'Would initiatives and convoys end?'), l('الأصل إن الخدمة نفسها تبقى موجودة كل يوم. الفحص خدمة ثابتة بتذكير، والعجز له خطة دائمة بتاريخ نهاية. والقوافل تفضل للطوارئ والكوارث.', 'The service itself should be there every day. Screening becomes a standing service with reminders, and a gap gets a permanent plan with an end date. Convoys remain for emergencies and disasters.')],
   [l('إيه اللي شغال فعلاً، وإيه المحاكاة؟', 'What really works, and what is simulated?'), l('شغال: قواعد الإنذار، وقرارات الأختام الأربعة، والمطالبات، والمخاطبات، والحفظ من غير نت، وحساب زوايا المفاصل وعدّ التمارين. محاكاة: مطابقة الوش، وجهاز الضغط، والبصمة، والرسائل، والمكالمات، والإسعاف. الأدوار كلها على نفس الجهاز، ولسه مفيش سيرفر بيربط الأجهزة.', 'Working: alert rules, four-stamp decisions, claims, correspondence, offline saving, joint angles and exercise counting. Simulated: face matching, the BP device, fingerprint, SMS, calls and ambulance. All roles run on one device; no server links devices yet.')],
   [l('هيحل محل الأنظمة الموجودة؟', 'Does it replace existing systems?'), l('لا. بيكمّلها: ملف الوزارة، والشراء الموحد، والتتبع الدوائي، وهيئة التأمين الصحي الشامل. الإضافة هي المتابعة الموثّقة في البيت.', 'No. It complements Ministry records, unified procurement, drug track and trace, and the Universal Health Insurance Authority. What it adds is verified follow-up at home.')],
   [l('مين يراجع المطالبات، ومين يراقب؟', 'Who reviews claims, and who oversees?'), l('هيئة التأمين الصحي الشامل تفحص وتقرر الدفع. المراجعة الداخلية جهة منفصلة: عينات وبلاغات فساد. محدش بيراجع شغل نفسه.', 'The Universal Health Insurance Authority reviews and decides payment. Internal Audit is separate: samples and corruption reports. Nobody checks their own work.')],

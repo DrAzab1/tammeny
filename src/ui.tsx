@@ -64,9 +64,13 @@ export function LogList({ filter }: { filter?: (who: L) => boolean }) {
   )
 }
 export const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+/** When the app was opened. Enough for validity and due dates, and stable while rendering. */
+export const NOW = Date.now()
+export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
+/** Points the way the text is read. */
+export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
-  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'audit', finale: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
+  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
 }
