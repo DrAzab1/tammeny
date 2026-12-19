@@ -12,8 +12,8 @@ export interface Stamps { face: Method; gps: Gps; time: 'ok' | 'pattern'; device
 
 const worst = (...xs: Level[]): Level => (xs.includes('red') ? 'red' : xs.includes('yellow') ? 'yellow' : 'green')
 
-export function bpLevel(sys: number, dia: number): Level {
-  const c = CLINICAL.bp
+export function bpLevel(sys: number, dia: number, preg = false): Level {
+  const c = preg ? CLINICAL.bpPregnant : CLINICAL.bp
   if (sys >= c.redSys || dia >= c.redDia) return 'red'
   if (sys >= c.yellowSys || dia >= c.yellowDia || sys < c.lowSys) return 'yellow'
   return 'green'
@@ -26,13 +26,13 @@ export function oxLevel(o: number): Level {
   const c = CLINICAL.oxygen
   return o < c.red ? 'red' : o < c.yellow ? 'yellow' : 'green'
 }
-export const vitalsLevel = (v: Vitals): Level => worst(bpLevel(v.sys, v.dia), gluLevel(v.glu), oxLevel(v.ox))
+export const vitalsLevel = (v: Vitals, preg = false): Level => worst(bpLevel(v.sys, v.dia, preg), gluLevel(v.glu), oxLevel(v.ox))
 
 /** A red reading that settles on repeat still goes to a doctor, so it never drops below yellow. */
-export function finalLevel(r: { first: Vitals; repeat?: Vitals }): Level {
-  const a = vitalsLevel(r.first)
+export function finalLevel(r: { first: Vitals; repeat?: Vitals; preg?: boolean }): Level {
+  const a = vitalsLevel(r.first, r.preg)
   if (a !== 'red' || !r.repeat) return a
-  return vitalsLevel(r.repeat) === 'red' ? 'red' : 'yellow'
+  return vitalsLevel(r.repeat, r.preg) === 'red' ? 'red' : 'yellow'
 }
 
 /** Four stamps in, one decision out. Fraud signals are held for people to look at, never silently rejected. */

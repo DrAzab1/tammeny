@@ -98,3 +98,10 @@ summary { cursor: pointer; min-height: 32px; } details[open] summary { margin-bo
 @media (max-width: 560px) { .story p { font-size: 1rem; line-height: 1.45; } .story { padding-top: 10px; } .story > div { gap: 7px; } }
 .stage { position: relative; width: 100%; max-height: 62dvh; border-radius: 14px; overflow: hidden; background: #16302a; } .stage video, .skel { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .stage video, .stage video + .skel { transform: scaleX(-1); }
 @media (max-width: 380px) { .bar { gap: 6px; padding-inline: 10px; } .bar h2 { font-size: .88rem; } .langs button { padding: 0 6px; font-size: .8rem; } }
+.tabs { position: fixed; z-index: 40; inset-inline: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; min-height: 60px; border: 0; background: none; color: var(--muted); font-size: .8rem; font-weight: 500; display: grid; justify-items: center; align-content: center; gap: 2px; line-height: 1.2; }
+.tabs button[aria-current] { color: var(--teal); font-weight: 700; box-shadow: inset 0 3px 0 var(--teal); }
+@media (min-width: 860px) { .tabs { margin: 0 auto 14px; width: 420px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 26px #0002; } }
+.btn.gold { background: var(--gold); border-color: var(--gold); color: #1d1402; } .btn.ghost { background: none; border-color: #7fd9bd; color: #c9f5e6; }
+.grid.tight { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); } @media (min-width: 860px) { .grid.tight { grid-template-columns: repeat(3, 1fr); } }
+.cut { background: var(--red-bg); color: var(--red-ink); }

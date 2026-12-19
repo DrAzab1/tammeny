@@ -3,7 +3,7 @@ import { DEMO_LOGIN, RULES } from './config'
 import { patientOf } from './engine'
 import { FaceCheck } from './FaceCheck'
 import { bpLevel, finalLevel, gluLevel, l, oxLevel, SYMPTOMS, vitalsLevel, type L } from './rules'
-import type { Reading } from './state'
+import { WHO, type Reading } from './state'
 import { Btn, clock, Kpi, LEVEL, LogList, N, Pill, T, Trend, useApp, useCountdown, useT } from './ui'
 
 export function Login() {
@@ -36,7 +36,9 @@ export function Visits() {
   const shown = q ? s.patients.filter((p) => !p.id.startsWith('f') && (p.nid.includes(q.trim()) || p.name.ar.includes(q.trim()) || p.name.en.toLowerCase().includes(q.trim().toLowerCase()))) : list
   const first = list.find((p) => !s.postponed[p.id])
   const save = (consent: boolean) => { d({ t: 'addPatient', name: name.trim(), age: +age, nid: q.replace(/\D/g, '').slice(-4).padStart(4, '0'), consent }); setForm(false); setName(''); setAge(''); setQ('') }
+  const open = s.active?.source === 'visitor' && s.active.rid ? patientOf(s, s.active.pid) : null
   return <>
+    {open ? <div className="card red"><h2><T ar={`قراءة ${open.name.ar} لسه مفتوحة`} en={`The reading for ${open.name.en} is still open`} /></h2><Btn kind="red fill" ar="كمّلها" en="Finish it" go={() => d({ t: 'nav', to: 'reading' })} /></div> : null}
     <div className="row between"><h1><T ar="زيارات اليوم" en="Today's visits" /></h1>
       <span className={`pill ${s.sim.online ? 'green' : 'yellow'}`}>{s.sim.online ? t(l('متصل', 'Online')) : t(l(`غير متصل · ${s.queue.length} في الانتظار`, `Offline · ${s.queue.length} waiting`))}</span></div>
     <div className="cols main">
@@ -48,7 +50,7 @@ export function Visits() {
           return <div key={p.id} className={`card ${p.tone === 'red' && !why ? 'edge-red' : ''}`}>
             <div className="row"><span className={`badge-n ${p.tone === 'red' ? 'red' : ''}`}>{i + 1}</span><div className="grow"><h2><T x={p.name} /></h2><p className="small muted">{p.age} · {t(p.place)} · {t(p.cond)}</p></div><Pill tone={p.tone === 'info' ? '' : p.tone} x={p.tag} /></div>
             {why ? <p className="small"><T ar={`مؤجلة: ${why.ar}`} en={`Postponed: ${why.en}`} /></p> : null}
-            <div className="row"><Btn kind="sm fill" ar="ابدأ الزيارة" en="Start visit" go={() => d({ t: 'openVisit', pid: p.id })} />{!why && s.todo.includes(p.id) ? <Btn kind="sm" ar="تأجيل" en="Postpone" pressed={later === p.id} go={() => setLater(later === p.id ? null : p.id)} /> : null}</div>
+            <div className="row"><Btn kind="sm fill" ar="ابدأ الزيارة" en="Start visit" go={() => d({ t: 'openVisit', pid: p.id })} />{!why && s.todo.includes(p.id) ? <Btn kind="sm" ar="تأجيل" en="Postpone" pressed={later === p.id} go={() => setLater(later === p.id ? null : p.id)} /> : null}<Btn kind="sm" ar="الملف" en="File" go={() => d({ t: 'openFile', pid: p.id, who: WHO.soad })} /></div>
             {later === p.id ? <div className="row">{WHY.map((w) => <Btn key={w.en} kind="sm" x={w} go={() => { d({ t: 'postpone', pid: p.id, why: w }); setLater(null) }} />)}</div> : null}
           </div>
         })}
@@ -96,7 +98,7 @@ export function Verify() {
 }
 
 function Vitals({ r }: { r: Reading }) {
-  const t = useT(), v = r.repeat ?? r.first, bp = bpLevel(v.sys, v.dia), g = gluLevel(v.glu), o = oxLevel(v.ox)
+  const t = useT(), v = r.repeat ?? r.first, bp = bpLevel(v.sys, v.dia, r.preg), g = gluLevel(v.glu), o = oxLevel(v.ox)
   return <>
     <div className={`card ${bp}`}><div className="row between"><h3><T ar="ضغط الدم" en="Blood pressure" /></h3><Pill tone={bp} x={LEVEL[bp]} /></div><div className="num big">{v.sys}/{v.dia}</div><p className="small">mmHg · {t(l('من الجهاز، مفيش كتابة يدوي', 'From the device, never typed'))}</p>{r.repeat ? <p className="small"><T ar="القراءة الأولى" en="First reading" /> <N>{r.first.sys}/{r.first.dia}</N></p> : null}</div>
     <div className="grid"><div className={`card ${g}`}><h3><T ar="السكر" en="Glucose" /></h3><div className="num">{v.glu}</div><p className="small">mg/dL · {t(LEVEL[g])}</p></div><div className={`card ${o}`}><h3><T ar="الأكسجين" en="Oxygen" /></h3><div className="num">{v.ox}%</div><p className="small">SpO₂ · {t(LEVEL[o])}</p></div></div>
@@ -120,7 +122,7 @@ export function Measure() {
     {s.sim.device === 'disconnected' ? <><p className="pill red"><T ar="جهاز الضغط مش متصل" en="BP device disconnected" /></p><Btn ar="إعادة توصيل الجهاز" en="Reconnect device" go={() => d({ t: 'sim', patch: { device: 'ok' } })} /></> : null}
     <Btn kind="fill full" ar="استلام القراءة من الجهاز (محاكاة)" en="Receive reading from device (simulated)" go={() => d({ t: 'measure' })} />
   </div>
-  const red = vitalsLevel(r.first) === 'red', danger = red && r.symptoms.length > 0, lvl = finalLevel(r)
+  const red = vitalsLevel(r.first, r.preg) === 'red', danger = red && r.symptoms.length > 0, lvl = finalLevel(r)
   return <>
     <div className="row between"><h1><T x={p.name} /></h1><span className={`pill ${r.stamps.face === 'none' ? 'yellow' : 'green'}`}><T ar={r.stamps.face === 'none' ? 'غير موثّقة' : 'موثّقة'} en={r.stamps.face === 'none' ? 'Unverified' : 'Verified'} /></span></div>
     <div className="cols two">
@@ -129,11 +131,12 @@ export function Measure() {
         {!s.sim.online ? <div className="card yellow"><T ar="مفيش نت. القراءة محفوظة على الجهاز، والطبيب لسه ما وصلوش حاجة." en="No network. The reading is saved here; the doctor has not received it yet." /></div> : null}
         {red ? <>
           <Repeat r={r} />
-          <div className="card"><h3><T ar="2 · اسأل عن الأعراض" en="2 · Ask about symptoms" /></h3><div className="grid">{SYMPTOMS.map((x) => <Btn key={x.id} kind="red sm" x={x.t} pressed={r.symptoms.includes(x.id)} go={() => d({ t: 'symptom', id: x.id })} />)}</div></div>
+          <div className="card"><h3><T ar="2 · اسأل عن الأعراض" en="2 · Ask about symptoms" /></h3><div className="grid">{SYMPTOMS.map((x) => <Btn key={x.id} kind="red sm" x={x.t} pressed={r.symptoms.includes(x.id)} go={() => d({ t: 'symptom', id: x.id })} />)}</div><Btn kind="sm full" ar="مفيش أعراض" en="No symptoms" pressed={!!r.noSymptoms} go={() => d({ t: 'noSymptoms' })} /></div>
           {danger ? <div className="card red" data-focus><h2><T ar="عرض خطر: إسعاف فوراً" en="Danger symptom: ambulance now" /></h2>{!s.sim.online ? <p><T ar="مفيش نت: اتصل بالإسعاف 123 من أي تليفون." en="No network: call the ambulance on 123 from any phone." /></p> : null}</div> : null}
           <Btn kind={`red full ${danger ? 'fill' : ''}`} ar={r.ambulance ? 'الإسعاف في الطريق · المكان اتبعت (محاكاة)' : 'طلب إسعاف (محاكاة)'} en={r.ambulance ? 'Ambulance on its way · location sent (simulated)' : 'Request ambulance (simulated)'} disabled={r.ambulance} go={() => d({ t: 'ambulance' })} />
           <Btn kind="full" ar={r.called ? 'الطبيب المناوب اتبلّغ' : 'اتصل بالطبيب المناوب (محاكاة)'} en={r.called ? 'On-call doctor notified' : 'Call the on-call doctor (simulated)'} disabled={r.called} go={() => d({ t: 'callDoctor' })} />
-        </> : <div className={`card ${lvl}`}><h2><T ar={lvl === 'green' ? 'زي الفل. الزيارة الجاية في ميعادها' : 'الطبيب هيراجعها خلال 48 ساعة'} en={lvl === 'green' ? 'On target. Next visit as planned' : 'A doctor reviews it within 48 hours'} /></h2></div>}
+        </> : <div className={`card ${lvl}`}><h2><T ar={lvl === 'green' ? 'زي الفل. الزيارة الجاية في ميعادها' : r.preg ? 'حامل: الطبيب هيراجعها النهارده' : 'الطبيب هيراجعها خلال 48 ساعة'} en={lvl === 'green' ? 'On target. Next visit as planned' : r.preg ? 'Pregnant: a doctor reviews it today' : 'A doctor reviews it within 48 hours'} /></h2></div>}
+        <div className="card"><h3><T ar="أخد الدوا النهارده؟" en="Took the medicine today?" /></h3><div className="row">{([['yes', l('أيوه', 'Yes')], ['missed', l('نسي', 'Missed it')], ['out', l('الدوا خلص', 'It ran out')]] as const).map(([v, x]) => <Btn key={v} kind="sm" x={x} pressed={r.meds === v} go={() => d({ t: 'meds', v })} />)}</div>{r.meds === 'out' ? <p className="small"><T ar="الصيدلية هتجهزه أول ما تحفظ" en="The pharmacy will pack it once you save" /></p> : null}</div>
         <Btn kind="fill full" ar="حفظ وإنهاء" en="Save and finish" go={() => d({ t: 'finish' })} />
       </div>
     </div>
@@ -151,6 +154,7 @@ export function Family() {
     <div className={`card ${lvl}`}><h3><T ar="آخر ضغط" en="Last blood pressure" /></h3><div className="num big">{v ? `${v.sys}/${v.dia}` : `${p.history.at(-1)}/82`}</div><h2><T ar={lvl === 'green' ? 'ممتاز، كمّل على علاجك' : lvl === 'yellow' ? 'الدكتور هيراجعها خلال 48 ساعة' : 'خليك مرتاح، الدكتور هيكلمك'} en={lvl === 'green' ? 'On target. Keep taking your medicine' : lvl === 'yellow' ? 'A doctor will review it within 48 hours' : 'Stay seated, the doctor will call'} /></h2></div>
     {watch && pid === 'f1' ? <div className="card yellow"><h3><T ar="الساعة سجّلت نبض غير منتظم 2:14 ص" en="Watch: irregular pulse at 2:14 am" /></h3><p className="small"><T ar="الساعة للتنبيه بس. أكّد بقياس من جهاز الضغط." en="The watch only alerts. Confirm with the BP monitor." /></p><Btn kind="sm" ar="قيس للتأكيد" en="Measure to confirm" go={() => { setWatch(false); d({ t: 'familyStart', pid }) }} /></div> : null}
     <Btn kind="fill full" ar="قيس دلوقتي" en="Measure now" go={() => d({ t: 'familyStart', pid })} />
+    <Btn kind="full" ar="ملفي ومين فتحه" en="My file and who opened it" go={() => d({ t: 'openFile', pid, who: l('الأسرة', 'Family') })} />
     <Btn kind="full" ar="كلّم الوحدة الصحية (محاكاة)" en="Call the health unit (simulated)" go={() => d({ t: 'toast', toast: { tone: 'info', text: l('الوحدة الصحية على الخط (محاكاة)', 'The health unit is on the line (simulated)') } })} />
     <Btn kind="sm full" ar="محاكاة: 7 أيام من غير قياس" en="Simulate: 7 days with no reading" go={() => d({ t: 'sevenDays', pid })} />
     {s.msgs.filter((m) => m.pid === pid).slice(-2).map((m) => <div key={m.id} className={`bubble ${m.kind}`}><T x={m.text} /></div>)}
@@ -173,8 +177,8 @@ export function Sms() {
 const DOSES: L[] = [l('لوسارتان 100 مجم', 'Losartan 100 mg'), l('أملوديبين 10 مجم', 'Amlodipine 10 mg'), l('ميتفورمين 1000 مجم', 'Metformin 1000 mg')]
 export function Doctor() {
   const { s, d } = useApp(), t = useT(), rank = { red: 0, yellow: 1, green: 2 }, [sel, setSel] = useState<string | null>(null), [mode, setMode] = useState<null | 'dose' | 'refer' | 'amb' | 'video'>(null)
-  const q = [...s.alerts].sort((a, b) => +a.closed - +b.closed || +b.ambulance - +a.ambulance || rank[a.level] - rank[b.level] || b.ts - a.ts), open = q.filter((x) => !x.closed)
-  const al = (s.story ? s.alerts.find((x) => x.rid) : q.find((x) => x.id === sel)) ?? q[0], p = patientOf(s, al.pid), r = s.readings.find((x) => x.id === al.rid)
+  const q = [...s.alerts].sort((a, b) => +a.closed - +b.closed || +b.ambulance - +a.ambulance || rank[a.level] - rank[b.level] || +!!patientOf(s, b.pid).pregnant - +!!patientOf(s, a.pid).pregnant || b.ts - a.ts), open = q.filter((x) => !x.closed)
+  const al = (s.story ? s.alerts.find((x) => x.id.startsWith('al-')) : q.find((x) => x.id === sel)) ?? q[0], p = patientOf(s, al.pid), r = s.readings.find((x) => x.id === al.rid)
   const act = (f: () => void) => () => { f(); setMode(null) }
   return <>
     <div className="grid"><Kpi x={l('تنبيهات حمراء', 'Red alerts')} v={open.filter((x) => x.level === 'red').length} tone="red" /><Kpi x={l('صفراء، خلال 48 ساعة', 'Yellow, within 48 h')} v={open.filter((x) => x.level === 'yellow').length} /><Kpi x={l('قراءات اليوم', 'Readings today')} v={412 + s.readings.filter((x) => !s.queue.includes(x.id)).length} /><Kpi x={l('أدوية ناقصة تحتاج بديل', 'Missing medicines')} v={s.packs.filter((x) => x.status === 'short').length} /></div>
@@ -188,8 +192,9 @@ export function Doctor() {
           {al.escalated ? <span className="pill yellow"><T ar="اتحول للطبيب البديل" en="Moved to the second doctor" /></span> : null}
           <Trend values={[...p.history, ...(r ? [(r.repeat ?? r.first).sys] : [])]} />
           <div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(p.drug)}</b></div>
-          <div className="line"><T ar="الأعراض" en="Symptoms" /><b>{r?.symptoms.length ? r.symptoms.map((x) => t(SYMPTOMS.find((y) => y.id === x)!.t)).join('، ') : t(l('لم يُبلّغ عن أعراض خطر', 'No danger symptoms reported'))}</b></div>
+          <div className="line"><T ar="الأعراض" en="Symptoms" /><b>{r?.symptoms.length ? r.symptoms.map((x) => t(SYMPTOMS.find((y) => y.id === x)!.t)).join('، ') : t(!r || r.noSymptoms ? l('لم يُبلّغ عن أعراض خطر', 'No danger symptoms reported') : l('لسه ما اتسألش', 'Not asked yet'))}</b></div>
           {r ? <div className="line"><T ar="التوثيق" en="Verification" /><b>{t(r.stamps.face === 'none' ? l('غير موثّقة، تأكد من الهوية', 'Unverified, confirm identity') : l('موثّقة', 'Verified'))}</b></div> : null}
+          <Btn kind="sm" ar="افتح الملف الكامل" en="Open the full file" go={() => d({ t: 'openFile', pid: p.id, who: WHO.mona })} />
           {al.actions.length ? <div className="stack small">{al.actions.map((x, i) => <div key={i}>✓ {t(x)}</div>)}</div> : null}
         </div>
         {!al.closed ? <div className="card">

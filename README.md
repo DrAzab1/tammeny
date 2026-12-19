@@ -9,4 +9,5 @@ Prototype with illustrative data. Not an official system.
 - `.github/workflows/build.yml`: publishes the link and builds the Android APK
 
 Names, alert limits and the demo login are in `src/config.ts`. Alert limits are provisional and need a clinician's approval.
-Real blink detection needs Google's `face_landmarker.task` in `public/mp/`; without it the app falls back to simulation.
+The camera models (`face_landmarker.task`, `pose_landmarker_lite.task`) are in `public/mp/`; without them, or without a camera, the app falls back to simulation.
+The published link also works offline after the first visit (`public/sw.js`).

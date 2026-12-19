@@ -3,13 +3,13 @@ import { l, reasonFor, type Decision, type Gps, type L, type Level, type Method,
 
 export type ClaimStatus = Decision | 'asked' | 'review' | 'paidAfter' | 'refused'
 export type Screen =
-  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio'
+  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
 export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level; repeat: 'down' | 'still'; online: boolean; camera: boolean }
-export interface Patient { id: string; name: L; age: number; place: L; cond: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; drug: L }
-export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; stamps: Stamps; ambulance: boolean; called: boolean; done: boolean }
+export interface Patient { id: string; name: L; age: number; place: L; cond: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; drug: L; pregnant?: boolean; withdrawn?: boolean }
+export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; called: boolean; done: boolean }
 export interface Claim { id: string; rid?: string; site: L; by: string; stamps: Stamps; status: ClaimStatus; reason?: L; question?: string }
 export interface PhysioSession { ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
 /** Internal Audit work: a suspicion sent by the insurer, a corruption report, or a drawn sample. */
@@ -29,6 +29,7 @@ export interface State {
   sessions: PhysioSession[]; claims: Claim[]; cases: Case[]; alerts: Alert[]; msgs: Msg[]; missedCalls: number
   referrals: Referral[]; packs: Pack[]; strips: { who: L; n: number; ordered: boolean }[]
   log: { ts: number; who: L; what: L }[]; supervisor: L[]; recs: { id: string; text: L; started: boolean }[]
+  filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number }[]; big: boolean
   letters: Letter[]; org: string; rank: Rank
   touched: string[]; toast: Toast | null; story: { id: string; step: number } | null; seq: number
 }
@@ -44,7 +45,8 @@ export type Action =
   | { t: 'voice'; pid: string } | { t: 'reminder'; pid: string } | { t: 'reply'; pid: string } | { t: 'noReply'; pid: string } | { t: 'sevenDays'; pid: string }
   | { t: 'arrive'; id: string } | { t: 'noshow'; id: string } | { t: 'pack'; id: string } | { t: 'short'; id: string } | { t: 'alternative'; id: string } | { t: 'reorder'; i: number }
   | { t: 'tryPay'; id: string } | { t: 'ask'; id: string; q: string } | { t: 'answer'; id: string; ok: boolean } | { t: 'examine'; id: string } | { t: 'examined'; id: string; outcome: 'pay' | 'refuse' | 'suspect' }
-  | ({ t: 'physioSave' } & Omit<PhysioSession, 'ts'>) | { t: 'drawSample' } | { t: 'tip' } | { t: 'caseResult'; id: string; confirmed: boolean }
+  | ({ t: 'physioSave' } & Omit<PhysioSession, 'ts'>) | { t: 'noSymptoms' } | { t: 'meds'; v: 'yes' | 'missed' | 'out' } | { t: 'openFile'; pid: string; who: L } | { t: 'consent'; pid: string; on: boolean } | { t: 'big'; on: boolean }
+  | { t: 'drawSample' } | { t: 'tip' } | { t: 'caseResult'; id: string; confirmed: boolean }
   | { t: 'fraudBatch' } | { t: 'rec'; id: string } | { t: 'story'; id: string | null; step?: number }
   | { t: 'seat'; org?: string; rank?: Rank } | { t: 'letterNew'; to: string; subject: string; body: string; urgent: boolean } | { t: 'letterOp'; id: string; op: LetterOp; text?: string } | { t: 'letterLate'; id: string }
 
@@ -57,7 +59,7 @@ export const PLACE = { tuna: l('تونا الجبل', 'Tuna El-Gebel'), ash: l('
 export const OK: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }
 export const freshAuth = (): Auth => ({ step: 'password', pwTries: 0, faceTries: 0, locked: null, resetAsked: false })
 
-const P = (id: string, name: L, age: number, place: L, cond: L, tag: L, tone: Patient['tone'], nid: string, history: number[], drug: L): Patient => ({ id, name, age, place, cond, tag, tone, nid, history, drug })
+const P = (id: string, name: L, age: number, place: L, cond: L, tag: L, tone: Patient['tone'], nid: string, history: number[], drug: L, pregnant = false): Patient => ({ id, name, age, place, cond, tag, tone, nid, history, drug, pregnant })
 const C = (id: string, site: L, by: string, p: Partial<Stamps>, status: ClaimStatus): Claim => ({ id, site, by, stamps: { ...OK, ...p }, status, reason: reasonFor({ ...OK, ...p }) })
 const A = (id: string, pid: string, level: Level, info: L, ts: number): Alert => ({ id, pid, level, info, ts, actions: [], closed: false, escalated: false, ambulance: false })
 
@@ -70,7 +72,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     patients: [
       P('p1', l('الحاج محمد حسن إدريس', 'Mohamed Hassan Idris'), 67, PLACE.tuna, l('ضغط', 'Hypertension'), l('متابعة حمراء', 'Red follow-up'), 'red', '0517', [152, 160, 182], l('لوسارتان 50 مجم', 'Losartan 50 mg')),
       P('p2', l('فاطمة عبد الرحيم', 'Fatma Abdel Rahim'), 58, PLACE.tuna, l('سكر وضغط', 'Diabetes, hypertension'), l('متأخرة 9 أيام', '9 days overdue'), 'yellow', '2204', [138, 144, 141], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
-      P('p3', l('هند صالح', 'Hend Saleh'), 27, PLACE.ash, l('ضغط الحمل', 'BP in pregnancy'), l('حامل · أسبوع 32', 'Pregnant, week 32'), 'info', '9310', [118, 131, 142], l('ميثيل دوبا 250 مجم', 'Methyldopa 250 mg')),
+      P('p3', l('هند صالح', 'Hend Saleh'), 27, PLACE.ash, l('ضغط الحمل', 'BP in pregnancy'), l('حامل · أسبوع 32', 'Pregnant, week 32'), 'info', '9310', [118, 131, 142], l('ميثيل دوبا 250 مجم', 'Methyldopa 250 mg'), true),
       P('p4', l('عثمان جابر', 'Othman Gaber'), 71, PLACE.delga, l('ضغط', 'Hypertension'), l('زيارة شهرية', 'Monthly visit'), 'green', '7741', [136, 133, 134], l('أملوديبين 5 مجم', 'Amlodipine 5 mg')),
       P('p5', l('زينب علي', 'Zeinab Ali'), 59, PLACE.delga, l('سكر', 'Diabetes'), l('سكر مرتفع', 'High glucose'), 'red', '6120', [130, 134, 132], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
       P('f1', l('الحاج حسن', 'Hajj Hassan'), 64, PLACE.ps, l('ضغط', 'Hypertension'), l('ملف أسرة', 'Family file'), 'green', '1190', [134, 131, 128], l('أملوديبين 5 مجم', 'Amlodipine 5 mg')),
@@ -78,7 +80,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     ],
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')],
-    cases: [],
+    cases: [], filePid: 'p1', fileFrom: 'home', views: [], big: false,
     sessions: [[21, 128, 6, 5], [14, 136, 8, 4], [7, 143, 9, 3]].map(([ago, best, reps, pain]) => ({ ts: now - ago * 1440 * MIN, ex: 'knee', side: 'right', best, reps, pain, real: false })),
     alerts: [
       A('a5', 'p5', 'red', l('سكر 342 · عطش وإرهاق', 'Glucose 342 · thirst, fatigue'), now - 2 * MIN),

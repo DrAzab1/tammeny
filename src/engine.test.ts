@@ -52,7 +52,7 @@ describe('visit', () => {
   it('red cannot be finished without a repeat or an ambulance', () => {
     const s = run(visit({ reading: 'red' }), { t: 'finish' })
     expect(s.active).not.toBeNull()
-    expect(run(s, { t: 'repeat' }, { t: 'finish' }).active).toBeNull()
+    expect(run(s, { t: 'repeat' }, { t: 'noSymptoms' }, { t: 'finish' }).active).toBeNull()
     expect(run(s, { t: 'ambulance' }, { t: 'finish' }).active).toBeNull()
   })
   it('a danger symptom cannot be finished without an ambulance', () => {

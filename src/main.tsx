@@ -1,10 +1,20 @@
-import { StrictMode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { clear } from './storage'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+/** A crash in front of an audience shows a way back, never a white page. */
+class Safety extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <main className="wrap"><div className="card center"><h1>حصلت مشكلة في العرض</h1><p lang="en">Something went wrong in the demo</p>
+      <button type="button" className="btn fill" onClick={() => { clear(); location.reload() }}>ابدأ من الأول · Start over</button></div></main>
+  }
+}
+createRoot(document.getElementById('root')!).render(<StrictMode><Safety><App /></Safety></StrictMode>)
+
+// Only for the published link: the APK and the one-file version are already offline.
+if (location.protocol === 'https:' && location.hostname !== 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {})

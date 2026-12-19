@@ -68,5 +68,5 @@ export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { da
 
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
-  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', finale: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
+  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'audit', finale: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
 }

@@ -8,6 +8,8 @@ export const APP = {
 // PROVISIONAL: must be confirmed by a clinician before any real use.
 export const CLINICAL = {
   bp: { redSys: 180, redDia: 110, yellowSys: 140, yellowDia: 90, lowSys: 90 },
+  // Pregnancy: severe from 160/110, and anything from 140/90 is looked at the same day.
+  bpPregnant: { redSys: 160, redDia: 110, yellowSys: 140, yellowDia: 90, lowSys: 90 },
   glucose: { red: 300, yellow: 140, low: 70 },
   oxygen: { red: 90, yellow: 95 },
 }
