@@ -293,7 +293,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       log(WHO.ministry, 'اعتماد توصية وإرسال خطاب بالتنفيذ', 'Recommendation approved and a letter sent')
       toast('green', `طلع خطاب رسمي إلى ${ORGS[REC_TO[a.id]].name.ar}`, `An official letter went to ${ORGS[REC_TO[a.id]].name.en}`); touch('letters'); break
     }
-    case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null }); break
+    case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null, toast: null }); break
 
     case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank }); break
     case 'letterNew': {

@@ -163,6 +163,7 @@ describe('letters', () => {
 describe('stories', () => {
   const play = (id: string) => STORIES.find((x) => x.id === id)!.steps.flatMap((x) => x.run).reduce((s, a) => reduce(s, resolve(a, s)), initial())
   it.each(STORIES.map((x) => x.id))('%s reaches the finale', (id) => expect(play(id).screen).toBe('finale'))
+  it('leaving a story leaves no old message behind', () => expect(reduce(play('letter'), { t: 'story', id: null }).toast).toBeNull())
   it('rescue: dose to pharmacy, alert closed, claim paid', () => {
     const s = play('rescue')
     expect([s.packs[0].drug.en, s.alerts.find((a) => a.rid)!.closed, s.claims[0].status]).toEqual(['Losartan 100 mg', true, 'pay'])
