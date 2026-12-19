@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { RULES } from './config'
-import { cameraError, model, WASM } from './mp'
+import { blink, cameraError, model, startBlinks, WASM } from './mp'
 import { l, type L, type Method } from './rules'
 import { Btn, T, useApp, useT } from './ui'
 
@@ -25,13 +25,16 @@ function useLiveness(on: boolean, onLive: () => void) {
       const { FaceLandmarker } = await import('@mediapipe/tasks-vision')
       const lm = await FaceLandmarker.createFromOptions(WASM,
         { baseOptions: { modelAssetBuffer: bytes }, runningMode: 'VIDEO', outputFaceBlendshapes: true, numFaces: 1 })
+      if (stop) { lm.close(); return }
       close = () => lm.close()
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
-      if (stop || !video.current) return
+      const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+      // The person may have left while the camera was opening: switch it off at once.
+      if (stop || !video.current) { got.getTracks().forEach((t) => t.stop()); return }
+      stream = got
       video.current.srcObject = stream
       await video.current.play()
       setReady(true)
-      let shut = false, n = 0, left = false, right = false, last = -1
+      let eyes = startBlinks(), left = false, right = false, last = -1
       const tick = () => {
         const v = video.current
         if (stop || !v) return
@@ -40,12 +43,12 @@ function useLiveness(on: boolean, onLive: () => void) {
           const r = lm.detectForVideo(v, performance.now()), shapes = r.faceBlendshapes[0]?.categories, pts = r.faceLandmarks[0]
           if (shapes && pts) {
             const score = (k: string) => shapes.find((c) => c.categoryName === k)?.score ?? 0, eye = Math.min(score('eyeBlinkLeft'), score('eyeBlinkRight'))
-            if (eye > 0.5) shut = true
-            else if (eye < 0.25 && shut) { shut = false; n++; setBlinks(n) }
+            eyes = blink(eyes, eye)
+            setBlinks(eyes.n)
             // Nose position between the two face edges: 0.5 is straight ahead.
             const turn = (pts[1].x - pts[234].x) / (pts[454].x - pts[234].x)
             left ||= turn < 0.3; right ||= turn > 0.7
-            if (n >= 2 || (left && right)) { cb.current(); return }
+            if (eyes.n >= 2 || (left && right)) { cb.current(); return }
           }
         }
         raf = requestAnimationFrame(tick)
