@@ -23,64 +23,64 @@ function add(side: TxType['side'], group: string, rows: string, p: Partial<TxTyp
   }
 }
 add('patient', 'visit', `
-clinic | حجز عيادة | Book a clinic | hospital.check.1 hospital.issue.1 | queue id
+clinic | حجز موعد في عيادة | Book a clinic | hospital.check.1 hospital.issue.1 | queue id
 unitvisit | حجز في الوحدة الصحية | Book at the health unit | unit.issue.1 | queue book
 tele | استشارة عن بعد | Remote consultation | hospital.check.1 hospital.act.1 | trip queue
 second | رأي طبي ثانٍ | Second opinion | hospital.check.2 council.decide.5 | carry repeat
 homevisit | زيارة منزلية لكبار السن | Home visit for older people | unit.check.1 unit.act.3 | trip
 refer | تحويل لمستشفى أعلى | Referral to a higher hospital | unit.check.1 hospital.decide.1 | carry stamp
-bed | سرير رعاية أو حضّانة | Intensive care or neonatal bed | hospital.decide.0 hospital.act.0 | trip queue
+bed | سرير رعاية مركزة أو حضّانة | Intensive care or neonatal bed | hospital.decide.0 hospital.act.0 | trip queue
 oplist | قائمة انتظار العمليات | Surgery waiting list | hospital.check.3 council.decide.7 hospital.issue.3 | queue carry
 transport | نقل مريض غير طارئ | Non-emergency transport | hospital.check.1 hospital.act.1 | trip`)
 add('patient', 'test', `
-labtest | طلب تحليل | Request a test | unit.check.1 hospital.act.1 | repeat queue
-scan | طلب أشعة | Request a scan | unit.check.1 hospital.act.3 | repeat queue
+labtest | طلب تحليل معملي | Request a test | unit.check.1 hospital.act.1 | repeat queue
+scan | طلب فحص أشعة | Request a scan | unit.check.1 hospital.act.3 | repeat queue
 explain | شرح النتيجة بلغة بسيطة | Explain my result plainly | unit.act.1 | trip`)
 add('patient', 'med', `
-refill | صرف العلاج الشهري | Monthly refill | unit.check.1 pharm.issue.1 | queue stamp
+refill | صرف علاج الأمراض المزمنة الشهري | Monthly refill | unit.check.1 pharm.issue.1 | queue stamp
 deliver | توصيل الدواء إلى المنزل | Home delivery | pharm.check.1 pharm.act.2 | trip queue
-missing | دواء ناقص | Missing medicine | pharm.check.1 pharm.act.2 | trip
-sideeffect | بلاغ أعراض جانبية | Report a side effect | pharm.check.1 quality.decide.3 | trip`)
+missing | الإبلاغ عن دواء ناقص | Missing medicine | pharm.check.1 pharm.act.2 | trip
+sideeffect | الإبلاغ عن الأعراض الجانبية للأدوية | Report a side effect | pharm.check.1 quality.decide.3 | trip`)
 add('patient', 'family', `
 pregnancy | متابعة حمل | Antenatal care | unit.check.1 unit.act.7 | book queue
-childvacc | تطعيم طفل | Child vaccination | unit.check.1 unit.act.2 | book id
+childvacc | تطعيمات الأطفال | Child vaccination | unit.check.1 unit.act.2 | book id
 planning | تنظيم الأسرة | Family planning | unit.act.2 | queue
 newborn | فحص حديثي الولادة | Newborn screening | unit.act.2 hospital.check.3 | book
 birthfix | تصحيح إخطار ميلاد | Correct a birth notification | hospital.check.1 unit.issue.1 | trip id`)
 add('patient', 'money', `
-enrol | اشتراك في التأمين | Join health insurance | insurer.check.2 insurer.issue.1 | id stamp
-approval | موافقة على علاج | Treatment approval | hospital.check.1 insurer.decide.2 | carry stamp
-state | علاج على نفقة الدولة | State-funded treatment | hospital.check.1 council.decide.3 fund.issue.2 | trip carry stamp repeat
+enrol | الاشتراك في التأمين الصحي | Join health insurance | insurer.check.2 insurer.issue.1 | id stamp
+approval | الموافقة المسبقة على العلاج | Treatment approval | hospital.check.1 insurer.decide.2 | carry stamp
+state | العلاج على نفقة الدولة | State-funded treatment | hospital.check.1 council.decide.3 fund.issue.2 | trip carry stamp repeat
 appeal | اعتراض على قرار تأمين | Appeal an insurance decision | insurer.check.2 council.decide.5 | trip
 estimate | تكلفة الخدمة قبل البدء | Cost before you start | hospital.issue.1 | queue`)
 add('patient', 'money', `
-refund | استرداد مصاريف | Refund of expenses | insurer.check.3 council.decide.5 pay.pay.5 | id carry`, { money: true, invoice: true })
+refund | استرداد مصروفات العلاج | Refund of expenses | insurer.check.3 council.decide.5 pay.pay.5 | id carry`, { money: true, invoice: true })
 add('patient', 'paper', `
-report | تقرير طبي | Medical report | hospital.check.1 council.approve.2 hospital.issue.1 | trip stamp
+report | طلب تقرير طبي | Medical report | hospital.check.1 council.approve.2 hospital.issue.1 | trip stamp
 copy | نسخة من ملفي | Copy of my record | hospital.issue.1 | trip queue
 fix | تصحيح بيانات في ملفي | Correct my record | hospital.check.2 quality.decide.3 | trip
 sick | إجازة مرضية | Sick leave | hospital.check.1 council.decide.2 hospital.issue.1 | carry stamp
-disability | كشف طبي للإعاقة | Disability assessment | hospital.check.3 council.decide.14 hospital.issue.2 | repeat carry
-delegate | توكيل قريب على الملف | Let a relative manage my record | hospital.check.1 hospital.issue.1 | trip
+disability | الكشف الطبي لإثبات الإعاقة | Disability assessment | hospital.check.3 council.decide.14 hospital.issue.2 | repeat carry
+delegate | تفويض أحد الأقارب في إدارة الملف | Let a relative manage my record | hospital.check.1 hospital.issue.1 | trip
 death | إخطار وفاة | Death notification | hospital.check.0 unit.issue.1 | trip carry`)
 add('patient', 'prevent', `
-travel | تطعيم السفر | Travel vaccines | prevent.check.1 prevent.issue.1 | queue
+travel | تطعيمات السفر | Travel vaccines | prevent.check.1 prevent.issue.1 | queue
 screen | فحص مبكر (سكر، ضغط، أورام) | Early screening | unit.act.3 | repeat
-outbreak1 | بلاغ عن مرض معدٍ | Report an infectious disease | prevent.check.0 prevent.act.1 | trip
+outbreak1 | الإبلاغ عن مرض معدٍ | Report an infectious disease | prevent.check.0 prevent.act.1 | trip
 water | بلاغ عن طعام أو مياه ملوثة | Report unsafe food or water | prevent.check.1 prevent.visit.2 | trip`)
 add('patient', 'support', `
 mental | دعم نفسي بسرية | Confidential mental health support | hospital.act.1 | queue
 addiction | علاج الإدمان بسرية | Confidential addiction treatment | hospital.act.1 | queue`, { secret: true })
 add('patient', 'support', `
 rehab | علاج طبيعي وتأهيل | Physiotherapy and rehabilitation | hospital.check.2 hospital.act.5 | carry
-device | طرف صناعي أو سماعة | Prosthesis or hearing aid | hospital.check.3 council.decide.7 hospital.act.14 | carry repeat
+device | طرف صناعي أو سماعة أذن | Prosthesis or hearing aid | hospital.check.3 council.decide.7 hospital.act.14 | carry repeat
 palliative | رعاية تلطيفية في المنزل | Palliative care at home | unit.check.1 hospital.act.2 | trip
-donate | تبرع بالدم | Donate blood | hospital.issue.1 | queue`)
+donate | التبرع بالدم | Donate blood | hospital.issue.1 | queue`)
 add('patient', 'voice', `
-complaint | شكوى من خدمة | Complain about a service | quality.check.2 gov.decide.5 | trip
+complaint | شكوى من خدمة صحية | Complain about a service | quality.check.2 gov.decide.5 | trip
 praise | شكر أو اقتراح | Thanks or a suggestion | quality.check.5 | trip`)
 add('patient', 'voice', `
-whistle | بلاغ فساد سري | Confidential corruption report | audit.check.2 gov.decide.10 | trip`, { secret: true })
+whistle | بلاغ سري عن فساد | Confidential corruption report | audit.check.2 gov.decide.10 | trip`, { secret: true })
 
 const BUY = 'head.approve.2 budget.check.2 sector.approve.3>100000 minister.approve.5>1000000'
 add('staff', 'buy', `
@@ -107,13 +107,13 @@ grievance | تظلم من نتيجة التكليف | Appeal a placement result 
 promote | ترقية | Promotion | hr.check.5 sector.decide.7! hr.act.3 | carry retype
 train | تدريب | Training | head.approve.2 hr.act.5 | stamp
 appraise | تقييم أداء | Performance review | head.check.7 sector.approve.5 hr.act.3 | retype
-shift | جدول نوبتجيات | Duty roster | head.check.2 hospital.approve.2 | retype
+shift | جدول النوبات | Duty roster | head.check.2 hospital.approve.2 | retype
 investigate | إحالة لتحقيق | Refer for investigation | head.check.2 legal.act.10 sector.decide.5! | carry
 clear | إخلاء طرف | Clearance on leaving | store.check.1 it.act.1 pay.check.1 hr.issue.1 | trip stamp`)
 add('staff', 'license', `
 facility | ترخيص منشأة طبية | License a medical facility | license.check.3 quality.visit.10 legal.check.3 sector.approve.5 license.issue.2 | id carry stamp trip
-practice | مزاولة مهنة | Licence to practise | license.check.3 council.decide.7 license.issue.2 | id stamp trip
-advert | موافقة على إعلان طبي | Approve a medical advert | license.check.2 council.decide.3! license.issue.1 | carry
+practice | ترخيص مزاولة المهنة | Licence to practise | license.check.3 council.decide.7 license.issue.2 | id stamp trip
+advert | الموافقة على إعلان طبي | Approve a medical advert | license.check.2 council.decide.3! license.issue.1 | carry
 renew | تجديد ترخيص | Renew a licence | license.check.2 quality.visit.7 license.issue.1 | id retype`)
 add('staff', 'quality', `
 inspect | تفتيش على منشأة | Inspect a facility | quality.visit.3 head.check.2 sector.decide.3 | carry book

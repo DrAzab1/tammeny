@@ -29,5 +29,5 @@ export function seedPlatform(now: number): Platform {
   mk('leave', 'emp', { title: 'إجازة 5 أيام' }, 0, 3)
   mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب' }, 1, 1)
   mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة ونصف', pid: 'f1' }, 0, 0)
-  return { charts: seedCharts(now), dept: 'er', hospPid: 'p1', person: 1, tx, role: 'head', tab: 'mine', sel: null, reports: seedReports(now), directives: seedDirectives(now), stop: null, blocked: [], wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
+  return { charts: seedCharts(now), dept: 'er', hospPid: 'p1', person: 1, tx, role: 'head', tab: 'mine', sel: null, reports: seedReports(now), directives: seedDirectives(now), stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }

@@ -11,19 +11,23 @@ import { Audit, Claims, Finale, Home, Letters, Ministry, Questions, Roles, Servi
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { load, save } from './storage'
 import { resolve, STORIES } from './stories'
+import { Flows } from './screensFlows'
+import { Kpis } from './screensKpi'
+import { BeforeAfter, CheckDoc, Pilot } from './screensExtra'
+import { HealthMap } from './screensMap'
 import { Connect, Overview, Tourism } from './screensTour'
 import { BACK, Btn, Ctx, N, Pulse, T } from './ui'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الرائدة سعاد', 'Visitor Soad'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('مركز المتابعة عن بعد', 'Telemonitoring hub'),
   family: l('تطبيق الأسرة', 'Family app'), sms: l('رسائل ومكالمات', 'SMS and voice'), unit: l('وحدة طب الأسرة بالأشمونين', 'Al-Ashmunein health unit'), claims: l('هيئة التأمين الصحي الشامل · المطالبات', 'Universal Health Insurance · Claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('سجل القرارات', 'Decision log'), audit: l('المراجعة الداخلية', 'Internal Audit'), questions: l('أسئلة المسؤولين', "Officials' questions"), ministry: l('لوحة المتابعة الوطنية', 'National dashboard'), letters: l('المخاطبات', 'Correspondence'),
-  hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('معاملات الوزارة', 'Ministry work'), controls: l('الضوابط الرقابية', 'Internal controls'), about: l('عن المنصة وصاحبها', 'About and author'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('المنصة من كل ناحية', 'Every viewpoint'), overview: l('لوحة عامة توضيحية', 'Illustrative overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'),
+  hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('معاملات الوزارة', 'Ministry work'), controls: l('الضوابط الرقابية', 'Internal controls'), about: l('عن المنصة وصاحبها', 'About and author'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('المنصة من كل ناحية', 'Every viewpoint'), overview: l('لوحة عامة توضيحية', 'Illustrative overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء التلقائية', 'Automatic performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'),
 }
 const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Hospital, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism,
-  'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Hospital, 'svc-map': Service,
+  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Hospital, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism, flows: Flows, healthmap: HealthMap, kpis: Kpis, checkdoc: CheckDoc, before: BeforeAfter, pilot: Pilot,
+  'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Hospital, 'svc-map': HealthMap,
 }
-const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'hub', 'controls', 'staff', 'views', 'overview', 'connect']
+const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot']
 const TUNA = { lat: 27.77, lon: 30.74 } // approximate village centre
 
 function Presenter({ s, d, close }: { s: State; d: (a: Action) => void; close: () => void }) {
@@ -72,6 +76,9 @@ export default function App() {
   }, [])
   const play = (id: string) => goStep(id, 0), story = s.story ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0
 
+  const [auto, setAuto] = useState(false)
+  // Presenter mode: the tour moves on by itself, giving each step time to be read aloud.
+  useEffect(() => { if (!auto || !story) { if (!story) setAuto(false); return } const last = step === story.steps.length - 1, i = setTimeout(() => (last ? setAuto(false) : goStep(story.id, step + 1)), 9000); return () => clearTimeout(i) }, [auto, story, step, goStep])
   const inStory = useRef(false)
   useEffect(() => { inStory.current = !!s.story; save(s) }, [s])
   useEffect(() => { document.documentElement.style.fontSize = s.big ? '118%' : '' }, [s.big])
@@ -99,7 +106,7 @@ export default function App() {
     <div className="watermark" aria-hidden="true" style={{ backgroundImage: WATERMARK }} />
     {s.toast && !story ? <button type="button" className={`toast ${s.toast.tone}`} role="status" onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null}
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>
-      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? raw('leaveStory') : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" ar="خروج" en="Exit" go={() => raw('leaveStory')} /></div></div></div> : null}
+      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? raw('leaveStory') : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('إيقاف التشغيل التلقائي', 'Stop auto-play') : l('▶ تشغيل تلقائي للعرض', '▶ Auto-play for presenting')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={() => raw('leaveStory')} /></div></div></div> : null}
     {story ? null : <nav className="tabs" aria-label={s.lang === 'en' ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /><T ar="الرئيسية" en="Home" /></button>
       <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><Icon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.500c2 .8 3.200 2.700 3.500 5.500" /><T ar="غيّر الدور" en="Switch role" /></button>

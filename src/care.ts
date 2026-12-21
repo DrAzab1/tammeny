@@ -18,7 +18,7 @@ sugarcurve | منحنى سكر الحمل | Pregnancy glucose test | v60
 lipids | دهون الدم | Blood lipids | v90
 liver | وظائف كبد | Liver function | v30
 thyroid | غدة درقية | Thyroid function | v60
-inr | سيولة الدم | Clotting (INR) | v3
+inr | سيولة الدم (زمن البروثرومبين) | Clotting (INR) | v3
 iron | مخزون الحديد | Iron stores | v60
 vitd | فيتامين د | Vitamin D | v120
 b12 | فيتامين ب12 | Vitamin B12 | v120
@@ -33,27 +33,27 @@ urineculture | مزرعة بول | Urine culture
 albumin | زلال البول | Urine albumin | v90
 stool | تحليل براز | Stool test | v30
 occult | دم خفي في البراز | Hidden blood in stool | v365
-hbv | فيروس بي | Hepatitis B | v180
-hcv | فيروس سي | Hepatitis C | v180
-hiv | نقص المناعة (بسرية) | HIV (confidential) | v180
+hbv | فيروس الالتهاب الكبدي B | Hepatitis B | v180
+hcv | فيروس الالتهاب الكبدي C | Hepatitis C | v180
+hiv | فيروس نقص المناعة البشرية (بسرية) | HIV (confidential) | v180
 syphilis | الزهري | Syphilis | v180
 tb | الدرن | Tuberculosis | v180
-hpylori | جرثومة المعدة | Helicobacter pylori | v60
+hpylori | جرثومة المعدة (الملوية البوابية) | Helicobacter pylori | v60
 covid | فيروسات تنفسية | Respiratory viruses
-thalassemia | أنيميا البحر المتوسط والمنجلية | Thalassaemia and sickle cell | v36500
-g6pd | أنيميا الفول | G6PD deficiency | v36500
-rheuma | روماتويد ومناعة | Rheumatoid and immune tests | v90
+thalassemia | أنيميا البحر المتوسط والأنيميا المنجلية | Thalassaemia and sickle cell | v36500
+g6pd | نقص إنزيم G6PD (أنيميا الفول) | G6PD deficiency | v36500
+rheuma | عامل الروماتويد والأجسام المضادة | Rheumatoid and immune tests | v90
 pregtest | اختبار حمل | Pregnancy test
 hormones | هرمونات الخصوبة | Fertility hormones | v60
 semen | تحليل سائل منوي | Semen analysis | v60
-heel | كعب المولود (أمراض وراثية) | Newborn heel prick | v36500
-crossmatch | توافق الدم | Crossmatch | v3
-drugs | كشف مخدرات | Drug screen | v30
-tumor | دلالات أورام | Tumour markers | v60
+heel | مسح حديثي الولادة من عينة الكعب | Newborn heel prick | v36500
+crossmatch | اختبار توافق الدم | Crossmatch | v3
+drugs | الكشف عن تعاطي المخدرات | Drug screen | v30
+tumor | دلالات الأورام | Tumour markers | v60
 genes | تحليل جيني | Genetic test | v36500`)
 add(G.lab, 'lab', 'path', `
 pap | مسحة عنق الرحم | Cervical smear | v1000
-cytology | تحليل خلايا سوائل | Fluid cytology`)
+cytology | فحص الخلايا في سوائل الجسم | Fluid cytology`)
 add(G.img, 'img', 'rad', `
 bones | أشعة عظام | Bone X-ray | r
 mammo | أشعة ثدي | Mammogram | r v365
@@ -61,30 +61,30 @@ ctplain | أشعة مقطعية دون صبغة | CT without contrast | r
 doppler | دوبلر أوعية | Vascular Doppler | v30
 density | هشاشة العظام | Bone density | r v700
 barium | أشعة بالباريوم | Barium study | r
-nuclear | مسح ذري | Nuclear scan | r k v60
-pet | مسح بوزيتروني | PET scan | r k v60
+nuclear | مسح ذري (طب نووي) | Nuclear scan | r k v60
+pet | تصوير مقطعي بالإصدار البوزيتروني | PET scan | r k v60
 fetal | موجات صوتية للجنين | Fetal ultrasound | v10`)
 add(G.img, 'img', 'cardio', `
-ecg | رسم قلب | ECG | v2
+ecg | رسم القلب الكهربائي | ECG | v2
 echo | موجات صوتية على القلب | Echocardiogram | v60
-stress | رسم قلب بالمجهود | Stress test | v60 k
+stress | رسم القلب بالمجهود | Stress test | v60 k
 holter | هولتر 24 ساعة | 24-hour Holter | v60`)
 add(G.img, 'img', 'opd', `
-eeg | رسم مخ | EEG | v60
-emg | رسم عصب وعضلات | Nerve and muscle study | v60
-lungs | وظائف تنفس | Lung function | v60
-hearing | قياس سمع | Hearing test | v180
-eyes | فحص نظر وقاع عين | Eye and retina check | v180`)
+eeg | رسم المخ الكهربائي | EEG | v60
+emg | رسم الأعصاب والعضلات | Nerve and muscle study | v60
+lungs | وظائف التنفس | Lung function | v60
+hearing | قياس السمع | Hearing test | v180
+eyes | فحص النظر وقاع العين | Eye and retina check | v180`)
 add(G.img, 'op', 'endo', `
 colon | منظار قولون | Colonoscopy | k
-ercp | منظار قنوات مرارية | ERCP | k
-bronch | منظار شعب هوائية | Bronchoscopy | k
-bladder | منظار مثانة | Cystoscopy | k
-nose | منظار أنف وحنجرة | Nose and throat scope | k`)
+ercp | منظار القنوات المرارية والبنكرياسية | ERCP | k
+bronch | منظار الشعب الهوائية | Bronchoscopy | k
+bladder | منظار المثانة | Cystoscopy | k
+nose | منظار الأنف والحنجرة | Nose and throat scope | k`)
 add(G.ref, 'visit', 'opd', `
-kInternal | عيادة باطنة | Internal medicine clinic
-kPed | عيادة أطفال | Paediatrics clinic
-kEye | عيادة عيون | Eye clinic
+kInternal | عيادة الباطنة العامة | Internal medicine clinic
+kPed | عيادة طب الأطفال | Paediatrics clinic
+kEye | عيادة طب العيون | Eye clinic
 kEnt | أنف وأذن وحنجرة | Ear, nose and throat
 kSkin | جلدية | Dermatology
 kBones | عظام | Orthopaedics
@@ -99,8 +99,8 @@ kRheum | روماتيزم | Rheumatology
 kSurg | جراحة عامة | General surgery clinic
 kVasc | أوعية دموية | Vascular clinic
 kPain | علاج ألم | Pain clinic
-kGer | كبار السن | Older people's clinic
-kFertile | تأخر إنجاب | Fertility clinic
+kGer | طب المسنين | Older people's clinic
+kFertile | علاج تأخر الإنجاب | Fertility clinic
 kGenetic | وراثة | Genetics clinic
 kSpeech | تخاطب | Speech therapy
 kFoot | فحص القدم السكري | Diabetic foot check
@@ -111,8 +111,8 @@ postnatal | متابعة بعد الولادة | Postnatal visit
 growth | متابعة نمو طفل | Child growth check
 bpvisit | متابعة ضغط | Blood pressure check
 familyplan | تنظيم أسرة | Family planning
-school | كشف مدرسي | School health check | v365
-fitness | كشف لياقة للعمل | Fitness for work check | v180
+school | الكشف الطبي المدرسي | School health check | v365
+fitness | الكشف الطبي للياقة للعمل | Fitness for work check | v180
 quit | إقلاع عن التدخين | Stop smoking support`)
 add(G.med, 'vacc', 'vacc', `
 babyvacc | جدول تطعيمات الأطفال | Childhood vaccines
@@ -123,16 +123,16 @@ meningitis | تطعيم الحمى الشوكية | Meningitis vaccine
 rabies | مصل وتطعيم السعار | Rabies vaccine`)
 add(G.act, 'op', 'or', `
 caesar | ولادة قيصرية | Caesarean section | k
-heart | قلب مفتوح | Open heart surgery | k
-joint | تغيير مفصل | Joint replacement | k
-cataract | المياه البيضاء | Cataract surgery | k
+heart | جراحة القلب المفتوح | Open heart surgery | k
+joint | جراحة تغيير المفاصل | Joint replacement | k
+cataract | جراحة المياه البيضاء | Cataract surgery | k
 hernia | فتق | Hernia repair | k
 keyhole | جراحة بالمنظار | Keyhole surgery | k
 brain | جراحة مخ وأعصاب | Neurosurgery | k
-burn | حروق وتجميل | Burns and plastic surgery | k
-kidneytx | زراعة كلى | Kidney transplant | k
-livertx | زراعة كبد | Liver transplant | k
-cochlear | زراعة قوقعة | Cochlear implant | k`)
+burn | جراحة الحروق والتجميل | Burns and plastic surgery | k
+kidneytx | زراعة الكلى | Kidney transplant | k
+livertx | زراعة الكبد | Liver transplant | k
+cochlear | زراعة القوقعة | Cochlear implant | k`)
 add(G.act, 'op', 'er', `
 ambulance | إسعاف طارئ | Emergency ambulance
 resus | إنعاش قلب وتنفس | Resuscitation
@@ -141,12 +141,12 @@ cast | تجبيس | Plaster cast
 burncare | إسعاف حروق | Burn care
 poison | علاج تسمم | Poisoning treatment`)
 add(G.act, 'op', 'cardio', `
-pacemaker | منظم ضربات القلب | Pacemaker | k`)
+pacemaker | تركيب منظم ضربات القلب | Pacemaker | k`)
 add(G.act, 'op', 'onco', `
 radio | علاج إشعاعي | Radiotherapy | k`)
 add(G.act, 'op', 'dental', `
 filling | حشو | Filling
-rootcanal | علاج عصب | Root canal
+rootcanal | علاج جذور الأسنان | Root canal
 extract | خلع | Extraction | k`)
 
 // ---- Documents that come out of the record ----
@@ -154,12 +154,12 @@ export interface Doc { id: string; name: L; needs: { any: string[]; days: number
 const n = (days: number, ...any: string[]) => ({ any, days })
 export const DOCS: Doc[] = [
   { id: 'marriage', name: l('شهادة المقبلين على الزواج', 'Premarital certificate'), private: true, says: l('تم الفحص والمشورة. النتائج سرية لصاحبها', 'Tests and counselling completed. Results stay with the person'), needs: [n(36500, 'bloodtype'), n(180, 'cbc'), n(36500, 'thalassemia'), n(180, 'hbv'), n(180, 'hcv'), n(180, 'hiv'), n(180, 'sugar', 'hba1c'), n(180, 'kPremarital')] },
-  { id: 'bloodcard', name: l('كارت فصيلة الدم', 'Blood group card'), says: l('الفصيلة مثبتة من معمل', 'Blood group confirmed by a laboratory'), needs: [n(36500, 'bloodtype')] },
+  { id: 'bloodcard', name: l('بطاقة فصيلة الدم', 'Blood group card'), says: l('الفصيلة مثبتة من معمل', 'Blood group confirmed by a laboratory'), needs: [n(36500, 'bloodtype')] },
   { id: 'vaccard', name: l('شهادة التطعيمات', 'Vaccination certificate'), says: l('كل التطعيمات المسجلة', 'All recorded vaccines'), needs: [n(36500, 'babyvacc', 'flu', 'tetanus', 'hbvvacc', 'vaccine')] },
   { id: 'work', name: l('شهادة لياقة للعمل', 'Fitness for work certificate'), says: l('لائق حسب كشف الطبيب', "Fit, based on the doctor's check"), needs: [n(180, 'fitness'), n(365, 'eyes'), n(365, 'xray')] },
   { id: 'food', name: l('الشهادة الصحية لمتداولي الأغذية', "Food handler's certificate"), says: l('خالٍ من الأمراض المعدية المطلوبة', 'Clear of the required infections'), needs: [n(180, 'fitness'), n(180, 'stool'), n(365, 'xray', 'tb')] },
   { id: 'birthdoc', name: l('إخطار ولادة', 'Birth notification'), says: l('ولادة مسجلة في المستشفى', 'Birth recorded at the hospital'), needs: [n(36500, 'birth', 'caesar')] },
-  { id: 'preg', name: l('كارت متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
+  { id: 'preg', name: l('بطاقة متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
   { id: 'schooldoc', name: l('الملف الصحي المدرسي', 'School health file'), says: l('كشف وتطعيمات', 'Check and vaccines'), needs: [n(365, 'school'), n(36500, 'babyvacc')] },
 ]
 const lastDone = (c: Chart, any: string[]) => c.orders.filter((o) => o.status === 'done' && any.includes(o.item)).reduce((m, o) => Math.max(m, o.ts), 0)
@@ -177,7 +177,7 @@ export const REMINDERS: Reminder[] = [
   { id: 'dm-kidney', when: tag('dm'), any: ['albumin', 'kidney'], every: 365, why: l('حماية الكلى من السكر', 'Protecting kidneys in diabetes') }, { id: 'dm-foot', when: tag('dm'), any: ['kFoot'], every: 365, why: l('حماية القدم', 'Protecting feet') },
   { id: 'htn-kidney', when: tag('htn'), any: ['kidney'], every: 365, why: l('متابعة الضغط والكلى', 'Blood pressure and kidneys') }, { id: 'htn-bp', when: tag('htn'), any: ['bpvisit'], every: 30, why: l('متابعة الضغط', 'Blood pressure follow-up') },
   { id: 'preg-visit', when: tag('preg'), any: ['anc'], every: 14, why: l('متابعة الحمل', 'Antenatal follow-up') }, { id: 'preg-sugar', when: tag('preg'), any: ['sugarcurve'], every: 280, why: l('سكر الحمل', 'Pregnancy diabetes') },
-  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('أمان دواء السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (c, age) => !!c.female && age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
+  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('متابعة أدوية السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (c, age) => !!c.female && age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
   { id: 'flu', when: (c, age) => age >= 60 || !!c.tags?.length, any: ['flu'], every: 365, why: l('وقاية سنوية', 'Yearly protection') },
 ]
 export interface Due { rule: Reminder; item: string; last: number; due: number; state: 'late' | 'soon' | 'ok' }

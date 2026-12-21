@@ -90,6 +90,6 @@ export function seedLetters(now: number): Letter[] {
     mk('m1', 'primary', 'minya', l('موقف تغطية القرى بالزيارات المنزلية', 'Home visit coverage of villages'), l('برجاء موافاتنا ببيان القرى التي لم تُزر منذ 30 يومًا.', 'Please send the list of villages not visited for 30 days.'), false, [['approve', 'primary', 'manager'], ['receive', 'minya', 'staff']], 3),
     mk('m2', 'uhia', 'mallawi', l('قراءات خارج نطاق القرية', 'Readings taken outside the village'), l('برجاء توضيح أسباب تسجيل قراءتين على بعد 6 كم.', 'Please explain two readings recorded 6 km away.'), true, [['approve', 'uhia', 'manager']], 1),
     mk('m3', 'minya', 'portsaid', l('الاستفادة من تجربة أجهزة الأسرة', 'Learning from the family device trial'), l('نرغب في الاطلاع على نتائج التجربة لديكم.', 'We would like to see the results of your trial.'), false, [['approve', 'minya', 'manager'], ['receive', 'portsaid', 'staff'], ['reply', 'portsaid', 'manager', 'مرفق ملخص النتائج']], 5),
-    mk('m4', 'digital', 'curative', l('حصر الأنظمة الرقمية الحالية', 'List of current digital systems'), l('برجاء حصر الأنظمة والتعاقدات القائمة.', 'Please list current systems and contracts.'), false, [], 0),
+    mk('m4', 'digital', 'curative', l('احتياجات التدريب على المنصة', 'Training needs for the platform'), l('برجاء موافاتنا بأعداد العاملين المطلوب تدريبهم على المنصة في كل مديرية.', 'Please send the number of staff to be trained on the platform in each directorate.'), false, [], 0),
   ]
 }

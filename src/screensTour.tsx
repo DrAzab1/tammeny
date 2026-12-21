@@ -22,6 +22,7 @@ export function Overview() {
   const refused = s.claims.filter((c) => ['reject', 'refused'].includes(c.status)).length
   const open = s.tx.filter((x) => x.status === 'open' || x.status === 'returned').length, closedTx = s.tx.filter((x) => x.status === 'done').length
   return <>
+    <div className="row no-print"><Btn kind="sm fill" ar="طباعة صفحة واحدة أو حفظها PDF" en="Print one page or save as PDF" go={() => window.print()} /></div>
     <div className="card note"><b><T ar="لوحة توضيحية" en="Illustrative overview" /></b> <span className="small"><T ar="كل رقم هنا محسوب الآن مما حدث في هذه التجربة على هذا الجهاز، وليس إحصاءً حقيقيًا." en="Every number here is counted now from what happened in this demo on this device. None is a real statistic." /></span></div>
     <div className="grid">
       <Kpi x={l('مرضى في التجربة', 'Demo patients')} v={s.patients.length} />
@@ -79,34 +80,47 @@ export function Connect() {
   </>
 }
 
-// ---- Medical tourism, in four short steps. Places and prices are invented for the demo ----
-const SPECS: L[] = [l('الأسنان', 'Dental'), l('الولادة', 'Childbirth'), l('تصحيح الإبصار بالليزك', 'LASIK'), l('تصحيح تشوهات العمود الفقري', 'Spinal deformity correction'), l('زراعة الشعر', 'Hair transplant'), l('جراحات التجميل', 'Cosmetic surgery'), l('تكميم المعدة', 'Sleeve gastrectomy'), l('النقاهة والتأهيل', 'Recovery and rehabilitation')]
-const WHO: L[] = [l('مريض من الخارج', 'Patient from abroad'), l('شركة تأمين', 'Insurer'), l('وكالة سفر علاجي', 'Medical travel agency')]
-const FROM: [L, number][] = [[l('بلد أ', 'Country A'), 3.2], [l('بلد ب', 'Country B'), 2.1], [l('بلد ج', 'Country C'), 1.6]]
+// ---- Medical tourism, from the author's proposal. Places and price positions are invented for the demo ----
+const SPECS: L[] = [l('طب الأسنان وخلع الضروس', 'Dentistry and extractions'), l('الولادة', 'Childbirth'), l('الليزك وتصحيح الإبصار', 'LASIK and vision correction'), l('تصحيح تشوهات العمود الفقري', 'Spinal deformity correction'), l('زراعة الشعر', 'Hair transplant'), l('عمليات التجميل', 'Cosmetic surgery'), l('عمليات التكميم', 'Sleeve gastrectomy'), l('الاستشفاء والتأهيل', 'Recovery and rehabilitation')]
+const WHO: [L, L][] = [
+  [l('مريض من الخارج', 'Patient from abroad'), l('الأولوية لمن لا يغطيه تأمين في بلده', 'Priority to people without insurance cover at home')],
+  [l('شركة تأمين في الخارج', 'Insurer abroad'), l('تعاقد مباشر على باقات محددة السعر', 'A direct contract on fixed-price packages')],
+  [l('وكالة سياحة علاجية', 'Medical travel agency'), l('باقة كاملة: علاج وإقامة وبرنامج سياحي', 'A full package: treatment, stay and a tourism programme')],
+]
+const FROM: L[] = [l('بلد أ', 'Country A'), l('بلد ب', 'Country B'), l('بلد ج', 'Country C')]
+const PRICE: [string, L][] = [['green', l('أقل من سعرها في بلد المريض', 'Lower than in the patient’s country')], ['yellow', l('قريب من سعرها في بلد المريض', 'About the same as in the patient’s country')], ['red', l('أعلى من سعرها في بلد المريض', 'Higher than in the patient’s country')]]
 const PLACES: [L, L, L][] = [
   [l('منشأة توضيحية 1 · القاهرة', 'Sample facility 1 · Cairo'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('فندقان قريبان · 40 غرفة متاحة', '2 hotels nearby · 40 rooms free')],
   [l('منشأة توضيحية 2 · الإسكندرية', 'Sample facility 2 · Alexandria'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('3 فنادق قريبة · 65 غرفة متاحة', '3 hotels nearby · 65 rooms free')],
   [l('منشأة توضيحية 3 · جنوب سيناء', 'Sample facility 3 · South Sinai'), l('اعتماد مبدئي (مستوى توضيحي)', 'Provisional (sample level)'), l('فندق قريب · 25 غرفة متاحة', '1 hotel nearby · 25 rooms free')],
 ]
+const RUN: [L, L][] = [
+  [l('لجنة عليا', 'A higher committee'), l('تضم ممثلين عن الصحة والسياحة والآثار والمالية والخارجية والاتصالات، وخبراء في التسويق والتعاون الدولي والتحول الرقمي', 'Health, tourism and antiquities, finance, foreign affairs and communications, with experts in marketing, international cooperation and digital transformation')],
+  [l('الوجهات والتكلفة', 'Destinations and cost'), l('اختيار المدن والمستشفيات والفنادق وقدرتها الاستيعابية، وتحديد التكلفة الفعلية لكل خدمة', 'Choosing cities, hospitals and hotels with their capacity, and the real cost of each service')],
+  [l('الدول والتخصصات', 'Countries and specialties'), l('دول مستهدفة على مراحل، وخطة لكل دولة وكل تخصص حسب موقع السعر فيها', 'Target countries in phases, with a plan per country and specialty based on where the price stands')],
+  [l('السفارات', 'Embassies'), l('الملحق الطبي والملحق الإداري يجمعان معلومات الطلب ويسوّقان الخدمات', 'The medical and administrative attachés gather demand information and market the services')],
+  [l('الترويج', 'Promotion'), l('أفلام دعائية احترافية تعرض الرحلة كاملة: السفر والفندق والمستشفى والغرفة والفريق الطبي', 'Professional films that show the whole trip: travel, hotel, hospital, room and medical team')],
+  [l('المراحل', 'Phases'), l('مرحلة أولى 6 أشهر للتجهيز، ثم 3 أشهر للترويج وبدء التسويق، ثم تقييم وتعديل خلال عام', 'A 6-month set-up phase, then 3 months of promotion and launch, then review and adjustment within a year')],
+]
 export function Tourism() {
   const [step, setStep] = useState(0), [who, setWho] = useState(0), [spec, setSpec] = useState(0), [from, setFrom] = useState(0), [place, setPlace] = useState(0)
-  const steps = [l('التخصص', 'Specialty'), l('المنشأة والإقامة', 'Facility and stay'), l('بعد العلاج', 'After treatment'), l('بعد السفر', 'After travel')]
+  const steps = [l('الطلب', 'The request'), l('المنشأة والإقامة', 'Facility and stay'), l('بعد التعافي', 'After recovery'), l('بعد السفر', 'After travel')]
+  const price = PRICE[(spec + from * 2) % 3]
   return <>
-    <div className="card note small"><T ar="رحلة مقترحة للعرض. أسماء المنشآت والفنادق والأسعار افتراضية، ولا تمثل أي جهة حقيقية." en="A proposed journey for presentation. Facility and hotel names and prices are invented and represent no real body." /></div>
+    <div className="card note small"><T ar="رحلة مقترحة مبنية على مقترح (خطة استراتيجية لتعزيز ملف السياحة العلاجية في مصر) للدكتور أحمد محمود العزب. أسماء المنشآت والفنادق ومواقع الأسعار افتراضية للعرض فقط." en="A proposed journey based on Dr. Ahmed Mahmoud ElAzab's proposal for strengthening medical tourism in Egypt. Facility and hotel names and price positions are invented for presentation only." /></div>
     <ol className="steps">{steps.map((x, i) => <li key={x.en}><button type="button" aria-current={i === step ? 'step' : undefined} onClick={() => setStep(i)}><N>{i + 1}</N> <T x={x} /></button></li>)}</ol>
-    {step === 0 ? <div className="card"><h3><T ar="من يطلب؟" en="Who is asking?" /></h3><div className="row">{WHO.map((x, i) => <Btn key={x.en} kind="sm" x={x} pressed={i === who} go={() => setWho(i)} />)}</div>
+    {step === 0 ? <div className="card"><h3><T ar="من يطلب؟" en="Who is asking?" /></h3><div className="row">{WHO.map(([x], i) => <Btn key={x.en} kind="sm" x={x} pressed={i === who} go={() => setWho(i)} />)}</div><p className="small muted"><T x={WHO[who][1]} /></p>
       <h3><T ar="اختر التخصص" en="Choose a specialty" /></h3><div className="row">{SPECS.map((x, i) => <Btn key={x.en} kind="sm" x={x} pressed={i === spec} go={() => setSpec(i)} />)}</div>
-      <h3><T ar="من أي بلد؟" en="From which country?" /></h3><div className="row">{FROM.map(([x], i) => <Btn key={x.en} kind="sm" x={x} pressed={i === from} go={() => setFrom(i)} />)}</div>
+      <h3><T ar="من أي بلد؟" en="From which country?" /></h3><div className="row">{FROM.map((x, i) => <Btn key={x.en} kind="sm" x={x} pressed={i === from} go={() => setFrom(i)} />)}</div>
       <Btn kind="fill" ar="اعرض المنشآت" en="Show facilities" go={() => setStep(1)} /></div> : null}
     {step === 1 ? <div className="stack">
       {PLACES.map(([n, acc, hotel], i) => <button type="button" key={n.en} className={`card pick ${i === place ? 'on' : ''}`} aria-pressed={i === place} onClick={() => setPlace(i)}><b><T x={n} /></b><span className="small"><Pill tone="green" x={acc} /> <T x={hotel} /></span></button>)}
-      <div className="card"><h3><T ar="مقارنة سعر توضيحية" en="Illustrative price comparison" /></h3><Pill x={SPECS[spec]} />
-        <Bars unit={l('وحدة سعر افتراضية', 'sample price units')} rows={[{ x: l('في مصر (افتراضي)', 'In Egypt (sample)'), v: 1 * 100 }, { x: FROM[from][0], v: Math.round(FROM[from][1] * 100) }]} />
-        <p className="small muted"><T ar="أرقام افتراضية للعرض فقط. السعر الحقيقي تحدده المنشأة والجهات المختصة." en="Invented figures for presentation only. Real prices are set by the facility and the competent bodies." /></p>
+      <div className={`card ${price[0]}`}><h3><T ar="موقع السعر في مصر" en="Where the price stands in Egypt" /></h3><Pill x={SPECS[spec]} /> <Pill x={FROM[from]} /><p><b><T x={price[1]} /></b></p>
+        <p className="small"><T ar="مثال توضيحي. موقع السعر الحقيقي لكل تخصص ولكل دولة تحدده اللجنة المختصة بعد دراسة التكلفة الفعلية." en="An illustrative example. The real price position per specialty and country is set by the committee after a study of real cost." /></p>
         <Btn kind="fill" ar="تم العلاج، التالي" en="Treated, next" go={() => setStep(2)} /></div></div> : null}
-    {step === 2 ? <div className="card"><h3><T ar="برنامج النقاهة والسياحة" en="Recovery and tourism programme" /></h3>
+    {step === 2 ? <div className="card"><h3><T ar="برنامج متكامل بعد التعافي" en="A full programme after recovery" /></h3>
       <div className="line"><span><T ar="أيام نقاهة في الفندق القريب، مع زيارة متابعة في المنشأة" en="Recovery days at the nearby hotel, with a follow-up visit at the facility" /></span></div>
-      <div className="line"><span><T ar="برنامج سياحي خفيف بعد موافقة الطبيب المعالج" en="A light tourism programme once the treating doctor agrees" /></span></div>
+      <div className="line"><span><T ar="زيارة الأماكن السياحية بعد موافقة الطبيب المعالج" en="Visits to tourist sites once the treating doctor agrees" /></span></div>
       <div className="line"><span><T ar="ملخص الخروج والأدوية في ملف المريض نفسه، وبلغته" en="Discharge summary and medicines in the same record, in the patient's language" /></span></div>
       <Btn kind="fill" ar="سافر المريض، التالي" en="Patient travels, next" go={() => setStep(3)} /></div> : null}
     {step === 3 ? <div className="card"><h3><T ar="المتابعة بعد السفر بالملف نفسه" en="Follow-up after travel, same record" /></h3>
@@ -114,5 +128,6 @@ export function Tourism() {
       <div className="line"><span><T ar="يطّلع طبيب المريض في بلده على الملف بموافقة المريض فقط" en="The patient's home doctor sees the record only with the patient's consent" /></span></div>
       <div className="line"><span><T ar="تصل إلى السفارة أرقام مجمّعة عن الطلب والرضا، دون أي بيانات شخصية" en="The embassy receives totals on demand and satisfaction, with no personal data" /></span></div>
       <Btn kind="sm" ar="ابدأ من جديد" en="Start again" go={() => setStep(0)} /></div> : null}
+    <details className="card"><summary><b><T ar="كيف تُدار الفكرة؟ (من المقترح)" en="How is it run? (from the proposal)" /></b></summary>{RUN.map(([a, b]) => <div key={a.en} className="line"><span><b><T x={a} /></b><br /><span className="small muted"><T x={b} /></span></span></div>)}</details>
   </>
 }

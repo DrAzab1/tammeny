@@ -118,7 +118,10 @@ summary { cursor: pointer; min-height: 32px; } details[open] summary { margin-bo
 
 /* Watermark: never takes a click, sits over everything at low strength, works on light and dark parts alike. */
 .watermark { position: fixed; inset: 0; z-index: 90; pointer-events: none; background-repeat: repeat; opacity: .08; }
-@media print { .watermark { opacity: .1; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+@media print {
+  .bar .langs, .bar .back, .tabs, .story, .toast, .no-print { display: none !important; }
+  body, .app { background: #fff !important; } .wrap { max-width: none; padding: 0; } .card { break-inside: avoid; box-shadow: none; }
+  .watermark { opacity: .1; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .author .tiny { font-size: .72rem; opacity: .85; }
 
 /* Overview bars: one scale per chart, thin rounded bars, value as text beside each bar. */
@@ -148,3 +151,32 @@ summary { cursor: pointer; min-height: 32px; } details[open] summary { margin-bo
 .steps { list-style: none; padding: 0; margin: 0 0 12px; display: flex; gap: 6px; flex-wrap: wrap; }
 .steps button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; min-height: 40px; color: var(--muted); }
 .steps button[aria-current='step'] { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+/* Workflow editor */
+.flow-steps { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.flow-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.flow-step select, .flow-step input { min-height: 44px; border: 1.5px solid #9fb0aa; border-radius: 10px; padding: 6px 10px; background: var(--card); }
+.flow-step .days input { width: 4.5em; }
+.red-ink { color: var(--red-ink); } .green-ink { color: var(--grn-ink); font-weight: 600; }
+/* Process flowchart: oval start and end, boxes for steps, diamonds (shown as angled cards) for decisions. */
+.chart-flow { display: grid; justify-items: center; gap: 22px; padding: 6px 0; }
+.fc { position: relative; display: grid; justify-items: center; gap: 2px; text-align: center; padding: 10px 16px; border: 2px solid var(--teal); background: var(--card); min-inline-size: min(100%, 260px); max-inline-size: 420px; }
+.fc:not(:last-child)::after { content: ''; position: absolute; inset-block-end: -20px; inset-inline-start: 50%; block-size: 18px; border-inline-start: 2px solid var(--teal); }
+.fc.oval { border-radius: 999px; background: var(--mint); font-weight: 600; }
+.fc.box { border-radius: 8px; }
+.fc.diamond { border-radius: 8px; border-color: var(--gold); background: var(--cream); border-width: 3px; box-shadow: 0 0 0 4px var(--cream), 0 0 0 5px var(--gold); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 4px; }
+.chip { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--ink); }
+
+/* Health map */
+.layer-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.layer-tabs button { border: 2px solid var(--c); color: var(--c); background: var(--card); border-radius: 999px; padding: 8px 16px; min-height: 44px; font-weight: 700; }
+.layer-tabs button[aria-selected='true'] { background: var(--c); color: #fff; }
+.map-card svg { width: 100%; height: auto; max-height: 520px; }
+.map-card .gov { cursor: pointer; } .map-card .gov:focus-visible circle { stroke: var(--gold); stroke-width: 3; }
+.map-facts { display: grid; gap: 12px; } .map-facts > div { display: grid; grid-template-columns: 9em 1fr; gap: 10px; align-items: baseline; }
+.line.rank { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 4px; text-align: start; }
+@media (max-width: 520px) { .map-facts > div { grid-template-columns: 1fr; gap: 2px; } }
+.kpi-card { display: grid; gap: 6px; text-align: start; border: 1.5px solid var(--line); cursor: pointer; font: inherit; color: inherit; }
+.kpi-card.on { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal) inset; }
+.kpi-big { font-size: 2rem; font-weight: 800; color: var(--teal); } .kpi-big small { font-size: .9rem; font-weight: 600; }

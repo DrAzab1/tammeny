@@ -112,3 +112,33 @@ export function climb(x: Tx, now: number): Tx {
   const up = UP.find((r) => r !== h && (UP.indexOf(h) < 0 || UP.indexOf(r) > UP.indexOf(h))) ?? 'gov'
   return { ...x, escalated: true, trail: [...x.trail, { ts: now, role: 'system', what: l(`فات الموعد لدى ${ROLES[h].ar}. إنذار إلى ${ROLES[up].ar}`, `Overdue with: ${ROLES[h].en}. Alert sent to: ${ROLES[up].en}`) }] }
 }
+
+// ---- Each department reviews and approves its own workflow ----
+// The model ships a proposed draft for every request type. The owning department edits it, Internal Audit and
+// Governance gives an advisory opinion against the controls (it never approves), and the department head then
+// approves and publishes it for new requests. A published flowchart is reviewed every six months.
+export const REVIEW_EVERY = 182 * 86_400_000
+/** The control that guards each kind of step, so the flowchart shows where each control sits. */
+export const STEP_CONTROLS: Partial<Record<Verb, string[]>> = { approve: ['sod', 'limit'], decide: ['sod', 'reason'], pay: ['invoice', 'budget'], receive: ['evidence'], visit: ['evidence'] }
+export type FlowStatus = 'draft' | 'review' | 'reviewed' | 'returned' | 'approved'
+export interface FlowDraft { steps: Step[]; status: FlowStatus; v: number; note?: string; live?: Step[]; ts?: number }
+const DECIDES: Verb[] = ['approve', 'decide']
+/** What is wrong with a workflow, in plain words, with the control that requires it. Empty means it may go ahead. */
+export function flowProblems(type: TxType, steps: Step[]): { control: string; msg: L }[] {
+  const out: { control: string; msg: L }[] = [], p = (control: string, ar: string, en: string) => out.push({ control, msg: l(ar, en) })
+  if (!steps.length) p('reason', 'لا بد من خطوة واحدة على الأقل', 'At least one step is needed')
+  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > 30)) p('deadline', 'مهلة كل خطوة بين اليوم نفسه و30 يومًا', 'Each step needs a deadline between the same day and 30 days')
+  if (steps.some((x) => x.role === 'audit' && x.verb !== 'check')) p('access', 'المراجعة الداخلية تفحص فقط، ولا تعتمد ولا تنفّذ ولا تصرف', 'Internal Audit only checks; it does not approve, carry out or pay')
+  const roles = new Set(steps.map((x) => x.role))
+  for (const r of roles) {
+    const vs = steps.filter((x) => x.role === r).map((x) => x.verb)
+    if (vs.includes('pay') && (vs.includes('approve') || vs.includes('receive') || vs.includes('decide'))) p('sod', `${ROLES[r].ar} لا يجمع بين الاعتماد أو الاستلام والصرف`, `${ROLES[r].en} cannot both approve or receive and pay`)
+  }
+  if (type.money && !steps.some((x) => DECIDES.includes(x.verb))) p('sod', 'يلزم خطوة اعتماد أو قرار من جهة غير الطالبة', 'An approval or decision by someone other than the requester is needed')
+  const pay = steps.findIndex((x) => x.verb === 'pay')
+  if (type.money && pay < 0) p('budget', 'المعاملة المالية تحتاج إلى خطوة صرف', 'A money request needs a payment step')
+  if (pay >= 0 && steps[pay].role !== 'pay') p('sod', 'الصرف من الحسابات والصرف فقط', 'Only Accounts and payment may pay')
+  if (pay >= 0 && !steps.slice(0, pay).some((x) => DECIDES.includes(x.verb))) p('sod', 'لا صرف قبل الاعتماد', 'No payment before approval')
+  if (type.invoice && type.side === 'staff' && pay >= 0 && !steps.slice(0, pay).some((x) => x.verb === 'receive')) p('evidence', 'لا صرف لفاتورة قبل استلام وفحص', 'No invoice is paid before receipt and inspection')
+  return out
+}

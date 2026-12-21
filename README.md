@@ -17,6 +17,11 @@ Live: https://drazab1.github.io/tammeny/
 | Approved Ministry structure (2024) | `src/org.ts` |
 | Workforce need and placement | `src/workforce.ts`, `src/rights.ts` |
 | Internal controls and the tests that try to break them | `src/controls.ts`, `src/probes.ts` |
+| Each department edits its workflow; Internal Audit reviews; the head approves | `src/flow.ts` (`flowProblems`), `src/platform.ts`, `src/screensFlows.tsx` |
+| Indicators calculated from service time stamps | `src/kpi.ts`, `src/screensKpi.tsx` |
+| Health map: four layers | `src/screensMap.tsx` |
+| Overview, links between bodies, medical tourism | `src/screensTour.tsx` |
+| Document check by code, before and after, 90-day pilot | `src/screensExtra.tsx` |
 
 - `npm run dev`: run locally
 - `npx vitest run`: tests

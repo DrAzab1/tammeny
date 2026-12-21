@@ -3,7 +3,8 @@ import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce
 import { rightsDue } from './rights'
 import { REPORTS, reportProblems, typeOf, type Directive } from './catalog'
 import { controlOf, isStop, type Stop } from './controls'
-import { act, climb, holder, ROLES, start, type ActInput, type Role, type StartInput, type Tx, type TxOp } from './flow'
+import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
+import { nodeOf, OWNER } from './org'
 import { addAllergy, arrive, breakGlass, confirmOld, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
 import { ORGS } from './letters'
 import { l, type L } from './rules'
@@ -26,14 +27,19 @@ export type PlatformAction =
   | { t: 'directiveNew'; text: string; to: string[] } | { t: 'directiveOp'; id: string; org: string; op: 'ack' | 'done' | 'ok' | 'back'; proof?: string }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
+  | { t: 'flowSave'; type: string; steps: Step[] } | { t: 'flowSubmit'; type: string } | { t: 'flowReview'; type: string; ok: boolean; note: string } | { t: 'flowPublish'; type: string }
 export interface Platform {
   charts: Record<string, Chart>; dept: string; hospPid: string; person: number
   tx: Tx[]; role: Role; tab: HubTab; sel: string | null; reports: import('./catalog').Report[]; directives: Directive[]
   wf: Workforce; rights: string[]; me: string; meTab: MeTab; hospTab: HospTab; stop: Stop | null; blocked: { ts: number; control: string; who: L }[]
+  /** Workflows each department has edited, reviewed or published. A type that is missing still uses the model's draft. */
+  flows: Record<string, FlowDraft>
 }
 const DAY = 86_400_000
 export const chartOf = (s: { charts: Record<string, Chart> }, pid: string): Chart => s.charts[pid] ?? emptyChart()
 const refuse = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
+/** The department in the approved structure that owns a request type. */
+export const ownerName = (type: string): L => (OWNER[type] ? nodeOf(OWNER[type]).name : l('الإدارة المختصة', 'The competent department'))
 
 /** Returns the new state, or null when the action belongs to another part of the app. */
 export function platform(s: State, a: { t: string }, now: number): State | null {
@@ -142,9 +148,31 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       return log({ ...s, seq, stop: null, wf: approvePlaced(s.wf), touched: [...new Set([...s.touched, 'map'])] }, ROLES.profs, l('اعتماد ونشر نتيجة التكليف بأسبابها', 'Placement approved and published with its reasons'))
     }
 
+    case 'flowSave': case 'flowSubmit': case 'flowReview': case 'flowPublish': {
+      const type = typeOf(x.type), cur: FlowDraft = s.flows?.[type.id] ?? { steps: type.steps, status: 'draft', v: 0 }, dept = ownerName(type.id), gov = ROLES.audit
+      const put = (f: FlowDraft, who: L, what: L): State => log({ ...s, seq, stop: null, flows: { ...s.flows, [type.id]: f } }, who, what)
+      const name = (v: L) => l(`${v.ar} لسير عمل "${type.name.ar}"`, `${v.en} for the "${type.name.en}" workflow`)
+      if (x.t === 'flowSave') {
+        if (cur.status === 'review' || cur.status === 'reviewed') return stopped(refuse('access', 'سير العمل عند المراجعة الآن، ولا يُعدَّل حتى يعود', 'The workflow is under review and cannot change until it returns'), dept)
+        return put({ ...cur, steps: x.steps, status: 'draft', note: undefined }, dept, name(l('حفظ مسودة', 'Draft saved')))
+      }
+      if (x.t === 'flowSubmit') {
+        const bad = flowProblems(type, cur.steps)
+        if (bad.length) return stopped(refuse(bad[0].control, bad[0].msg.ar, bad[0].msg.en), dept)
+        if (cur.status === 'review' || cur.status === 'reviewed') return s
+        return put({ ...cur, status: 'review' }, dept, name(l('إرسال إلى المراجعة الداخلية والحوكمة لإبداء الرأي', 'Sent to Internal Audit and Governance for an opinion')))
+      }
+      if (x.t === 'flowReview') {
+        if (cur.status !== 'review') return stopped(refuse('access', 'لا يوجد سير عمل مرسل للمراجعة', 'No workflow has been sent for review'), gov)
+        if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب الملاحظات التي تطلب تعديلها', 'Write the changes you advise'), gov)
+        return put({ ...cur, status: x.ok ? 'reviewed' : 'returned', note: x.ok ? undefined : x.note.trim() }, gov, name(x.ok ? l('رأي المراجعة الداخلية: مطابق للضوابط', 'Internal Audit opinion: matches the controls') : l(`رأي المراجعة الداخلية: ملاحظات للتعديل: ${x.note.trim()}`, `Internal Audit opinion: changes advised: ${x.note.trim()}`)))
+      }
+      if (cur.status !== 'reviewed') return stopped(refuse('sod', 'لا يُنشر سير العمل قبل رأي المراجعة الداخلية والحوكمة', 'A workflow is not published before Internal Audit and Governance gives its opinion'), dept)
+      return put({ ...cur, status: 'approved', v: cur.v + 1, live: cur.steps, ts: now }, l(`مدير ${dept.ar}`, `Head of ${dept.en}`), name(l(`اعتماد مدير الإدارة ونشر الإصدار ${cur.v + 1}، ويسري على الطلبات الجديدة`, `Version ${cur.v + 1} approved by the department head and published for new requests`)))
+    }
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, stop: null }
     case 'txStart': {
-      const type = typeOf(x.type), by = type.side === 'patient' ? 'citizen' : s.role
+      const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = live ? { ...base, steps: live } : base, by = type.side === 'patient' ? 'citizen' : s.role
       return tx(start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now), by, true)
     }
     case 'txAct': {
@@ -171,7 +199,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const r = s.reports.find((y) => y.id === x.id), def = REPORTS.find((d) => d.id === r?.def), who = ORGS[s.org].name
       if (!r || !def || r.status !== 'sent') return s
       if (def.to !== s.org) return stopped(refuse('access', `المراجعة لدى ${ORGS[def.to].name.ar}`, `The review is with: ${ORGS[def.to].name.en}`), who)
-      if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب سبب الإرجاع', 'Write why it is returned'), who)
+      if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب الملاحظات التي تطلب تعديلها', 'Write the changes you advise'), who)
       return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: x.ok ? 'ok' : 'back', note: x.note.trim() || undefined } : y)) }, who, x.ok ? l(`قبول تقرير: ${def.name.ar}`, `Report accepted: ${def.name.en}`) : l(`إرجاع تقرير: ${x.note.trim()}`, `Report returned: ${x.note.trim()}`))
     }
     case 'directiveNew': {
