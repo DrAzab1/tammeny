@@ -58,8 +58,8 @@ export function LogList({ filter }: { filter?: (who: L) => boolean }) {
   const { s } = useApp(), t = useT(), rows = s.log.filter((x) => !filter || filter(x.who)).slice(-8).reverse()
   return (
     <div className="card">
-      <h3><T ar="سجل القرارات (لا يتعدل)" en="Decision log (cannot be edited)" /></h3>
-      {rows.length ? rows.map((x, i) => <div key={i} className="line small"><span>{t(x.who)}: {t(x.what)}</span><N>{clock(x.ts)}</N></div>) : <p className="muted small"><T ar="كل إجراء هيظهر هنا بصاحبه ووقته" en="Each action will appear here with who and when" /></p>}
+      <h3><T ar="سجل القرارات (لا يُعدَّل)" en="Decision log (cannot be edited)" /></h3>
+      {rows.length ? rows.map((x, i) => <div key={i} className="line small"><span>{t(x.who)}: {t(x.what)}</span><N>{clock(x.ts)}</N></div>) : <p className="muted small"><T ar="سيظهر هنا كل إجراء مع صاحبه ووقته" en="Each action will appear here with who and when" /></p>}
     </div>
   )
 }
@@ -72,5 +72,5 @@ export const To = () => { const { s } = useApp(); return <span aria-hidden="true
 
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
-  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home',
+  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home', overview: 'home', connect: 'home', tourism: 'home',
 }

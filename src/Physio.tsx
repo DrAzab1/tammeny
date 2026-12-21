@@ -69,24 +69,24 @@ function Session({ e, side, done }: { e: Exercise; side: Side; done: () => void 
   // Remember the source before the camera closes, so a simulated session is never saved as a real one.
   const finish = () => { setSimOnly(sim); setOver(true) }
 
-  if (over) return <div className="card"><h1><T ar="خلصت الجلسة" en="Session finished" /></h1>
+  if (over) return <div className="card"><h1><T ar="انتهت الجلسة" en="Session finished" /></h1>
     <div className="grid"><Kpi x={l('العدات الكاملة', 'Full repetitions')} v={c.reps} /><Kpi x={l('أقصى مدى', 'Best range')} v={c.best === null ? '·' : `${Math.round(c.best)}°`} /></div>
-    <h2><T ar="الألم من 0 لـ 10؟" en="Pain from 0 to 10?" /></h2>
+    <h2><T ar="درجة الألم من 0 إلى 10؟" en="Pain from 0 to 10?" /></h2>
     <div className="row">{Array.from({ length: 11 }, (_, i) => <Btn key={i} kind={i >= 7 ? 'sm red' : 'sm'} ar={String(i)} en={String(i)} pressed={pain === i} go={() => setPain(i)} />)}</div>
-    {pain !== null && pain >= 7 ? <p className="pill red"><T ar="ألم شديد: وقّف التمرين. الطبيب هيوصله تنبيه" en="Strong pain: stop the exercise. The doctor will be alerted" /></p> : null}
-    {c.best === null ? <p className="pill yellow"><T ar="المفصل ما ظهرش، فمفيش قياس يتحفظ" en="The joint was not seen, so there is nothing to save" /></p> : null}
+    {pain !== null && pain >= 7 ? <p className="pill red"><T ar="ألم شديد: أوقف التمرين. سيصل تنبيه إلى الطبيب" en="Strong pain: stop the exercise. The doctor will be alerted" /></p> : null}
+    {c.best === null ? <p className="pill yellow"><T ar="لم يظهر المفصل، فلا يوجد قياس للحفظ" en="The joint was not seen, so there is nothing to save" /></p> : null}
     <Btn kind="fill" ar="احفظ الجلسة" en="Save session" disabled={pain === null || c.best === null} go={() => { d({ t: 'physioSave', ex: e.id, side, reps: c.reps, best: Math.round(c.best!), pain: pain!, real: !simOnly }); done() }} />
-    <Btn kind="sm" ar="من غير حفظ" en="Discard" go={done} /></div>
+    <Btn kind="sm" ar="دون حفظ" en="Discard" go={done} /></div>
   return <div className="cols two">
     <div className="cam" style={{ padding: 12 }}>
       <div className="stage" style={{ aspectRatio: String(aspect) }}>{!sim ? <video ref={pose.video} playsInline muted /> : null}<Skeleton pts={view.pts} aspect={aspect} joint={e[side][1]} /></div>
-      <p className="small">{sim ? <T ar="شكل متحرك للمحاكاة" en="Animated figure, simulated" /> : !pose.ready ? <T ar="الكاميرا بتفتح..." en="Camera starting..." /> : deg === null ? <T ar="ابعد شوية لحد ما المفصل كله يبان" en="Step back until the whole joint is visible" /> : <T ar="كاميرا حقيقية · الصورة ما بتتحفظش" en="Real camera · no picture is stored" />}</p>
+      <p className="small">{sim ? <T ar="شكل متحرك للمحاكاة" en="Animated figure, simulated" /> : !pose.ready ? <T ar="جارٍ فتح الكاميرا..." en="Camera starting..." /> : deg === null ? <T ar="ابتعد قليلًا حتى يظهر المفصل كاملًا" en="Step back until the whole joint is visible" /> : <T ar="كاميرا حقيقية · لا تُحفظ الصورة" en="Real camera · no picture is stored" />}</p>
       {pose.err ? <p className="small"><T x={pose.err} /></p> : null}
-      <Btn kind="sm" ar={real ? 'ارجع للمحاكاة' : 'شغّل الكاميرا الحقيقية'} en={real ? 'Back to simulation' : 'Use the real camera'} go={restart} />
+      <Btn kind="sm" ar={real ? 'عد إلى المحاكاة' : 'شغّل الكاميرا الحقيقية'} en={real ? 'Back to simulation' : 'Use the real camera'} go={restart} />
     </div>
     <div className="stack"><div className="card"><h1><T x={e.name} /></h1><p><T x={e.how} /></p>
-      <div className="grid"><Kpi x={l('الزاوية دلوقتي', 'Angle now')} v={deg === null ? '·' : `${Math.round(deg)}°`} /><Kpi x={l('العدات الكاملة', 'Full repetitions')} v={c.reps} tone="green" /><Kpi x={l('أقصى مدى', 'Best range')} v={c.best === null ? '·' : `${Math.round(c.best)}°`} />{chair ? <Kpi x={l('الوقت', 'Time')} v={left} /> : null}</div>
-      <p className="small muted">{t(l(`الهدف ${e.target}°. العدة الناقصة مش بتتحسب`, `Target ${e.target}°. Half movements do not count`))}</p></div>
+      <div className="grid"><Kpi x={l('الزاوية الآن', 'Angle now')} v={deg === null ? '·' : `${Math.round(deg)}°`} /><Kpi x={l('العدات الكاملة', 'Full repetitions')} v={c.reps} tone="green" /><Kpi x={l('أقصى مدى', 'Best range')} v={c.best === null ? '·' : `${Math.round(c.best)}°`} />{chair ? <Kpi x={l('الوقت', 'Time')} v={left} /> : null}</div>
+      <p className="small muted">{t(l(`الهدف ${e.target}°. العدّة الناقصة لا تُحتسب`, `Target ${e.target}°. Half movements do not count`))}</p></div>
       <Btn kind="fill full" ar="خلّصت" en="Finish" go={finish} /></div>
   </div>
 }
@@ -97,16 +97,16 @@ export function Physio() {
   if (on) return <Session key={ex + side} e={e} side={side} done={() => setOn(false)} />
   return <>
     <h1><T ar="متابعة التمارين وحركة المفاصل" en="Exercise and joint movement follow-up" /></h1>
-    <div className="card yellow"><T ar="للمتابعة بس، مش تشخيص. القياس بالكاميرا تقريبي، والمعالج هو اللي يحدد التمرين والهدف." en="For follow-up only, not a diagnosis. Camera angles are approximate; the physiotherapist sets the exercise and target." /></div>
+    <div className="card yellow"><T ar="للمتابعة فقط، وليس للتشخيص. القياس بالكاميرا تقريبي، والمعالج هو من يحدد التمرين والهدف." en="For follow-up only, not a diagnosis. Camera angles are approximate; the physiotherapist sets the exercise and target." /></div>
     <div className="cols main">
       <div className="card"><h2><T x={p.name} /></h2><p className="small muted">{p.age} · {t(p.place)} · {t(l('مثال: تأهيل الركبة', 'Example: knee rehabilitation'))}</p>
         <div className="grid wide">{EXERCISES.map((x) => <Btn key={x.id} x={x.name} pressed={x.id === ex} go={() => setEx(x.id)} />)}</div>
         <div className="row"><Btn kind="sm" ar="يمين" en="Right" pressed={side === 'right'} go={() => setSide('right')} /><Btn kind="sm" ar="شمال" en="Left" pressed={side === 'left'} go={() => setSide('left')} /></div>
         <p><T x={e.how} /></p><Btn kind="fill full" ar="ابدأ التمرين" en="Start exercise" go={() => setOn(true)} /></div>
       <div className="stack"><div className="card"><div className="row between"><h2><T ar="أقصى مدى في كل جلسة" en="Best range per session" /></h2>{gain > 0 ? <Pill tone="green" x={l(`تحسّن ${gain}°`, `Improved ${gain}°`)} /> : null}</div>
-        {rows.length ? <><Trend values={rows.slice(-6).map((x) => x.best)} target={e.target} danger={null} min={0} max={200} />{rows.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span><N>{day(x.ts)}</N> · {t(l(`${x.reps} عدات · ألم ${x.pain}/10`, `${x.reps} reps · pain ${x.pain}/10`))}{x.real ? ` · ${t(l('كاميرا', 'camera'))}` : ''}</span><b><N>{x.best}°</N></b></div>)}</> : <p className="muted small"><T ar="لسه مفيش جلسات للتمرين ده" en="No sessions for this exercise yet" /></p>}</div>
+        {rows.length ? <><Trend values={rows.slice(-6).map((x) => x.best)} target={e.target} danger={null} min={0} max={200} />{rows.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span><N>{day(x.ts)}</N> · {t(l(`${x.reps} عدات · ألم ${x.pain}/10`, `${x.reps} reps · pain ${x.pain}/10`))}{x.real ? ` · ${t(l('كاميرا', 'camera'))}` : ''}</span><b><N>{x.best}°</N></b></div>)}</> : <p className="muted small"><T ar="لا توجد جلسات لهذا التمرين بعد" en="No sessions for this exercise yet" /></p>}</div>
         <Btn kind="sm" ar="ملف المريض" en="Patient file" go={() => d({ t: 'openFile', pid: 'p4', who: l('العلاج الطبيعي', 'Physiotherapy') })} />
-        <Btn kind="sm" ar="شوف تنبيهات الطبيب" en="See the doctor's alerts" go={() => d({ t: 'nav', to: 'doctor' })} /></div>
+        <Btn kind="sm" ar="اعرض تنبيهات الطبيب" en="See the doctor's alerts" go={() => d({ t: 'nav', to: 'doctor' })} /></div>
     </div>
   </>
 }

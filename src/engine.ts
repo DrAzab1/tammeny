@@ -43,17 +43,17 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     touch('record')
     if (level !== 'green') {
       const tail = r.repeat ? l(' بعد الإعادة', ' after repeat') : level === 'red' ? l(' · في انتظار الإعادة', ' · repeat pending') : l('', '')
-      const med = r.meds === 'missed' ? l(' · ما أخدش الدوا', ' · missed medicine') : r.meds === 'out' ? l(' · الدوا خلص', ' · medicine ran out') : l('', '')
+      const med = r.meds === 'missed' ? l(' · لم يتناول الدواء', ' · missed medicine') : r.meds === 'out' ? l(' · نفد الدواء', ' · medicine ran out') : l('', '')
       const info = l(`ضغط ${bp}${tail.ar}${med.ar}`, `BP ${bp}${tail.en}${med.en}`)
       const old = s.alerts.find((x) => x.rid === rid)
       if (old) set({ alerts: at(s.alerts, old.id, (x) => ({ ...x, level, info, ambulance: x.ambulance || r.ambulance })) })
       else set({ alerts: [{ id: 'al-' + rid, rid, pid: r.pid, level, info, ts: r.ts, actions: [], closed: false, escalated: false, ambulance: r.ambulance }, ...s.alerts] })
     }
-    if (r.ambulance) { msg(rid + '-amb', r.pid, 'sms', 'الإسعاف في الطريق لبيتك. خليك قاعد وما تتحركش.', 'An ambulance is on its way. Stay seated and do not move.'); touch('hospital') }
+    if (r.ambulance) { msg(rid + '-amb', r.pid, 'sms', 'الإسعاف في الطريق إلى منزلك. ابقَ جالسًا ولا تتحرك.', 'An ambulance is on its way. Stay seated and do not move.'); touch('hospital') }
     if (!r.done) return
-    if (level === 'green') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. زي الفل، كمّل على علاجك.`, `Your BP is ${bp}. On target, keep taking your medicine.`)
-    if (level === 'yellow') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. ${r.preg ? 'الدكتورة هتراجعه النهارده' : 'الدكتور هيراجعه خلال 48 ساعة'}.`, `Your BP is ${bp}. A doctor will review it ${r.preg ? 'today' : 'within 48 hours'}.`)
-    if (level === 'red' && !r.ambulance) msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك النهارده ${bp} وده عالي. الدكتورة منى هتكلمك خلال نص ساعة. خليك قاعد ومرتاح.`, `Your BP today is ${bp}, which is high. Dr. Mona will call within 30 minutes. Stay seated and rest.`)
+    if (level === 'green') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. قراءتك ممتازة، استمر على علاجك.`, `Your BP is ${bp}. On target, keep taking your medicine.`)
+    if (level === 'yellow') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. ${r.preg ? 'ستراجعه الطبيبة اليوم' : 'سيراجعه الطبيب خلال 48 ساعة'}.`, `Your BP is ${bp}. A doctor will review it ${r.preg ? 'today' : 'within 48 hours'}.`)
+    if (level === 'red' && !r.ambulance) msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك اليوم ${bp} وهذا مرتفع. ستتصل بك الدكتورة منى خلال نصف ساعة. ابقَ جالسًا ومستريحًا.`, `Your BP today is ${bp}, which is high. Dr. Mona will call within 30 minutes. Stay seated and rest.`)
     if (s.claims.some((c) => c.rid === rid)) return
     const stamps: Stamps = { ...r.stamps, time: hasPattern(s.readings.filter((x) => x.by === r.by).map((x) => x.ts)) ? 'pattern' : 'ok' }
     const id = `C-${104238 + s.claims.filter((c) => c.rid).length}`
@@ -76,9 +76,9 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     if (open && !open.done) {
       if (s.active!.source === 'visitor') set({ screen: s.auth.step === 'in' ? 'reading' : 'login' })
       const n = patientOf(s, open.pid).name
-      toast('red', `قراءة ${n.ar} لسه مفتوحة. كمّلها الأول`, `The reading for ${n.en} is still open. Finish it first`); return true
+      toast('red', `قراءة ${n.ar} ما زالت مفتوحة. أكملها أولًا`, `The reading for ${n.en} is still open. Finish it first`); return true
     }
-    if (patientOf(s, pid).withdrawn) { toast('yellow', 'المريض سحب موافقته. مفيش قياسات جديدة', 'This patient withdrew consent. No new readings'); return true }
+    if (patientOf(s, pid).withdrawn) { toast('yellow', 'سحب المريض موافقته. لا قياسات جديدة', 'This patient withdrew consent. No new readings'); return true }
     return false
   }
   const claim = (id: string, p: Partial<Claim>) => set({ claims: at(s.claims, id, (c) => ({ ...c, ...p })) })
@@ -101,7 +101,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
         set({ queue: [] })
         q.forEach((id) => publish(id))
         log(WHO.system, `تمت مزامنة ${q.length} قراءة`, `${q.length} reading(s) synced`)
-        toast('green', `النت رجع. اتزامنت ${q.length} قراءة ووصلت لأصحابها`, `Back online. ${q.length} reading(s) synced`)
+        toast('green', `عاد الاتصال بالإنترنت، وتمت المزامنة ${q.length} قراءة ووصلت إلى أصحابها`, `Back online. ${q.length} reading(s) synced`)
       }
       break
     }
@@ -111,31 +111,31 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (a.ok) { set({ auth: { ...s.auth, step: 'face', pwTries: 0 } }); break }
       const n = s.auth.pwTries + 1, lock = n >= RULES.maxTries
       set({ auth: { ...s.auth, pwTries: n, locked: lock ? 'password' : null } })
-      if (lock) set({ supervisor: [...s.supervisor, l('حساب V-014 اتقفل: كلمة السر غلط 3 مرات', 'V-014 locked: wrong password 3 times')] })
+      if (lock) set({ supervisor: [...s.supervisor, l('أُغلق حساب V-014: كلمة السر خاطئة 3 مرات', 'V-014 locked: wrong password 3 times')] })
       break
     }
     case 'loginFace': {
       if (s.auth.locked || s.auth.step !== 'face') break
-      if (a.ok) { set({ auth: { ...s.auth, step: 'in', faceTries: 0 }, screen: 'visits' }); log(WHO.soad, 'دخول بكلمة السر والوش', 'Signed in with password and face'); break }
+      if (a.ok) { set({ auth: { ...s.auth, step: 'in', faceTries: 0 }, screen: 'visits' }); log(WHO.soad, 'دخول بكلمة السر والوجه', 'Signed in with password and face'); break }
       const n = s.auth.faceTries + 1, lock = n >= RULES.maxTries
       set({ auth: { ...s.auth, faceTries: n, locked: lock ? 'face' : null } })
-      if (lock) set({ supervisor: [...s.supervisor, l('حساب V-014 اتقفل: كلمة السر صح لكن الوش لشخص تاني', 'V-014 locked: correct password but a different face')] })
+      if (lock) set({ supervisor: [...s.supervisor, l('أُغلق حساب V-014: كلمة السر صحيحة لكن الوجه لشخص آخر', 'V-014 locked: correct password but a different face')] })
       break
     }
     case 'askReset': set({ auth: { ...s.auth, resetAsked: true }, supervisor: [...s.supervisor, l('V-014 طلبت تعيين كلمة سر جديدة', 'V-014 asked for a new password')] }); break
-    case 'unlock': set({ auth: freshAuth(), supervisor: [] }); toast('green', 'المشرف فك القفل. الدخول من الأول', 'Supervisor unlocked the account. Sign in again'); break
-    case 'sessionEnd': set({ auth: freshAuth(), screen: 'login', active: null }); toast('yellow', 'الجلسة انتهت. القراءات المحفوظة موجودة', 'Session ended. Saved readings are safe'); break
+    case 'unlock': set({ auth: freshAuth(), supervisor: [] }); toast('green', 'فك المشرف القفل. ابدأ الدخول من جديد', 'Supervisor unlocked the account. Sign in again'); break
+    case 'sessionEnd': set({ auth: freshAuth(), screen: 'login', active: null }); toast('yellow', 'انتهت الجلسة، والقراءات المحفوظة موجودة', 'Session ended. Saved readings are safe'); break
 
     case 'openVisit':
       if (blocked(a.pid)) break
       set({ active: { pid: a.pid, source: 'visitor', method: null, until: 0 }, screen: 'verify' }); break
     case 'postpone': { const n = patientOf(s, a.pid).name; set({ postponed: { ...s.postponed, [a.pid]: a.why } }); log(WHO.soad, `تأجيل زيارة ${n.ar}: ${a.why.ar}`, `Visit postponed, ${n.en}: ${a.why.en}`); break }
     case 'addPatient': {
-      if (!a.consent) { log(WHO.soad, 'مريض جديد رفض الموافقة. لم تُسجل بيانات', 'New patient refused consent. No data stored'); toast('yellow', 'المريض رفض. ما اتسجلش أي بيانات', 'Patient refused. Nothing was stored'); break }
+      if (!a.consent) { log(WHO.soad, 'رفض مريض جديد الموافقة، ولم تُسجَّل بيانات', 'New patient refused consent. No data stored'); toast('yellow', 'رفض المريض، ولم تُسجَّل أي بيانات', 'Patient refused. Nothing was stored'); break }
       const id = uid('n')
       set({ patients: [...s.patients, { id, name: l(a.name, a.name), age: a.age, place: PLACE.tuna, cond: l('فحص أول', 'First check'), tag: l('مريض جديد', 'New patient'), tone: 'info', nid: a.nid.slice(-4), history: [], drug: l('لا يوجد', 'None') }], todo: [...s.todo, id] })
       log(WHO.soad, 'تسجيل مريض جديد بموافقته', 'New patient registered with consent')
-      toast('green', 'اتسجل واتضاف لزيارات اليوم', "Registered and added to today's visits"); break
+      toast('green', 'سُجّل وأُضيف إلى زيارات اليوم', "Registered and added to today's visits"); break
     }
     case 'familyStart':
       if (blocked(a.pid)) break
@@ -144,16 +144,16 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (!s.active) break
       set({ active: { ...s.active, method: a.method, until: now + RULES.measureWindowSec * 1000, rid: undefined }, screen: s.active.source === 'visitor' ? 'reading' : s.screen })
       if (a.method !== 'none') touch('id')
-      if (a.method !== 'face') log(WHO.system, `بديل للتحقق بالوش: ${a.method === 'none' ? 'غير موثّق' : a.method === 'otp' ? 'كود الأسرة' : 'بصمة'}`, `Face fallback used: ${a.method}`)
+      if (a.method !== 'face') log(WHO.system, `بديل للتحقق بالوجه: ${a.method === 'none' ? 'غير موثّق' : a.method === 'otp' ? 'رمز الأسرة' : 'بصمة'}`, `Face fallback used: ${a.method}`)
       break
     }
     case 'windowExpired':
-      if (s.active?.method && !s.active.rid && !s.story) { set({ active: { ...s.active, method: null }, screen: s.active.source === 'visitor' ? 'verify' : s.screen }); toast('yellow', 'انتهت مهلة القياس. لازم تحقق من جديد', 'Measuring window ended. Verify again') }
+      if (s.active?.method && !s.active.rid && !s.story) { set({ active: { ...s.active, method: null }, screen: s.active.source === 'visitor' ? 'verify' : s.screen }); toast('yellow', 'انتهت مهلة القياس. يلزم التحقق من جديد', 'Measuring window ended. Verify again') }
       break
 
     case 'measure': {
       if (!s.active?.method || s.active.rid) break
-      if (s.sim.device === 'disconnected') { toast('yellow', 'الجهاز فصل. أعد التوصيل، مفيش كتابة يدوي', 'Device disconnected. Reconnect it; readings are never typed'); break }
+      if (s.sim.device === 'disconnected') { toast('yellow', 'انفصل الجهاز. أعد التوصيل، فالإدخال اليدوي غير مسموح', 'Device disconnected. Reconnect it; readings are never typed'); break }
       const id = uid('rd'), fam = s.active.source === 'family'
       const stamps: Stamps = { face: s.active.method, gps: fam ? 'in' : s.sim.gps, time: 'ok', device: s.sim.device }
       set({ readings: [...s.readings, { id, pid: s.active.pid, by: fam ? 'F-2210' : 'V-014', ts: now, first: FIRST[s.sim.reading], symptoms: [], preg: !!patientOf(s, s.active.pid).pregnant, ambulance: false, called: false, done: false, stamps }], active: { ...s.active, rid: id } })
@@ -168,29 +168,29 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     case 'finish': {
       const r = current()
       if (!r || !s.active) break
-      if (vitalsLevel(r.first, r.preg) === 'red' && r.symptoms.length && !r.ambulance) { toast('red', 'فيه عرض خطر: اطلب الإسعاف قبل إنهاء الزيارة', 'Danger symptom: request an ambulance before finishing'); break }
-      if (vitalsLevel(r.first, r.preg) === 'red' && !r.repeat && !r.ambulance) { toast('red', 'قراءة حمراء: لازم إعادة القياس الأول', 'Red reading: it must be repeated first'); break }
-      if (vitalsLevel(r.first, r.preg) === 'red' && !r.ambulance && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض الأول، ولو مفيش اضغط "مفيش أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
+      if (vitalsLevel(r.first, r.preg) === 'red' && r.symptoms.length && !r.ambulance) { toast('red', 'يوجد عرض خطر: اطلب الإسعاف قبل إنهاء الزيارة', 'Danger symptom: request an ambulance before finishing'); break }
+      if (vitalsLevel(r.first, r.preg) === 'red' && !r.repeat && !r.ambulance) { toast('red', 'قراءة حمراء: يلزم إعادة القياس أولًا', 'Red reading: it must be repeated first'); break }
+      if (vitalsLevel(r.first, r.preg) === 'red' && !r.ambulance && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض أولًا، وإن لم توجد فاضغط "لا توجد أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
       const { pid, source } = s.active, by = source === 'visitor' ? WHO.soad : l('الأسرة', 'Family'), pt = patientOf(s, pid)
       if (r.meds === 'out') { set({ packs: [{ id: uid('k'), pid, drug: pt.drug, by, status: 'topack' }, ...s.packs] }); touch('supply'); touch('rx') }
       const v = r.repeat ?? r.first
-      toChart(pid, (c) => { const x = note({ ...c, orders: [...c.orders, { id: uid('hv'), item: 'bpvisit', from: 'unit', ts: now, status: 'done', checks: [], result: l(`${v.sys}/${v.dia}`, `${v.sys}/${v.dia}`) }] }, 'unit', l(`قياس في البيت: ضغط ${v.sys}/${v.dia} · سكر ${v.glu}`, `Home reading: BP ${v.sys}/${v.dia} · glucose ${v.glu}`), now, 'visit'); return { ...x, entries: x.entries.map((e, i) => (i === x.entries.length - 1 ? { ...e, site: 'home' } : e)) } })
+      toChart(pid, (c) => { const x = note({ ...c, orders: [...c.orders, { id: uid('hv'), item: 'bpvisit', from: 'unit', ts: now, status: 'done', checks: [], result: l(`${v.sys}/${v.dia}`, `${v.sys}/${v.dia}`) }] }, 'unit', l(`قياس في المنزل: ضغط ${v.sys}/${v.dia} · سكر ${v.glu}`, `Home reading: BP ${v.sys}/${v.dia} · glucose ${v.glu}`), now, 'visit'); return { ...x, entries: x.entries.map((e, i) => (i === x.entries.length - 1 ? { ...e, site: 'home' } : e)) } })
       log(by, `تسجيل قراءة ${pt.name.ar}`, `Reading saved for ${pt.name.en}`)
       patchReading((x) => ({ ...x, done: true }))
       if (source === 'visitor') { const rest = { ...s.postponed }; delete rest[pid]; set({ done: add(s.done, pid), todo: s.todo.filter((x) => x !== pid), postponed: rest, screen: 'visits' }) }
       set({ active: null })
       const st = s.claims.find((x) => x.rid === r.id)?.status
-      if (!s.sim.online) toast('yellow', 'اتحفظت على الجهاز، وهتتبعت لما النت يرجع', 'Saved on the device. It will sync when the network returns')
-      else if (st === 'hold') toast('yellow', 'اتحفظت للعلاج، لكن المطالبة موقوفة للمراجعة', 'Saved for care, but the claim is held for review')
-      else if (st === 'reject') toast('yellow', 'اتحفظت للعلاج فقط. التأمين مش هيدفعها', 'Saved for care only. Insurance will not pay it')
-      else if (st === 'payLogged') toast('green', 'اتحفظت. البديل اتسجل للمراجعة', 'Saved. The fallback was logged for review')
-      else toast('green', 'اتحفظت بالأختام الأربعة', 'Saved with all four stamps')
+      if (!s.sim.online) toast('yellow', 'حُفظت على الجهاز، وستُرسل عند عودة الإنترنت', 'Saved on the device. It will sync when the network returns')
+      else if (st === 'hold') toast('yellow', 'حُفظت للعلاج، لكن المطالبة موقوفة للمراجعة', 'Saved for care, but the claim is held for review')
+      else if (st === 'reject') toast('yellow', 'حُفظت للعلاج فقط، ولن يدفعها التأمين', 'Saved for care only. Insurance will not pay it')
+      else if (st === 'payLogged') toast('green', 'حُفظت، وسُجّل البديل للمراجعة', 'Saved. The fallback was logged for review')
+      else toast('green', 'حُفظت بالأختام الأربعة', 'Saved with all four stamps')
       break
     }
 
     case 'docContact':
-      if (a.how === 'videoFailed') toast('yellow', 'الفيديو فشل. حوّل لمكالمة عادية بضغطة', 'Video failed. One tap switches to a phone call')
-      else alertAct(a.aid, a.how === 'video' ? 'مكالمة فيديو' : 'مكالمة تليفون', a.how === 'video' ? 'Video call' : 'Phone call')
+      if (a.how === 'videoFailed') toast('yellow', 'تعذّر الفيديو. حوّل إلى مكالمة عادية بضغطة', 'Video failed. One tap switches to a phone call')
+      else alertAct(a.aid, a.how === 'video' ? 'مكالمة فيديو' : 'مكالمة هاتفية', a.how === 'video' ? 'Video call' : 'Phone call')
       break
     case 'docDose': {
       const al = alertAct(a.aid, `تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
@@ -198,7 +198,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       const id = uid('k')
       toChart(al.pid, (c) => { const old = c.meds.find((m) => !m.stopped && (a.drug.ar.startsWith(m.name.ar) || m.name.ar === a.drug.ar)); return note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? id, name: old?.name ?? a.drug, dose: old ? l(a.drug.ar.replace(old.name.ar, '').trim(), a.drug.en.replace(old.name.en, '').trim()) : l('', ''), from: now, site: 'unit' }] }, 'unit', l(`تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`), now, 'med') })
       set({ packs: [{ id, pid: al.pid, drug: a.drug, by: WHO.soad, status: 'topack' }, ...s.packs], patients: at(s.patients, al.pid, (p) => ({ ...p, drug: a.drug })) })
-      msg(id, al.pid, 'sms', `الدكتورة منى عدّلت علاجك إلى ${a.drug.ar}. الرائدة هتجيبلك العلاج الجديد.`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.`)
+      msg(id, al.pid, 'sms', `عدّلت الدكتورة منى علاجك إلى ${a.drug.ar}. ستحضر لك الرائدة العلاج الجديد.`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.`)
       touch('rx'); break
     }
     case 'docRefer': {
@@ -206,50 +206,50 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (!al) break
       const id = uid('r')
       set({ referrals: [{ id, pid: al.pid, from: WHO.mona, reason: al.info, slot: a.slot, status: 'booked' }, ...s.referrals] })
-      msg(id, al.pid, 'sms', `ميعادك في الوحدة الصحية الساعة ${a.slot}. ملفك هيسبقك.`, `Your slot at the health unit is ${a.slot}. Your file gets there first.`)
+      msg(id, al.pid, 'sms', `موعدك في الوحدة الصحية الساعة ${a.slot}. ملفك سيصل قبلك.`, `Your slot at the health unit is ${a.slot}. Your file gets there first.`)
       touch('hospital'); break
     }
     case 'docAmbulance': {
       const al = alertAct(a.aid, 'إرسال إسعاف', 'Ambulance sent')
       if (!al) break
       set({ alerts: at(s.alerts, a.aid, (x) => ({ ...x, ambulance: true })) })
-      msg(a.aid + '-amb', al.pid, 'sms', 'الإسعاف في الطريق لبيتك. خليك قاعد وما تتحركش.', 'An ambulance is on its way. Stay seated and do not move.')
+      msg(a.aid + '-amb', al.pid, 'sms', 'الإسعاف في الطريق إلى منزلك. ابقَ جالسًا ولا تتحرك.', 'An ambulance is on its way. Stay seated and do not move.')
       touch('hospital'); break
     }
     case 'docClose': {
       const al = s.alerts.find((x) => x.id === a.aid)
       if (!al || al.closed) break
-      if (!al.actions.length) { toast('red', 'ما ينفعش تقفل تنبيه من غير إجراء مسجل', 'An alert cannot be closed without a recorded action'); break }
+      if (!al.actions.length) { toast('red', 'لا يمكن إغلاق تنبيه دون إجراء مسجّل', 'An alert cannot be closed without a recorded action'); break }
       set({ alerts: at(s.alerts, a.aid, (x) => ({ ...x, closed: true })) })
       const n = patientOf(s, al.pid).name; log(WHO.mona, `إغلاق تنبيه ${n.ar}`, `Alert closed, ${n.en}`); break
     }
     case 'docLate':
       set({ alerts: at(s.alerts, a.aid, (x) => ({ ...x, escalated: true })) })
-      log(WHO.system, 'مفيش رد خلال 10 دقايق. التنبيه اتحول لطبيب تاني', 'No answer in 10 minutes. Alert moved to a second doctor')
-      toast('yellow', 'التنبيه اتحول للطبيب البديل', 'Alert moved to the second doctor'); break
+      log(WHO.system, 'لا رد خلال 10 دقائق، فتحوّل التنبيه إلى طبيب آخر', 'No answer in 10 minutes. Alert moved to a second doctor')
+      toast('yellow', 'تحوّل التنبيه إلى الطبيب البديل', 'Alert moved to the second doctor'); break
 
-    case 'voice': msg(uid('m'), a.pid, 'voice', 'مكالمة صوتية: نفس النتيجة والخطوة الجاية بالمصري', 'Voice call: the same result and next step, in Egyptian Arabic'); break
-    case 'reminder': { const d = patientOf(s, a.pid).drug; msg(uid('m'), a.pid, 'voice', `تذكير: ميعاد ${d.ar}`, `Reminder: time for ${d.en}`); break }
-    case 'reply': msg(uid('m'), a.pid, 'reply', '1 = تمام، فهمت', '1 = Got it'); set({ missedCalls: 0 }); break
+    case 'voice': msg(uid('m'), a.pid, 'voice', 'مكالمة صوتية: النتيجة نفسها والخطوة التالية باللهجة المصرية', 'Voice call: the same result and next step, in Egyptian Arabic'); break
+    case 'reminder': { const d = patientOf(s, a.pid).drug; msg(uid('m'), a.pid, 'voice', `تذكير: موعد ${d.ar}`, `Reminder: time for ${d.en}`); break }
+    case 'reply': msg(uid('m'), a.pid, 'reply', '1 = حسنًا، فهمت', '1 = Got it'); set({ missedCalls: 0 }); break
     case 'noReply': {
       const n = s.missedCalls + 1
       set({ missedCalls: n % 2 })
-      if (n < 2) { toast('yellow', 'ما ردش. هنتصل مرة كمان', 'No reply. Calling once more'); break }
-      set({ done: s.done.filter((x) => x !== a.pid), todo: front(s.todo, a.pid), patients: at(s.patients, a.pid, (p) => ({ ...p, tag: l('ما ردش على مكالمتين', 'No reply to two calls'), tone: 'yellow' })) })
-      toast('yellow', 'الرائدة وصلها طلب تطمن عليه', 'The visitor was asked to check on the patient'); break
+      if (n < 2) { toast('yellow', 'لم يرد. سنتصل مرة أخرى', 'No reply. Calling once more'); break }
+      set({ done: s.done.filter((x) => x !== a.pid), todo: front(s.todo, a.pid), patients: at(s.patients, a.pid, (p) => ({ ...p, tag: l('لم يرد على مكالمتين', 'No reply to two calls'), tone: 'yellow' })) })
+      toast('yellow', 'وصل الرائدةَ طلبٌ للاطمئنان عليه', 'The visitor was asked to check on the patient'); break
     }
     case 'sevenDays':
-      msg(uid('m'), a.pid, 'sms', 'بقالك 7 أيام من غير قياس. قيس دلوقتي، ولو محتاج مساعدة الوحدة هتكلمك.', 'No reading for 7 days. Please measure now; the health unit will call if you need help.')
-      toast('yellow', 'اتبعتت رسالة، وبعدها مكالمة، وبعدها الوحدة تتصل', 'SMS sent, then a call, then the health unit calls'); break
+      msg(uid('m'), a.pid, 'sms', 'مرّت 7 أيام دون قياس. قِس الآن، وإن احتجت مساعدة ستتصل بك الوحدة.', 'No reading for 7 days. Please measure now; the health unit will call if you need help.')
+      toast('yellow', 'أُرسلت رسالة، ثم مكالمة، ثم تتصل الوحدة', 'SMS sent, then a call, then the health unit calls'); break
 
-    case 'arrive': set({ referrals: at(s.referrals, a.id, (r) => ({ ...r, status: 'arrived' })) }); log(WHO.unit, 'وصول مريض محال، والملف اتفتح', 'Referred patient arrived, file opened'); break
+    case 'arrive': set({ referrals: at(s.referrals, a.id, (r) => ({ ...r, status: 'arrived' })) }); log(WHO.unit, 'وصل مريض محال، وفُتح ملفه', 'Referred patient arrived, file opened'); break
     case 'noshow': {
       const r = s.referrals.find((x) => x.id === a.id)!
-      set({ referrals: at(s.referrals, a.id, (x) => ({ ...x, status: 'noshow' })), done: s.done.filter((x) => x !== r.pid), todo: front(s.todo, r.pid), patients: at(s.patients, r.pid, (p) => ({ ...p, tag: l('لم يحضر للوحدة', 'Missed the unit slot'), tone: 'yellow' })) })
-      toast('yellow', 'رجع لقائمة الرائدة تلقائياً', "Returned to the visitor's list automatically"); break
+      set({ referrals: at(s.referrals, a.id, (x) => ({ ...x, status: 'noshow' })), done: s.done.filter((x) => x !== r.pid), todo: front(s.todo, r.pid), patients: at(s.patients, r.pid, (p) => ({ ...p, tag: l('لم يحضر إلى الوحدة', 'Missed the unit slot'), tone: 'yellow' })) })
+      toast('yellow', 'عاد إلى قائمة الرائدة تلقائيًا', "Returned to the visitor's list automatically"); break
     }
-    case 'pack': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'packed' })) }); log(WHO.unit, 'تجهيز علاج لخط الرائدة', "Medicine packed for the visitor's route"); touch('supply'); break
-    case 'short': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'short' })) }); toast('yellow', 'الطبيب وصله طلب يختار بديل', 'The doctor was asked for an alternative'); touch('supply'); break
+    case 'pack': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'packed' })) }); log(WHO.unit, 'تجهيز علاج لخط سير الرائدة', "Medicine packed for the visitor's route"); touch('supply'); break
+    case 'short': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'short' })) }); toast('yellow', 'وصل الطبيبَ طلبٌ لاختيار بديل', 'The doctor was asked for an alternative'); touch('supply'); break
     case 'alternative': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'topack', drug: l(`بديل معتمد لـ ${p.drug.ar}`, `Approved alternative to ${p.drug.en}`) })) }); log(WHO.mona, 'اعتماد بديل لدواء ناقص', 'Alternative approved for a missing medicine'); break
     case 'reorder': set({ strips: s.strips.map((x, i) => (i === a.i ? { ...x, ordered: true } : x)) }); log(WHO.system, 'طلب توريد شرائط', 'Strip reorder sent'); touch('supply'); break
 
@@ -266,12 +266,12 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       const c = getClaim(a.id)
       if (c.status !== 'review') break
       claim(a.id, { status: a.outcome === 'pay' ? 'paidAfter' : 'refused' })
-      if (a.outcome === 'pay') { log(WHO.insurer, `قبول ${a.id} بعد الفحص`, `${a.id} accepted after review`); toast('green', 'المطالبة اتقبلت بعد الفحص', 'Claim accepted after review'); break }
+      if (a.outcome === 'pay') { log(WHO.insurer, `قبول ${a.id} بعد الفحص`, `${a.id} accepted after review`); toast('green', 'قُبلت المطالبة بعد الفحص', 'Claim accepted after review'); break }
       log(WHO.insurer, `رفض ${a.id} بعد الفحص`, `${a.id} refused after review`)
-      if (a.outcome === 'refuse') { toast('yellow', 'المطالبة اترفضت، والسبب اتبعت للوحدة', 'Claim refused, and the reason was sent to the unit'); break }
+      if (a.outcome === 'refuse') { toast('yellow', 'رُفضت المطالبة، وأُرسل السبب إلى الوحدة', 'Claim refused, and the reason was sent to the unit'); break }
       if (!s.cases.some((x) => x.kind === 'referral' && x.claim === a.id)) openCase('referral', c.by, l(`شبهة تلفيق في ${a.id}`, `Suspected fabrication in ${a.id}`), a.id)
       log(WHO.insurer, `بلاغ للمراجعة الداخلية عن ${a.id}`, `${a.id} reported to Internal Audit`)
-      toast('red', 'المطالبة اترفضت، والبلاغ راح للمراجعة الداخلية', 'Claim refused, and a report went to Internal Audit'); break
+      toast('red', 'رُفضت المطالبة، وأُحيل البلاغ إلى المراجعة الداخلية', 'Claim refused, and a report went to Internal Audit'); break
     }
     case 'physioSave': {
       const e = EXERCISES.find((y) => y.id === a.ex)!
@@ -279,22 +279,22 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       log(WHO.physio, `${e.name.ar}: ${a.reps} عدات، أقصى مدى ${a.best}°، ألم ${a.pain}/10`, `${e.name.en}: ${a.reps} reps, best range ${a.best}°, pain ${a.pain}/10`)
       if (a.pain >= 7) {
         set({ alerts: [{ id: uid('al-ph'), pid: 'p4', level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false }, ...s.alerts] })
-        toast('yellow', 'الجلسة اتحفظت، والطبيب وصله تنبيه بالألم', 'Session saved, and the doctor was alerted about the pain')
-      } else toast('green', 'الجلسة اتحفظت في ملف المريض', "Session saved to the patient's file")
+        toast('yellow', 'حُفظت الجلسة، ووصل الطبيبَ تنبيهٌ بالألم', 'Session saved, and the doctor was alerted about the pain')
+      } else toast('green', 'حُفظت الجلسة في ملف المريض', "Session saved to the patient's file")
       break
     }
     // Internal Audit never decides a payment: it checks samples and looks into reports.
     case 'drawSample': {
       const left = s.claims.filter((c) => PAID.includes(c.status) && !s.cases.some((x) => x.kind === 'sample' && x.claim === c.id))
-      if (!left.length) { toast('info', 'كل المطالبات المدفوعة اتسحبت في عينات', 'Every paid claim has already been sampled'); break }
+      if (!left.length) { toast('info', 'سُحبت كل المطالبات المدفوعة في عينات', 'Every paid claim has already been sampled'); break }
       const mix = (id: string) => { let h = now % 9973; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h }
       const picked = [...left].sort((x, y) => mix(x.id) - mix(y.id)).slice(0, 2)
       picked.forEach((c) => openCase('sample', c.by, l(`عينة عشوائية: ${c.id}`, `Random sample: ${c.id}`), c.id))
       log(WHO.audit, `سحب عينة: ${picked.map((c) => c.id).join('، ')}`, `Sample drawn: ${picked.map((c) => c.id).join(', ')}`); break
     }
     case 'tip':
-      openCase('tip', 'V-061', l('بلاغ سري: قياسات بتتسجل من غير زيارة', 'Confidential report: readings recorded without a visit'))
-      log(WHO.audit, 'وصول بلاغ سري. بيانات المبلّغ محجوبة', 'Confidential report received. The reporter is hidden'); toast('yellow', 'وصل بلاغ سري للمراجعة الداخلية', 'Internal Audit received a confidential report'); break
+      openCase('tip', 'V-061', l('بلاغ سري: قياسات تُسجَّل دون زيارة', 'Confidential report: readings recorded without a visit'))
+      log(WHO.audit, 'وصل بلاغ سري، وبيانات المبلّغ محجوبة', 'Confidential report received. The reporter is hidden'); toast('yellow', 'وصل بلاغ سري للمراجعة الداخلية', 'Internal Audit received a confidential report'); break
     case 'caseResult': {
       const x = s.cases.find((c) => c.id === a.id)
       if (x?.status !== 'open') break
@@ -303,9 +303,9 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (a.confirmed) {
         // Widen the check to this person's other paid claims.
         s.claims.filter((c) => c.by === x.by && c.id !== x.claim && PAID.includes(c.status) && !s.cases.some((y) => y.kind === 'sample' && y.claim === c.id)).forEach((c) => openCase('sample', c.by, l(`توسيع الفحص: ${c.id}`, `Wider check: ${c.id}`), c.id))
-        toast('red', 'المخالفة اتأكدت: إحالة للتحقيق الإداري، وإخطار هيئة التأمين', 'Violation confirmed: sent for disciplinary review, and the insurer was told')
-      } else if (x.kind === 'referral' && x.claim) { claim(x.claim, { status: 'review' }); toast('green', 'لا توجد مخالفة. المطالبة رجعت لهيئة التأمين تقرر فيها', 'No violation. The claim returns to the insurer to decide') }
-      else toast('green', 'لا توجد مخالفة. الحالة اتقفلت', 'No violation. Case closed')
+        toast('red', 'تأكدت المخالفة: إحالة إلى التحقيق الإداري، وإخطار هيئة التأمين', 'Violation confirmed: sent for disciplinary review, and the insurer was told')
+      } else if (x.kind === 'referral' && x.claim) { claim(x.claim, { status: 'review' }); toast('green', 'لا توجد مخالفة، وعادت المطالبة إلى هيئة التأمين لتقرر فيها', 'No violation. The claim returns to the insurer to decide') }
+      else toast('green', 'لا توجد مخالفة، وأُغلقت الحالة', 'No violation. Case closed')
       break
     }
     case 'fraudBatch': {
@@ -325,7 +325,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       const x = newLetter(uid('m'), { from: 'primary', to: REC_TO[a.id], subject: r.text, body: l('بناءً على مؤشرات المنصة، برجاء التنفيذ والإفادة.', 'Based on the platform indicators, please act and report back.'), urgent: true, link: 'ministry' }, now)
       set({ letters: [step(x, 'approve', 'primary', 'manager', letterNo(), now)!, ...s.letters] })
       log(WHO.ministry, 'اعتماد توصية وإرسال خطاب بالتنفيذ', 'Recommendation approved and a letter sent')
-      toast('green', `طلع خطاب رسمي إلى ${ORGS[REC_TO[a.id]].name.ar}`, `An official letter went to ${ORGS[REC_TO[a.id]].name.en}`); touch('letters'); break
+      toast('green', `صدر خطاب رسمي إلى ${ORGS[REC_TO[a.id]].name.ar}`, `An official letter went to ${ORGS[REC_TO[a.id]].name.en}`); touch('letters'); break
     }
     case 'big': set({ big: a.on }); break
     case 'openFile': {
@@ -335,19 +335,19 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     }
     case 'consent':
       set({ patients: at(s.patients, a.pid, (p) => ({ ...p, withdrawn: !a.on })), todo: a.on ? s.todo : s.todo.filter((x) => x !== a.pid) })
-      log(patientOf(s, a.pid).name, a.on ? 'وافق على المتابعة تاني' : 'سحب موافقته', a.on ? 'Gave consent again' : 'Withdrew consent')
-      toast(a.on ? 'green' : 'yellow', a.on ? 'الموافقة رجعت' : 'الموافقة اتسحبت، والزيارات الجديدة وقفت', a.on ? 'Consent is active again' : 'Consent withdrawn; new visits are stopped'); break
+      log(patientOf(s, a.pid).name, a.on ? 'وافق على المتابعة مجددًا' : 'سحب موافقته', a.on ? 'Gave consent again' : 'Withdrew consent')
+      toast(a.on ? 'green' : 'yellow', a.on ? 'عادت الموافقة' : 'سُحبت الموافقة، وتوقفت الزيارات الجديدة', a.on ? 'Consent is active again' : 'Consent withdrawn; new visits are stopped'); break
     case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null, toast: null }); break
 
     case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank }); break
     case 'letterNew': {
-      if (a.to === s.org || !ORGS[a.to] || !a.subject.trim() || !a.body.trim()) { toast('red', 'اختار جهة تانية واكتب الموضوع والنص', 'Choose another party and fill in subject and text'); break }
+      if (a.to === s.org || !ORGS[a.to] || !a.subject.trim() || !a.body.trim()) { toast('red', 'اختر جهة أخرى واكتب الموضوع والنص', 'Choose another party and fill in subject and text'); break }
       set({ letters: [newLetter(uid('m'), { from: s.org, to: a.to, subject: l(a.subject, a.subject), body: l(a.body, a.body), urgent: a.urgent }, now), ...s.letters] })
-      toast('info', 'اتكتب، ومستني اعتماد المدير', 'Written, waiting for the manager’s approval'); break
+      toast('info', 'كُتب، وينتظر اعتماد المدير', 'Written, waiting for the manager’s approval'); break
     }
     case 'letterOp': {
       const x = s.letters.find((y) => y.id === a.id), next = x && step(x, a.op, s.org, s.rank, letterNo(), now, a.text)
-      if (!next) { toast('red', a.op === 'reply' ? 'اكتب الرد الأول' : 'الإجراء ده مش من صلاحيتك', a.op === 'reply' ? 'Write the reply first' : 'You are not allowed to do this'); break }
+      if (!next) { toast('red', a.op === 'reply' ? 'اكتب الرد أولًا' : 'هذا الإجراء ليس من صلاحيتك', a.op === 'reply' ? 'Write the reply first' : 'You are not allowed to do this'); break }
       set({ letters: at(s.letters, a.id, () => next), seq: s.seq + 1 }); touch('letters')
       const did = next.trail.at(-1)!.what
       log(ORGS[s.org].name, `${did.ar} · ${next.no ?? 'مسودة'}`, `${did.en} · ${next.no ?? 'draft'}`); break

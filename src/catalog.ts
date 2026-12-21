@@ -3,8 +3,8 @@ import { l, type L } from './rules'
 
 /** Steps the platform makes unnecessary. Each one still needs a legal check before it is really dropped. */
 export const CUTS: Record<string, L> = {
-  id: l('صور البطاقة وشهادة الميلاد', 'Copies of ID and birth certificate'), stamp: l('الأختام والتوقيعات الورقية المتكررة', 'Repeated paper stamps and signatures'), trip: l('المشوار لمكتب تاني', 'A trip to another office'),
-  retype: l('كتابة نفس البيانات من تاني', 'Typing the same data again'), carry: l('تسليم الملف باليد', 'Carrying the file by hand'), repeat: l('إعادة تحاليل موجودة', 'Repeating tests already on file'), queue: l('الوقوف في طابور عشان ميعاد أو سؤال', 'Queueing to book or ask'), book: l('الدفاتر الورقية', 'Paper ledgers'),
+  id: l('صور البطاقة وشهادة الميلاد', 'Copies of ID and birth certificate'), stamp: l('الأختام والتوقيعات الورقية المتكررة', 'Repeated paper stamps and signatures'), trip: l('الذهاب إلى مكتب آخر', 'A trip to another office'),
+  retype: l('كتابة البيانات نفسها مرة أخرى', 'Typing the same data again'), carry: l('تسليم الملف باليد', 'Carrying the file by hand'), repeat: l('إعادة تحاليل موجودة', 'Repeating tests already on file'), queue: l('الوقوف في طابور من أجل موعد أو استفسار', 'Queueing to book or ask'), book: l('الدفاتر الورقية', 'Paper ledgers'),
 }
 export const GROUPS: Record<string, L> = {
   visit: l('كشف ومواعيد', 'Visits and bookings'), test: l('تحاليل وأشعة', 'Tests and imaging'), med: l('أدوية', 'Medicines'), family: l('الأم والطفل والأسرة', 'Mother, child and family'), money: l('تأمين وتكلفة', 'Insurance and costs'),
@@ -26,7 +26,7 @@ add('patient', 'visit', `
 clinic | حجز عيادة | Book a clinic | hospital.check.1 hospital.issue.1 | queue id
 unitvisit | حجز في الوحدة الصحية | Book at the health unit | unit.issue.1 | queue book
 tele | استشارة عن بعد | Remote consultation | hospital.check.1 hospital.act.1 | trip queue
-second | رأي طبي تاني | Second opinion | hospital.check.2 council.decide.5 | carry repeat
+second | رأي طبي ثانٍ | Second opinion | hospital.check.2 council.decide.5 | carry repeat
 homevisit | زيارة منزلية لكبار السن | Home visit for older people | unit.check.1 unit.act.3 | trip
 refer | تحويل لمستشفى أعلى | Referral to a higher hospital | unit.check.1 hospital.decide.1 | carry stamp
 bed | سرير رعاية أو حضّانة | Intensive care or neonatal bed | hospital.decide.0 hospital.act.0 | trip queue
@@ -35,11 +35,11 @@ transport | نقل مريض غير طارئ | Non-emergency transport | hospital
 add('patient', 'test', `
 labtest | طلب تحليل | Request a test | unit.check.1 hospital.act.1 | repeat queue
 scan | طلب أشعة | Request a scan | unit.check.1 hospital.act.3 | repeat queue
-explain | شرح نتيجة بالبلدي | Explain my result plainly | unit.act.1 | trip`)
+explain | شرح النتيجة بلغة بسيطة | Explain my result plainly | unit.act.1 | trip`)
 add('patient', 'med', `
 refill | صرف العلاج الشهري | Monthly refill | unit.check.1 pharm.issue.1 | queue stamp
-deliver | توصيل الدوا للبيت | Home delivery | pharm.check.1 pharm.act.2 | trip queue
-missing | دوا ناقص | Missing medicine | pharm.check.1 pharm.act.2 | trip
+deliver | توصيل الدواء إلى المنزل | Home delivery | pharm.check.1 pharm.act.2 | trip queue
+missing | دواء ناقص | Missing medicine | pharm.check.1 pharm.act.2 | trip
 sideeffect | بلاغ أعراض جانبية | Report a side effect | pharm.check.1 quality.decide.3 | trip`)
 add('patient', 'family', `
 pregnancy | متابعة حمل | Antenatal care | unit.check.1 unit.act.7 | book queue
@@ -52,7 +52,7 @@ enrol | اشتراك في التأمين | Join health insurance | insurer.check
 approval | موافقة على علاج | Treatment approval | hospital.check.1 insurer.decide.2 | carry stamp
 state | علاج على نفقة الدولة | State-funded treatment | hospital.check.1 council.decide.3 fund.issue.2 | trip carry stamp repeat
 appeal | اعتراض على قرار تأمين | Appeal an insurance decision | insurer.check.2 council.decide.5 | trip
-estimate | تكلفة الخدمة قبل ما تبدأ | Cost before you start | hospital.issue.1 | queue`)
+estimate | تكلفة الخدمة قبل البدء | Cost before you start | hospital.issue.1 | queue`)
 add('patient', 'money', `
 refund | استرداد مصاريف | Refund of expenses | insurer.check.3 council.decide.5 pay.pay.5 | id carry`, { money: true, invoice: true })
 add('patient', 'paper', `
@@ -67,14 +67,14 @@ add('patient', 'prevent', `
 travel | تطعيم السفر | Travel vaccines | prevent.check.1 prevent.issue.1 | queue
 screen | فحص مبكر (سكر، ضغط، أورام) | Early screening | unit.act.3 | repeat
 outbreak1 | بلاغ عن مرض معدٍ | Report an infectious disease | prevent.check.0 prevent.act.1 | trip
-water | بلاغ أكل أو مياه ملوثة | Report unsafe food or water | prevent.check.1 prevent.visit.2 | trip`)
+water | بلاغ عن طعام أو مياه ملوثة | Report unsafe food or water | prevent.check.1 prevent.visit.2 | trip`)
 add('patient', 'support', `
 mental | دعم نفسي بسرية | Confidential mental health support | hospital.act.1 | queue
 addiction | علاج الإدمان بسرية | Confidential addiction treatment | hospital.act.1 | queue`, { secret: true })
 add('patient', 'support', `
 rehab | علاج طبيعي وتأهيل | Physiotherapy and rehabilitation | hospital.check.2 hospital.act.5 | carry
 device | طرف صناعي أو سماعة | Prosthesis or hearing aid | hospital.check.3 council.decide.7 hospital.act.14 | carry repeat
-palliative | رعاية تلطيفية في البيت | Palliative care at home | unit.check.1 hospital.act.2 | trip
+palliative | رعاية تلطيفية في المنزل | Palliative care at home | unit.check.1 hospital.act.2 | trip
 donate | تبرع بالدم | Donate blood | hospital.issue.1 | queue`)
 add('patient', 'voice', `
 complaint | شكوى من خدمة | Complain about a service | quality.check.2 gov.decide.5 | trip
@@ -91,7 +91,7 @@ add('staff', 'buy', `
 issue | صرف من المخزن | Issue from stores | head.approve.1 store.issue.1 | book stamp
 move | نقل رصيد بين مخزنين | Move stock between stores | store.check.1 sector.approve.1 hospital.receive.2 | carry book
 count | جرد مفاجئ | Surprise stock count | store.act.2 gov.check.3 | book
-expiry | أصناف قرب انتهاؤها | Items near expiry | store.check.1 sector.decide.2 hospital.receive.3 | book
+expiry | أصناف قارب انتهاء صلاحيتها | Items near expiry | store.check.1 sector.decide.2 hospital.receive.3 | book
 scrap | تكهين جهاز | Write off a device | tech.visit.5 head.approve.2 sector.approve.3 store.act.5 | carry stamp`)
 add('staff', 'finance', `
 advance | سلفة مؤقتة | Temporary advance | head.approve.1 budget.check.1 pay.pay.2 | stamp carry
@@ -151,8 +151,8 @@ export interface ReportDef { id: string; name: L; to: string; every: L; fields: 
 const F = (id: string, ar: string, en: string, p: Partial<Field> = {}): Field => ({ id, name: l(ar, en), ...p })
 const MONTH = l('كل شهر', 'Monthly'), WEEK = l('كل أسبوع', 'Weekly'), QUARTER = l('كل 3 شهور', 'Quarterly')
 export const REPORTS: ReportDef[] = [
-  { id: 'primary', name: l('أداء الرعاية الأساسية', 'Primary care performance'), to: 'primary', every: MONTH, fields: [F('reg', 'مسجلين', 'Enrolled', { auto: true }), F('seen', 'اتزاروا', 'Visited', { auto: true, within: 'reg' }), F('ok', 'ضغطهم منضبط', 'BP under control', { within: 'seen' })] },
-  { id: 'stock', name: l('رصيد الأدوية والمستلزمات', 'Medicine and supply stock'), to: 'primary', every: WEEK, fields: [F('items', 'أصناف أساسية', 'Essential items', { auto: true }), F('out', 'أصناف ناقصة', 'Out of stock', { within: 'items' }), F('exp', 'قربت تنتهي', 'Near expiry', { within: 'items' })] },
+  { id: 'primary', name: l('أداء الرعاية الأساسية', 'Primary care performance'), to: 'primary', every: MONTH, fields: [F('reg', 'مسجلين', 'Enrolled', { auto: true }), F('seen', 'تمت زيارتهم', 'Visited', { auto: true, within: 'reg' }), F('ok', 'ضغطهم منضبط', 'BP under control', { within: 'seen' })] },
+  { id: 'stock', name: l('رصيد الأدوية والمستلزمات', 'Medicine and supply stock'), to: 'primary', every: WEEK, fields: [F('items', 'أصناف أساسية', 'Essential items', { auto: true }), F('out', 'أصناف ناقصة', 'Out of stock', { within: 'items' }), F('exp', 'قاربت على الانتهاء', 'Near expiry', { within: 'items' })] },
   { id: 'safety', name: l('سلامة المرضى والعدوى', 'Patient safety and infection'), to: 'curative', every: MONTH, fields: [F('adm', 'دخول المستشفى', 'Admissions', { auto: true }), F('inf', 'عدوى مكتسبة', 'Hospital infections', { within: 'adm' }), F('inc', 'حوادث سلامة', 'Safety incidents', { within: 'adm' })] },
   { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'audit', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
 ]
@@ -163,11 +163,11 @@ export function reportProblems(x: Report, values: Record<string, number>, why: s
   const def = REPORTS.find((d) => d.id === x.def)!, out: L[] = []
   for (const f of def.fields) {
     const v = values[f.id]
-    if (!Number.isInteger(v) || v < 0) { out.push(l(`"${f.name.ar}" محتاجة رقم صحيح`, `"${f.name.en}" needs a whole number`)); continue }
-    if (f.auto && v !== x.values[f.id]) out.push(l(`"${f.name.ar}" جاية من المنصة وما تتعدلش`, `"${f.name.en}" comes from the platform and cannot be changed`))
+    if (!Number.isInteger(v) || v < 0) { out.push(l(`"${f.name.ar}" تحتاج إلى رقم صحيح`, `"${f.name.en}" needs a whole number`)); continue }
+    if (f.auto && v !== x.values[f.id]) out.push(l(`"${f.name.ar}" من المنصة ولا تُعدَّل`, `"${f.name.en}" comes from the platform and cannot be changed`))
     if (f.within && v > values[f.within]) out.push(l(`"${f.name.ar}" أكبر من "${def.fields.find((y) => y.id === f.within)!.name.ar}"`, `"${f.name.en}" is above "${def.fields.find((y) => y.id === f.within)!.name.en}"`))
     const was = x.last[f.id]
-    if (!f.auto && was && Math.abs(v - was) / was > 0.5 && !why.trim()) out.push(l(`"${f.name.ar}" اتغيرت من ${was} إلى ${v}. اكتب السبب`, `"${f.name.en}" went from ${was} to ${v}. Explain why`))
+    if (!f.auto && was && Math.abs(v - was) / was > 0.5 && !why.trim()) out.push(l(`"${f.name.ar}" تغيّرت من ${was} إلى ${v}. اكتب السبب`, `"${f.name.en}" went from ${was} to ${v}. Explain why`))
   }
   return out
 }

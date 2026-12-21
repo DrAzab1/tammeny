@@ -56,13 +56,13 @@ export const budgetLeft = (all: Tx[]) => LIMITS.budget - committed(all)
 export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: string, no: string, now: number): Tx | Stop {
   const title = p.title.trim(), vendor = p.vendor?.trim()
   if (!title) return stop('reason', 'اكتب المطلوب باختصار', 'Say briefly what is needed')
-  if ((by === 'citizen') !== (type.side === 'patient')) return stop('access', 'النوع ده مش من صلاحيتك', 'You cannot start this type')
-  if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && holder(x))) return stop('dup', 'نفس الطلب مفتوح بالفعل', 'The same request is already open')
+  if ((by === 'citizen') !== (type.side === 'patient')) return stop('access', 'هذا النوع ليس من صلاحيتك', 'You cannot start this type')
+  if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && holder(x))) return stop('dup', 'الطلب نفسه مفتوح بالفعل', 'The same request is already open')
   let steps = type.steps, split = false
   const amount = type.money ? p.amount : undefined
   if (type.money) {
     if (!amount || !Number.isFinite(amount) || amount <= 0) return stop('limit', 'اكتب المبلغ', 'Enter the amount')
-    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${budgetLeft(all).toLocaleString('en')} جنيه بس`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
+    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${budgetLeft(all).toLocaleString('en')} جنيه فقط`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
     const near = vendor ? all.filter((x) => x.vendor === vendor && x.status !== 'refused' && now - x.ts < 30 * DAY).reduce((n, x) => n + x.amount!, 0) : 0
     split = amount <= LIMITS.head && near > 0 && near + amount > LIMITS.head
     steps = steps.filter((x) => !x.over || (split ? near + amount : amount) > x.over)
@@ -70,34 +70,34 @@ export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: stri
   }
   return {
     id, no, type: type.id, by, pid: p.pid, item: p.item, title, amount, vendor, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
-    trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه تجزئة شراء. اتضافت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
+    trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه في تجزئة شراء، فأُضيفت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
   }
 }
 
 export type TxOp = 'ok' | 'return' | 'refuse'
 export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: number): Tx | Stop {
   const h = holder(x), say = p.note?.trim()
-  if (!h) return stop('access', 'المعاملة دي مقفولة', 'This request is closed')
+  if (!h) return stop('access', 'هذه المعاملة مغلقة', 'This request is closed')
   const st = x.steps[x.at]
-  if (role !== h) return hands(x).includes(role) && role === st.role ? stop('sod', `سبق واشتركت في المعاملة دي. القرار عند ${ROLES[h].ar}`, `You already had a part in this request. The decision is with: ${ROLES[h].en}`) : stop('access', `المعاملة دلوقتي عند ${ROLES[h].ar}`, `The request is now with: ${ROLES[h].en}`)
+  if (role !== h) return hands(x).includes(role) && role === st.role ? stop('sod', `سبق أن شاركت في هذه المعاملة. القرار لدى ${ROLES[h].ar}`, `You already had a part in this request. The decision is with: ${ROLES[h].en}`) : stop('access', `المعاملة الآن لدى ${ROLES[h].ar}`, `The request is now with: ${ROLES[h].en}`)
   const mark = (y: Partial<Tx>, what: L, verb?: Verb): Tx => ({ ...x, ...y, trail: [...x.trail, { ts: now, role, what: say ? l(`${what.ar}: ${say}`, `${what.en}: ${say}`) : what, verb }] })
   if (x.status === 'returned') return op === 'ok' ? mark({ status: 'open', due: now + st.days * DAY, escalated: false }, l('استكمال وإعادة تقديم', 'Completed and sent again')) : mark({ status: 'refused' }, l('سحب الطلب', 'Request withdrawn'))
   if (op !== 'ok') {
-    if (!say) return stop('reason', 'اكتب السبب. الرفض والإرجاع من غير سبب ممنوع', 'Write the reason. Refusing or returning without one is not allowed')
+    if (!say) return stop('reason', 'اكتب السبب، فالرفض والإرجاع دون سبب غير مسموح', 'Write the reason. Refusing or returning without one is not allowed')
     return op === 'return' ? mark({ status: 'returned', due: now + 3 * DAY, escalated: false }, l('إرجاع للاستكمال', 'Returned for completion')) : mark({ status: 'refused' }, l('رفض', 'Refused'), st.verb)
   }
-  if (st.coi && p.coi === 'conflict') return mark({ steps: x.steps.map((y, i) => (i === x.at ? { role: 'gov', verb: 'decide', days: y.days } : y)) }, l('تنحّى لتعارض المصالح. القرار انتقل للحوكمة', 'Stepped aside for a conflict of interest. Governance will decide'))
-  if (st.coi && p.coi !== 'none') return stop('coi', 'لازم إقرار عدم تعارض المصالح الأول', 'Declare any conflict of interest first')
+  if (st.coi && p.coi === 'conflict') return mark({ steps: x.steps.map((y, i) => (i === x.at ? { role: 'gov', verb: 'decide', days: y.days } : y)) }, l('تنحّى لتعارض المصالح، وانتقل القرار إلى الحوكمة', 'Stepped aside for a conflict of interest. Governance will decide'))
+  if (st.coi && p.coi !== 'none') return stop('coi', 'يلزم إقرار عدم تعارض المصالح أولًا', 'Declare any conflict of interest first')
   if (EVIDENCE.includes(st.verb)) {
-    if (!p.file) return stop('evidence', 'الخطوة دي محتاجة صورة أو محضر', 'This step needs a photo or a report')
+    if (!p.file) return stop('evidence', 'هذه الخطوة تحتاج إلى صورة أو محضر', 'This step needs a photo or a report')
     const other = all.find((y) => y.id !== x.id && y.files.some((f) => f.hash === p.file!.hash))
-    if (other) return stop('evidence', `نفس المستند اتقدم قبل كده في ${other.no}`, `The same document was already used in ${other.no}`)
+    if (other) return stop('evidence', `قُدّم المستند نفسه من قبل في ${other.no}`, `The same document was already used in ${other.no}`)
   }
   const invoice = p.invoice?.trim().toUpperCase()
   if (st.verb === 'pay' && INVOICED.has(x.type)) {
     if (!invoice) return stop('invoice', 'اكتب رقم الفاتورة', 'Enter the invoice number')
     const other = all.find((y) => y.id !== x.id && y.invoice === invoice && y.vendor === x.vendor)
-    if (other) return stop('invoice', `الفاتورة ${invoice} اتصرفت قبل كده في ${other.no}`, `Invoice ${invoice} was already paid in ${other.no}`)
+    if (other) return stop('invoice', `الفاتورة ${invoice} صُرفت من قبل في ${other.no}`, `Invoice ${invoice} was already paid in ${other.no}`)
     if (p.invoiceAmount !== undefined && p.invoiceAmount > x.amount!) return stop('invoice', `الفاتورة أكبر من المعتمد (${x.amount!.toLocaleString('en')})`, `The invoice is above the approved amount (${x.amount!.toLocaleString('en')})`)
   }
   const last = x.at === x.steps.length - 1, verb = VERBS[st.verb]
@@ -110,5 +110,5 @@ export function climb(x: Tx, now: number): Tx {
   const h = holder(x)
   if (!h || !isLateTx(x, now) || x.escalated) return x
   const up = UP.find((r) => r !== h && (UP.indexOf(h) < 0 || UP.indexOf(r) > UP.indexOf(h))) ?? 'gov'
-  return { ...x, escalated: true, trail: [...x.trail, { ts: now, role: 'system', what: l(`فات الميعاد عند ${ROLES[h].ar}. إنذار إلى ${ROLES[up].ar}`, `Overdue with: ${ROLES[h].en}. Alert sent to: ${ROLES[up].en}`) }] }
+  return { ...x, escalated: true, trail: [...x.trail, { ts: now, role: 'system', what: l(`فات الموعد لدى ${ROLES[h].ar}. إنذار إلى ${ROLES[up].ar}`, `Overdue with: ${ROLES[h].en}. Alert sent to: ${ROLES[up].en}`) }] }
 }

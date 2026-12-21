@@ -162,7 +162,16 @@ describe('letters', () => {
 
 describe('stories', () => {
   const play = (id: string) => STORIES.find((x) => x.id === id)!.steps.flatMap((x) => x.run).reduce((s, a) => reduce(s, resolve(a, s)), initial())
-  it.each(STORIES.map((x) => x.id))('%s reaches the finale', (id) => expect(play(id).screen).toBe('finale'))
+  it.each(STORIES.filter((x) => x.id !== 'tour').map((x) => x.id))('%s reaches the finale', (id) => expect(play(id).screen).toBe('finale'))
+  it('tour: one patient from record to overview, every step real', () => {
+    const s = play('tour')
+    expect(s.screen).toBe('overview')
+    expect(s.views.some((v) => v.pid === 'p1')).toBe(true)
+    expect(s.readings.some((r) => r.pid === 'p1' && r.done)).toBe(true)
+    expect(s.alerts.filter((a) => a.pid === 'p1').every((a) => a.closed)).toBe(true)
+    expect(s.charts.p1.docs.some((d) => d.id === 'bloodcard')).toBe(true)
+    expect(s.stop).toBeNull()
+  })
   it('leaving a story leaves no old message behind', () => expect(reduce(play('letter'), { t: 'story', id: null }).toast).toBeNull())
   it('rescue: dose to pharmacy, alert closed, claim paid', () => {
     const s = play('rescue')

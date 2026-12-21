@@ -85,7 +85,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'unknown': {
       const id = `u${seq}`, n = s.patients.filter((p) => p.id.startsWith('u')).length + 1, name = l(`مجهول الهوية ${n}`, `Unidentified ${n}`)
       const p = { id, name, age: 0, place: l('غير معروف', 'Unknown'), cond: l('غير معروف', 'Unknown'), tag: l('ملف مؤقت', 'Temporary record'), tone: 'info' as const, nid: '????', history: [], drug: l('غير معروف', 'Unknown') }
-      return log({ ...s, seq, stop: null, dept: 'er', hospPid: id, patients: [...s.patients, p], charts: { ...s.charts, [id]: note(emptyChart('er'), 'er', l('وصول من غير إثبات هوية. العلاج بدأ فوراً', 'Arrived without ID. Treatment started at once'), now, 'visit') } }, DEPTS.er.name, l(`فتح ملف مؤقت: ${name.ar}`, `Temporary record opened: ${name.en}`))
+      return log({ ...s, seq, stop: null, dept: 'er', hospPid: id, patients: [...s.patients, p], charts: { ...s.charts, [id]: note(emptyChart('er'), 'er', l('وصول دون إثبات هوية، وبدأ العلاج فورًا', 'Arrived without ID. Treatment started at once'), now, 'visit') } }, DEPTS.er.name, l(`فتح ملف مؤقت: ${name.ar}`, `Temporary record opened: ${name.en}`))
     }
     case 'merge': {
       if (!s.hospPid.startsWith('u') || !s.charts[x.real] || x.real.startsWith('u')) return s
@@ -118,26 +118,26 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const today = new Date(now).toISOString().slice(0, 10)
       const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`ميعاد ${ITEMS[y.item].name.ar}. السبب: ${y.rule.why.ar}. احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en}. Why: ${y.rule.why.en}. Book in "My services"`) })))
       const fresh = msgs.filter((m) => !s.msgs.some((y) => y.id === m.id))
-      return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`اتبعت ${fresh.length} تذكير (محاكاة)`, `${fresh.length} reminder(s) sent (simulated)`) : l('كل تذكيرات النهارده اتبعتت', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
+      return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`أُرسل ${fresh.length} تذكير (محاكاة)`, `${fresh.length} reminder(s) sent (simulated)`) : l('أُرسلت كل تذكيرات اليوم', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
     }
     case 'me': return { ...s, me: x.pid ?? s.me, meTab: x.tab ?? s.meTab, stop: null }
     case 'rightsPay': {
-      if (s.role !== 'pay') return stopped(refuse('access', 'الصرف من الحسابات بس', 'Only accounts can pay'), ROLES[s.role])
+      if (s.role !== 'pay') return stopped(refuse('access', 'الصرف من الحسابات فقط', 'Only accounts can pay'), ROLES[s.role])
       const due = rightsDue(s.rights)
-      return due.length ? log({ ...s, seq, stop: null, rights: [...s.rights, ...due.map((y) => y.id)] }, ROLES.pay, l(`صرف ${due.length} حق لأصحابه من غير طلب`, `${due.length} entitlements given without a request`)) : s
+      return due.length ? log({ ...s, seq, stop: null, rights: [...s.rights, ...due.map((y) => y.id)] }, ROLES.pay, l(`صرف ${due.length} حق لأصحابه دون طلب`, `${due.length} entitlements given without a request`)) : s
     }
     case 'wfRun': {
-      if (s.role !== 'takleef') return stopped(refuse('access', 'التوزيع بتشغّله شئون التكليف', 'Assignment affairs runs the placement'), ROLES[s.role])
+      if (s.role !== 'takleef') return stopped(refuse('access', 'تشغّل شئون التكليف التوزيع', 'Assignment affairs runs the placement'), ROLES[s.role])
       return s.wf.status === 'approved' ? s : log({ ...s, seq, stop: null, wf: { ...s.wf, status: 'proposed', placed: allocate(s.wf.have) } }, ROLES.takleef, l('تشغيل التوزيع بالقاعدة المعلنة', 'Placement run by the public rule'))
     }
     case 'wfMove': {
-      if (s.role !== 'takleef') return stopped(refuse('access', 'الاستثناء بتقترحه شئون التكليف', 'Assignment affairs proposes exceptions'), ROLES[s.role])
+      if (s.role !== 'takleef') return stopped(refuse('access', 'تقترح شئون التكليف الاستثناء', 'Assignment affairs proposes exceptions'), ROLES[s.role])
       const r = movePlaced(s.wf, x.id, x.to, x.why)
       return isStop(r) ? stopped(r, ROLES.takleef) : log({ ...s, seq, stop: null, wf: r }, ROLES.takleef, l(`استثناء معلن ${x.id}: ${x.why.trim()}`, `Published exception ${x.id}: ${x.why.trim()}`))
     }
     case 'wfApprove': {
       if (s.wf.status !== 'proposed') return s
-      if (s.role === 'takleef') return stopped(refuse('sod', 'اللي وزّع ما يعتمدش. الاعتماد من رئيس القطاع', 'Whoever ran the placement cannot approve it. The sector head does'), ROLES.takleef)
+      if (s.role === 'takleef') return stopped(refuse('sod', 'من وزّع لا يعتمد. الاعتماد من رئيس القطاع', 'Whoever ran the placement cannot approve it. The sector head does'), ROLES.takleef)
       if (s.role !== 'profs') return stopped(refuse('access', 'الاعتماد من رئيس قطاع تنمية المهن الطبية', 'The head of medical professions development approves'), ROLES[s.role])
       return log({ ...s, seq, stop: null, wf: approvePlaced(s.wf), touched: [...new Set([...s.touched, 'map'])] }, ROLES.profs, l('اعتماد ونشر نتيجة التكليف بأسبابها', 'Placement approved and published with its reasons'))
     }
@@ -161,7 +161,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'reportSend': {
       const r = s.reports.find((y) => y.id === x.id), who = ORGS[s.org].name
       if (!r || !['due', 'back'].includes(r.status)) return s
-      if (r.org !== s.org) return stopped(refuse('access', `التقرير ده على ${ORGS[r.org].name.ar}`, `This report belongs to: ${ORGS[r.org].name.en}`), who)
+      if (r.org !== s.org) return stopped(refuse('access', `هذا التقرير مسئولية ${ORGS[r.org].name.ar}`, `This report belongs to: ${ORGS[r.org].name.en}`), who)
       const bad = reportProblems(r, x.values, x.why)
       if (bad.length) return stopped(refuse('report', bad.map((b) => b.ar).join('. '), bad.map((b) => b.en).join('. ')), who)
       const def = REPORTS.find((d) => d.id === r.def)!
@@ -170,14 +170,14 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'reportRule': {
       const r = s.reports.find((y) => y.id === x.id), def = REPORTS.find((d) => d.id === r?.def), who = ORGS[s.org].name
       if (!r || !def || r.status !== 'sent') return s
-      if (def.to !== s.org) return stopped(refuse('access', `المراجعة عند ${ORGS[def.to].name.ar}`, `The review is with: ${ORGS[def.to].name.en}`), who)
+      if (def.to !== s.org) return stopped(refuse('access', `المراجعة لدى ${ORGS[def.to].name.ar}`, `The review is with: ${ORGS[def.to].name.en}`), who)
       if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب سبب الإرجاع', 'Write why it is returned'), who)
       return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: x.ok ? 'ok' : 'back', note: x.note.trim() || undefined } : y)) }, who, x.ok ? l(`قبول تقرير: ${def.name.ar}`, `Report accepted: ${def.name.en}`) : l(`إرجاع تقرير: ${x.note.trim()}`, `Report returned: ${x.note.trim()}`))
     }
     case 'directiveNew': {
       const who = ORGS[s.org].name, text = x.text.trim(), to = x.to.filter((o) => ORGS[o] && o !== s.org)
-      if (s.org !== 'minister') return stopped(refuse('access', 'التوجيهات بتطلع من مكتب الوزير بس', "Directives come only from the minister's office"), who)
-      if (!text || !to.length) return stopped(refuse('reason', 'اكتب التوجيه واختار الجهات', 'Write the directive and choose who gets it'), who)
+      if (s.org !== 'minister') return stopped(refuse('access', 'التوجيهات تصدر من مكتب الوزير فقط', "Directives come only from the minister's office"), who)
+      if (!text || !to.length) return stopped(refuse('reason', 'اكتب التوجيه واختر الجهات', 'Write the directive and choose who gets it'), who)
       const no = `2026/${42 + s.directives.length - 1}`
       return log({ ...s, seq, stop: null, directives: [{ id: `dv${seq}`, no, text: l(text, text), ts: now, due: now + 7 * DAY, to: Object.fromEntries(to.map((o) => [o, { st: 'new' as const }])) }, ...s.directives] }, who, l(`توجيه ${no} إلى ${to.length} جهة`, `Directive ${no} to ${to.length} parties`))
     }
@@ -185,8 +185,8 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const v = s.directives.find((y) => y.id === x.id), row = v?.to[x.org], who = ORGS[s.org].name
       if (!v || !row) return s
       const mine = x.op === 'ack' || x.op === 'done'
-      if (mine && s.org !== x.org) return stopped(refuse('access', `الخطوة دي على ${ORGS[x.org].name.ar}`, `This step belongs to: ${ORGS[x.org].name.en}`), who)
-      if (!mine && s.org !== 'minister') return stopped(s.org === x.org ? refuse('verify', 'اللي نفّذ ما يقفلش لنفسه. التأكيد من مكتب الوزير', "You cannot sign off your own work. The minister's office confirms it") : refuse('access', 'التأكيد من مكتب الوزير بس', "Only the minister's office confirms"), who)
+      if (mine && s.org !== x.org) return stopped(refuse('access', `هذه الخطوة مسئولية ${ORGS[x.org].name.ar}`, `This step belongs to: ${ORGS[x.org].name.en}`), who)
+      if (!mine && s.org !== 'minister') return stopped(s.org === x.org ? refuse('verify', 'من نفّذ لا يُغلق لنفسه. التأكيد من مكتب الوزير', "You cannot sign off your own work. The minister's office confirms it") : refuse('access', 'التأكيد من مكتب الوزير فقط', "Only the minister's office confirms"), who)
       if ((x.op === 'ack' && row.st !== 'new') || (x.op === 'done' && row.st !== 'ack') || (!mine && row.st !== 'done')) return s
       if (x.op === 'done' && !x.proof?.trim()) return stopped(refuse('evidence', 'اكتب دليل التنفيذ', 'Describe the evidence that it was done'), who)
       const st = x.op === 'back' ? 'ack' : x.op, said = { ack: l('استلام', 'received'), done: l('تم التنفيذ بدليل', 'done, with evidence'), ok: l('تأكيد التنفيذ', 'confirmed'), back: l('الدليل غير كافٍ', 'evidence not enough') }[x.op]

@@ -5,7 +5,7 @@ import { l, reasonFor, type Decision, type Gps, type L, type Level, type Method,
 
 export type ClaimStatus = Decision | 'asked' | 'review' | 'paidAfter' | 'refused'
 export type Screen =
-  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views'
+  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
@@ -81,7 +81,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
       P('p5', l('زينب علي', 'Zeinab Ali'), 59, PLACE.delga, l('سكر', 'Diabetes'), l('سكر مرتفع', 'High glucose'), 'red', '6120', [130, 134, 132], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
       P('f1', l('الحاج حسن', 'Hajj Hassan'), 64, PLACE.ps, l('ضغط', 'Hypertension'), l('ملف أسرة', 'Family file'), 'green', '1190', [134, 131, 128], l('أملوديبين 5 مجم', 'Amlodipine 5 mg')),
       P('f2', l('الحاجة سعاد', 'Hajja Soad'), 60, PLACE.ps, l('سكر', 'Diabetes'), l('ملف أسرة', 'Family file'), 'green', '4471', [126, 127, 125], l('ميتفورمين 500 مجم', 'Metformin 500 mg')),
-      P('g1', l('كريم محمد', 'Karim Mohamed'), 28, PLACE.tuna, l('سليم', 'Healthy'), l('داخل على جواز', 'Getting married'), 'green', '8032', [], l('لا يوجد', 'None')),
+      P('g1', l('كريم محمد', 'Karim Mohamed'), 28, PLACE.tuna, l('سليم', 'Healthy'), l('مقبل على الزواج', 'Getting married'), 'green', '8032', [], l('لا يوجد', 'None')),
     ],
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')],
@@ -89,20 +89,20 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     sessions: [[21, 128, 6, 5], [14, 136, 8, 4], [7, 143, 9, 3]].map(([ago, best, reps, pain]) => ({ ts: now - ago * 1440 * MIN, ex: 'knee', side: 'right', best, reps, pain, real: false })),
     alerts: [
       A('a5', 'p5', 'red', l('سكر 342 · عطش وإرهاق', 'Glucose 342 · thirst, fatigue'), now - 2 * MIN),
-      A('a3', 'p3', 'yellow', l('ضغط 142/91 · تاني قراءة الأسبوع ده', 'BP 142/91 · second this week'), now - 90 * MIN),
-      A('a2', 'p2', 'yellow', l('سكر صايم 168', 'Fasting glucose 168'), now - 180 * MIN),
+      A('a3', 'p3', 'yellow', l('ضغط 142/91 · ثاني قراءة هذا الأسبوع', 'BP 142/91 · second this week'), now - 90 * MIN),
+      A('a2', 'p2', 'yellow', l('سكر صائم 168', 'Fasting glucose 168'), now - 180 * MIN),
     ],
     msgs: [], missedCalls: 0,
     referrals: [
       { id: 'r1', pid: 'p3', from: WHO.soad, reason: l('ضغط 142/91، حامل أسبوع 32', 'BP 142/91, pregnant week 32'), slot: '10:30', status: 'arrived' },
-      { id: 'r2', pid: 'p2', from: WHO.soad, reason: l('سكر صايم 168', 'Fasting glucose 168'), slot: '11:00', status: 'booked' },
+      { id: 'r2', pid: 'p2', from: WHO.soad, reason: l('سكر صائم 168', 'Fasting glucose 168'), slot: '11:00', status: 'booked' },
       { id: 'r3', pid: 'p4', from: WHO.amal, reason: l('مراجعة ضغط بعد تعديل الجرعة', 'BP review after dose change'), slot: '12:15', status: 'booked' },
     ],
     packs: [{ id: 'k1', pid: 'p5', drug: l('ميتفورمين 1000 مجم', 'Metformin 1000 mg'), by: WHO.amal, status: 'topack' }],
     strips: [{ who: WHO.soad, n: 120, ordered: false }, { who: WHO.amal, n: 35, ordered: false }, { who: WHO.nadia, n: 18, ordered: false }],
     log: [], supervisor: [],
     recs: [
-      { id: 'visitors', text: l('دير مواس: 6 قرى بلا زيارة من 30 يوم. إضافة 4 رائدات', 'Deir Mawas: 6 villages unvisited for 30+ days. Add 4 visitors'), started: false },
+      { id: 'visitors', text: l('دير مواس: 6 قرى بلا زيارة منذ 30 يومًا. إضافة 4 رائدات', 'Deir Mawas: 6 villages unvisited for 30+ days. Add 4 visitors'), started: false },
       { id: 'strips', text: l('نقص شرائط في وحدتين بملوي. إعادة الطلب عبر الإمداد', 'Strip stock-outs in 2 Mallawi units. Reorder through supply'), started: false },
       { id: 'nudges', text: l('بورسعيد: 19% من الأسر فاتها قياس أسبوعي. رسائل تذكير', 'Port Said: 19% of families missed a weekly reading. Add SMS nudges'), started: false },
     ],

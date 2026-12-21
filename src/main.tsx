@@ -10,7 +10,7 @@ class Safety extends Component<{ children: ReactNode }, { failed: boolean }> {
   static getDerivedStateFromError() { return { failed: true } }
   render() {
     if (!this.state.failed) return this.props.children
-    return <main className="wrap"><div className="card center"><h1>حصلت مشكلة في العرض</h1><p lang="en">Something went wrong in the demo</p>
+    return <main className="wrap"><div className="card center"><h1>حدثت مشكلة في العرض</h1><p lang="en">Something went wrong in the demo</p>
       <button type="button" className="btn fill" onClick={() => { clear(); location.reload() }}>ابدأ من الأول · Start over</button></div></main>
   }
 }

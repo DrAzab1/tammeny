@@ -180,10 +180,10 @@ export const SEAT: Partial<Record<Role, number>> = {
 }
 /** What the platform changes in the way a department works. Nobody's job disappears: the work changes. */
 export const SHIFT: Record<number, { now: L; next: L }> = {
-  53: { now: l('حملات بتيجي وتمشي، والناس تستنى الدعوة', 'Campaigns come and go, and people wait to be invited'), next: l('الفحص خدمة ثابتة في الوحدة، والمنصة تفكّر كل واحد في ميعاده', 'Screening is a standing service, and the platform reminds each person when due') },
-  111: { now: l('قافلة تروح لمكان ناقصه خدمة، وترجع', 'A convoy visits a place that lacks a service, then leaves'), next: l('العجز ظاهر بالرقم، وله خطة دائمة بتاريخ نهاية. القوافل للطوارئ والكوارث', 'The gap is visible and has a permanent plan with an end date. Convoys remain for emergencies') },
-  94: { now: l('رغبات ونتيجة محدش عارف أسبابها', 'Preferences and a result nobody can explain'), next: l('عجز معلن، وقاعدة معلنة، وسبب مكتوب لكل نتيجة', 'Published shortages, a published rule and a written reason for every result') },
-  99: { now: l('أرقام بتتجمع بإيد ناس كتير', 'Numbers collected by many hands'), next: l('الرقم طالع من الخدمة نفسها، والموظف يشرح الفرق', 'Numbers come from the service itself, and staff explain the differences') },
-  37: { now: l('المواطن يدوّر على الشباك الصح', 'Citizens look for the right window'), next: l('شباك واحد لكل الخدمات، والمنصة تعرف الطلب يروح لمين', 'One window for everything, and the platform knows where each request goes') },
-  28: { now: l('عينات من ملفات ورق بعد ما الغلط يحصل', 'Samples of paper files after the error'), next: l('ضوابط شغالة قبل الغلط، وسجل ما يتعدلش، وأي محاولة بتبان', 'Controls that act before the error, a sealed log, and every attempt visible') },
+  53: { now: l('برامج الفحص تُتابَع من جداول وتقارير منفصلة', 'Screening programmes are followed through separate sheets and reports'), next: l('نتائج كل برنامج في ملف المريض نفسه، وتذكير لكل شخص في موعده', 'Each programme\'s results sit in the same patient file, with a reminder for each person when due') },
+  111: { now: l('تُسجَّل خدمات القافلة على ورق يصعب ربطه بملف المريض', 'Convoy services are recorded on paper that is hard to link to the patient file'), next: l('تُسجَّل خدمات القافلة في ملف المريض، وتظهر أماكن الاحتياج بالأرقام للتخطيط', 'Convoy services go into the patient file, and areas of need show in numbers for planning') },
+  94: { now: l('رغبات ونتيجة دون أسباب مكتوبة', 'Preferences and a result without written reasons'), next: l('عجز معلن، وقاعدة معلنة، وسبب مكتوب لكل نتيجة', 'Published shortages, a published rule and a written reason for every result') },
+  99: { now: l('أرقام تُجمع يدويًا عبر جهات كثيرة', 'Numbers collected by many hands'), next: l('الرقم يأتي من الخدمة نفسها، ويشرح الموظف الفرق', 'Numbers come from the service itself, and staff explain the differences') },
+  37: { now: l('يبحث المواطن عن الشباك المختص', 'Citizens look for the right window'), next: l('شباك واحد لكل الخدمات، والمنصة توجّه كل طلب إلى جهته', 'One window for everything, and the platform knows where each request goes') },
+  28: { now: l('عينات من ملفات ورقية بعد وقوع الخطأ', 'Samples of paper files after the error'), next: l('ضوابط تعمل قبل وقوع الخطأ، وسجل لا يُعدَّل، وكل محاولة تظهر', 'Controls that act before the error, a sealed log, and every attempt visible') },
 }

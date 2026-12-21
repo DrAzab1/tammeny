@@ -42,12 +42,12 @@ export function decide(s: Stamps): Decision {
   return s.face === 'face' ? 'pay' : 'payLogged'
 }
 export function reasonFor(s: Stamps): L | undefined {
-  if (s.time === 'pattern') return l('قراءات كتير في وقت قصير', 'Too many readings in a short time')
-  if (s.gps === 'out') return l('القراءة اتاخدت على بعد 6 كم من القرية', 'Reading taken 6 km from the village')
-  if (s.gps === 'off') return l('الـGPS كان مقفول، فالمكان مش مثبت', 'GPS was off, so the place is not proven')
-  if (s.face === 'none') return l('هوية المريض مش موثّقة. القراءة للعلاج فقط', 'Patient identity not verified. Kept for care only')
+  if (s.time === 'pattern') return l('قراءات كثيرة في وقت قصير', 'Too many readings in a short time')
+  if (s.gps === 'out') return l('أُخذت القراءة على بعد 6 كم من القرية', 'Reading taken 6 km from the village')
+  if (s.gps === 'off') return l('كان الـGPS مغلقًا، فالمكان غير مثبت', 'GPS was off, so the place is not proven')
+  if (s.face === 'none') return l('هوية المريض غير موثّقة. القراءة للعلاج فقط', 'Patient identity not verified. Kept for care only')
   if (s.device === 'expired') return l('معايرة الجهاز منتهية. القراءة للعلاج فقط', 'Device past calibration. Kept for care only')
-  if (s.face !== 'face') return l('التحقق تم ببديل عن الوش، واتسجل للمراجعة', 'Verified by a fallback, logged for review')
+  if (s.face !== 'face') return l('تم التحقق ببديل عن الوجه، وسُجّل للمراجعة', 'Verified by a fallback, logged for review')
   return undefined
 }
 export function hasPattern(times: number[]): boolean {

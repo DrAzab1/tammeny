@@ -6,9 +6,9 @@ import { Btn, T, useApp, useT } from './ui'
 
 type Phase = 'look' | 'turn' | 'failed' | 'other' | 'photo' | 'ok'
 const SAY: Record<Phase, L> = {
-  look: l('ارمش مرتين الآن', 'Blink twice now'), turn: l('مفيش رمش. لف راسك يمين وشمال', 'No blink seen. Turn your head left and right'),
-  failed: l('لم نتأكد من وجود الشخص', 'We could not confirm a live person'), other: l('الوش مش مطابق', 'The face does not match'),
-  photo: l('دي صورة، مش شخص قدام الكاميرا', 'This looks like a photo, not a live person'), ok: l('تم التحقق', 'Verified'),
+  look: l('ارمش مرتين الآن', 'Blink twice now'), turn: l('لم نرصد رمشة. أدر رأسك يمينًا ويسارًا', 'No blink seen. Turn your head left and right'),
+  failed: l('لم نتأكد من وجود الشخص', 'We could not confirm a live person'), other: l('الوجه غير مطابق', 'The face does not match'),
+  photo: l('هذه صورة، وليست شخصًا أمام الكاميرا', 'This looks like a photo, not a live person'), ok: l('تم التحقق', 'Verified'),
 }
 
 /** Real blink and head-turn detection, on the device. Frames never leave the phone and are not stored. */
@@ -92,34 +92,34 @@ export function FaceCheck({ name, onOk, onFail, fallback }: { name: L; onOk: (m:
             {covered ? <rect x="22" y="50" width="56" height="30" rx="8" fill="#22332e" /> : null}<g className={phase === 'turn' || s.sim.face === 'photo' ? '' : 'eye'} fill="#0f1c19"><ellipse cx="41" cy="45" rx="3.6" ry="4.4" /><ellipse cx="59" cy="45" rx="3.6" ry="4.4" /></g></svg>
         )}
       </div>
-      {covered && phase !== 'ok' ? <h2><T ar="الوش مش ظاهر. استخدم بديل" en="The face is not visible. Use a fallback" /></h2> : <h2><T x={SAY[phase]} /></h2>}
-      {phase === 'other' ? <p><T ar={`ده مش ${name.ar}`} en={`This is not ${name.en}`} /></p> : null}
+      {covered && phase !== 'ok' ? <h2><T ar="الوجه غير ظاهر. استخدم بديلًا" en="The face is not visible. Use a fallback" /></h2> : <h2><T x={SAY[phase]} /></h2>}
+      {phase === 'other' ? <p><T ar={`هذا ليس ${name.ar}`} en={`This is not ${name.en}`} /></p> : null}
       {tries > 0 && phase !== 'ok' ? <p className="small"><T ar={`محاولة ${Math.min(tries, RULES.maxTries)} من ${RULES.maxTries}`} en={`Attempt ${Math.min(tries, RULES.maxTries)} of ${RULES.maxTries}`} /></p> : null}
-      {showReal ? <p className="small"><T ar={cam.ready ? `كاميرا حقيقية · رمشات: ${cam.blinks} من 2` : 'الكاميرا بتفتح...'} en={cam.ready ? `Real camera · blinks: ${cam.blinks} of 2` : 'Camera starting...'} /></p> : null}
+      {showReal ? <p className="small"><T ar={cam.ready ? `كاميرا حقيقية · رمشات: ${cam.blinks} من 2` : 'جارٍ فتح الكاميرا...'} en={cam.ready ? `Real camera · blinks: ${cam.blinks} of 2` : 'Camera starting...'} /></p> : null}
       {cam.err && s.sim.camera ? <p className="small"><T x={cam.err} /></p> : null}
 
       {!busy && !alt && !covered && !(fallback && exhausted) ? (
         <div className="row" style={{ justifyContent: 'center' }}>
-          {bad ? <Btn kind="fill" ar="حاول تاني" en="Try again" go={() => setPhase('look')} /> : <>
-            {!showReal ? <Btn kind="fill" ar={phase === 'turn' ? 'لف راسه' : 'رمش مرتين'} en={phase === 'turn' ? 'Head turned' : 'Blinked twice'} go={live} /> : null}
-            <Btn ar={phase === 'turn' ? 'ما لفش' : 'ما رمشش'} en={phase === 'turn' ? 'Did not turn' : 'Did not blink'} go={noBlink} /></>}
+          {bad ? <Btn kind="fill" ar="حاول مرة أخرى" en="Try again" go={() => setPhase('look')} /> : <>
+            {!showReal ? <Btn kind="fill" ar={phase === 'turn' ? 'أدار رأسه' : 'رمش مرتين'} en={phase === 'turn' ? 'Head turned' : 'Blinked twice'} go={live} /> : null}
+            <Btn ar={phase === 'turn' ? 'لم يُدر رأسه' : 'لم يرمش'} en={phase === 'turn' ? 'Did not turn' : 'Did not blink'} go={noBlink} /></>}
         </div>
       ) : null}
 
       {fallback && !busy && !alt ? <div className="stack" style={{ width: '100%' }}>
-        {!covered && !exhausted ? <p className="small"><T ar="الوش مش نافع؟ (نقاب، إضاءة)" en="Face not usable? (veil, poor light)" /></p> : null}
-        <div className="row" style={{ justifyContent: 'center' }}><Btn ar="بصمة الإصبع" en="Fingerprint" go={() => setAlt('finger')} /><Btn ar="كود الأسرة" en="Family code" go={() => setAlt('otp')} /></div>
+        {!covered && !exhausted ? <p className="small"><T ar="تعذّر التحقق بالوجه؟ (نقاب، إضاءة)" en="Face not usable? (veil, poor light)" /></p> : null}
+        <div className="row" style={{ justifyContent: 'center' }}><Btn ar="بصمة الإصبع" en="Fingerprint" go={() => setAlt('finger')} /><Btn ar="رمز الأسرة" en="Family code" go={() => setAlt('otp')} /></div>
       </div> : null}
 
-      {alt === 'finger' ? <div className="stack center"><p><T ar="حط الإصبع على القارئ" en="Place the finger on the reader" /></p>
-        <div className="row" style={{ justifyContent: 'center' }}><Btn kind="fill" ar="البصمة اتطابقت" en="Fingerprint matched" go={() => onOk('fingerprint')} /><Btn ar="ما اتطابقتش، جرّب الكود" en="No match, try the code" go={() => setAlt('otp')} /></div></div> : null}
+      {alt === 'finger' ? <div className="stack center"><p><T ar="ضع الإصبع على القارئ" en="Place the finger on the reader" /></p>
+        <div className="row" style={{ justifyContent: 'center' }}><Btn kind="fill" ar="تطابقت البصمة" en="Fingerprint matched" go={() => onOk('fingerprint')} /><Btn ar="لم تتطابق، جرّب الرمز" en="No match, try the code" go={() => setAlt('otp')} /></div></div> : null}
       {alt === 'otp' ? <form className="stack" style={{ width: 'min(320px, 100%)' }} onSubmit={(e) => { e.preventDefault(); if (code.trim() === CODE) onOk('otp'); else setCodeErr(true) }}>
-        <p className="small"><T ar={`رسالة ${sent} على موبايل الأسرة (محاكاة): الكود ${CODE}`} en={`SMS ${sent} to the family phone (simulated): code ${CODE}`} /></p>
-        <label className="field"><span><T ar="اكتب الكود" en="Enter the code" /></span><input style={{ color: '#14231f' }} inputMode="numeric" autoComplete="off" maxLength={4} value={code} onChange={(e) => { setCode(e.target.value); setCodeErr(false) }} /></label>
-        {codeErr ? <p role="alert"><T ar="الكود غير صحيح" en="Wrong code" /></p> : null}
+        <p className="small"><T ar={`رسالة ${sent} على هاتف الأسرة (محاكاة): الرمز ${CODE}`} en={`SMS ${sent} to the family phone (simulated): code ${CODE}`} /></p>
+        <label className="field"><span><T ar="اكتب الرمز" en="Enter the code" /></span><input style={{ color: '#14231f' }} inputMode="numeric" autoComplete="off" maxLength={4} value={code} onChange={(e) => { setCode(e.target.value); setCodeErr(false) }} /></label>
+        {codeErr ? <p role="alert"><T ar="الرمز غير صحيح" en="Wrong code" /></p> : null}
         <button className="btn fill"><T ar="تأكيد" en="Confirm" /></button>
-        <Btn ar="ابعت الكود تاني" en="Send again" go={() => { setSent(sent + 1); setCode(''); setCodeErr(false) }} />
-        <Btn ar="الكود ما وصلش. كمّل من غير توثيق" en="No code arrived. Continue unverified" go={() => { d({ t: 'toast', toast: { tone: 'yellow', text: l('القراءة للعلاج فقط. التأمين مش هيدفعها', 'For care only. Insurance will not pay for it') } }); onOk('none') }} />
+        <Btn ar="أرسل الرمز مرة أخرى" en="Send again" go={() => { setSent(sent + 1); setCode(''); setCodeErr(false) }} />
+        <Btn ar="لم يصل الرمز. أكمل دون توثيق" en="No code arrived. Continue unverified" go={() => { d({ t: 'toast', toast: { tone: 'yellow', text: l('القراءة للعلاج فقط، ولن يدفعها التأمين', 'For care only. Insurance will not pay for it') } }); onOk('none') }} />
       </form> : null}
       {phase === 'ok' ? <span className="pill green">✓ {t(name)}</span> : null}
     </div>

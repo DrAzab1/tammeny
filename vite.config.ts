@@ -22,5 +22,5 @@ const oneFile = (): Plugin => ({
 
 // Relative paths: the same build runs inside the APK, from a link and locally.
 export default defineConfig(({ mode }) => mode === 'onefile'
-  ? { base: './', publicDir: false, plugins: [react(), oneFile()], build: { outDir: 'dist-onefile', assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
-  : { base: './', plugins: [react()] })
+  ? { base: './', publicDir: false, plugins: [react(), oneFile()], build: { outDir: 'dist-onefile', sourcemap: false, minify: true, assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
+  : { base: './', plugins: [react()], build: { sourcemap: false, minify: true } })

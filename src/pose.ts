@@ -7,10 +7,10 @@ export interface Exercise { id: string; name: L; how: L; right: [number, number,
 
 // Example targets only: in real use the physiotherapist sets them for each patient.
 export const EXERCISES: Exercise[] = [
-  { id: 'knee', name: l('فرد الركبة', 'Knee extension'), how: l('اقعد على كرسي بالجنب للكاميرا، وافرد ركبتك', 'Sit side-on to the camera and straighten your knee'), right: [24, 26, 28], left: [23, 25, 27], rest: 115, target: 155 },
-  { id: 'arm', name: l('رفع الدراع', 'Arm raise'), how: l('قف قدام الكاميرا، وارفع دراعك', 'Face the camera and raise your arm'), right: [24, 12, 14], left: [23, 11, 13], rest: 40, target: 120 },
-  { id: 'elbow', name: l('تني الكوع', 'Elbow bend'), how: l('قف بالجنب، واتني كوعك', 'Stand side-on and bend your elbow'), right: [12, 14, 16], left: [11, 13, 15], rest: 145, target: 60 },
-  { id: 'chair', name: l('القيام من الكرسي · 30 ثانية', 'Chair stand · 30 seconds'), how: l('قوم واقعد من غير ما تسند، والجنب للكاميرا', 'Stand and sit without support, side-on to the camera'), right: [24, 26, 28], left: [23, 25, 27], rest: 115, target: 160 },
+  { id: 'knee', name: l('فرد الركبة', 'Knee extension'), how: l('اجلس على كرسي وجانبك إلى الكاميرا، ثم افرد ركبتك', 'Sit side-on to the camera and straighten your knee'), right: [24, 26, 28], left: [23, 25, 27], rest: 115, target: 155 },
+  { id: 'arm', name: l('رفع الذراع', 'Arm raise'), how: l('قف أمام الكاميرا، وارفع ذراعك', 'Face the camera and raise your arm'), right: [24, 12, 14], left: [23, 11, 13], rest: 40, target: 120 },
+  { id: 'elbow', name: l('ثني الكوع', 'Elbow bend'), how: l('قف وجانبك إلى الكاميرا، واثنِ كوعك', 'Stand side-on and bend your elbow'), right: [12, 14, 16], left: [11, 13, 15], rest: 145, target: 60 },
+  { id: 'chair', name: l('القيام من الكرسي · 30 ثانية', 'Chair stand · 30 seconds'), how: l('قم واجلس دون استناد، وجانبك إلى الكاميرا', 'Stand and sit without support, side-on to the camera'), right: [24, 26, 28], left: [23, 25, 27], rest: 115, target: 160 },
 ]
 export const BONES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]]
 

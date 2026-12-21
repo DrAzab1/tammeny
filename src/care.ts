@@ -12,7 +12,7 @@ function add(group: L, kind: Item['kind'], to: string, rows: string) {
 }
 add(G.lab, 'lab', 'lab', `
 bloodtype | فصيلة الدم (مرة في العمر) | Blood group (once in a lifetime) | v36500
-sugar | سكر صايم | Fasting glucose
+sugar | سكر صائم | Fasting glucose
 sugar2 | سكر بعد الأكل بساعتين | Glucose after 2 hours
 sugarcurve | منحنى سكر الحمل | Pregnancy glucose test | v60
 lipids | دهون الدم | Blood lipids | v90
@@ -26,7 +26,7 @@ uric | حمض البوليك | Uric acid | v30
 calcium | كالسيوم | Calcium | v30
 magnesium | ماغنسيوم | Magnesium
 crp | دلالات التهاب | Inflammation markers (CRP, ESR)
-dimer | دي دايمر | D-dimer
+dimer | دي-دايمر | D-dimer
 gases | غازات الدم | Blood gases | v1
 urine | تحليل بول | Urine test
 urineculture | مزرعة بول | Urine culture
@@ -57,7 +57,7 @@ cytology | تحليل خلايا سوائل | Fluid cytology`)
 add(G.img, 'img', 'rad', `
 bones | أشعة عظام | Bone X-ray | r
 mammo | أشعة ثدي | Mammogram | r v365
-ctplain | مقطعية من غير صبغة | CT without contrast | r
+ctplain | أشعة مقطعية دون صبغة | CT without contrast | r
 doppler | دوبلر أوعية | Vascular Doppler | v30
 density | هشاشة العظام | Bone density | r v700
 barium | أشعة بالباريوم | Barium study | r
@@ -125,7 +125,7 @@ add(G.act, 'op', 'or', `
 caesar | ولادة قيصرية | Caesarean section | k
 heart | قلب مفتوح | Open heart surgery | k
 joint | تغيير مفصل | Joint replacement | k
-cataract | مياه بيضا | Cataract surgery | k
+cataract | المياه البيضاء | Cataract surgery | k
 hernia | فتق | Hernia repair | k
 keyhole | جراحة بالمنظار | Keyhole surgery | k
 brain | جراحة مخ وأعصاب | Neurosurgery | k
@@ -177,7 +177,7 @@ export const REMINDERS: Reminder[] = [
   { id: 'dm-kidney', when: tag('dm'), any: ['albumin', 'kidney'], every: 365, why: l('حماية الكلى من السكر', 'Protecting kidneys in diabetes') }, { id: 'dm-foot', when: tag('dm'), any: ['kFoot'], every: 365, why: l('حماية القدم', 'Protecting feet') },
   { id: 'htn-kidney', when: tag('htn'), any: ['kidney'], every: 365, why: l('متابعة الضغط والكلى', 'Blood pressure and kidneys') }, { id: 'htn-bp', when: tag('htn'), any: ['bpvisit'], every: 30, why: l('متابعة الضغط', 'Blood pressure follow-up') },
   { id: 'preg-visit', when: tag('preg'), any: ['anc'], every: 14, why: l('متابعة الحمل', 'Antenatal follow-up') }, { id: 'preg-sugar', when: tag('preg'), any: ['sugarcurve'], every: 280, why: l('سكر الحمل', 'Pregnancy diabetes') },
-  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('أمان دوا السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (c, age) => !!c.female && age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
+  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('أمان دواء السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (c, age) => !!c.female && age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
   { id: 'flu', when: (c, age) => age >= 60 || !!c.tags?.length, any: ['flu'], every: 365, why: l('وقاية سنوية', 'Yearly protection') },
 ]
 export interface Due { rule: Reminder; item: string; last: number; due: number; state: 'late' | 'soon' | 'ok' }

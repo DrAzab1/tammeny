@@ -5,7 +5,7 @@ import { EXERCISES } from './pose'
 import { finalLevel, l } from './rules'
 import { Btn, clock, day, LEVEL, N, Pill, T, Trend, useApp, useT } from './ui'
 
-const MEDS = { yes: l('أخد الدوا', 'Took medicine'), missed: l('نسي الدوا', 'Missed medicine'), out: l('الدوا خلص', 'Medicine ran out') }
+const MEDS = { yes: l('تناول الدواء', 'Took medicine'), missed: l('نسي الدواء', 'Missed medicine'), out: l('نفد الدواء', 'Medicine ran out') }
 
 /** One record for one person: everything the platform knows, and everyone who looked. */
 export function PatientFile() {
@@ -20,21 +20,21 @@ export function PatientFile() {
       <div className="stack">
         <div className="card"><h2><T ar="القياسات" en="Readings" /></h2><Trend values={[...p.history, ...readings.map((r) => (r.repeat ?? r.first).sys)].slice(-7)} />
           {readings.slice(-5).reverse().map((r) => { const v = r.repeat ?? r.first, lv = finalLevel(r); return <div key={r.id} className="line small"><span><N>{day(r.ts)} {clock(r.ts)}</N>{r.meds ? ` · ${t(MEDS[r.meds])}` : ''}{r.stamps.face === 'none' ? ` · ${t(l('غير موثّقة', 'Unverified'))}` : ''}</span><span className="row"><b><N>{v.sys}/{v.dia}</N></b><Pill tone={lv} x={LEVEL[lv]} /></span></div> })}</div>
-        <div className="card"><h2><T ar="التنبيهات وقرارات الطبيب" en="Alerts and doctor decisions" /></h2>{alerts.length ? alerts.map((x) => <div key={x.id} className="line small"><span>{t(x.info)}{x.actions.map((a, i) => <span key={i}><br />✓ {t(a)}</span>)}</span><Pill tone={x.closed ? 'green' : x.level} x={x.closed ? l('اتقفل', 'Closed') : l('مفتوح', 'Open')} /></div>) : none}</div>
+        <div className="card"><h2><T ar="التنبيهات وقرارات الطبيب" en="Alerts and doctor decisions" /></h2>{alerts.length ? alerts.map((x) => <div key={x.id} className="line small"><span>{t(x.info)}{x.actions.map((a, i) => <span key={i}><br />✓ {t(a)}</span>)}</span><Pill tone={x.closed ? 'green' : x.level} x={x.closed ? l('أُغلق', 'Closed') : l('مفتوح', 'Open')} /></div>) : none}</div>
       </div>
       <div className="stack">
         <div className="card"><h2><T ar="الأدوية والإحالات" en="Medicines and referrals" /></h2>
-          {packs.map((x) => <div key={x.id} className="line small"><span>{t(x.drug)}</span><Pill tone={x.status === 'packed' ? 'green' : 'yellow'} x={x.status === 'packed' ? l('جاهز', 'Packed') : x.status === 'short' ? l('ناقص', 'Out of stock') : l('بيتجهز', 'Being packed')} /></div>)}
+          {packs.map((x) => <div key={x.id} className="line small"><span>{t(x.drug)}</span><Pill tone={x.status === 'packed' ? 'green' : 'yellow'} x={x.status === 'packed' ? l('جاهز', 'Packed') : x.status === 'short' ? l('ناقص', 'Out of stock') : l('قيد التجهيز', 'Being packed')} /></div>)}
           {refs.map((x) => <div key={x.id} className="line small"><span><N>{x.slot}</N> · {t(x.reason)}</span><Pill tone={x.status === 'arrived' ? 'green' : x.status === 'noshow' ? 'red' : 'blue'} x={x.status === 'arrived' ? l('وصل الوحدة', 'Arrived') : x.status === 'noshow' ? l('لم يحضر', 'No-show') : l('محجوز', 'Booked')} /></div>)}
           {packs.length + refs.length ? null : none}</div>
         {moves.length ? <div className="card"><h2><T ar="العلاج الطبيعي" en="Physiotherapy" /></h2>{moves.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span>{t(EXERCISES.find((e) => e.id === x.ex)!.name)} · {t(l(`ألم ${x.pain}/10`, `pain ${x.pain}/10`))}</span><b><N>{x.best}°</N></b></div>)}</div> : null}
         <div className="card"><h2><T ar="الرسائل" en="Messages" /></h2>{msgs.length ? msgs.slice(-3).map((m) => <p key={m.id} className="small"><T x={m.text} /></p>) : none}</div>
-        <div className="card"><h2><T ar="مين فتح الملف؟" en="Who opened this file?" /></h2>
-          <p className="small muted"><T ar="هيئة التأمين بتشوف الأختام بس، والوزارة بتشوف أرقام مجمّعة. محدش فيهم بيفتح الملف ده." en="The insurer sees only the stamps and the Ministry sees only totals. Neither can open this file." /></p>
+        <div className="card"><h2><T ar="من فتح الملف؟" en="Who opened this file?" /></h2>
+          <p className="small muted"><T ar="ترى هيئة التأمين الأختام فقط، وترى الوزارة أرقامًا مجمّعة، ولا يفتح أيٌّ منهما هذا الملف." en="The insurer sees only the stamps and the Ministry sees only totals. Neither can open this file." /></p>
           {views.slice(-6).reverse().map((v, i) => <div key={i} className="line small"><span>{t(v.who)}</span><N>{day(v.ts)} {clock(v.ts)}</N></div>)}</div>
         <div className="card"><h2><T ar="الموافقة" en="Consent" /></h2>
-          {p.withdrawn ? <><p className="small"><T ar="القياسات والزيارات الجديدة متوقفة بطلب المريض." en="New readings and visits are stopped at the patient's request." /></p><Btn kind="sm" ar="المريض وافق تاني" en="Patient agrees again" go={() => d({ t: 'consent', pid: p.id, on: true })} /></>
-            : sure ? <><p className="small"><T ar="هتقف الزيارات والقياسات الجديدة. مصير البيانات القديمة يحدده القانون ومحتاج مراجعة قانونية. متأكد؟" en="New visits and readings will stop. What happens to older data depends on the law and needs legal review. Are you sure?" /></p><div className="row"><Btn kind="sm red" ar="أيوه، اسحب الموافقة" en="Yes, withdraw" go={() => { d({ t: 'consent', pid: p.id, on: false }); setSure(false) }} /><Btn kind="sm" ar="لا" en="No" go={() => setSure(false)} /></div></>
+          {p.withdrawn ? <><p className="small"><T ar="القياسات والزيارات الجديدة متوقفة بطلب المريض." en="New readings and visits are stopped at the patient's request." /></p><Btn kind="sm" ar="وافق المريض مجددًا" en="Patient agrees again" go={() => d({ t: 'consent', pid: p.id, on: true })} /></>
+            : sure ? <><p className="small"><T ar="ستتوقف الزيارات والقياسات الجديدة. ويحدد القانون مصير البيانات القديمة، وهذا يحتاج إلى مراجعة قانونية. هل أنت متأكد؟" en="New visits and readings will stop. What happens to older data depends on the law and needs legal review. Are you sure?" /></p><div className="row"><Btn kind="sm red" ar="نعم، اسحب الموافقة" en="Yes, withdraw" go={() => { d({ t: 'consent', pid: p.id, on: false }); setSure(false) }} /><Btn kind="sm" ar="لا" en="No" go={() => setSure(false)} /></div></>
               : <Btn kind="sm" ar="سحب الموافقة" en="Withdraw consent" go={() => setSure(true)} />}</div>
       </div>
     </div>
@@ -46,15 +46,15 @@ export function FullLog() {
   const { s } = useApp(), t = useT(), [rows, setRows] = useState<Sealed[] | null>(null), [orig, setOrig] = useState<Sealed[]>([]), [broken, setBroken] = useState(-1), can = !!globalThis.crypto?.subtle
   useEffect(() => { if (can) void sealAll(s.log.map((x) => ({ ts: x.ts, who: t(x.who), what: t(x.what) }))).then((r) => { setRows(r); setOrig(r); setBroken(-1) }) }, [s.log, s.lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const check = (r: Sealed[]) => { setRows(r); void firstBroken(r).then(setBroken) }, mid = Math.floor(orig.length / 2), ok = broken < 0
-  const edit = () => check(orig.map((r, i) => (i === mid ? { ...r, what: t(l('نص اتغيّر بعد التسجيل', 'Text changed after it was recorded')) } : r)))
-  if (!can) return <div className="card yellow"><T ar="المتصفح ده مش بيدعم أختام السجل. افتح اللينك الرسمي للتجربة." en="This browser cannot seal the log. Open the published link instead." /></div>
+  const edit = () => check(orig.map((r, i) => (i === mid ? { ...r, what: t(l('نص تغيّر بعد التسجيل', 'Text changed after it was recorded')) } : r)))
+  if (!can) return <div className="card yellow"><T ar="هذا المتصفح لا يدعم أختام السجل. افتح رابط التجربة المنشور." en="This browser cannot seal the log. Open the published link instead." /></div>
   return <>
-    <p className="muted"><T ar="كل سطر مختوم بختم بيعتمد على السطر اللي قبله. لو حد عدّل أو مسح سطر قديم، السلسلة بتتكسر ويبان مكانه." en="Each row is sealed with a code that depends on the row before it. If anyone edits or deletes an old row, the chain breaks and shows where." /></p>
+    <p className="muted"><T ar="كل سطر مختوم بختم يعتمد على السطر الذي قبله. إن عدّل أحد سطرًا قديمًا أو حذفه، تنكسر السلسلة ويظهر موضعه." en="Each row is sealed with a code that depends on the row before it. If anyone edits or deletes an old row, the chain breaks and shows where." /></p>
     {orig.length ? <>
-      <div className={`card ${ok ? 'green' : 'red'}`} role="status"><h2>{ok ? <T ar={`السجل سليم: ${orig.length} سطر`} en={`The log is intact: ${orig.length} rows`} /> : <T ar={`السجل اتلعب فيه: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
-      <div className="row"><Btn kind="sm red" ar="جرّب تعدّل سطر" en="Try editing a row" disabled={!ok} go={edit} /><Btn kind="sm red" ar="جرّب تمسح سطر" en="Try deleting a row" disabled={!ok || orig.length < 2} go={() => check(orig.filter((_, i) => i !== Math.min(mid, orig.length - 2)))} />{ok ? null : <Btn kind="sm" ar="رجّع الأصل" en="Restore" go={() => check(orig)} />}</div>
+      <div className={`card ${ok ? 'green' : 'red'}`} role="status"><h2>{ok ? <T ar={`السجل سليم: ${orig.length} سطر`} en={`The log is intact: ${orig.length} rows`} /> : <T ar={`تم العبث بالسجل: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
+      <div className="row"><Btn kind="sm red" ar="جرّب تعديل سطر" en="Try editing a row" disabled={!ok} go={edit} /><Btn kind="sm red" ar="جرّب حذف سطر" en="Try deleting a row" disabled={!ok || orig.length < 2} go={() => check(orig.filter((_, i) => i !== Math.min(mid, orig.length - 2)))} />{ok ? null : <Btn kind="sm" ar="استرجع الأصل" en="Restore" go={() => check(orig)} />}</div>
       <div className="card">{(rows ?? []).map((r, i) => <div key={i} className={`line small ${!ok && i >= broken ? 'cut' : ''}`}><span>{i + 1}. {r.who}: {r.what}<br /><span className="muted"><N>{r.seal.slice(0, 16)}…</N></span></span><N>{day(r.ts)} {clock(r.ts)}</N></div>)}</div>
-      <p className="small muted"><T ar="في التجربة الختم بيتحسب على الجهاز. في النظام الحقيقي لازم يتحسب ويتحفظ على سيرفر مستقل وقت التسجيل." en="In this demo seals are computed on the device. A real system must compute and keep them on an independent server at the moment of recording." /></p>
-    </> : <div className="card center muted"><T ar="السجل فاضي. اعمل أي إجراء أو شغّل قصة، وارجع هنا." en="The log is empty. Take any action and come back." /></div>}
+      <p className="small muted"><T ar="في التجربة يُحسب الختم على الجهاز. أما في النظام الحقيقي فيجب حسابه وحفظه على خادم مستقل وقت التسجيل." en="In this demo seals are computed on the device. A real system must compute and keep them on an independent server at the moment of recording." /></p>
+    </> : <div className="card center muted"><T ar="السجل فارغ. نفّذ أي إجراء أو شغّل قصة، ثم عد إلى هنا." en="The log is empty. Take any action and come back." /></div>}
   </>
 }

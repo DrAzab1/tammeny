@@ -1,7 +1,9 @@
 # المنصة الطبية الموحدة · طمّني
 # Unified Medical Platform · Tammeny
 
-**فكرة وإعداد: د/ أحمد محمود العزب · Concept and design: Dr. Ahmed Mahmoud ElAzab** © 2026. All rights reserved, see `LICENSE`.
+**فكرة وإعداد: د/ أحمد محمود العزب · Concept and design: Dr. Ahmed Mahmoud ElAzab** 
+
+Copyright (c) 2026 Ahmed Mahmoud ElAzab. All rights reserved. See `LICENSE`.
 
 Personal prototype with illustrative data. Not an official system and not affiliated with the Ministry of Health and Population.
 
