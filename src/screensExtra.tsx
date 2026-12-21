@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { CUTS, GROUPS, TYPES } from './catalog'
+import { CUTS, GROUPS, typesOf } from './catalog'
 import { DOCS } from './care'
+import { count } from './count'
 import { l, type L } from './rules'
 import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 
@@ -8,7 +9,7 @@ import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 export function CheckDoc() {
   const { s, d } = useApp(), [code, setCode] = useState(''), [asked, setAsked] = useState('')
   const all = Object.entries(s.charts).flatMap(([pid, c]) => c.docs.map((x) => ({ ...x, pid })))
-  const hit = asked ? all.find((x) => x.code.toUpperCase() === asked) : undefined, p = hit && s.patients.find((x) => x.id === hit.pid), doc = hit && DOCS.find((x) => x.id === hit.id)
+  const hit = asked ? all.find((x) => x.code.toUpperCase() === asked) : undefined, p = hit && s.patients.find((x) => x.id === hit.pid), doc = hit && (DOCS.find((x) => x.id === hit.id) ?? (hit.name ? { name: hit.name } : undefined))
   const mask = (n: string) => n.split(' ').map((w, i) => (i ? `${w[0]}.` : w)).join(' ')
   return <>
     <div className="card note small"><T ar="الوثيقة تصدر من الملف برمز تحقق. أي جهة تستلمها تكتب الرمز هنا فتعرف هل هي صحيحة، دون الاتصال بأحد ودون أن ترى أي بيانات طبية." en="Each document is issued from the record with a verification code. Whoever receives it types the code here to see whether it is genuine, without calling anyone and without seeing any medical data." /></div>
@@ -26,17 +27,17 @@ export function CheckDoc() {
 
 /** For each service: what the person had to do on paper, and what disappears on the platform. */
 export function BeforeAfter() {
-  const t = useT(), [group, setGroup] = useState('visit'), list = TYPES.filter((x) => x.group === group)
-  const count = Object.fromEntries(Object.keys(CUTS).map((c) => [c, TYPES.filter((x) => x.cuts.includes(c)).length]))
+  const { s } = useApp(), t = useT(), TYPES = typesOf(s), [group, setGroup] = useState('visit'), list = TYPES.filter((x) => x.group === group)
+  const per = Object.fromEntries(Object.keys(CUTS).map((c) => [c, TYPES.filter((x) => x.cuts.includes(c)).length]))
   return <>
     <div className="card note small"><T ar="لكل خدمة: ما كان يُطلب على الورق، وما يختفي على المنصة لأن البيانات موجودة في الملف من قبل." en="For each service: what paper used to require, and what disappears on the platform because the data is already in the record." /></div>
     <div className="card"><h3><T ar="ما يختفي عبر كل الخدمات" en="What disappears across all services" /></h3>
-      <div className="bars">{Object.entries(CUTS).sort((a, b) => count[b[0]] - count[a[0]]).map(([c, n]) => <div key={c} className="bar-row" title={`${t(n)}: ${count[c]}`}><span><T x={n} /></span><span className="bar"><span className="bar-fill" style={{ inlineSize: `${(100 * count[c]) / TYPES.length}%` }} /></span><b className="ltr">{count[c]}</b></div>)}</div>
-      <p className="small muted"><T x={l(`عدد الخدمات التي يختفي منها كل عبء، من ${TYPES.length} خدمة`, `Number of services each burden disappears from, out of ${TYPES.length}`)} /></p>
+      <div className="bars">{Object.entries(CUTS).sort((a, b) => per[b[0]] - per[a[0]]).map(([c, n]) => <div key={c} className="bar-row" title={`${t(n)}: ${per[c]}`}><span><T x={n} /></span><span className="bar"><span className="bar-fill" style={{ inlineSize: `${(100 * per[c]) / TYPES.length}%` }} /></span><b className="ltr">{per[c]}</b></div>)}</div>
+      <p className="small muted"><T x={l(`عدد الخدمات التي يختفي منها كل عبء، من ${count(TYPES.length, 'service', true).ar}`, `Number of services each burden disappears from, out of ${TYPES.length}`)} /></p>
     </div>
     <div className="card"><div className="row">{Object.entries(GROUPS).map(([g, n]) => <Btn key={g} kind="sm" x={n} pressed={g === group} go={() => setGroup(g)} />)}</div>
       <table><thead><tr><th><T ar="الخدمة" en="Service" /></th><th><T ar="قبل: على الورق" en="Before: on paper" /></th><th><T ar="بعد: على المنصة" en="After: on the platform" /></th></tr></thead>
-        <tbody>{list.map((x) => <tr key={x.id}><td><b><T x={x.name} /></b></td><td className="small">{x.cuts.map((c) => <div key={c}>✗ <T x={CUTS[c]} /></div>)}</td><td className="small">✓ <T x={l(`طلب واحد، و${x.steps.length} خطوات لها مسئول ومهلة`, `One request; ${x.steps.length} steps, each with an owner and a deadline`)} /></td></tr>)}</tbody></table>
+        <tbody>{list.map((x) => <tr key={x.id}><td><b><T x={x.name} /></b></td><td className="small">{x.cuts.map((c) => <div key={c}>✗ <T x={CUTS[c]} /></div>)}</td><td className="small">✓ <T x={l(`طلب واحد، و${count(x.steps.length, 'step').ar} لها مسئول ومهلة`, `One request; ${count(x.steps.length, 'step').en}, each with an owner and a deadline`)} /></td></tr>)}</tbody></table>
     </div>
   </>
 }

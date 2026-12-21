@@ -1,7 +1,10 @@
 import { DOCS, docStatus, dueList, requestType } from './care'
+import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
 import { rightsDue } from './rights'
-import { REPORTS, reportProblems, typeOf, type Directive } from './catalog'
+import { REPORTS, reportProblems, typeOf, typesOf, type Directive } from './catalog'
+import { master, partiesOf } from './master'
+import { affiliationAt, facOf, gives, nearest } from './places'
 import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
@@ -18,7 +21,7 @@ export type PlatformAction =
   | { t: 'hosp'; dept?: string; pid?: string; person?: number; tab?: HospTab }
   | { t: 'me'; pid?: string; tab?: MeTab } | { t: 'rightsPay' }
   | { t: 'order'; item: string; why: string } | { t: 'orderOp'; id: string; op: OrderOp; text?: string }
-  | { t: 'leaveHosp'; p: Leaving } | { t: 'arriveHosp'; pid: string; to: string } | { t: 'glass'; why: string }
+  | { t: 'leaveHosp'; p: Leaving } | { t: 'arriveHosp'; pid: string; to: string; why?: L } | { t: 'glass'; why: string }
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null }
@@ -37,12 +40,20 @@ export interface Platform {
 }
 const DAY = 86_400_000
 export const chartOf = (s: { charts: Record<string, Chart> }, pid: string): Chart => s.charts[pid] ?? emptyChart()
+/** Built from the person and the document only, so replaying a step never changes it. A new issue gets the next number. */
+export function docCode(pid: string, doc: string, last?: string): string {
+  let h = 5381
+  for (const ch of `${pid}:${doc}`) h = (h * 33 + ch.charCodeAt(0)) % 2_176_782_336 // six characters in base 36
+  return `TM-${h.toString(36).toUpperCase().padStart(6, '0')}-${last ? Number(last.split('-').at(-1)) + 1 : 1}`
+}
 const refuse = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
 /** The department in the approved structure that owns a request type. */
 export const ownerName = (type: string): L => (OWNER[type] ? nodeOf(OWNER[type]).name : l('الإدارة المختصة', 'The competent department'))
 
 /** Returns the new state, or null when the action belongs to another part of the app. */
 export function platform(s: State, a: { t: string }, now: number): State | null {
+  const md = master(s, a, now, typesOf(s))
+  if (md) return md
   const x = a as PlatformAction, seq = s.seq + 1, hospital = DEPTS[s.dept].name
   const log = (st: State, who: L, what: L): State => ({ ...st, log: [...st.log, { ts: now, who, what }] })
   /** A refusal changes nothing except the record that it happened. */
@@ -62,6 +73,11 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const it = r.item ? ITEMS[r.item] : undefined, k = chartOf(st, r.pid)
       const filed = it ? { ...k, orders: [...k.orders, { id: `q${seq}`, item: r.item!, from: 'unit', ts: now, status: 'done' as const, checks: [], result: it.ok }] } : k
       st = { ...st, charts: { ...st.charts, [r.pid]: it ? note(filed, it.to === 'unit' ? 'unit' : it.to, l(`${it.name.ar}: ${DONE_ON_FILE.ar}`, `${it.name.en}: ${DONE_ON_FILE.en}`), now, it.kind) : note(k, 'records', l(`تمت خدمة: ${type.name.ar}`, `Service completed: ${type.name.en}`), now) } }
+      if (type.doc) {
+        // A service that issues a document does so by itself when it is finished.
+        const kk = st.charts[r.pid], code = docCode(r.pid, type.id, kk.docs.find((y) => y.id === type.id)?.code)
+        st = { ...st, charts: { ...st.charts, [r.pid]: { ...kk, docs: [{ id: type.id, ts: now, code, name: type.name }, ...kk.docs.filter((y) => y.id !== type.id)] } } }
+      }
     }
     return log(st, whoSaid, l(`${type.name.ar} ${r.no}: ${type.secret ? 'خطوة سرية' : r.trail.at(-1)!.what.ar}`, `${type.name.en} ${r.no}: ${type.secret ? 'confidential step' : r.trail.at(-1)!.what.en}`))
   }
@@ -78,8 +94,8 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'arriveHosp': {
       const p = s.patients.find((y) => y.id === x.pid)
       if (!p || !DEPTS[x.to]) return s
-      const r = chart(arrive(chartOf(s, x.pid), x.to, now), x.pid)
-      return r.stop ? r : { ...r, hospPid: x.pid, dept: x.to }
+      const r = chart(arrive(chartOf(s, x.pid), x.to, now, x.why), x.pid)
+      return r.stop ? r : { ...r, hospPid: x.pid, dept: x.to, hospTab: 'sum' }
     }
     case 'glass': {
       const r = chart(breakGlass(c, s.dept, x.why, now))
@@ -90,7 +106,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'oldPaper': return chart(confirmOld(c, s.dept, x.i, x.right, now))
     case 'unknown': {
       const id = `u${seq}`, n = s.patients.filter((p) => p.id.startsWith('u')).length + 1, name = l(`مجهول الهوية ${n}`, `Unidentified ${n}`)
-      const p = { id, name, age: 0, place: l('غير معروف', 'Unknown'), cond: l('غير معروف', 'Unknown'), tag: l('ملف مؤقت', 'Temporary record'), tone: 'info' as const, nid: '????', history: [], drug: l('غير معروف', 'Unknown') }
+      const p = { id, name, age: 0, place: l('غير معروف', 'Unknown'), tag: l('ملف مؤقت', 'Temporary record'), tone: 'info' as const, nid: '????', history: [] }
       return log({ ...s, seq, stop: null, dept: 'er', hospPid: id, patients: [...s.patients, p], charts: { ...s.charts, [id]: note(emptyChart('er'), 'er', l('وصول دون إثبات هوية، وبدأ العلاج فورًا', 'Arrived without ID. Treatment started at once'), now, 'visit') } }, DEPTS.er.name, l(`فتح ملف مؤقت: ${name.ar}`, `Temporary record opened: ${name.en}`))
     }
     case 'merge': {
@@ -108,13 +124,15 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
 
     case 'docIssue': {
-      const k = chartOf(s, x.pid), doc = DOCS.find((y) => y.id === x.doc)!, who = l('النظام', 'System'), st = docStatus(k, doc, now)
+      const k = chartOf(s, x.pid), doc = DOCS.find((y) => y.id === x.doc)!, who = l('النظام', 'System'), st = docStatus(k, doc, now), p = s.patients.find((y) => y.id === x.pid)
+      if (!p || !doc.fits(p, k)) return stopped(refuse('derived', `${doc.name.ar}: لا تنطبق على هذا الشخص`, `${doc.name.en}: not for this person`), who)
       if (!st.ready) return stopped(refuse('derived', `ناقص: ${st.missing.map((m) => ITEMS[m.item].name.ar).join('، ')}`, `Missing: ${st.missing.map((m) => ITEMS[m.item].name.en).join(', ')}`), who)
-      const code = `TM-${(now % 1_000_000).toString(36).toUpperCase()}-${seq}`
+      const code = docCode(x.pid, doc.id, k.docs.find((y) => y.id === doc.id)?.code)
       return log({ ...s, seq, stop: null, touched: [...new Set([...s.touched, 'hospital'])], charts: { ...s.charts, [x.pid]: { ...k, docs: [{ id: doc.id, ts: now, code }, ...k.docs.filter((y) => y.id !== doc.id)] } } }, who, l(`إصدار ${doc.name.ar} ${code}`, `${doc.name.en} issued ${code}`))
     }
     case 'docMissing': {
-      const doc = DOCS.find((y) => y.id === x.doc)!
+      const doc = DOCS.find((y) => y.id === x.doc)!, p = s.patients.find((y) => y.id === x.pid)
+      if (!p || !doc.fits(p, chartOf(s, x.pid))) return stopped(refuse('derived', `${doc.name.ar}: لا تنطبق على هذا الشخص`, `${doc.name.en}: not for this person`), l('النظام', 'System'))
       return docStatus(chartOf(s, x.pid), doc, now).missing.reduce((st, m) => {
         const open = st.tx.some((y) => y.pid === x.pid && y.item === m.item && holder(y)), n = ITEMS[m.item].name
         return open ? st : (platform(st, { t: 'txStart', type: requestType(m.item), p: { title: n.ar, pid: x.pid, item: m.item } } as { t: string }, now) ?? st)
@@ -122,15 +140,15 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'remind': {
       const today = new Date(now).toISOString().slice(0, 10)
-      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`ميعاد ${ITEMS[y.item].name.ar}. السبب: ${y.rule.why.ar}. احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en}. Why: ${y.rule.why.en}. Book in "My services"`) })))
+      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`حان موعد ${ITEMS[y.item].name.ar}. السبب: ${y.rule.why.ar}. احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en}. Why: ${y.rule.why.en}. Book in "My services"`) })))
       const fresh = msgs.filter((m) => !s.msgs.some((y) => y.id === m.id))
-      return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`أُرسل ${fresh.length} تذكير (محاكاة)`, `${fresh.length} reminder(s) sent (simulated)`) : l('أُرسلت كل تذكيرات اليوم', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
+      return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`أُرسل ${count(fresh.length, 'reminder').ar} (محاكاة)`, `${count(fresh.length, 'reminder').en} sent (simulated)`) : l('أُرسلت كل تذكيرات اليوم', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
     }
     case 'me': return { ...s, me: x.pid ?? s.me, meTab: x.tab ?? s.meTab, stop: null }
     case 'rightsPay': {
       if (s.role !== 'pay') return stopped(refuse('access', 'الصرف من الحسابات فقط', 'Only accounts can pay'), ROLES[s.role])
       const due = rightsDue(s.rights)
-      return due.length ? log({ ...s, seq, stop: null, rights: [...s.rights, ...due.map((y) => y.id)] }, ROLES.pay, l(`صرف ${due.length} حق لأصحابه دون طلب`, `${due.length} entitlements given without a request`)) : s
+      return due.length ? log({ ...s, seq, stop: null, rights: [...s.rights, ...due.map((y) => y.id)] }, ROLES.pay, l(`صرف ${count(due.length, 'right', true).ar} دون طلب من أصحابها`, `${count(due.length, 'right').en} given without a request`)) : s
     }
     case 'wfRun': {
       if (s.role !== 'takleef') return stopped(refuse('access', 'تشغّل شئون التكليف التوزيع', 'Assignment affairs runs the placement'), ROLES[s.role])
@@ -173,7 +191,11 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, stop: null }
     case 'txStart': {
       const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = live ? { ...base, steps: live } : base, by = type.side === 'patient' ? 'citizen' : s.role
-      return tx(start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now), by, true)
+      // The place is an id from the lists: the one chosen, or the closest facility that gives the service.
+      const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', f = x.p.fac ? facOf(s, x.p.fac) : nearest(s.facs, home, type)
+      if (x.p.fac && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
+      const r = start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now)
+      return tx(isStop(r) || !f ? r : { ...r, fac: f.id, body: affiliationAt(f, now).body }, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)
@@ -203,11 +225,11 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: x.ok ? 'ok' : 'back', note: x.note.trim() || undefined } : y)) }, who, x.ok ? l(`قبول تقرير: ${def.name.ar}`, `Report accepted: ${def.name.en}`) : l(`إرجاع تقرير: ${x.note.trim()}`, `Report returned: ${x.note.trim()}`))
     }
     case 'directiveNew': {
-      const who = ORGS[s.org].name, text = x.text.trim(), to = x.to.filter((o) => ORGS[o] && o !== s.org)
+      const who = ORGS[s.org].name, text = x.text.trim(), to = x.to.filter((o) => partiesOf(s).includes(o) && o !== s.org)
       if (s.org !== 'minister') return stopped(refuse('access', 'التوجيهات تصدر من مكتب الوزير فقط', "Directives come only from the minister's office"), who)
       if (!text || !to.length) return stopped(refuse('reason', 'اكتب التوجيه واختر الجهات', 'Write the directive and choose who gets it'), who)
       const no = `2026/${42 + s.directives.length - 1}`
-      return log({ ...s, seq, stop: null, directives: [{ id: `dv${seq}`, no, text: l(text, text), ts: now, due: now + 7 * DAY, to: Object.fromEntries(to.map((o) => [o, { st: 'new' as const }])) }, ...s.directives] }, who, l(`توجيه ${no} إلى ${to.length} جهة`, `Directive ${no} to ${to.length} parties`))
+      return log({ ...s, seq, stop: null, directives: [{ id: `dv${seq}`, no, text: l(text, text), ts: now, due: now + 7 * DAY, to: Object.fromEntries(to.map((o) => [o, { st: 'new' as const }])) }, ...s.directives] }, who, l(`توجيه ${no} إلى ${count(to.length, 'party', true).ar}`, `Directive ${no} to ${count(to.length, 'party').en}`))
     }
     case 'directiveOp': {
       const v = s.directives.find((y) => y.id === x.id), row = v?.to[x.org], who = ORGS[s.org].name

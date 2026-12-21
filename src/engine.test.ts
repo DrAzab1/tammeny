@@ -163,9 +163,10 @@ describe('letters', () => {
 describe('stories', () => {
   const play = (id: string) => STORIES.find((x) => x.id === id)!.steps.flatMap((x) => x.run).reduce((s, a) => reduce(s, resolve(a, s)), initial())
   it.each(STORIES.filter((x) => x.id !== 'tour').map((x) => x.id))('%s reaches the finale', (id) => expect(play(id).screen).toBe('finale'))
-  it('tour: one patient from record to overview, every step real', () => {
+  it('tour: one patient from record to the sealed log, every step real', () => {
     const s = play('tour')
-    expect(s.screen).toBe('overview')
+    expect(s.screen).toBe('log')
+    expect(STORIES.find((x) => x.id === 'tour')!.steps.at(-1)!.demo).toBe('tamper')
     expect(s.views.some((v) => v.pid === 'p1')).toBe(true)
     expect(s.readings.some((r) => r.pid === 'p1' && r.done)).toBe(true)
     expect(s.alerts.filter((a) => a.pid === 'p1').every((a) => a.closed)).toBe(true)

@@ -10,6 +10,8 @@ export const AUTHOR = {
   name: { ar: 'د/ أحمد محمود العزب', en: 'Dr. Ahmed Mahmoud ElAzab' },
   role: { ar: 'متخصص في الحوكمة ومكافحة الفساد', en: 'Governance and anti-corruption specialist' },
   year: 2026,
+  /** The author's own words, in their own voice. */
+  hope: { ar: 'ده اللي بتمنى أشوفه في يوم من الأيام في مصر', en: 'What I hope to see in Egypt one day' },
 }
 
 // PROVISIONAL: must be confirmed by a clinician before any real use.
@@ -19,6 +21,14 @@ export const CLINICAL = {
   bpPregnant: { redSys: 160, redDia: 110, yellowSys: 140, yellowDia: 90, lowSys: 90 },
   glucose: { red: 300, yellow: 140, low: 70 },
   oxygen: { red: 90, yellow: 95 },
+}
+
+// PROVISIONAL: a rule of thumb for the demo, to be confirmed by a clinical pharmacist.
+// When the dose of an ARB or an ACE inhibitor goes up, potassium and creatinine are checked within 1 to 2 weeks.
+export const FOLLOW_UP = {
+  drug: /(sartan|pril)$/i, // on the English generic name: losartan, valsartan, enalapril, ramipril...
+  item: 'kidney', // creatinine and potassium
+  fromDays: 7, toDays: 14,
 }
 
 export const RULES = {

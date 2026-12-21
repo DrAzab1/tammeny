@@ -15,12 +15,20 @@ export const ORGS: Record<string, { name: L; kind: L; parent: string | null }> =
   deirmawas: { name: l('إدارة دير مواس', 'Deir Mawas district'), kind: l('إدارة صحية', 'District'), parent: 'minya' },
 }
 
+for (const [id, ar, en, parent] of [
+  ['smc', 'أمانة المراكز الطبية المتخصصة', 'Secretariat of specialised medical centres', 'minister'], ['mental', 'الأمانة العامة للصحة النفسية', 'General secretariat of mental health', 'minister'],
+  ['hio', 'الهيئة العامة للتأمين الصحي', 'Health Insurance Organisation', null], ['gothi', 'الهيئة العامة للمستشفيات والمعاهد التعليمية', 'Teaching hospitals and institutes organisation', null],
+  ['cco', 'المؤسسة العلاجية', 'Curative care organisation', null], ['eha', 'هيئة الرعاية الصحية', 'Healthcare Authority', null],
+] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
+/** A body approved as master data becomes a party that letters can go to. */
+export function registerOrg(id: string, name: L): void { ORGS[id] ??= { name, kind: l('جهة تبعية', 'Body'), parent: null } }
+
 export type LetterStatus = 'approval' | 'returned' | 'sent' | 'received' | 'assigned' | 'replied' | 'closed'
 export type Rank = 'staff' | 'manager'
 export type LetterOp = 'approve' | 'return' | 'resubmit' | 'receive' | 'assign' | 'reply' | 'close' | 'reopen'
 export interface Letter {
   id: string; no: string | null; from: string; to: string; cc: string[]; subject: L; body: L
-  urgent: boolean; status: LetterStatus; due: number | null; escalated: boolean; reply?: string; link?: string
+  urgent: boolean; status: LetterStatus; due: number | null; escalated: boolean; reply?: string; link?: string; fac?: string
   trail: { ts: number; who: L; what: L }[]
 }
 
@@ -62,7 +70,7 @@ const SAID: Record<LetterOp, L> = {
 const DAY = 86_400_000
 const dueFrom = (x: Letter, now: number) => now + RULES.letterDays[x.urgent ? 'urgent' : 'normal'] * DAY
 
-export function newLetter(id: string, p: Pick<Letter, 'from' | 'to' | 'subject' | 'body' | 'urgent' | 'link'>, now: number): Letter {
+export function newLetter(id: string, p: Pick<Letter, 'from' | 'to' | 'subject' | 'body' | 'urgent' | 'link' | 'fac'>, now: number): Letter {
   return { ...p, id, no: null, cc: ccFor(p.from, p.to), status: 'approval', due: null, escalated: false, trail: [{ ts: now, who: ORGS[p.from].name, what: l('إنشاء وطلب اعتماد', 'Written and sent for approval') }] }
 }
 export function step(x: Letter, op: LetterOp, org: string, rank: Rank, no: string, now: number, text?: string): Letter | null {
@@ -79,7 +87,7 @@ export function step(x: Letter, op: LetterOp, org: string, rank: Rank, no: strin
 export function escalate(x: Letter, now: number): Letter {
   const up = ORGS[x.to].parent
   if (!isLate(x, now) || x.escalated || !up) return x
-  return { ...x, escalated: true, trail: [...x.trail, { ts: now, who: l('النظام', 'System'), what: l(`فات الميعاد. تصعيد إلى ${ORGS[up].name.ar}`, `Overdue. Escalated to ${ORGS[up].name.en}`) }] }
+  return { ...x, escalated: true, trail: [...x.trail, { ts: now, who: l('النظام', 'System'), what: l(`فات الموعد. تصعيد إلى ${ORGS[up].name.ar}`, `Overdue. Escalated to ${ORGS[up].name.en}`) }] }
 }
 
 export function seedLetters(now: number): Letter[] {
@@ -90,6 +98,9 @@ export function seedLetters(now: number): Letter[] {
     mk('m1', 'primary', 'minya', l('موقف تغطية القرى بالزيارات المنزلية', 'Home visit coverage of villages'), l('برجاء موافاتنا ببيان القرى التي لم تُزر منذ 30 يومًا.', 'Please send the list of villages not visited for 30 days.'), false, [['approve', 'primary', 'manager'], ['receive', 'minya', 'staff']], 3),
     mk('m2', 'uhia', 'mallawi', l('قراءات خارج نطاق القرية', 'Readings taken outside the village'), l('برجاء توضيح أسباب تسجيل قراءتين على بعد 6 كم.', 'Please explain two readings recorded 6 km away.'), true, [['approve', 'uhia', 'manager']], 1),
     mk('m3', 'minya', 'portsaid', l('الاستفادة من تجربة أجهزة الأسرة', 'Learning from the family device trial'), l('نرغب في الاطلاع على نتائج التجربة لديكم.', 'We would like to see the results of your trial.'), false, [['approve', 'minya', 'manager'], ['receive', 'portsaid', 'staff'], ['reply', 'portsaid', 'manager', 'مرفق ملخص النتائج']], 5),
+    // Two letters about one hospital: an old one that is closed, and one that is still open.
+    { ...mk('m0', 'minya', 'curative', l('صيانة أجهزة الغسيل الكلوي بمستشفى ملوي', 'Dialysis machine maintenance at Mallawi Hospital'), l('برجاء الموافقة على خطة الصيانة السنوية.', 'Please approve the yearly maintenance plan.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff'], ['reply', 'curative', 'manager', 'تمت الموافقة على الخطة'], ['close', 'minya', 'manager']], 45), fac: 'mal' },
+    { ...mk('m5', 'minya', 'curative', l('احتياج مستشفى ملوي من أطباء التخدير', 'Anaesthetists needed at Mallawi Hospital'), l('برجاء دراسة سد العجز في أطباء التخدير.', 'Please look at covering the shortage of anaesthetists.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff']], 2), fac: 'mal' },
     mk('m4', 'digital', 'curative', l('احتياجات التدريب على المنصة', 'Training needs for the platform'), l('برجاء موافاتنا بأعداد العاملين المطلوب تدريبهم على المنصة في كل مديرية.', 'Please send the number of staff to be trained on the platform in each directorate.'), false, [], 0),
   ]
 }

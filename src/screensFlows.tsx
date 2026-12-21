@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { GROUPS, TYPES } from './catalog'
+import { GROUPS, typesOf } from './catalog'
 import { controlOf } from './controls'
+import { count } from './count'
 import { flowProblems, REVIEW_EVERY, ROLES, STEP_CONTROLS, VERBS, type FlowStatus, type Role, type Step, type Verb } from './flow'
 import { ownerName } from './platform'
 import { l, type L } from './rules'
@@ -18,7 +19,7 @@ const STATUS: Record<FlowStatus | 'none', [string, L]> = {
 
 /** Each department edits its own workflow; Internal Audit gives an advisory opinion; the department head publishes it. */
 export function Flows() {
-  const { s, d } = useApp(), t = useT()
+  const { s, d } = useApp(), t = useT(), TYPES = typesOf(s)
   const [group, setGroup] = useState('buy'), [id, setId] = useState(TYPES.find((x) => x.group === 'buy')!.id), [as, setAs] = useState<'dept' | 'gov'>('dept'), [note, setNote] = useState('')
   const type = TYPES.find((x) => x.id === id)!, saved = s.flows?.[id], [edit, setEdit] = useState<{ id: string; steps: Step[] } | null>(null)
   const steps = edit?.id === id ? edit.steps : (saved?.steps ?? type.steps), dirty = edit?.id === id
@@ -40,7 +41,7 @@ export function Flows() {
         <N>{i + 1}</N>
         <select aria-label={t(l('الجهة', 'Who'))} disabled={!canEdit} value={x.role} onChange={(e) => change((y) => { y[i].role = e.target.value as Role; return y })}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select>
         <select aria-label={t(l('الإجراء', 'Action'))} disabled={!canEdit} value={x.verb} onChange={(e) => change((y) => { y[i].verb = e.target.value as Verb; return y })}>{Object.entries(VERBS).map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select>
-        <label className="days"><input type="number" min={0} max={30} disabled={!canEdit} value={x.days} onChange={(e) => change((y) => { y[i].days = Number(e.target.value); return y })} /> <T ar="يوم" en="days" /></label>
+        <label className="days"><input type="number" min={0} max={30} disabled={!canEdit} value={x.days} onChange={(e) => change((y) => { y[i].days = Number(e.target.value); return y })} /> <T ar="المهلة بالأيام" en="days allowed" /></label>
         {canEdit ? <span className="row"><Btn kind="sm" ar="▲" en="▲" disabled={!i} go={() => change((y) => { [y[i - 1], y[i]] = [y[i], y[i - 1]]; return y })} /><Btn kind="sm" ar="▼" en="▼" disabled={i === steps.length - 1} go={() => change((y) => { [y[i + 1], y[i]] = [y[i], y[i + 1]]; return y })} /><Btn kind="sm" ar="حذف" en="Remove" go={() => change((y) => y.filter((_, k) => k !== i))} /></span> : null}
       </li>)}</ol>
       {canEdit ? <Btn kind="sm" ar="+ إضافة خطوة" en="+ Add step" go={() => change((y) => [...y, { role: 'head', verb: 'check', days: 2 }])} /> : null}
@@ -49,7 +50,7 @@ export function Flows() {
       <div className="chart-flow" role="list">
         <div className="fc oval" role="listitem"><T ar="بداية: تقديم الطلب" en="Start: request filed" /><span className="small muted"><T x={type.side === 'patient' ? ROLES.citizen : ROLES.emp} /></span></div>
         {steps.map((x, i) => { const dec = x.verb === 'approve' || x.verb === 'decide'; return <div key={i} className={`fc ${dec ? 'diamond' : 'box'}`} role="listitem">
-          <b><N>{i + 1}</N> <T x={VERBS[x.verb]} /></b><span><T x={ROLES[x.role]} /></span><span className="small muted"><N>{x.days}</N> <T ar="يوم" en="days" /></span>
+          <b><N>{i + 1}</N> <T x={VERBS[x.verb]} /></b><span><T x={ROLES[x.role]} /></span><span className="small muted"><T x={x.days ? count(x.days, 'day') : l('اليوم نفسه', 'Same day')} /></span>
           {dec ? <span className="small"><T ar="قبول ← الخطوة التالية · رفض بسبب مكتوب ← إغلاق" en="Yes → next step · No, with a written reason → closed" /></span> : null}
           <span className="chips">{['deadline', ...(STEP_CONTROLS[x.verb] ?? []), ...(x.coi ? ['coi'] : [])].map((c) => <span key={c} className="chip"><T x={controlOf(c).name} /></span>)}</span></div> })}
         <div className="fc oval" role="listitem"><T ar="نهاية: إنجاز الطلب وتسجيله" en="End: request completed and logged" /></div>

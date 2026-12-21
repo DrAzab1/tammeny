@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { DOCS, docStatus, dueList, priceOf, requestType, selfRequest, stillValid } from './care'
-import { GROUPS, TYPES, typeOf } from './catalog'
+import { GROUPS, typeOf, typesOf } from './catalog'
 import { controlOf } from './controls'
+import { count } from './count'
 import { holder, ROLES, type Tx } from './flow'
 import { access, activeMeds, ALLERGY_TYPES, beforeDischarge, DEPTS, isOpenOrder, ITEMS, KINDS, orderOps, SITES, waitingAck, warnings, type AllergyType, type EntryKind, type Order, type OrderOp } from './hospital'
 import { chartOf, type HospTab, type MeTab } from './platform'
+import { nearest } from './places'
 import { l, type L } from './rules'
+import { PlacePick, Where } from './screensPlace'
 import { Btn, day, N, NOW, Pill, T, To, useApp, useT } from './ui'
 
 /** A refusal stays on screen until the person acts on it. */
@@ -39,7 +42,7 @@ export function RecordView({ pid, viewer }: { pid: string; viewer: string }) {
     <div className="card"><h3><T ar="التاريخ المرضي من كل الأماكن" en="History from every place" /></h3>
       <div className="row">{([['all', l('الكل', 'All')], ...Object.entries(KINDS)] as [EntryKind | 'all', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={kind === k} go={() => setKind(k)} />)}</div>
       {rows.length ? rows.slice(0, 14).map(({ e, i }) => <div key={i} className="line small"><span><Pill tone={e.site === 'old' ? 'yellow' : 'blue'} x={SITES[e.site]} /> {e.secret && viewer !== 'self' && viewer !== 'psych' ? <i><T ar="قيد محجوب بطبيعته السرية" en="Entry hidden: confidential care" /></i> : <>{t(DEPTS[e.dept]?.name ?? SITES[e.site])}: {t(e.text)}</>}
-        {e.old ? <span className="row"><Pill tone="yellow" x={l('من أوراق قديمة ولم تُؤكَّد بعد', 'From paper, not confirmed')} />{care ? <><Btn kind="sm" ar="صحيحة" en="Correct" go={() => d({ t: 'oldPaper', i, right: true })} /><Btn kind="sm" ar="غلط" en="Wrong" go={() => d({ t: 'oldPaper', i, right: false })} /></> : null}</span> : null}</span><N>{new Date(e.ts).getFullYear() === new Date(NOW).getFullYear() ? day(e.ts) : new Date(e.ts).getFullYear()}</N></div>) : none}</div>
+        {e.old ? <span className="row"><Pill tone="yellow" x={l('من أوراق قديمة ولم تُؤكَّد بعد', 'From paper, not confirmed')} />{care ? <><Btn kind="sm" ar="صحيحة" en="Correct" go={() => d({ t: 'oldPaper', i, right: true })} /><Btn kind="sm" ar="غير صحيحة" en="Wrong" go={() => d({ t: 'oldPaper', i, right: false })} /></> : null}</span> : null}</span><N>{new Date(e.ts).getFullYear() === new Date(NOW).getFullYear() ? day(e.ts) : new Date(e.ts).getFullYear()}</N></div>) : none}</div>
   </>
 }
 
@@ -48,7 +51,7 @@ const ST: Record<Order['status'], [string, L]> = { new: ['yellow', l('جديد',
 function OrderRow({ o }: { o: Order }) {
   const { s, d } = useApp(), [why, setWhy] = useState(''), c = chartOf(s, s.hospPid), it = ITEMS[o.item], ops = orderOps(o, c, s.dept), [tone, n] = ST[o.status]
   return <div className={`card ${waitingAck(o) ? 'red' : ''}`}><div className="row between"><h3><T x={it.name} /></h3><Pill tone={tone} x={n} /></div><p className="small muted"><T x={DEPTS[o.from].name} /><To /><T x={DEPTS[it.to].name} /></p>
-    {it.checks?.map((k, i) => <p key={i} className="small">{o.checks[i] ? '✅' : '⬜'} <T x={k} /></p>)}{o.result ? <p><b><T x={o.result} /></b></p> : null}
+    {it.checks?.map((k, i) => <p key={i} className="small">{o.checks[i] ? '✅' : '⬜'} <T x={k} /></p>)}{o.result ? <p><b><T x={o.result} /></b></p> : null}{o.due ? <p className="small"><T ar="يُجرى بين" en="To be done between" /> <N>{day(o.notBefore ?? o.ts)} – {day(o.due)}</N></p> : null}
     {ops.includes('reject') ? <label className="field"><T ar="سبب الرفض إن رفضت" en="Reason, if refusing" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
     <div className="row">{ops.map((op) => <Btn key={op} kind={`sm ${op === 'critical' || op === 'reject' || op === 'decline' ? 'red' : op === 'result' || op === 'accept' ? 'fill' : ''}`} x={OPS[op]} go={() => d({ t: 'orderOp', id: o.id, op, text: why })} />)}</div></div>
 }
@@ -56,7 +59,7 @@ function OrderRow({ o }: { o: Order }) {
 function NewOrder() {
   const { s, d } = useApp(), t = useT(), [item, setItem] = useState('troponin'), [why, setWhy] = useState(''), [q, setQ] = useState(''), c = chartOf(s, s.hospPid), preg = !!s.patients.find((p) => p.id === s.hospPid)?.pregnant
   const list = Object.entries(ITEMS).filter(([, x]) => !q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase())), groups = [...new Set(list.map(([, x]) => x.group))], at = list.some(([k]) => k === item) ? item : list[0]?.[0], warn = at ? warnings(at, c, preg, NOW) : []
-  return <div className="card"><h3><T ar="طلب جديد" en="New order" /></h3><label className="field"><T ar={`ابحث في ${Object.keys(ITEMS).length} خدمة`} en={`Search ${Object.keys(ITEMS).length} services`} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: أشعة', 'e.g. scan'))} /></label>
+  return <div className="card"><h3><T ar="طلب جديد" en="New order" /></h3><label className="field"><T ar={`ابحث في ${count(Object.keys(ITEMS).length, 'service', true).ar}`} en={`Search ${count(Object.keys(ITEMS).length, 'service').en}`} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: أشعة', 'e.g. scan'))} /></label>
     {at ? <><label className="field"><T ar="الخدمة" en="Service" /><select value={at} onChange={(e) => setItem(e.target.value)}>{groups.map((g) => <optgroup key={g.en} label={t(g)}>{list.filter(([, x]) => x.group === g).map(([k, x]) => <option key={k} value={k}>{t(x.name)}</option>)}</optgroup>)}</select></label>
       {warn.map((w, i) => <div key={i} className={`card ${w.hard ? 'red' : 'yellow'}`}><b><T x={w.msg} /></b></div>)}
       {warn.some((w) => !w.hard) ? <label className="field"><T ar="السبب إن كان لا بد من الاستمرار" en="Reason to go ahead" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
@@ -64,9 +67,10 @@ function NewOrder() {
 }
 
 function Glass() {
-  const { s, d } = useApp(), [why, setWhy] = useState(''), admin = DEPTS[s.dept].kind === 'admin'
+  const { s, d } = useApp(), [why, setWhy] = useState(''), home = !chartOf(s, s.hospPid).at && DEPTS[s.dept].kind === 'care', admin = DEPTS[s.dept].kind === 'admin'
   return <div className="card yellow"><h2>🔒 <T ar="هذا المريض ليس في هذا القسم" en="This patient is not with this department" /></h2>
     <p><T ar="الملف مغلق. يمكن فتحه في الطوارئ فقط مع سبب مكتوب، ويصل ذلك إلى المراجعة الداخلية، ويرى المريض من فتح ملفه." en="The record is locked. In an emergency you can open it with a written reason. Internal audit is told, and the patient sees who opened it." /></p>
+    {home ? <div className="row"><Btn kind="sm fill" x={l(`وصل المريض إلى ${DEPTS[s.dept].name.ar}`, `The patient arrived at ${DEPTS[s.dept].name.en}`)} go={() => d({ t: 'arriveHosp', pid: s.hospPid, to: s.dept })} /></div> : null}
     {admin ? null : <><label className="field"><T ar="السبب" en="Reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn kind="red" ar="فتح طارئ" en="Emergency access" go={() => { d({ t: 'glass', why }); setWhy('') }} /></>}</div>
 }
 
@@ -97,7 +101,7 @@ export function Hospital() {
         {s.dept === 'er' ? <Btn kind="sm" ar="وصل مريض مجهول الهوية" en="Unidentified patient arrived" go={() => d({ t: 'unknown' })} /> : null}</div></div>
     {incoming.length ? <div className="card yellow"><h3><T ar={`طلبات في انتظاركم (${incoming.length})`} en={`Orders waiting for you (${incoming.length})`} /></h3>{incoming.map(({ x, o }) => <div key={o.id} className="line small"><span><b><T x={ITEMS[o.item].name} /></b> · <T x={x.name} /></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hosp', pid: x.id, tab: 'ask' })} /></div>)}</div> : null}
     <StopCard />
-    <div className="card" data-focus><div className="row between"><h1><T x={p.name} /></h1>{c.at ? <Pill tone="blue" x={DEPTS[c.at].name} /> : <Pill x={l('ليس في زيارة', 'No open visit')} />}</div><p className="muted">{p.age || '؟'} · <T x={p.place} /> · <N>ID ••••••{p.nid}</N></p></div>
+    <div className="card" data-focus><div className="row between"><h1><T x={p.name} /></h1>{c.at ? <Pill tone="blue" x={DEPTS[c.at].name} /> : <Pill x={l('ليس في زيارة', 'No open visit')} />}</div><p className="muted">{p.age || '؟'} · <T x={p.place} /> · <N>ID ••••••{p.nid}</N></p><Where fac={p.fac} /></div>
     {p.id.startsWith('u') ? <div className="card yellow"><h3><T ar="هل عُرفت هويته؟" en="Identity found?" /></h3><Pick x={l('الملف الأصلي', 'Their real record')} v={real} set={setReal} opts={known.filter((x) => !x.id.startsWith('u')).map((x) => [x.id, x.name])} /><Btn kind="sm" ar="ادمج الملفين" en="Join the records" go={() => d({ t: 'merge', real })} /></div> : null}
     {right === 'limited' ? <div className="card"><h3><T ar="بيانات إدارية فقط" en="Administrative data only" /></h3><p><T ar={`عدد الخدمات: ${c.orders.length} · ${c.at ? 'زيارة مفتوحة' : 'لا توجد زيارة'}`} en={`Services: ${c.orders.length} · ${c.at ? 'visit open' : 'no open visit'}`} /></p><p className="small muted"><T ar="التشخيص والتحاليل والأدوية لا تظهر للأقسام الإدارية." en="Diagnoses, tests and medicines are never shown to administrative departments." /></p></div>
       : right === 'none' ? <Glass /> : <>
@@ -112,31 +116,35 @@ export function Hospital() {
 export const TX_ST: Record<Tx['status'], [string, L]> = { open: ['blue', l('قيد التنفيذ', 'In progress')], returned: ['yellow', l('يحتاج إلى استكمال', 'Needs completing')], done: ['green', l('اكتمل', 'Done')], refused: ['red', l('رُفض بسبب', 'Refused, with reason')] }
 function MyRequest({ x }: { x: Tx }) {
   const { d } = useApp(), [tone, n] = TX_ST[x.status], h = holder(x)
-  return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {x.title}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar={`عند: ${ROLES[h].ar} · آخره`} en={`With: ${ROLES[h].en} · due`} /> <N>{day(x.due)}</N></> : <> · <T x={x.trail.at(-1)!.what} /></>}</span></span>
+  return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {x.title}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar={`عند: ${ROLES[h].ar} · آخره`} en={`With: ${ROLES[h].en} · due`} /> <N>{day(x.due)}</N></> : <> · <T x={x.trail.at(-1)!.what} /></>}</span><Where fac={x.fac} ts={x.ts} body={x.body} /></span>
     <span className="row"><Pill tone={tone} x={n} />{h ? <Btn kind="sm" ar="اعرضه من جهة الموظف" en="See the staff side" go={() => { d({ t: 'hub', role: h, tab: 'mine', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /> : null}</span></div>
 }
 function MyHome() {
-  const { s, d } = useApp(), t = useT(), p = s.patients.find((x) => x.id === s.me)!, c = chartOf(s, p.id), due = dueList(c, p.age, NOW).filter((x) => x.state !== 'ok'), mine = s.tx.filter((x) => x.pid === p.id), asked = (item: string) => mine.some((x) => x.item === item && holder(x))
+  const { s, d } = useApp(), t = useT(), p = s.patients.find((x) => x.id === s.me)!, c = chartOf(s, p.id), due = dueList(c, p.age, NOW).filter((x) => x.state !== 'ok'), planned = c.orders.filter((o) => isOpenOrder(o) && o.due), mine = s.tx.filter((x) => x.pid === p.id), asked = (item: string) => mine.some((x) => x.item === item && holder(x))
   return <>
-    {due.length ? <div className="card yellow"><h2>🔔 <T ar="مواعيد فحوصاتك" en="Your check dates" /></h2><p className="small"><T ar="تذكّرك المنصة تلقائيًا بمواعيد فحوصك." en="The platform reminds you of your check-ups automatically." /></p>{due.map((x) => <div key={x.rule.id} className="line small"><span><b><T x={ITEMS[x.item].name} /></b><br /><T x={x.rule.why} />{x.last ? <> · <T ar="آخر مرة" en="Last" /> <N>{day(x.last)}</N></> : null}</span><span className="row"><Pill tone={x.state === 'late' ? 'red' : 'yellow'} x={x.state === 'late' ? l('حان موعده', 'Due now') : l('قرّب', 'Soon')} />{asked(x.item) ? <Pill tone="blue" x={l('طُلب', 'Requested')} /> : <Btn kind="sm fill" ar="احجز" en="Book" go={() => d({ t: 'txStart', type: requestType(x.item), p: { title: t(ITEMS[x.item].name), pid: p.id, item: x.item } })} />}</span></div>)}</div> : null}
+    {due.length ? <div className="card yellow"><h2>🔔 <T ar="مواعيد فحوصاتك" en="Your check dates" /></h2><p className="small"><T ar="تذكّرك المنصة تلقائيًا بمواعيد فحوصك." en="The platform reminds you of your check-ups automatically." /></p>{due.map((x) => <div key={x.rule.id} className="line small"><span><b><T x={ITEMS[x.item].name} /></b><br /><T x={x.rule.why} />{x.last ? <> · <T ar="آخر مرة" en="Last" /> <N>{day(x.last)}</N></> : null}</span><span className="row"><Pill tone={x.state === 'late' ? 'red' : 'yellow'} x={x.state === 'late' ? l('حان موعده', 'Due now') : l('اقترب موعده', 'Soon')} />{asked(x.item) ? <Pill tone="blue" x={l('طُلب', 'Requested')} /> : <Btn kind="sm fill" ar="احجز" en="Book" go={() => d({ t: 'txStart', type: requestType(x.item), p: { title: t(ITEMS[x.item].name), pid: p.id, item: x.item } })} />}</span></div>)}</div> : null}
+    {planned.length ? <div className="card yellow"><h2><T ar="تحاليل طلبها طبيبك" en="Tests your doctor ordered" /></h2>{planned.map((o) => <div key={o.id} className="line small"><b><T x={ITEMS[o.item].name} /></b><N>{day(o.notBefore ?? o.ts)} – {day(o.due!)}</N></div>)}</div> : null}
     <h2><T ar="وثائقك تصدر من ملفك" en="Your documents come from your record" /></h2>
     <div className="grid wide">{DOCS.map((doc) => { const st = docStatus(c, doc, NOW), got = c.docs.find((x) => x.id === doc.id), waiting = st.missing.filter((m) => asked(m.item))
-      if (!st.rows.some((x) => x.ok) && doc.id !== 'marriage') return null
-      return <div key={doc.id} className={`card ${got ? 'green' : ''}`}><h3><T x={doc.name} /></h3>
+      // Shown to those it is for. The premarital certificate is planned ahead, so it shows before the first test.
+      if (!doc.fits(p, c) || (!st.rows.some((x) => x.ok) && doc.id !== 'marriage')) return null
+      return <div key={doc.id} data-focus={got ? true : undefined} className={`card ${got ? 'green' : ''}`}><h3><T x={doc.name} /></h3>
         {got ? <><p><T x={doc.says} /></p><p className="small"><T ar="رمز التحقق" en="Verification code" /> <b><N>{got.code}</N></b> · <N>{day(got.ts)}</N></p>{s.story ? null : <Btn kind="sm" ar="تحقق من الوثيقة كما تفعل أي جهة" en="Check it as any receiver would" go={() => d({ t: 'nav', to: 'checkdoc' })} />}<p className="small"><T ar="عيّنة توضيحية، وليست وثيقة رسمية" en="Sample only, not an official document" /></p></> : <>
           <p className="small">{st.rows.map((x) => <span key={x.item} style={{ display: 'block' }}>{x.ok ? '✅' : '⬜'} <T x={ITEMS[x.item].name} />{x.ok ? <span className="muted"> · <N>{day(x.ts)}</N></span> : null}</span>)}</p>
           {st.ready ? <Btn kind="fill" ar="أصدرها الآن" en="Issue it now" go={() => d({ t: 'docIssue', pid: p.id, doc: doc.id })} /> : waiting.length === st.missing.length ? <Pill tone="blue" x={l('طُلب الناقص، وستصدر فور اكتماله', 'Missing items requested. Ready once they are done')} /> : <Btn ar={`اطلب الناقص فقط (${st.missing.length})`} en={`Request only what is missing (${st.missing.length})`} go={() => d({ t: 'docMissing', pid: p.id, doc: doc.id })} />}</>}</div> })}</div>
+    {c.docs.some((x) => x.name) ? <div className="grid wide">{c.docs.filter((x) => x.name).map((x) => <div key={x.id} className="card green"><h3><T x={x.name!} /></h3><p className="small"><T ar="رمز التحقق" en="Verification code" /> <b><N>{x.code}</N></b> · <N>{day(x.ts)}</N></p><p className="small"><T ar="عيّنة توضيحية، وليست وثيقة رسمية" en="Sample only, not an official document" /></p></div>)}</div> : null}
     <div className="card"><h2><T ar="طلباتي" en="My requests" /></h2>{mine.length ? mine.slice(0, 10).map((x) => <MyRequest key={x.id} x={x} />) : none}</div>
   </>
 }
 function MyServices() {
-  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [pick, setPick] = useState<string | null>(null), [text, setText] = useState(''), [amount, setAmount] = useState(''), c = chartOf(s, s.me)
-  const hit = (n: L) => !q.trim() || n.ar.includes(q.trim()) || n.en.toLowerCase().includes(q.trim().toLowerCase()), items = Object.entries(ITEMS).filter(([, x]) => hit(x.name)), types = TYPES.filter((x) => x.side === 'patient' && hit(x.name)), total = Object.keys(ITEMS).length + TYPES.filter((x) => x.side === 'patient').length
-  const start = () => { d({ t: 'txStart', type: pick!, p: { title: text || t(typeOf(pick!).name), pid: s.me, amount: amount ? +amount : undefined } }); setPick(null); setText(''); setAmount('') }
-  return <><div className="card"><h2><T ar={`${total} خدمة في مكان واحد`} en={`${total} services in one place`} /></h2><label className="field"><T ar="ماذا تحتاج؟" en="What do you need?" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: نظر، أشعة، تأمين', 'e.g. eye, scan, insurance'))} /></label></div>
+  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [pick, setPick] = useState<string | null>(null), [text, setText] = useState(''), [amount, setAmount] = useState(''), c = chartOf(s, s.me), [fac, setFac] = useState('')
+  const hit = (n: L) => !q.trim() || n.ar.includes(q.trim()) || n.en.toLowerCase().includes(q.trim().toLowerCase()), items = Object.entries(ITEMS).filter(([, x]) => hit(x.name)), types = typesOf(s).filter((x) => x.side === 'patient' && hit(x.name)), total = Object.keys(ITEMS).length + typesOf(s).filter((x) => x.side === 'patient').length
+  const start = () => { d({ t: 'txStart', type: pick!, p: { title: text || t(typeOf(pick!).name), pid: s.me, amount: amount ? +amount : undefined, fac } }); setPick(null); setText(''); setAmount('') }
+  return <><div className="card"><h2><T ar={`${count(total, 'service').ar} في مكان واحد`} en={`${count(total, 'service').en} in one place`} /></h2><label className="field"><T ar="ماذا تحتاج؟" en="What do you need?" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: نظر، أشعة، تأمين', 'e.g. eye, scan, insurance'))} /></label></div>
     {pick ? <div className="card green" data-focus><h3><T x={typeOf(pick).name} /></h3><label className="field"><T ar="تفاصيل (اختياري)" en="Details (optional)" /><input value={text} onChange={(e) => setText(e.target.value)} /></label>{typeOf(pick).money ? <label className="field"><T ar="المبلغ" en="Amount" /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></label> : null}
-      <p className="small"><T ar="لن نطلب منك أي ورقة موجودة لدينا." en="We will not ask for anything already on file." /></p><div className="row"><Btn kind="fill" ar="أرسل الطلب" en="Send request" go={start} /><Btn ar="إلغاء" en="Cancel" go={() => setPick(null)} /></div></div> : null}
-    {[...new Set(types.map((x) => x.group))].map((g) => <details key={g} className="card" open={!!q}><summary><b><T x={GROUPS[g]} /></b> <span className="muted small">({types.filter((x) => x.group === g).length})</span></summary><div className="row">{types.filter((x) => x.group === g).map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={pick === x.id} go={() => setPick(x.id)} />)}</div></details>)}
+      <PlacePick key={pick} v={fac} set={setFac} type={typeOf(pick)} />
+      <p className="small"><T ar="لن نطلب منك أي ورقة موجودة لدينا." en="We will not ask for anything already on file." /></p><div className="row"><Btn kind="fill" ar="أرسل الطلب" en="Send request" disabled={!fac} go={start} /><Btn ar="إلغاء" en="Cancel" go={() => setPick(null)} /></div></div> : null}
+    {[...new Set(types.map((x) => x.group))].map((g) => <details key={g} className="card" open={!!q}><summary><b><T x={GROUPS[g]} /></b> <span className="muted small">({types.filter((x) => x.group === g).length})</span></summary><div className="row">{types.filter((x) => x.group === g).map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={pick === x.id} go={() => { setPick(x.id); setFac(nearest(s.facs, s.patients.find((y) => y.id === s.me)?.fac, x)?.id ?? '') }} />)}</div></details>)}
     {[...new Set(items.map(([, x]) => x.group))].map((g) => { const xs = items.filter(([, x]) => x.group === g); return <details key={g.en} className="card" open={!!q}><summary><b><T x={g} /></b> <span className="muted small">({xs.length})</span></summary>{xs.map(([id, x]) => { const ok = stillValid(c, id, NOW), open = s.tx.some((y) => y.pid === s.me && y.item === id && holder(y))
       return <div key={id} className="line small"><span><b><T x={x.name} /></b><br /><span className="muted">{ok ? <T ar="موجود لديك وساري، فلن تعيده ولن تدفع مرة أخرى" en="On file and valid. No repeat, no second payment" /> : <T ar={`السعر المعلن (مثال): ${priceOf(id)} ج`} en={`Published price (sample): EGP ${priceOf(id)}`} />}</span></span>
         {ok ? <Pill tone="green" x={l('ساري', 'Valid')} /> : open ? <Pill tone="blue" x={l('طُلب', 'Requested')} /> : selfRequest(id) ? <Btn kind="sm" ar="اطلب" en="Request" go={() => d({ t: 'txStart', type: requestType(id), p: { title: t(x.name), pid: s.me, item: id } })} /> : <Pill x={l('يطلبها الطبيب', 'Ordered by a doctor')} />}</div> })}</details> })}
@@ -152,7 +160,7 @@ function MyPrivacy() {
 export function Me() {
   const { s, d } = useApp(), people = s.patients.filter((p) => s.charts[p.id] && !p.id.startsWith('u')), p = people.find((x) => x.id === s.me) ?? people[0]
   return <>
-    <div className="card"><label className="field"><T ar="جرّب بصفة" en="Try as" /><select value={p.id} onChange={(e) => d({ t: 'me', pid: e.target.value })}>{people.map((x) => <option key={x.id} value={x.id}>{s.lang === 'en' ? `${x.name.en}, ${x.tag.en}` : `${x.name.ar} · ${x.tag.ar}`}</option>)}</select></label><p className="small muted"><T ar="سُجّلت بياناتك مرة واحدة، والمنصة هي التي تتنقل بها بدلًا منك." en="Your data was entered once. The platform does the running, not you." /></p></div>
+    <div className="card"><label className="field"><T ar="جرّب بصفة" en="Try as" /><select value={p.id} onChange={(e) => d({ t: 'me', pid: e.target.value })}>{people.map((x) => <option key={x.id} value={x.id}>{s.lang === 'en' ? `${x.name.en}, ${x.tag.en}` : `${x.name.ar} · ${x.tag.ar}`}</option>)}</select></label><p className="small muted"><T ar="سُجّلت بياناتك مرة واحدة، والمنصة هي التي تتنقل بها بدلًا منك." en="Your data was entered once. The platform does the running, not you." /></p><Where fac={p.fac} /></div>
     <Tabs<MeTab> at={s.meTab} go={(tab) => d({ t: 'me', tab })} xs={[['home', l('مواعيدي ووثائقي', 'Dates and documents')], ['services', l('كل الخدمات', 'All services')], ['record', l('ملفي', 'My record')], ['privacy', l('خصوصيتي', 'My privacy')]]} />
     <StopCard />
     {s.meTab === 'services' ? <MyServices key={p.id} /> : s.meTab === 'record' ? <RecordView pid={p.id} viewer="self" /> : s.meTab === 'privacy' ? <MyPrivacy /> : <MyHome />}

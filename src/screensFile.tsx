@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react'
 import { firstBroken, sealAll, type Sealed } from './chain'
+import { count } from './count'
 import { patientOf } from './engine'
 import { EXERCISES } from './pose'
+import { ALLERGY_TYPES, ITEMS, isOpenOrder } from './hospital'
+import { chartOf } from './platform'
+import { bpPoints, conditionsOf, latestTests, medsOf } from './record'
 import { finalLevel, l } from './rules'
+import { Where } from './screensPlace'
+import { STORIES } from './stories'
 import { Btn, clock, day, LEVEL, N, Pill, T, Trend, useApp, useT } from './ui'
 
 const MEDS = { yes: l('تناول الدواء', 'Took medicine'), missed: l('نسي الدواء', 'Missed medicine'), out: l('نفد الدواء', 'Medicine ran out') }
 
 /** One record for one person: everything the platform knows, and everyone who looked. */
 export function PatientFile() {
-  const { s, d } = useApp(), t = useT(), [sure, setSure] = useState(false), p = patientOf(s, s.filePid)
+  const { s, d } = useApp(), t = useT(), [sure, setSure] = useState(false), p = patientOf(s, s.filePid), c = chartOf(s, p.id), tests = latestTests(c), planned = c.orders.filter((o) => isOpenOrder(o) && o.due)
   const readings = s.readings.filter((r) => r.pid === p.id && r.done), alerts = s.alerts.filter((x) => x.pid === p.id), refs = s.referrals.filter((x) => x.pid === p.id), packs = s.packs.filter((x) => x.pid === p.id)
   const moves = p.id === 'p4' ? s.sessions : [], msgs = s.msgs.filter((m) => m.pid === p.id), views = s.views.filter((v) => v.pid === p.id)
   const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
   return <>
     <div className="card"><div className="row between"><h1><T x={p.name} /></h1>{p.withdrawn ? <Pill tone="red" x={l('سحب موافقته', 'Consent withdrawn')} /> : <Pill tone="green" x={l('موافق على المتابعة', 'Consent given')} />}</div>
-      <p className="muted">{p.age} · {t(p.place)} · {t(p.cond)} · <N>ID ••••••{p.nid}</N></p><div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(p.drug)}</b></div></div>
+      <p className="muted">{p.age} · {t(p.place)} · <N>ID ••••••{p.nid}</N></p><Where fac={p.fac} /><div className="line"><T ar="التشخيص" en="Diagnosis" /><b>{t(conditionsOf(c))}</b></div><div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(medsOf(c))}</b></div></div>
+    <div className="cols two">
+      <div className={`card ${c.allergies.length ? 'red' : ''}`}><h2><T ar="الحساسية" en="Allergies" /></h2>{c.allergies.length ? c.allergies.map((a) => <div key={a.id} className="line small"><b><T x={a.name} /></b><span>{t(ALLERGY_TYPES[a.type])} · {t(a.reaction)}</span></div>) : <p className="small"><T ar="لا توجد حساسية مسجّلة" en="No recorded allergies" /></p>}</div>
+      <div className="card"><h2><T ar="آخر التحاليل" en="Latest tests" /></h2>{tests.length ? tests.map((x) => <div key={x.name.en + x.ts} className="line small"><span><b>{t(x.name)}</b>{x.result.ar ? <><br />{t(x.result)}</> : null}</span><N>{day(x.ts)}</N></div>) : none}
+        {planned.map((o) => <div key={o.id} className="line small"><span><b>{t(ITEMS[o.item].name)}</b><br /><T ar="متابعة مطلوبة تلقائيًا، وقاعدتها مبدئية" en="Follow-up ordered automatically; the rule is provisional" /></span><span><N>{day(o.notBefore ?? o.ts)} – {day(o.due!)}</N></span></div>)}</div>
+    </div>
     <div className="cols two">
       <div className="stack">
-        <div className="card"><h2><T ar="القياسات" en="Readings" /></h2><Trend values={[...p.history, ...readings.map((r) => (r.repeat ?? r.first).sys)].slice(-7)} />
+        <div className="card"><h2><T ar="القياسات" en="Readings" /></h2><Trend values={bpPoints(p.history, readings).slice(-7)} />
           {readings.slice(-5).reverse().map((r) => { const v = r.repeat ?? r.first, lv = finalLevel(r); return <div key={r.id} className="line small"><span><N>{day(r.ts)} {clock(r.ts)}</N>{r.meds ? ` · ${t(MEDS[r.meds])}` : ''}{r.stamps.face === 'none' ? ` · ${t(l('غير موثّقة', 'Unverified'))}` : ''}</span><span className="row"><b><N>{v.sys}/{v.dia}</N></b><Pill tone={lv} x={LEVEL[lv]} /></span></div> })}</div>
         <div className="card"><h2><T ar="التنبيهات وقرارات الطبيب" en="Alerts and doctor decisions" /></h2>{alerts.length ? alerts.map((x) => <div key={x.id} className="line small"><span>{t(x.info)}{x.actions.map((a, i) => <span key={i}><br />✓ {t(a)}</span>)}</span><Pill tone={x.closed ? 'green' : x.level} x={x.closed ? l('أُغلق', 'Closed') : l('مفتوح', 'Open')} /></div>) : none}</div>
       </div>
@@ -44,14 +55,17 @@ export function PatientFile() {
 /** The full decision log, sealed row by row, with a live demonstration of tampering. */
 export function FullLog() {
   const { s } = useApp(), t = useT(), [rows, setRows] = useState<Sealed[] | null>(null), [orig, setOrig] = useState<Sealed[]>([]), [broken, setBroken] = useState(-1), can = !!globalThis.crypto?.subtle
+  const demo = STORIES.find((x) => x.id === s.story?.id)?.steps[s.story?.step ?? 0]?.demo === 'tamper'
   useEffect(() => { if (can) void sealAll(s.log.map((x) => ({ ts: x.ts, who: t(x.who), what: t(x.what) }))).then((r) => { setRows(r); setOrig(r); setBroken(-1) }) }, [s.log, s.lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const check = (r: Sealed[]) => { setRows(r); void firstBroken(r).then(setBroken) }, mid = Math.floor(orig.length / 2), ok = broken < 0
   const edit = () => check(orig.map((r, i) => (i === mid ? { ...r, what: t(l('نص تغيّر بعد التسجيل', 'Text changed after it was recorded')) } : r)))
+  // The last step of the tour changes one row while the viewer watches.
+  useEffect(() => { if (!demo || !orig.length) return; const i = setTimeout(edit, 1500); return () => clearTimeout(i) }, [demo, orig]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!can) return <div className="card yellow"><T ar="هذا المتصفح لا يدعم أختام السجل. افتح رابط التجربة المنشور." en="This browser cannot seal the log. Open the published link instead." /></div>
   return <>
     <p className="muted"><T ar="كل سطر مختوم بختم يعتمد على السطر الذي قبله. إن عدّل أحد سطرًا قديمًا أو حذفه، تنكسر السلسلة ويظهر موضعه." en="Each row is sealed with a code that depends on the row before it. If anyone edits or deletes an old row, the chain breaks and shows where." /></p>
     {orig.length ? <>
-      <div className={`card ${ok ? 'green' : 'red'}`} role="status"><h2>{ok ? <T ar={`السجل سليم: ${orig.length} سطر`} en={`The log is intact: ${orig.length} rows`} /> : <T ar={`تم العبث بالسجل: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
+      <div className={`card ${ok ? 'green' : 'red'}`} role="status" data-focus><h2>{ok ? <T ar={`السجل سليم: ${count(orig.length, 'row').ar}`} en={`The log is intact: ${count(orig.length, 'row').en}`} /> : <T ar={`تم العبث بالسجل: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
       <div className="row"><Btn kind="sm red" ar="جرّب تعديل سطر" en="Try editing a row" disabled={!ok} go={edit} /><Btn kind="sm red" ar="جرّب حذف سطر" en="Try deleting a row" disabled={!ok || orig.length < 2} go={() => check(orig.filter((_, i) => i !== Math.min(mid, orig.length - 2)))} />{ok ? null : <Btn kind="sm" ar="استرجع الأصل" en="Restore" go={() => check(orig)} />}</div>
       <div className="card">{(rows ?? []).map((r, i) => <div key={i} className={`line small ${!ok && i >= broken ? 'cut' : ''}`}><span>{i + 1}. {r.who}: {r.what}<br /><span className="muted"><N>{r.seal.slice(0, 16)}…</N></span></span><N>{day(r.ts)} {clock(r.ts)}</N></div>)}</div>
       <p className="small muted"><T ar="في التجربة يُحسب الختم على الجهاز. أما في النظام الحقيقي فيجب حسابه وحفظه على خادم مستقل وقت التسجيل." en="In this demo seals are computed on the device. A real system must compute and keep them on an independent server at the moment of recording." /></p>

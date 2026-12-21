@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { DEMO_LOGIN, RULES } from './config'
+import { count } from './count'
 import { patientOf } from './engine'
 import { FaceCheck } from './FaceCheck'
+import { chartOf } from './platform'
+import { bpPoints, conditionsOf, medsOf, QUEUE_RULE, sortAlerts } from './record'
 import { bpLevel, finalLevel, gluLevel, l, oxLevel, SYMPTOMS, vitalsLevel, type L } from './rules'
 import { WHO, type Reading } from './state'
 import { Btn, clock, Kpi, LEVEL, LogList, N, Pill, T, Trend, useApp, useCountdown, useT } from './ui'
@@ -48,7 +51,7 @@ export function Visits() {
         {shown.map((p, i) => {
           const why = s.postponed[p.id]
           return <div key={p.id} className={`card ${p.tone === 'red' && !why ? 'edge-red' : ''}`}>
-            <div className="row"><span className={`badge-n ${p.tone === 'red' ? 'red' : ''}`}>{i + 1}</span><div className="grow"><h2><T x={p.name} /></h2><p className="small muted">{p.age} · {t(p.place)} · {t(p.cond)}</p></div><Pill tone={p.tone === 'info' ? '' : p.tone} x={p.tag} /></div>
+            <div className="row"><span className={`badge-n ${p.tone === 'red' ? 'red' : ''}`}>{i + 1}</span><div className="grow"><h2><T x={p.name} /></h2><p className="small muted">{p.age} · {t(p.place)} · {t(conditionsOf(chartOf(s, p.id)))}</p></div><Pill tone={p.tone === 'info' ? '' : p.tone} x={p.tag} /></div>
             {why ? <p className="small"><T ar={`مؤجلة: ${why.ar}`} en={`Postponed: ${why.en}`} /></p> : null}
             <div className="row"><Btn kind="sm fill" ar="ابدأ الزيارة" en="Start visit" go={() => d({ t: 'openVisit', pid: p.id })} />{!why && s.todo.includes(p.id) ? <Btn kind="sm" ar="تأجيل" en="Postpone" pressed={later === p.id} go={() => setLater(later === p.id ? null : p.id)} /> : null}<Btn kind="sm" ar="الملف" en="File" go={() => d({ t: 'openFile', pid: p.id, who: WHO.soad })} /></div>
             {later === p.id ? <div className="row">{WHY.map((w) => <Btn key={w.en} kind="sm" x={w} go={() => { d({ t: 'postpone', pid: p.id, why: w }); setLater(null) }} />)}</div> : null}
@@ -84,7 +87,7 @@ export function Verify() {
     <div className="cols two">
       <FaceCheck key={p.id} name={p.name} fallback onOk={(m) => d({ t: 'verified', method: m })} />
       <div className="stack">
-        <div className="card"><h2><T x={p.name} /></h2><p className="muted">{p.age} · {t(p.place)} · {t(p.cond)}</p><p className="small"><N>ID ••••••{p.nid}</N></p></div>
+        <div className="card"><h2><T x={p.name} /></h2><p className="muted">{p.age} · {t(p.place)} · {t(conditionsOf(chartOf(s, p.id)))}</p><p className="small"><N>ID ••••••{p.nid}</N></p></div>
         <div className={`card ${out ? 'yellow' : ''}`}><h3><T ar="أختام القراءة" en="Reading stamps" /></h3>
           <div className="line"><T ar="الوقت" en="Time" /><b><N>{clock(Date.now())}</N></b></div>
           <div className="line"><T ar="المكان" en="Place" /><b>{t(s.sim.gps === 'in' ? l('داخل القرية ✓', 'In village ✓') : s.sim.gps === 'out' ? l('6 كم خارجها ✗', '6 km away ✗') : l('الـGPS مغلق ✗', 'GPS off ✗'))}</b></div>
@@ -126,7 +129,7 @@ export function Measure() {
   return <>
     <div className="row between"><h1><T x={p.name} /></h1><span className={`pill ${r.stamps.face === 'none' ? 'yellow' : 'green'}`}><T ar={r.stamps.face === 'none' ? 'غير موثّقة' : 'موثّقة'} en={r.stamps.face === 'none' ? 'Unverified' : 'Verified'} /></span></div>
     <div className="cols two">
-      <div className="stack"><Vitals r={r} /><div className="card"><h3><T ar="آخر القراءات (الانقباضي)" en="Last readings (systolic)" /></h3><Trend values={[...p.history, (r.repeat ?? r.first).sys]} /></div></div>
+      <div className="stack"><Vitals r={r} /><div className="card"><h3><T ar="آخر القراءات (الانقباضي)" en="Last readings (systolic)" /></h3><Trend values={bpPoints(p.history, [r])} /></div></div>
       <div className="stack">
         {!s.sim.online ? <div className="card yellow"><T ar="لا يوجد إنترنت. القراءة محفوظة على الجهاز، ولم يصل الطبيبَ شيء بعد." en="No network. The reading is saved here; the doctor has not received it yet." /></div> : null}
         {red ? <>
@@ -176,23 +179,23 @@ export function Sms() {
 
 const DOSES: L[] = [l('لوسارتان 100 مجم', 'Losartan 100 mg'), l('أملوديبين 10 مجم', 'Amlodipine 10 mg'), l('ميتفورمين 1000 مجم', 'Metformin 1000 mg')]
 export function Doctor() {
-  const { s, d } = useApp(), t = useT(), rank = { red: 0, yellow: 1, green: 2 }, [sel, setSel] = useState<string | null>(null), [mode, setMode] = useState<null | 'dose' | 'refer' | 'amb' | 'video'>(null)
-  const q = [...s.alerts].sort((a, b) => +a.closed - +b.closed || +b.ambulance - +a.ambulance || rank[a.level] - rank[b.level] || +!!patientOf(s, b.pid).pregnant - +!!patientOf(s, a.pid).pregnant || b.ts - a.ts), open = q.filter((x) => !x.closed)
+  const { s, d } = useApp(), t = useT(), [sel, setSel] = useState<string | null>(null), [mode, setMode] = useState<null | 'dose' | 'refer' | 'amb' | 'video'>(null)
+  const q = sortAlerts(s.alerts, s.patients), open = q.filter((x) => !x.closed)
   const al = (s.story ? s.alerts.find((x) => x.id.startsWith('al-')) : q.find((x) => x.id === sel)) ?? q[0], p = patientOf(s, al.pid), r = s.readings.find((x) => x.id === al.rid)
   const act = (f: () => void) => () => { f(); setMode(null) }
   return <>
-    <div className="grid"><Kpi x={l('تنبيهات حمراء', 'Red alerts')} v={open.filter((x) => x.level === 'red').length} tone="red" /><Kpi x={l('صفراء، خلال 48 ساعة', 'Yellow, within 48 h')} v={open.filter((x) => x.level === 'yellow').length} /><Kpi x={l('قراءات اليوم', 'Readings today')} v={412 + s.readings.filter((x) => !s.queue.includes(x.id)).length} /><Kpi x={l('أدوية ناقصة تحتاج إلى بديل', 'Missing medicines')} v={s.packs.filter((x) => x.status === 'short').length} /></div>
+    <div className="grid"><Kpi x={l('تنبيهات حمراء', 'Red alerts')} v={open.filter((x) => x.level === 'red').length} tone="red" /><Kpi x={l('صفراء، خلال 48 ساعة', 'Yellow, within 48 h')} v={open.filter((x) => x.level === 'yellow').length} /><Kpi x={l('قراءات هذه التجربة', 'Readings in this demo')} v={s.readings.filter((x) => !s.queue.includes(x.id)).length} /><Kpi x={l('أدوية ناقصة تحتاج إلى بديل', 'Missing medicines')} v={s.packs.filter((x) => x.status === 'short').length} /></div>
     <div className="cols side">
-      <div className="stack"><h2><T ar="الأخطر أولًا" en="Worst first" /></h2>{q.map((x) => { const n = patientOf(s, x.pid); return <button type="button" key={x.id} className={`card pick ${x.closed ? '' : 'edge-' + x.level}`} aria-pressed={x.id === al.id} onClick={() => { setSel(x.id); setMode(null) }}><div className="row between"><b><T x={n.name} /></b><Pill tone={x.closed ? 'green' : x.level} x={x.closed ? l('أُغلق', 'Closed') : x.ambulance ? l('إسعاف', 'Ambulance') : LEVEL[x.level]} /></div><span className="small">{t(x.info)}</span>{!x.closed ? <span className="small muted"><T ar={`منتظر ${Math.max(0, Math.round((Date.now() - x.ts) / 60000))} دقيقة`} en={`Waiting ${Math.max(0, Math.round((Date.now() - x.ts) / 60000))} min`} /></span> : null}</button> })}</div>
+      <div className="stack"><h2><T ar="الأخطر أولًا" en="Worst first" /></h2><p className="small muted"><T x={QUEUE_RULE} /></p>{q.map((x) => { const n = patientOf(s, x.pid); return <button type="button" key={x.id} className={`card pick ${x.closed ? '' : 'edge-' + x.level}`} aria-pressed={x.id === al.id} onClick={() => { setSel(x.id); setMode(null) }}><div className="row between"><b><T x={n.name} /></b><Pill tone={x.closed ? 'green' : x.level} x={x.closed ? l('أُغلق', 'Closed') : x.ambulance ? l('إسعاف', 'Ambulance') : LEVEL[x.level]} /></div><span className="small">{t(x.info)}</span>{!x.closed ? <span className="small muted"><T {...(({ ar, en }) => ({ ar: `ينتظر منذ ${ar}`, en: `Waiting ${en}` }))(count(Math.max(1, Math.round((Date.now() - x.ts) / 60000)), 'minute', true))} /></span> : null}</button> })}</div>
       <div className="stack" data-focus>
         <div className="card">
           <div className="row between"><h1><T x={p.name} /></h1><Pill tone={al.level} x={LEVEL[al.level]} /></div>
-          <p>{t(al.info)}</p><p className="small muted">{p.age} · {t(p.place)} · {t(p.cond)}</p>
+          <p>{t(al.info)}</p><p className="small muted">{p.age} · {t(p.place)} · {t(conditionsOf(chartOf(s, p.id)))}</p>
           {al.ambulance ? <div className="card red"><b><T ar="الإسعاف في الطريق، والملف وصل للمستشفى (محاكاة)" en="Ambulance on its way; the hospital has the file (simulated)" /></b></div> : null}
           {al.escalated ? <span className="pill yellow"><T ar="تحوّل إلى الطبيب البديل" en="Moved to the second doctor" /></span> : null}
-          <Trend values={[...p.history, ...(r ? [(r.repeat ?? r.first).sys] : [])]} />
-          <div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(p.drug)}</b></div>
-          <div className="line"><T ar="الأعراض" en="Symptoms" /><b>{r?.symptoms.length ? r.symptoms.map((x) => t(SYMPTOMS.find((y) => y.id === x)!.t)).join('، ') : t(!r || r.noSymptoms ? l('لم يُبلّغ عن أعراض خطر', 'No danger symptoms reported') : l('لم يُسأل بعد', 'Not asked yet'))}</b></div>
+          <Trend values={bpPoints(p.history, r ? [r] : [])} />
+          <div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(medsOf(chartOf(s, p.id)))}</b></div>
+          <div className="line"><T ar="الأعراض" en="Symptoms" /><b>{r?.symptoms.length ? r.symptoms.map((x) => t(SYMPTOMS.find((y) => y.id === x)!.t)).join('، ') : t(!r && al.symptoms ? al.info : !r || r.noSymptoms ? l('لم يُبلّغ عن أعراض خطر', 'No danger symptoms reported') : l('لم يُسأل بعد', 'Not asked yet'))}</b></div>
           {r ? <div className="line"><T ar="التوثيق" en="Verification" /><b>{t(r.stamps.face === 'none' ? l('غير موثّقة، تأكد من الهوية', 'Unverified, confirm identity') : l('موثّقة', 'Verified'))}</b></div> : null}
           <Btn kind="sm" ar="افتح الملف الكامل" en="Open the full file" go={() => d({ t: 'openFile', pid: p.id, who: WHO.mona })} />
           {al.actions.length ? <div className="stack small">{al.actions.map((x, i) => <div key={i}>✓ {t(x)}</div>)}</div> : null}

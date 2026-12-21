@@ -1,4 +1,5 @@
 import { allocate, CANDIDATES, freshWorkforce, movePlaced } from './workforce'
+import { count } from './count'
 import { reportProblems, seedReports, TYPES, typeOf } from './catalog'
 import { firstBroken, sealAll } from './chain'
 import { isStop } from './controls'
@@ -14,7 +15,7 @@ const T0 = 1_800_000_000_000
 const trust = <X extends object>(x: X): Exclude<X, { control: string }> => { if (isStop(x)) throw new Error(x.msg.en); return x as Exclude<X, { control: string }> }
 const said = (x: object): L | null => (isStop(x) ? x.msg : null)
 const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v' }, all, `t${title}`, `N-${title}`, T0)
-const chart = (id: string): Chart => seedCharts(T0)[id]
+const chart = (id: string): Chart => ({ ...seedCharts(T0)[id], ...(id === 'p1' ? { at: 'er' } : {}) }) // p1 is tried as an emergency patient
 const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', false, 'z', T0))
 
 /** Each probe really tries to break one control on a throwaway copy. A missing message means the control failed. */
@@ -44,8 +45,8 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   discharge: { try: l('خروج مع أشعة ما زالت مفتوحة', 'Leaving with a scan still open'), run: () => said(discharge(withOrder('p1', 'er', 'us'), 'er', { dx: 'x', meds: true, follow: true }, T0)) },
   glass: { try: l('فتح ملف دون سبب', 'Opening a record with no reason'), run: () => said(breakGlass(chart('p4'), 'icu', '', T0)) },
   unverified: { try: l('الاستقبال يؤكد ورقة قديمة', 'Reception confirms an old paper'), run: () => said(confirmOld(chart('p1'), 'desk', 0, true, T0)) },
-  derived: { try: l('شهادة زواج دون تحاليل', 'A premarital certificate with no tests'), run: () => platform(initial('both', T0), { t: 'docIssue', pid: 'f1', doc: 'marriage' } as { t: string }, T0)?.stop?.msg ?? null },
+  derived: { try: l('شهادة زواج دون تحاليل', 'A premarital certificate with no tests'), run: () => platform(initial('both', T0), { t: 'docIssue', pid: 'g1', doc: 'marriage' } as { t: string }, T0)?.stop?.msg ?? null },
   fair: { try: l('نقل طبيب إلى مكان دون سبب', 'Moving a doctor with no reason'), run: () => { const w = freshWorkforce(); return said(movePlaced({ ...w, status: 'proposed', placed: allocate(w.have) }, CANDIDATES[0].id, 'del', '')) } },
-  audit: { try: l('البحث عن خطوة اعتماد أو صرف عند المراجعة الداخلية', 'Looking for any approval or payment given to internal audit'), run: () => (TYPES.some((x) => x.steps.some((y) => y.role === 'audit' && y.verb !== 'check')) ? null : l(`${TYPES.length} إجراء: المراجعة تفحص فقط، ولا تعتمد ولا تصرف`, `${TYPES.length} procedures: audit only examines; it never approves or pays`)) },
+  audit: { try: l('البحث عن خطوة اعتماد أو صرف عند المراجعة الداخلية', 'Looking for any approval or payment given to internal audit'), run: () => (TYPES.some((x) => x.steps.some((y) => y.role === 'audit' && y.verb !== 'check')) ? null : l(`${count(TYPES.length, 'procedure').ar}: المراجعة تفحص فقط، ولا تعتمد ولا تصرف`, `${count(TYPES.length, 'procedure').en}: audit only examines; it never approves or pays`)) },
   log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('انكسرت السلسلة عند السطر 2', 'The chain broke at row 2') : null } },
 }

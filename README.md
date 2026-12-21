@@ -20,6 +20,10 @@ Live: https://drazab1.github.io/tammeny/
 | Each department edits its workflow; Internal Audit reviews; the head approves | `src/flow.ts` (`flowProblems`), `src/platform.ts`, `src/screensFlows.tsx` |
 | Indicators calculated from service time stamps | `src/kpi.ts`, `src/screensKpi.tsx` |
 | Health map: four layers | `src/screensMap.tsx` |
+| Place of service, affiliation history | `src/places.ts`, `src/screensPlace.tsx` |
+| Master data: services, facilities, transfers (one enters, another approves) | `src/master.ts`, `src/screensMaster.tsx` |
+| Data security: what the demo does and what a real system needs | `src/screensSecurity.tsx` |
+| Shared link options: `?lang=ar`, `?lang=en`, `?story=tour` | `src/link.ts` |
 | Overview, links between bodies, medical tourism | `src/screensTour.tsx` |
 | Document check by code, before and after, 90-day pilot | `src/screensExtra.tsx` |
 

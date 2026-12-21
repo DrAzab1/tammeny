@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DOCS } from './care'
+import { count } from './count'
 import { finalLevel, l, type L, type Level } from './rules'
 import { Btn, Kpi, LEVEL, N, Pill, T, To, useApp, useT } from './ui'
 
@@ -39,7 +40,7 @@ export function Overview() {
         <Bars unit={l('مطالبة', 'claims')} rows={[{ x: l('دُفعت', 'Paid'), v: paid, tone: 'green' }, { x: l('موقوفة للمراجعة', 'Held for review'), v: held, tone: 'yellow' }, { x: l('مرفوضة', 'Refused'), v: refused, tone: 'red' }]} /></div>
       <div className="card"><h3><T ar="معاملات الوزارة" en="Ministry requests" /></h3>
         <Bars unit={l('معاملة', 'requests')} rows={[{ x: l('مفتوحة ولها مسئول', 'Open, with an owner'), v: open }, { x: l('أُنجزت', 'Completed'), v: closedTx }]} /></div>
-      <div className="card"><h3><T ar="وثائق يمكن إصدارها من الملف" en="Documents the record can issue" /></h3><p className="small muted"><T ar={`${DOCS.length} أنواع، تصدر فقط عندما يكون التحليل أو الكشف موجودًا وساريًا في الملف.`} en={`${DOCS.length} kinds, issued only when the test or check is already valid in the record.`} /></p>
+      <div className="card"><h3><T ar="وثائق يمكن إصدارها من الملف" en="Documents the record can issue" /></h3><p className="small muted"><T ar={`${count(DOCS.length, 'kind').ar}، تصدر فقط عندما يكون التحليل أو الكشف موجودًا وساريًا في الملف.`} en={`${DOCS.length} kinds, issued only when the test or check is already valid in the record.`} /></p>
         <div className="row"><Btn kind="sm" ar="من يتصل بمن؟" en="Who connects with whom?" go={() => d({ t: 'nav', to: 'connect' })} /><Btn kind="sm" ar="السياحة العلاجية" en="Medical tourism" go={() => d({ t: 'nav', to: 'tourism' })} /></div></div>
     </div>
   </>

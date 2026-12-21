@@ -1,3 +1,4 @@
+import { count } from './count'
 import { l, type L } from './rules'
 
 // "The right reaches its owner without being asked for." Facts already on file decide; nobody files a request.
@@ -16,7 +17,7 @@ export function rightsDue(given: string[]): Right[] {
   for (const who of EMPLOYEES) {
     const add = (k: string, what: L, proof: L) => { const id = `${who.id}:${k}`; if (!given.includes(id)) out.push({ id, who, what, proof }) }
     if (who.degree && !who.degreePaid) add('degree', l('حافز الشهادة الأعلى', 'Higher degree allowance'), l('الشهادة مسجلة في الملف', 'The degree is on file'))
-    if (who.leave > 0 && !who.leaveMoved) add('leave', l(`ترحيل ${who.leave} يوم إجازة`, `${who.leave} days of leave carried over`), l('الرصيد محسوب من الحضور', 'Balance worked out from attendance'))
+    if (who.leave > 0 && !who.leaveMoved) add('leave', l(`ترحيل ${count(who.leave, 'leave', true).ar}`, `${count(who.leave, 'leave').en} carried over`), l('الرصيد محسوب من الحضور', 'Balance worked out from attendance'))
     if (who.owed) add('owed', who.owed, l('عمل فعلي مسجّل ولم يُصرف', 'Work recorded but not paid'))
     if (who.sameAsRuling) add('ruling', l('تطبيق حكم على كل الحالات المماثلة', 'A court ruling applied to everyone in the same position'), l('المركز القانوني نفسه بعد مراجعة الشئون القانونية', 'Same legal position, checked by legal affairs'))
   }

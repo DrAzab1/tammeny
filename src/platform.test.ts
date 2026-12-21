@@ -16,6 +16,8 @@ import { initial, type Action, type State } from './state'
 const NOW = 1_800_000_000_000
 const run = (s: State, ...a: Action[]) => a.reduce((x, y) => reduce(x, y, NOW), s)
 const fresh = () => initial('both', NOW)
+/** Most hospital tests start with p1 already in emergency. */
+const inEr = () => run(fresh(), { t: 'arriveHosp', pid: 'p1', to: 'er' })
 
 describe('catalogue', () => {
   it('has unique ids, known groups and known removed steps', () => {
@@ -82,12 +84,12 @@ describe('unified record', () => {
     }
   })
   it('follows the patient: unit, clinic and hospital see the same chart when the patient is there', () => {
-    const c = seedCharts(NOW)
+    const c = inEr().charts
     expect([access(c.p2, 'unit'), access(c.p5, 'clinic'), access(c.p1, 'er')]).toEqual(['full', 'full', 'full'])
     expect([access(c.p2, 'er'), access(c.p1, 'clinic'), access(c.p1, 'finance')]).toEqual(['none', 'none', 'limited'])
   })
   it('a dispensed medicine joins the current list and can be stopped, keeping the history', () => {
-    let s = run(fresh(), { t: 'order', item: 'para', why: '' }, { t: 'hosp', dept: 'pharm' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'result' })
+    let s = run(inEr(), { t: 'order', item: 'para', why: '' }, { t: 'hosp', dept: 'pharm' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'result' })
     expect(activeMeds(s.charts.p1).map((m) => m.id)).toContain('para')
     s = run(s, { t: 'hosp', dept: 'er' }, { t: 'stopMed', id: 'para' })
     expect([activeMeds(s.charts.p1).some((m) => m.id === 'para'), s.charts.p1.meds.some((m) => m.id === 'para')]).toEqual([false, true])
@@ -97,7 +99,7 @@ describe('unified record', () => {
     expect(s.stop?.control).toBe('allergy')
   })
   it('only a critical result asks the doctor to confirm reading it', () => {
-    const s = run(fresh(), { t: 'order', item: 'troponin', why: '' }, { t: 'hosp', dept: 'lab' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'critical' })
+    const s = run(inEr(), { t: 'order', item: 'troponin', why: '' }, { t: 'hosp', dept: 'lab' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'critical' })
     const o = s.charts.p1.orders.at(-1)!
     expect([orderOps(o, s.charts.p1, 'er'), orderOps(o, s.charts.p1, 'lab')]).toEqual([['ack'], []])
   })
@@ -112,7 +114,7 @@ describe('unified record', () => {
     expect([access(s.charts.p4, 'icu'), s.cases[0].status]).toEqual(['full', 'open'])
   })
   it('mental health entries never reach the general log in readable form', () => {
-    const s = run(fresh(), { t: 'order', item: 'cPsych', why: '' }, { t: 'hosp', dept: 'psych' }, { t: 'orderOp', id: '@', op: 'accept' })
+    const s = run(inEr(), { t: 'order', item: 'cPsych', why: '' }, { t: 'hosp', dept: 'psych' }, { t: 'orderOp', id: '@', op: 'accept' })
     expect(s.log.at(-1)!.what.en).toMatch(/hidden/)
     expect(s.charts.p1.entries.at(-1)!.secret).toBe(true)
   })
@@ -225,7 +227,7 @@ describe('controls', () => {
     for (const [id, p] of Object.entries(PROBES)) expect(await p.run(), id).toBeTruthy()
   })
   it('a refusal changes nothing but leaves a trace', () => {
-    const a = fresh(), s = run(a, { t: 'order', item: 'amox', why: 'مهم' })
-    expect([s.charts, s.blocked.length, s.log.length]).toEqual([a.charts, 1, 1])
+    const a = inEr(), s = run(a, { t: 'order', item: 'amox', why: 'مهم' })
+    expect([s.charts, s.blocked.length, s.log.length]).toEqual([a.charts, 1, a.log.length + 1])
   })
 })

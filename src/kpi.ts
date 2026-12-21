@@ -1,3 +1,4 @@
+import { affiliationAt, type Fac } from './places'
 import { l, type L } from './rules'
 
 // Performance indicators computed from the time stamps the service records by itself as people do their work.
@@ -25,6 +26,9 @@ export const KPIS: Kpi[] = [
   { id: 'pharm', name: l('زمن الانتظار في الصيدلية', 'Waiting time at the pharmacy'), from: 'pharmIn', to: 'dispensed', target: 15, why: l('آخر محطة قبل الخروج، والزحام فيها يضيع ما تحقق قبلها', 'The last stop before leaving; a queue here wastes the gains made before it') },
   { id: 'stay', name: l('مدة الزيارة كاملة', 'Total visit time'), from: 'arrive', to: 'exit', target: 120, why: l('تجمع كل المحطات في رقم واحد يقيس الخدمة كلها', 'Sums every stop into one number that measures the whole service') },
 ]
+
+/** Stamps from facilities that belonged to this body when each stamp was made. A later transfer moves none of them. */
+export const stampsUnder = (stamps: Stamp[], facs: Fac[], body: string): Stamp[] => stamps.filter((x) => { const f = facs.find((y) => y.id === x.unit); return !!f && affiliationAt(f, x.ts).body === body })
 
 export interface Result { n: number; median: number; p90: number; within: number; missing: number; worst: string | null }
 const q = (xs: number[], p: number) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1)] }

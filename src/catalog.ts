@@ -1,4 +1,5 @@
 import { INVOICED, parseStep, type TxType } from './flow'
+import { OWNER } from './org'
 import { l, type L } from './rules'
 
 /** Steps the platform makes unnecessary. Each one still needs a legal check before it is really dropped. */
@@ -143,7 +144,12 @@ meeting | محضر اجتماع وتكليفات | Minutes and action points | s
 project | مشروع جديد | New project | budget.check.5 tech.decide.10! minister.approve.7 | carry retype
 question | رد على طلب برلماني | Reply to a parliamentary request | head.act.2 legal.check.1 minister.approve.2 | carry
 field | تقرير زيارة ميدانية | Field visit report | head.visit.3 sector.check.3 gov.check.5 | retype carry`)
-export const typeOf = (id: string) => TYPES.find((x) => x.id === id)!
+/** Services approved as master data, by id. The list a screen shows comes from the state: see typesOf. */
+const ADDED = new Map<string, TxType>()
+export function registerType(x: TxType, owner: number): void { ADDED.set(x.id, x); OWNER[x.id] = owner }
+export const typeOf = (id: string): TxType => ADDED.get(id) ?? TYPES.find((x) => x.id === id)!
+/** Every service that can be requested now: the first catalogue plus what master data has approved. */
+export const typesOf = (s: { services: { type: TxType }[] }): TxType[] => [...TYPES, ...s.services.map((x) => x.type)]
 
 // ---- Periodic reports ----
 export interface Field { id: string; name: L; auto?: boolean; within?: string }

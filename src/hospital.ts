@@ -65,15 +65,15 @@ export const ITEMS: Record<string, Item> = {
   toEr: bed('تحويل للطوارئ', 'Refer to emergency', 'er'), toOpd: bed('تحويل لعيادة المستشفى', 'Refer to hospital clinic', 'opd'), toWard: bed('دخول القسم الداخلي', 'Admit to ward', 'ward'), toIcu: bed('نقل للرعاية المركزة', 'Move to intensive care', 'icu'), toNicu: bed('نقل للحضّانة', 'Move to neonatal unit', 'nicu'),
 }
 
-export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean }
+export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean; notBefore?: number; due?: number }
 /** `old` marks something copied from paper that no doctor has confirmed yet. */
 export interface Entry { ts: number; site: Site; dept: string; kind: EntryKind; text: L; secret?: boolean; old?: boolean }
 export interface Med { id: string; name: L; dose: L; from: number; site: Site; stopped?: number }
 export type AllergyType = 'drug' | 'food' | 'contrast' | 'latex' | 'env'
 export interface Allergy { id: string; type: AllergyType; name: L; reaction: L }
-export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string }[]; tags?: string[]; female?: boolean }
+export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string; name?: L }[]; tags?: string[]; female?: boolean }
 export type OrderOp = 'consent' | 'decline' | 'accept' | 'reject' | 'check' | 'result' | 'critical' | 'ack'
-export const ALLERGY_TYPES: Record<AllergyType, L> = { drug: l('دوا', 'Medicine'), food: l('أكل', 'Food'), contrast: l('صبغة الأشعة', 'Scan contrast'), latex: l('لاتكس', 'Latex'), env: l('بيئة وحشرات', 'Environment, insects') }
+export const ALLERGY_TYPES: Record<AllergyType, L> = { drug: l('دواء', 'Medicine'), food: l('طعام', 'Food'), contrast: l('صبغة الأشعة', 'Scan contrast'), latex: l('لاتكس', 'Latex'), env: l('بيئة وحشرات', 'Environment, insects') }
 export const KINDS: Record<EntryKind, L> = { visit: l('زيارات', 'Visits'), lab: l('تحاليل', 'Tests'), img: l('أشعة', 'Imaging'), med: l('أدوية', 'Medicines'), op: l('عمليات', 'Operations'), vacc: l('تطعيمات', 'Vaccines'), note: l('ملاحظات', 'Notes') }
 
 const stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
@@ -148,11 +148,12 @@ export function orderStep(c: Chart, oid: string, op: OrderOp, dept: string, pers
 export interface Leaving { dx: string; meds: boolean; follow: boolean }
 /** Everything that must be settled before the patient can leave. */
 export function beforeDischarge(c: Chart, p: Leaving): L[] {
-  const o = c.orders.filter(isOpenOrder), k = c.orders.some(waitingAck)
+  // A follow-up test planned for a later date does not keep the patient in.
+  const o = c.orders.filter((x) => isOpenOrder(x) && !x.due), k = c.orders.some(waitingAck)
   return [
     ...(o.length ? [l(`طلبات ما زالت مفتوحة (${o.map((x) => ITEMS[x.item].name.ar).join('، ')})`, `open orders (${o.map((x) => ITEMS[x.item].name.en).join(', ')})`)] : []),
     ...(k ? [l('نتيجة حرجة لم يطّلع عليها أحد', 'a critical result nobody has seen')] : []),
-    ...(p.dx.trim() ? [] : [l('التشخيص', 'the diagnosis')]), ...(p.meds ? [] : [l('مراجعة الأدوية', 'the medicine review')]), ...(p.follow ? [] : [l('ميعاد المتابعة', 'the follow-up date')]),
+    ...(p.dx.trim() ? [] : [l('التشخيص', 'the diagnosis')]), ...(p.meds ? [] : [l('مراجعة الأدوية', 'the medicine review')]), ...(p.follow ? [] : [l('موعد المتابعة', 'the follow-up date')]),
   ]
 }
 export function discharge(c: Chart, dept: string, p: Leaving, now: number): Chart | Stop {
@@ -161,9 +162,9 @@ export function discharge(c: Chart, dept: string, p: Leaving, now: number): Char
   if (left.length) return stop('discharge', `لا يمكن خروجه. ينقصه: ${left.map((x) => x.ar).join('، ')}`, `Cannot leave yet. Missing: ${left.map((x) => x.en).join(', ')}`)
   return note({ ...c, at: null, glass: [], problems: c.problems.some((x) => x.ar === p.dx.trim()) ? c.problems : [...c.problems, l(p.dx.trim(), p.dx.trim())] }, dept, l(`انتهت الزيارة. التشخيص: ${p.dx.trim()}. أُرسل الملخص إلى المريض ووحدته الصحية`, `Visit ended. Diagnosis: ${p.dx.trim()}. Summary sent to the patient and their health unit`), now, 'visit')
 }
-export function arrive(c: Chart, to: string, now: number): Chart | Stop {
+export function arrive(c: Chart, to: string, now: number, why?: L): Chart | Stop {
   if (c.at) return stop('dup', `المريض مسجل بالفعل في ${DEPTS[c.at].name.ar}`, `The patient is already at ${DEPTS[c.at].name.en}`)
-  return note({ ...c, at: to }, to, l(`وصول: ${DEPTS[to].name.ar}`, `Arrived: ${DEPTS[to].name.en}`), now, 'visit')
+  return note({ ...c, at: to }, to, l(`وصول: ${DEPTS[to].name.ar}${why ? ` · ${why.ar}` : ''}`, `Arrived: ${DEPTS[to].name.en}${why ? ` · ${why.en}` : ''}`), now, 'visit')
 }
 export function breakGlass(c: Chart, dept: string, why: string, now: number): Chart | Stop {
   if (DEPTS[dept].kind === 'admin') return stop('access', 'الأقسام الإدارية لا تطّلع على البيانات الطبية أبدًا', 'Administrative departments never open medical data')
@@ -205,11 +206,11 @@ export function seedCharts(now: number): Record<string, Chart> {
   const o = (item: string, d: number, from = 'unit', res: L = DONE_ON_FILE): Order => ({ id: `h${item}${d}`, item, from, ts: ago(d), status: 'done', checks: [], result: res })
   const HTN = l('ضغط مرتفع', 'Hypertension'), DM = l('سكري من النوع الثاني', 'Type 2 diabetes')
   return {
-    p1: { ...blank, blood: 'A+', creatinine: 1.7, at: 'er', tags: ['htn'], orders: [o('kidney', 30, 'unit', l('كرياتينين 1.7', 'Creatinine 1.7')), o('bpvisit', 12), o('bloodtype', 2900, 'er', l('A+', 'A+'))], problems: [HTN, l('قصور بسيط في الكلى', 'Mild kidney impairment')], family: [l('الأب: جلطة قلب في سن 58', 'Father: heart attack at 58')],
+    p1: { ...blank, blood: 'A+', creatinine: 1.7, tags: ['htn'], orders: [o('kidney', 30, 'unit', l('كرياتينين 1.7', 'Creatinine 1.7')), o('bpvisit', 12), o('bloodtype', 2900, 'er', l('A+', 'A+'))], problems: [HTN, l('قصور بسيط في الكلى', 'Mild kidney impairment')], family: [l('الأب: جلطة قلب في سن 58', 'Father: heart attack at 58')],
       allergies: [{ id: 'penicillin', type: 'drug', name: l('البنسلين', 'Penicillin'), reaction: l('طفح وضيق نفس', 'Rash, short of breath') }, { id: 'egg', type: 'food', name: l('البيض', 'Egg'), reaction: l('طفح بسيط', 'Mild rash') }],
       meds: [m('losartan', 420, 'unit'), m('aspirin', 900, 'clinic', 300)], delegates: [l('ابنه كريم', 'His son Karim')],
       entries: [e(7200, 'old', 'records', 'op', 'استئصال الزائدة الدودية', 'Appendix removed', { old: true }), e(2900, 'hosp', 'or', 'op', 'استئصال المرارة', 'Gallbladder removed'), e(700, 'clinic', 'clinic', 'note', 'طفح بعد أموكسيسيللين، وسُجّلت الحساسية', 'Rash after amoxicillin. Allergy recorded'), e(200, 'hosp', 'psych', 'visit', 'جلسة متابعة', 'Follow-up session', { secret: true }),
-        e(95, 'clinic', 'clinic', 'img', 'أشعة صدر: سليمة', 'Chest X-ray: clear'), e(30, 'unit', 'unit', 'lab', 'كرياتينين 1.7', 'Creatinine 1.7'), e(12, 'home', 'unit', 'visit', 'ضغط في المنزل 160/98', 'Home BP 160/98'), { ...e(0, 'hosp', 'er', 'visit', 'وصول بألم في الصدر', 'Arrived with chest pain'), ts: now - 1_200_000 }] },
+        e(95, 'clinic', 'clinic', 'img', 'أشعة صدر: سليمة', 'Chest X-ray: clear'), e(30, 'unit', 'unit', 'lab', 'كرياتينين 1.7', 'Creatinine 1.7'), e(12, 'home', 'unit', 'visit', 'ضغط في المنزل 160/98', 'Home BP 160/98')] },
     p2: { ...blank, blood: 'B+', at: 'unit', female: true, tags: ['dm', 'htn'], problems: [DM, HTN], allergies: [{ id: 'contrast', type: 'contrast', name: ALLERGY_TYPES.contrast, reaction: l('هبوط في الضغط', 'Drop in blood pressure') }], meds: [m('metformin', 800, 'unit')], orders: [o('hba1c', 3, 'unit', l('8.1%', '8.1%')), o('eyes', 40, 'clinic', l('بداية تأثر من السكر', 'Early diabetic changes')), o('flu', 365), o('bpvisit', 22), o('kidney', 350)],
       entries: [e(365, 'unit', 'unit', 'vacc', 'تطعيم الأنفلونزا', 'Flu vaccine'), e(40, 'clinic', 'clinic', 'visit', 'كشف عيون: بداية تأثر من السكر', 'Eye check: early diabetic changes'), e(3, 'unit', 'lab', 'lab', 'سكر تراكمي: 8.1%', 'HbA1c: 8.1%')] },
     p3: { ...blank, blood: 'O-', at: 'obgyn', female: true, tags: ['preg'], orders: [o('anc', 16), o('fetal', 60, 'obgyn'), o('tetanus', 20), o('bloodtype', 200, 'obgyn', l('O-', 'O-'))], problems: [l('حامل أسبوع 32', 'Pregnant, week 32'), l('ضغط الحمل', 'High BP in pregnancy')], allergies: [{ id: 'latex', type: 'latex', name: ALLERGY_TYPES.latex, reaction: l('حكة وتورم', 'Itching and swelling') }], meds: [{ id: 'methyldopa', name: l('ميثيل دوبا', 'Methyldopa'), dose: l('250 مجم', '250 mg'), from: ago(30), site: 'hosp' }],
@@ -217,7 +218,7 @@ export function seedCharts(now: number): Record<string, Chart> {
     p4: { ...blank, blood: 'AB+', tags: ['htn'], orders: [o('bpvisit', 5), o('kidney', 120)], problems: [HTN, l('خشونة ركبة', 'Knee osteoarthritis')], meds: [aml(500)], entries: [e(50, 'clinic', 'clinic', 'img', 'أشعة ركبة: خشونة متوسطة', 'Knee X-ray: moderate arthritis'), e(21, 'hosp', 'physio', 'visit', 'بداية برنامج تمارين الركبة', 'Knee exercise programme started')] },
     p5: { ...blank, blood: 'A-', at: 'clinic', female: true, tags: ['dm'], orders: [o('hba1c', 130)], problems: [DM], allergies: [{ id: 'bee', type: 'env', name: l('لسع النحل', 'Bee stings'), reaction: l('تورم شديد', 'Severe swelling') }], meds: [m('metformin', 600, 'unit')], entries: [e(90, 'hosp', 'diet', 'visit', 'خطة تغذية لمريض سكر', 'Diabetic meal plan')] },
     f1: { ...blank, blood: 'O+', tags: ['htn'], orders: [o('bpvisit', 33)], problems: [HTN], meds: [aml(700)], delegates: [l('ابنته هالة', 'His daughter Hala')], entries: [e(33, 'unit', 'unit', 'visit', 'زيارة متابعة', 'Follow-up visit')] },
-    g1: { ...blank, blood: 'B+', orders: [o('bloodtype', 1500, 'unit', l('B+', 'B+')), o('cbc', 40), o('hcv', 40), o('hbv', 40), o('thalassemia', 900)], entries: [e(40, 'unit', 'unit', 'visit', 'كشف عمل', 'Work check')] },
+    g1: { ...blank, blood: 'B+', tags: ['premarital'], orders: [o('bloodtype', 1500, 'unit', l('B+', 'B+')), o('cbc', 40), o('hcv', 40), o('hbv', 40), o('thalassemia', 900)], entries: [e(40, 'unit', 'unit', 'visit', 'كشف عمل', 'Work check')] },
     f2: { ...blank, blood: 'O+', female: true, tags: ['dm'], problems: [DM], meds: [m('metformin', 900, 'unit')], entries: [e(33, 'unit', 'lab', 'lab', 'سكر تراكمي: 6.9%', 'HbA1c: 6.9%')] },
   }
 }

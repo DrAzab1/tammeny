@@ -1,3 +1,5 @@
+import { CONTROLS } from './controls'
+import { count } from './count'
 import { l, type L } from './rules'
 import type { Screen } from './state'
 import { T, useApp } from './ui'
@@ -9,7 +11,7 @@ const SIDES: Side[] = [
   { id: 'provider', name: l('مقدم الخدمة', 'Provider'), lines: [['مقدم', 'الخدمة'], ['Provider']], at: [277, 241], to: 'hospital', says: l('عمل أيسر: الملف كامل أمامك، والبيانات تُكتب مرة واحدة.', 'Simpler: the full record in front of you, data entered once.'), proof: l('ملف واحد في كل الأقسام، وتنبيه الحساسية', 'One record in every department, allergy alerts') },
   { id: 'decision', name: l('متخذ القرار', 'Decision maker'), lines: [['متخذ', 'القرار'], ['Decision', 'maker']], at: [83, 241], to: 'healthmap', says: l('صورة أوضح: ترى الموارد والنتائج، فتعرف أين تتدخل أولًا.', 'Clearer: see resources and results, and know where to act first.'), proof: l('الخريطة الصحية، والمؤشرات التلقائية', 'Health map, automatic indicators') },
 ]
-const WATCH = { to: 'controls' as Screen, name: l('الرقابة', 'Oversight'), says: l('تحيط بالأضلاع الثلاثة: لكل خطوة مسئول وأثر، ولكل مورد مسار يمكن تتبعه.', 'Surrounds all three sides: every step has an owner and a trace, every resource can be followed.'), proof: l('29 ضابطًا يمكنك اختبارها', '29 controls you can test') }
+const WATCH = { to: 'controls' as Screen, name: l('الرقابة', 'Oversight'), says: l('تحيط بالأضلاع الثلاثة: لكل خطوة مسئول وأثر، ولكل مورد مسار يمكن تتبعه.', 'Surrounds all three sides: every step has an owner and a trace, every resource can be followed.'), proof: l(`${count(CONTROLS.length, 'control').ar} يمكنك اختبارها`, `${count(CONTROLS.length, 'control').en} you can test`) }
 
 export function Triangle() {
   const { s, d } = useApp(), en = s.lang === 'en', go = (to: Screen) => d({ t: 'nav', to })

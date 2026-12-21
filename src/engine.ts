@@ -1,8 +1,11 @@
-import { RULES } from './config'
+import { FOLLOW_UP, RULES } from './config'
+import { count } from './count'
 import { escalate, newLetter, ORGS, step } from './letters'
 import { note, type Chart } from './hospital'
 import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
+import { settle } from './master'
+import { medsOf } from './record'
 import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
 import { freshAuth, initial, OK, PLACE, REC_TO, WHO, type Action, type Case, type Claim, type ClaimStatus, type Msg, type Reading, type State, type Toast } from './state'
 
@@ -20,6 +23,7 @@ const add = (xs: string[], x: string) => (xs.includes(x) ? xs : [...xs, x])
 const front = (xs: string[], x: string) => [x, ...xs.filter((y) => y !== x)]
 
 export function reduce(s0: State, a: Action, now = Date.now()): State {
+  s0 = settle(s0, now) // transfers whose effective date has come
   const own = platform(s0, a, now)
   if (own) return own
   let s = s0
@@ -46,8 +50,8 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       const med = r.meds === 'missed' ? l(' · لم يتناول الدواء', ' · missed medicine') : r.meds === 'out' ? l(' · نفد الدواء', ' · medicine ran out') : l('', '')
       const info = l(`ضغط ${bp}${tail.ar}${med.ar}`, `BP ${bp}${tail.en}${med.en}`)
       const old = s.alerts.find((x) => x.rid === rid)
-      if (old) set({ alerts: at(s.alerts, old.id, (x) => ({ ...x, level, info, ambulance: x.ambulance || r.ambulance })) })
-      else set({ alerts: [{ id: 'al-' + rid, rid, pid: r.pid, level, info, ts: r.ts, actions: [], closed: false, escalated: false, ambulance: r.ambulance }, ...s.alerts] })
+      if (old) set({ alerts: at(s.alerts, old.id, (x) => ({ ...x, level, info, symptoms: r.symptoms.length > 0, ambulance: x.ambulance || r.ambulance })) })
+      else set({ alerts: [{ id: 'al-' + rid, rid, pid: r.pid, level, info, ts: r.ts, actions: [], closed: false, escalated: false, symptoms: r.symptoms.length > 0, ambulance: r.ambulance }, ...s.alerts] })
     }
     if (r.ambulance) { msg(rid + '-amb', r.pid, 'sms', 'الإسعاف في الطريق إلى منزلك. ابقَ جالسًا ولا تتحرك.', 'An ambulance is on its way. Stay seated and do not move.'); touch('hospital') }
     if (!r.done) return
@@ -57,7 +61,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     if (s.claims.some((c) => c.rid === rid)) return
     const stamps: Stamps = { ...r.stamps, time: hasPattern(s.readings.filter((x) => x.by === r.by).map((x) => x.ts)) ? 'pattern' : 'ok' }
     const id = `C-${104238 + s.claims.filter((c) => c.rid).length}`
-    set({ claims: [{ id, rid, site: r.by.startsWith('F') ? PLACE.ps : PLACE.minya, by: r.by, stamps, status: decide(stamps), reason: reasonFor(stamps) }, ...s.claims] })
+    set({ claims: [{ id, rid, site: r.by.startsWith('F') ? PLACE.ps : PLACE.minya, by: r.by, stamps, status: decide(stamps), reason: reasonFor(stamps), fac: patientOf(s, r.pid).fac, ts: r.ts }, ...s.claims] })
     touch('claims'); touch('map')
   }
   const current = () => s.readings.find((r) => r.id === s.active?.rid)
@@ -100,8 +104,9 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
         const q = s.queue
         set({ queue: [] })
         q.forEach((id) => publish(id))
-        log(WHO.system, `تمت مزامنة ${q.length} قراءة`, `${q.length} reading(s) synced`)
-        toast('green', `عاد الاتصال بالإنترنت، وتمت المزامنة ${q.length} قراءة ووصلت إلى أصحابها`, `Back online. ${q.length} reading(s) synced`)
+        const c = count(q.length, 'reading'), of = count(q.length, 'reading', true)
+        log(WHO.system, `تمت مزامنة ${of.ar}`, `${c.en} synced`)
+        toast('green', `عاد الاتصال بالإنترنت، ووصلت إلى أصحابها ${c.ar}`, `Back online. ${c.en} synced`)
       }
       break
     }
@@ -133,7 +138,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     case 'addPatient': {
       if (!a.consent) { log(WHO.soad, 'رفض مريض جديد الموافقة، ولم تُسجَّل بيانات', 'New patient refused consent. No data stored'); toast('yellow', 'رفض المريض، ولم تُسجَّل أي بيانات', 'Patient refused. Nothing was stored'); break }
       const id = uid('n')
-      set({ patients: [...s.patients, { id, name: l(a.name, a.name), age: a.age, place: PLACE.tuna, cond: l('فحص أول', 'First check'), tag: l('مريض جديد', 'New patient'), tone: 'info', nid: a.nid.slice(-4), history: [], drug: l('لا يوجد', 'None') }], todo: [...s.todo, id] })
+      set({ patients: [...s.patients, { id, name: l(a.name, a.name), age: a.age, place: PLACE.tuna, tag: l('مريض جديد', 'New patient'), tone: 'info', nid: a.nid.slice(-4), history: [], fac: 'tun' }], todo: [...s.todo, id] })
       log(WHO.soad, 'تسجيل مريض جديد بموافقته', 'New patient registered with consent')
       toast('green', 'سُجّل وأُضيف إلى زيارات اليوم', "Registered and added to today's visits"); break
     }
@@ -172,7 +177,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       if (vitalsLevel(r.first, r.preg) === 'red' && !r.repeat && !r.ambulance) { toast('red', 'قراءة حمراء: يلزم إعادة القياس أولًا', 'Red reading: it must be repeated first'); break }
       if (vitalsLevel(r.first, r.preg) === 'red' && !r.ambulance && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض أولًا، وإن لم توجد فاضغط "لا توجد أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
       const { pid, source } = s.active, by = source === 'visitor' ? WHO.soad : l('الأسرة', 'Family'), pt = patientOf(s, pid)
-      if (r.meds === 'out') { set({ packs: [{ id: uid('k'), pid, drug: pt.drug, by, status: 'topack' }, ...s.packs] }); touch('supply'); touch('rx') }
+      if (r.meds === 'out') { set({ packs: [{ id: uid('k'), pid, drug: medsOf(chartOf(s, pid)), by, status: 'topack' }, ...s.packs] }); touch('supply'); touch('rx') }
       const v = r.repeat ?? r.first
       toChart(pid, (c) => { const x = note({ ...c, orders: [...c.orders, { id: uid('hv'), item: 'bpvisit', from: 'unit', ts: now, status: 'done', checks: [], result: l(`${v.sys}/${v.dia}`, `${v.sys}/${v.dia}`) }] }, 'unit', l(`قياس في المنزل: ضغط ${v.sys}/${v.dia} · سكر ${v.glu}`, `Home reading: BP ${v.sys}/${v.dia} · glucose ${v.glu}`), now, 'visit'); return { ...x, entries: x.entries.map((e, i) => (i === x.entries.length - 1 ? { ...e, site: 'home' } : e)) } })
       log(by, `تسجيل قراءة ${pt.name.ar}`, `Reading saved for ${pt.name.en}`)
@@ -195,10 +200,20 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     case 'docDose': {
       const al = alertAct(a.aid, `تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
       if (!al) break
-      const id = uid('k')
-      toChart(al.pid, (c) => { const old = c.meds.find((m) => !m.stopped && (a.drug.ar.startsWith(m.name.ar) || m.name.ar === a.drug.ar)); return note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? id, name: old?.name ?? a.drug, dose: old ? l(a.drug.ar.replace(old.name.ar, '').trim(), a.drug.en.replace(old.name.en, '').trim()) : l('', ''), from: now, site: 'unit' }] }, 'unit', l(`تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`), now, 'med') })
-      set({ packs: [{ id, pid: al.pid, drug: a.drug, by: WHO.soad, status: 'topack' }, ...s.packs], patients: at(s.patients, al.pid, (p) => ({ ...p, drug: a.drug })) })
-      msg(id, al.pid, 'sms', `عدّلت الدكتورة منى علاجك إلى ${a.drug.ar}. ستحضر لك الرائدة العلاج الجديد.`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.`)
+      const id = uid('k'), part = (x: string) => /^(.*?)\s+(\d.*)$/.exec(x) ?? [x, x, ''], [, nAr, dAr] = part(a.drug.ar), [, nEn, dEn] = part(a.drug.en)
+      const c0 = chartOf(s, al.pid), old = c0.meds.find((m) => !m.stopped && m.name.en === nEn), said = l(`تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
+      const raised = !!old && parseFloat(dEn) > parseFloat(old.dose.en), waiting = c0.orders.some((o) => o.item === FOLLOW_UP.item && ['new', 'accepted'].includes(o.status))
+      const follow = raised && FOLLOW_UP.drug.test(nEn) && !waiting
+      toChart(al.pid, (c) => note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? id, name: l(nAr, nEn), dose: l(dAr, dEn), from: now, site: 'unit' }] }, 'unit', said, now, 'med'))
+      set({ packs: [{ id, pid: al.pid, drug: a.drug, by: WHO.soad, status: 'topack' }, ...s.packs] })
+      if (follow) {
+        // PROVISIONAL rule, see config.ts: a higher ARB or ACE inhibitor dose needs a kidney and potassium check.
+        const DAY = 86_400_000, why = l(`رفع جرعة ${nAr}`, `${nEn} dose raised`), what = l(`طلب تلقائي: بوتاسيوم وكرياتينين خلال أسبوع إلى أسبوعين · ${why.ar}`, `Automatic order: potassium and creatinine within 1 to 2 weeks · ${why.en}`)
+        toChart(al.pid, (c) => note({ ...c, orders: [...c.orders, { id: `fu-${id}`, item: FOLLOW_UP.item, from: 'unit', ts: now, status: 'new', why: why.ar, checks: [], notBefore: now + FOLLOW_UP.fromDays * DAY, due: now + FOLLOW_UP.toDays * DAY }] }, 'unit', what, now))
+        set({ alerts: at(s.alerts, al.id, (x) => ({ ...x, actions: [...x.actions, what] })) })
+        log(WHO.system, `${what.ar}: ${patientOf(s, al.pid).name.ar}`, `${what.en}: ${patientOf(s, al.pid).name.en}`)
+      }
+      msg(id, al.pid, 'sms', `عدّلت الدكتورة منى علاجك إلى ${a.drug.ar}. ستحضر لك الرائدة العلاج الجديد.${follow ? ' وعليك إجراء تحليل البوتاسيوم والكرياتينين خلال أسبوع إلى أسبوعين.' : ''}`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.${follow ? ' You need a potassium and creatinine test in 1 to 2 weeks.' : ''}`)
       touch('rx'); break
     }
     case 'docRefer': {
@@ -229,7 +244,7 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       toast('yellow', 'تحوّل التنبيه إلى الطبيب البديل', 'Alert moved to the second doctor'); break
 
     case 'voice': msg(uid('m'), a.pid, 'voice', 'مكالمة صوتية: النتيجة نفسها والخطوة التالية باللهجة المصرية', 'Voice call: the same result and next step, in Egyptian Arabic'); break
-    case 'reminder': { const d = patientOf(s, a.pid).drug; msg(uid('m'), a.pid, 'voice', `تذكير: موعد ${d.ar}`, `Reminder: time for ${d.en}`); break }
+    case 'reminder': { const d = medsOf(chartOf(s, a.pid)); msg(uid('m'), a.pid, 'voice', `تذكير: موعد ${d.ar}`, `Reminder: time for ${d.en}`); break }
     case 'reply': msg(uid('m'), a.pid, 'reply', '1 = حسنًا، فهمت', '1 = Got it'); set({ missedCalls: 0 }); break
     case 'noReply': {
       const n = s.missedCalls + 1
@@ -276,9 +291,9 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
     case 'physioSave': {
       const e = EXERCISES.find((y) => y.id === a.ex)!
       set({ sessions: [...s.sessions, { ts: now, ex: a.ex, side: a.side, reps: a.reps, best: a.best, pain: a.pain, real: a.real }] }); touch('physio')
-      log(WHO.physio, `${e.name.ar}: ${a.reps} عدات، أقصى مدى ${a.best}°، ألم ${a.pain}/10`, `${e.name.en}: ${a.reps} reps, best range ${a.best}°, pain ${a.pain}/10`)
+      log(WHO.physio, `${e.name.ar}: ${count(a.reps, 'rep').ar}، أقصى مدى ${a.best}°، ألم ${a.pain}/10`, `${e.name.en}: ${count(a.reps, 'rep').en}, best range ${a.best}°, pain ${a.pain}/10`)
       if (a.pain >= 7) {
-        set({ alerts: [{ id: uid('al-ph'), pid: 'p4', level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false }, ...s.alerts] })
+        set({ alerts: [{ id: uid('al-ph'), pid: 'p4', level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false, symptoms: true }, ...s.alerts] })
         toast('yellow', 'حُفظت الجلسة، ووصل الطبيبَ تنبيهٌ بالألم', 'Session saved, and the doctor was alerted about the pain')
       } else toast('green', 'حُفظت الجلسة في ملف المريض', "Session saved to the patient's file")
       break
@@ -339,10 +354,10 @@ export function reduce(s0: State, a: Action, now = Date.now()): State {
       toast(a.on ? 'green' : 'yellow', a.on ? 'عادت الموافقة' : 'سُحبت الموافقة، وتوقفت الزيارات الجديدة', a.on ? 'Consent is active again' : 'Consent withdrawn; new visits are stopped'); break
     case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null, toast: null }); break
 
-    case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank }); break
+    case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank, letterId: a.letter ?? null }); break
     case 'letterNew': {
       if (a.to === s.org || !ORGS[a.to] || !a.subject.trim() || !a.body.trim()) { toast('red', 'اختر جهة أخرى واكتب الموضوع والنص', 'Choose another party and fill in subject and text'); break }
-      set({ letters: [newLetter(uid('m'), { from: s.org, to: a.to, subject: l(a.subject, a.subject), body: l(a.body, a.body), urgent: a.urgent }, now), ...s.letters] })
+      set({ letters: [newLetter(uid('m'), { from: s.org, to: a.to, subject: l(a.subject, a.subject), body: l(a.body, a.body), urgent: a.urgent, fac: a.fac }, now), ...s.letters] })
       toast('info', 'كُتب، وينتظر اعتماد المدير', 'Written, waiting for the manager’s approval'); break
     }
     case 'letterOp': {

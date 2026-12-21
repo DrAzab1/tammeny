@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Point } from './record'
 import { l, type L, type Level } from './rules'
 import type { Action, Screen, State } from './state'
 
@@ -24,8 +25,10 @@ export function Btn({ ar, en, x, go, kind = '', disabled, pressed }: { ar?: stri
   return <button type="button" className={`btn ${kind}`} onClick={go} disabled={disabled} aria-pressed={pressed}><T ar={ar} en={en} x={x} /></button>
 }
 export const Pill = ({ tone = '', x }: { tone?: string; x: L }) => { const t = useT(); return <span className={`pill ${tone}`}>{t(x)}</span> }
-export const Kpi = ({ x, v, tone = '', go }: { x: L; v: ReactNode; tone?: string; go?: () => void }) => {
-  const body = <><span className="small muted"><T x={x} /></span><span className="num">{v}</span></>
+/** Said beside every figure that is written in and not worked out from the demo data. */
+export const Sample = () => <span className="pill gray"><T ar="رقم توضيحي" en="Illustrative figure" /></span>
+export const Kpi = ({ x, v, tone = '', go, sample }: { x: L; v: ReactNode; tone?: string; go?: () => void; sample?: boolean }) => {
+  const body = <><span className="small muted"><T x={x} /></span><span className="num">{v}</span>{sample ? <Sample /> : null}</>
   return go ? <button type="button" className={`card pick edge-${tone}`} onClick={go}>{body}</button> : <div className={`card edge-${tone}`}>{body}</div>
 }
 export const LEVEL: Record<Level, L> = { green: l('أخضر', 'Green'), yellow: l('أصفر', 'Yellow'), red: l('أحمر', 'Red') }
@@ -41,15 +44,15 @@ export function useCountdown(until: number, onEnd?: () => void) {
 
 export const Pulse = () => <svg viewBox="0 0 32 32" width="26" aria-hidden="true"><path d="M4 17h6l3-8 5 15 3-7h7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
-export function Trend({ values, target = 140, danger = 180, min = 100, max = 200 }: { values: number[]; target?: number; danger?: number | null; min?: number; max?: number }) {
-  const t = useT()
+export function Trend({ values: raw, target = 140, danger = 180, min = 100, max = 200 }: { values: (number | Point)[]; target?: number; danger?: number | null; min?: number; max?: number }) {
+  const t = useT(), { s } = useApp(), pts = raw.map((x): Point => (typeof x === 'number' ? { v: x } : x)), values = pts.map((x) => x.v)
   if (!values.length) return <p className="muted small">{t(l('لا توجد قراءات سابقة', 'No earlier readings'))}</p>
-  const x = (i: number) => 30 + (i * 250) / Math.max(1, values.length - 1), y = (v: number) => 108 - ((v - min) / (max - min)) * 92, last = values.length - 1
+  const x = (i: number) => 42 + (i * 238) / Math.max(1, values.length - 1), y = (v: number) => 108 - ((v - min) / (max - min)) * 92, last = values.length - 1
   return (
-    <svg viewBox="0 0 310 130" role="img" aria-label={`${t(l('آخر القراءات', 'Last readings'))}: ${values.join(', ')}`} style={{ direction: 'ltr', width: '100%' }}>
+    <svg viewBox="0 0 310 130" role="img" aria-label={`${t(l('آخر القراءات', 'Last readings'))}: ${pts.map((x) => `${x.tag ? `${t(x.tag)} ` : ''}${x.text ?? x.v}`).join(', ')}`} style={{ direction: 'ltr', width: '100%' }}>
       {[...(danger === null ? [] : [[danger, '#c5302b']]), [target, '#2c8a50']].map(([v, c]) => <g key={v}><line x1="22" x2="300" y1={y(+v)} y2={y(+v)} stroke={String(c)} strokeDasharray="4 4" /><text x="2" y={y(+v) + 4} fontSize="10" fill={String(c)}>{v}</text></g>)}
       <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke="#14231f" strokeWidth="2.2" />
-      {values.map((v, i) => <g key={i}><circle cx={x(i)} cy={y(v)} r={i === last ? 5.5 : 3.6} fill={danger !== null && v >= danger ? '#c5302b' : '#14231f'} /><text x={x(i)} y={y(v) + 18} fontSize="11" textAnchor="middle" fontWeight={i === last ? 700 : 400}>{v}</text></g>)}
+      {values.map((v, i) => <g key={i}><circle cx={x(i)} cy={y(v)} r={i === last ? 5.5 : 3.6} fill={danger !== null && v >= danger ? '#c5302b' : '#14231f'} /><text x={x(i)} y={y(v) + 18} fontSize="11" textAnchor="middle" fontWeight={i === last ? 700 : 400}>{pts[i].text ?? v}</text>{pts[i].tag ? <text x={x(i)} y={y(v) - 9} fontSize="10" fontWeight="700" textAnchor="middle">{s.lang === 'en' ? pts[i].tag!.en : pts[i].tag!.ar}</text> : null}</g>)}
     </svg>
   )
 }
@@ -72,5 +75,5 @@ export const To = () => { const { s } = useApp(); return <span aria-hidden="true
 
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
-  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home', overview: 'home', connect: 'home', tourism: 'home', flows: 'home', healthmap: 'home', kpis: 'home', checkdoc: 'home', before: 'home', pilot: 'home',
+  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home', overview: 'home', connect: 'home', tourism: 'home', flows: 'home', healthmap: 'home', kpis: 'home', checkdoc: 'home', before: 'home', pilot: 'home', master: 'home', security: 'home',
 }

@@ -150,17 +150,20 @@ rootcanal | علاج جذور الأسنان | Root canal
 extract | خلع | Extraction | k`)
 
 // ---- Documents that come out of the record ----
-export interface Doc { id: string; name: L; needs: { any: string[]; days: number }[]; says: L; private?: boolean }
+export interface Who { age: number; pregnant?: boolean }
+/** `fits` says who the document is for. It is shown to, and issued for, nobody else. */
+export interface Doc { id: string; name: L; needs: { any: string[]; days: number }[]; says: L; private?: boolean; fits: (p: Who, c: Chart) => boolean }
+const anyone = () => true, working = (p: Who) => p.age >= 18 && p.age < 60
 const n = (days: number, ...any: string[]) => ({ any, days })
 export const DOCS: Doc[] = [
-  { id: 'marriage', name: l('شهادة المقبلين على الزواج', 'Premarital certificate'), private: true, says: l('تم الفحص والمشورة. النتائج سرية لصاحبها', 'Tests and counselling completed. Results stay with the person'), needs: [n(36500, 'bloodtype'), n(180, 'cbc'), n(36500, 'thalassemia'), n(180, 'hbv'), n(180, 'hcv'), n(180, 'hiv'), n(180, 'sugar', 'hba1c'), n(180, 'kPremarital')] },
-  { id: 'bloodcard', name: l('بطاقة فصيلة الدم', 'Blood group card'), says: l('الفصيلة مثبتة من معمل', 'Blood group confirmed by a laboratory'), needs: [n(36500, 'bloodtype')] },
-  { id: 'vaccard', name: l('شهادة التطعيمات', 'Vaccination certificate'), says: l('كل التطعيمات المسجلة', 'All recorded vaccines'), needs: [n(36500, 'babyvacc', 'flu', 'tetanus', 'hbvvacc', 'vaccine')] },
-  { id: 'work', name: l('شهادة لياقة للعمل', 'Fitness for work certificate'), says: l('لائق حسب كشف الطبيب', "Fit, based on the doctor's check"), needs: [n(180, 'fitness'), n(365, 'eyes'), n(365, 'xray')] },
-  { id: 'food', name: l('الشهادة الصحية لمتداولي الأغذية', "Food handler's certificate"), says: l('خالٍ من الأمراض المعدية المطلوبة', 'Clear of the required infections'), needs: [n(180, 'fitness'), n(180, 'stool'), n(365, 'xray', 'tb')] },
-  { id: 'birthdoc', name: l('إخطار ولادة', 'Birth notification'), says: l('ولادة مسجلة في المستشفى', 'Birth recorded at the hospital'), needs: [n(36500, 'birth', 'caesar')] },
-  { id: 'preg', name: l('بطاقة متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
-  { id: 'schooldoc', name: l('الملف الصحي المدرسي', 'School health file'), says: l('كشف وتطعيمات', 'Check and vaccines'), needs: [n(365, 'school'), n(36500, 'babyvacc')] },
+  { id: 'marriage', fits: (p, c) => p.age >= 18 && !!c.tags?.includes('premarital'), name: l('شهادة المقبلين على الزواج', 'Premarital certificate'), private: true, says: l('تم الفحص والمشورة. النتائج سرية لصاحبها', 'Tests and counselling completed. Results stay with the person'), needs: [n(36500, 'bloodtype'), n(180, 'cbc'), n(36500, 'thalassemia'), n(180, 'hbv'), n(180, 'hcv'), n(180, 'hiv'), n(180, 'sugar', 'hba1c'), n(180, 'kPremarital')] },
+  { id: 'bloodcard', fits: anyone, name: l('بطاقة فصيلة الدم', 'Blood group card'), says: l('الفصيلة مثبتة من معمل', 'Blood group confirmed by a laboratory'), needs: [n(36500, 'bloodtype')] },
+  { id: 'vaccard', fits: anyone, name: l('شهادة التطعيمات', 'Vaccination certificate'), says: l('كل التطعيمات المسجلة', 'All recorded vaccines'), needs: [n(36500, 'babyvacc', 'flu', 'tetanus', 'hbvvacc', 'vaccine')] },
+  { id: 'work', fits: working, name: l('شهادة لياقة للعمل', 'Fitness for work certificate'), says: l('لائق حسب كشف الطبيب', "Fit, based on the doctor's check"), needs: [n(180, 'fitness'), n(365, 'eyes'), n(365, 'xray')] },
+  { id: 'food', fits: working, name: l('الشهادة الصحية لمتداولي الأغذية', "Food handler's certificate"), says: l('خالٍ من الأمراض المعدية المطلوبة', 'Clear of the required infections'), needs: [n(180, 'fitness'), n(180, 'stool'), n(365, 'xray', 'tb')] },
+  { id: 'birthdoc', fits: (p, c) => !!c.female && p.age >= 15 && p.age <= 55, name: l('إخطار ولادة', 'Birth notification'), says: l('ولادة مسجلة في المستشفى', 'Birth recorded at the hospital'), needs: [n(36500, 'birth', 'caesar')] },
+  { id: 'preg', fits: (p, c) => !!p.pregnant || !!c.tags?.includes('preg'), name: l('بطاقة متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
+  { id: 'schooldoc', fits: (p) => p.age >= 3 && p.age <= 18, name: l('الملف الصحي المدرسي', 'School health file'), says: l('كشف وتطعيمات', 'Check and vaccines'), needs: [n(365, 'school'), n(36500, 'babyvacc')] },
 ]
 const lastDone = (c: Chart, any: string[]) => c.orders.filter((o) => o.status === 'done' && any.includes(o.item)).reduce((m, o) => Math.max(m, o.ts), 0)
 export function docStatus(c: Chart, doc: Doc, now: number) {

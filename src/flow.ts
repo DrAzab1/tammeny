@@ -1,3 +1,4 @@
+import { count } from './count'
 import type { Stop } from './controls'
 import { l, type L } from './rules'
 
@@ -10,6 +11,7 @@ export const ROLES = {
   hr: R('الموارد البشرية', 'Human resources'), it: R('التحول الرقمي', 'Digital transformation'), gov: R('لجنة الحوكمة (مقترحة)', 'Governance committee (proposed)'), audit: R('المراجعة الداخلية والحوكمة', 'Internal audit and governance'),
   unit: R('الوحدة الصحية', 'Health unit'), hospital: R('المستشفى', 'Hospital'), pharm: R('الصيدلية', 'Pharmacy'), insurer: R('التأمين الصحي', 'Health insurance'), council: R('المجالس الطبية المتخصصة', 'Specialised medical councils'), fund: R('تمويل علاج المواطنين', "Funding of citizens' treatment"),
   license: R('التراخيص', 'Licensing'), prevent: R('الطب الوقائي', 'Preventive medicine'), quality: R('الجودة وسلامة المرضى', 'Quality and patient safety'), takleef: R('شئون التكليف', 'Assignment affairs'), profs: R('رئيس قطاع تنمية المهن الطبية', 'Head of medical professions development'),
+  master: R('وحدة البيانات الأساسية (مقترحة)', 'Master data unit (proposed)'),
 } as const
 export type Role = keyof typeof ROLES
 export const VERBS = {
@@ -22,14 +24,18 @@ const EVIDENCE: Verb[] = ['visit', 'receive']
 export const LIMITS = { head: 100_000, sector: 1_000_000, budget: 5_000_000 }
 
 export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
-export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean }
+export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean
+  /** Facility types that give it, and whether finishing it issues a document. Set on services added as data. */
+  offers?: string[]; doc?: boolean }
 
 export interface Trail { ts: number; role: Role | 'system'; what: L; verb?: Verb }
 export interface Tx {
   id: string; no: string; type: string; by: Role; pid?: string; item?: string; title: string; amount?: number; vendor?: string; steps: Step[]; at: number
   status: 'open' | 'returned' | 'done' | 'refused'; ts: number; due: number; escalated: boolean; files: { name: string; hash: string }[]; invoice?: string; trail: Trail[]
+  /** Where the service is given, and the body it belonged to. Fixed once the request is closed. */
+  fac?: string; body?: string
 }
-export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string }
+export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string; fac?: string }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict' }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
@@ -62,7 +68,7 @@ export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: stri
   const amount = type.money ? p.amount : undefined
   if (type.money) {
     if (!amount || !Number.isFinite(amount) || amount <= 0) return stop('limit', 'اكتب المبلغ', 'Enter the amount')
-    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${budgetLeft(all).toLocaleString('en')} جنيه فقط`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
+    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${count(budgetLeft(all), 'pound').ar} فقط`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
     const near = vendor ? all.filter((x) => x.vendor === vendor && x.status !== 'refused' && now - x.ts < 30 * DAY).reduce((n, x) => n + x.amount!, 0) : 0
     split = amount <= LIMITS.head && near > 0 && near + amount > LIMITS.head
     steps = steps.filter((x) => !x.over || (split ? near + amount : amount) > x.over)

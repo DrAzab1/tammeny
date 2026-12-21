@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { count as counted } from './count'
 import { patientOf } from './engine'
 import { cameraError, model, WASM } from './mp'
 import { BONES, count, EXERCISES, figure, measure, startCount, type Exercise, type Pt, type Side } from './pose'
@@ -104,7 +105,7 @@ export function Physio() {
         <div className="row"><Btn kind="sm" ar="يمين" en="Right" pressed={side === 'right'} go={() => setSide('right')} /><Btn kind="sm" ar="شمال" en="Left" pressed={side === 'left'} go={() => setSide('left')} /></div>
         <p><T x={e.how} /></p><Btn kind="fill full" ar="ابدأ التمرين" en="Start exercise" go={() => setOn(true)} /></div>
       <div className="stack"><div className="card"><div className="row between"><h2><T ar="أقصى مدى في كل جلسة" en="Best range per session" /></h2>{gain > 0 ? <Pill tone="green" x={l(`تحسّن ${gain}°`, `Improved ${gain}°`)} /> : null}</div>
-        {rows.length ? <><Trend values={rows.slice(-6).map((x) => x.best)} target={e.target} danger={null} min={0} max={200} />{rows.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span><N>{day(x.ts)}</N> · {t(l(`${x.reps} عدات · ألم ${x.pain}/10`, `${x.reps} reps · pain ${x.pain}/10`))}{x.real ? ` · ${t(l('كاميرا', 'camera'))}` : ''}</span><b><N>{x.best}°</N></b></div>)}</> : <p className="muted small"><T ar="لا توجد جلسات لهذا التمرين بعد" en="No sessions for this exercise yet" /></p>}</div>
+        {rows.length ? <><Trend values={rows.slice(-6).map((x) => x.best)} target={e.target} danger={null} min={0} max={200} />{rows.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span><N>{day(x.ts)}</N> · {t(l(`${counted(x.reps, 'rep').ar} · ألم ${x.pain}/10`, `${counted(x.reps, 'rep').en} · pain ${x.pain}/10`))}{x.real ? ` · ${t(l('كاميرا', 'camera'))}` : ''}</span><b><N>{x.best}°</N></b></div>)}</> : <p className="muted small"><T ar="لا توجد جلسات لهذا التمرين بعد" en="No sessions for this exercise yet" /></p>}</div>
         <Btn kind="sm" ar="ملف المريض" en="Patient file" go={() => d({ t: 'openFile', pid: 'p4', who: l('العلاج الطبيعي', 'Physiotherapy') })} />
         <Btn kind="sm" ar="اعرض تنبيهات الطبيب" en="See the doctor's alerts" go={() => d({ t: 'nav', to: 'doctor' })} /></div>
     </div>

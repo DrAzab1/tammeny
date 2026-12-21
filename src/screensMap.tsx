@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { bodyName, facsByBody, GOVS as NAMES } from './places'
+import { count } from './count'
 import { l, type L } from './rules'
 import { Btn, N, Pill, T, useApp, useT } from './ui'
 
@@ -11,16 +13,8 @@ const DELTA = [[[31.25, 30.05], [30.4, 31.45]], [[31.25, 30.05], [31.8, 31.45]]]
 const path = (xs: readonly (readonly [number, number])[], close = false) => xs.map(([a, b], i) => `${i ? 'L' : 'M'}${P(a, b).join(' ')}`).join('') + (close ? 'Z' : '')
 
 interface Gov { id: string; name: L; at: [number, number] }
-const G = (id: string, ar: string, en: string, lon: number, lat: number): Gov => ({ id, name: l(ar, en), at: P(lon, lat) })
-const GOVS: Gov[] = [
-  G('alx', 'الإسكندرية', 'Alexandria', 29.9, 31.2), G('beh', 'البحيرة', 'Beheira', 30.4, 30.75), G('kfs', 'كفر الشيخ', 'Kafr El Sheikh', 30.9, 31.15), G('ghr', 'الغربية', 'Gharbia', 31.0, 30.8),
-  G('dak', 'الدقهلية', 'Dakahlia', 31.45, 31.05), G('dam', 'دمياط', 'Damietta', 31.8, 31.4), G('pts', 'بورسعيد', 'Port Said', 32.3, 31.25), G('shr', 'الشرقية', 'Sharqia', 31.65, 30.6),
-  G('qal', 'القليوبية', 'Qalyubia', 31.2, 30.4), G('cai', 'القاهرة', 'Cairo', 31.4, 30.05), G('giz', 'الجيزة', 'Giza', 30.9, 29.95), G('ism', 'الإسماعيلية', 'Ismailia', 32.25, 30.6),
-  G('suz', 'السويس', 'Suez', 32.5, 29.95), G('fay', 'الفيوم', 'Faiyum', 30.8, 29.3), G('bns', 'بني سويف', 'Beni Suef', 31.1, 29.05), G('mny', 'المنيا', 'Minya', 30.75, 28.1),
-  G('ast', 'أسيوط', 'Assiut', 31.2, 27.2), G('shg', 'سوهاج', 'Sohag', 31.7, 26.55), G('qna', 'قنا', 'Qena', 32.7, 26.15), G('lxr', 'الأقصر', 'Luxor', 32.6, 25.6),
-  G('asw', 'أسوان', 'Aswan', 32.9, 24.1), G('red', 'البحر الأحمر', 'Red Sea', 33.8, 26.9), G('nvl', 'الوادي الجديد', 'New Valley', 29.3, 25.4), G('mat', 'مطروح', 'Matrouh', 27.2, 31.0),
-  G('nsn', 'شمال سيناء', 'North Sinai', 33.8, 30.9), G('ssn', 'جنوب سيناء', 'South Sinai', 33.9, 28.7),
-]
+const AT: Record<string, [number, number]> = { alx: [29.9, 31.2], beh: [30.4, 30.75], kfs: [30.9, 31.15], ghr: [31.0, 30.8], dak: [31.45, 31.05], dam: [31.8, 31.4], pts: [32.3, 31.25], shr: [31.65, 30.6], qal: [31.2, 30.4], cai: [31.4, 30.05], giz: [30.9, 29.95], ism: [32.25, 30.6], suz: [32.5, 29.95], fay: [30.8, 29.3], bns: [31.1, 29.05], mny: [30.75, 28.1], ast: [31.2, 27.2], shg: [31.7, 26.55], qna: [32.7, 26.15], lxr: [32.6, 25.6], asw: [32.9, 24.1], red: [33.8, 26.9], nvl: [29.3, 25.4], mat: [27.2, 31.0], nsn: [33.8, 30.9], ssn: [33.9, 28.7], mnf: [30.8, 30.5] }
+const GOVS: Gov[] = NAMES.map((g) => ({ ...g, at: P(...AT[g.id]) }))
 
 type LayerId = 'prevent' | 'treat' | 'train' | 'epi' | 'money'
 interface Layer { id: LayerId; tab: L; color: string; title: L; metric: L; shows: L; data: L; ai: L; decides: L; hot: Record<string, [number, L]>; hidden: string }
@@ -50,9 +44,10 @@ const LAYERS: Layer[] = [
 const base = (g: string, k: string) => { let h = 7; for (const c of g + k) h = (h * 31 + c.charCodeAt(0)) % 997; return 22 + (h % 38) }
 
 export function HealthMap() {
-  const { d } = useApp(), t = useT(), [lid, setLid] = useState<LayerId>('prevent'), [sel, setSel] = useState<string | null>(null)
+  const { s, d } = useApp(), t = useT(), [ago, setAgo] = useState(0), [lid, setLid] = useState<LayerId>('prevent'), [sel, setSel] = useState<string | null>(null)
   const L = LAYERS.find((x) => x.id === lid)!, val = (g: string) => L.hot[g]?.[0] ?? base(g, lid)
   const g = sel ? GOVS.find((x) => x.id === sel) : undefined, ranked = GOVS.filter((x) => x.id !== L.hidden).sort((a, b) => val(b.id) - val(a.id)).slice(0, 5)
+  const byBody = Object.entries(facsByBody(s.facs, sel ?? '', Date.now() - ago * 86_400_000))
   return <>
     <div className="card note small"><T ar="بيانات مجمّعة ومجهّلة، والمناطق ذات الأعداد القليلة مخفية. كل الأرقام توضيحية." en="Aggregated and anonymised; areas with few people are hidden. All numbers are illustrative." /></div>
     <div className="layer-tabs" role="tablist">{LAYERS.map((x) => <button key={x.id} type="button" role="tab" aria-selected={x.id === lid} style={{ ['--c' as string]: x.color }} onClick={() => { setLid(x.id); setSel(null) }}><T x={x.tab} /></button>)}</div>
@@ -74,6 +69,8 @@ export function HealthMap() {
           })}
         </svg>
         <p className="small"><b><T x={L.metric} /></b> · <span className="muted"><T ar="حجم الدائرة = قيمة المؤشر. اضغط على أي محافظة." en="Circle size = indicator value. Tap any governorate." /></span></p>
+        {g ? <div className="card"><div className="row between"><h3><T ar={`منشآت ${g.name.ar} حسب جهة التبعية`} en={`${g.name.en}: facilities by affiliation`} /></h3><div className="row">{([[0, l('اليوم', 'Today')], [365, l('قبل عام', 'A year ago')]] as [number, L][]).map(([n, x]) => <Btn key={n} kind="sm" x={x} pressed={ago === n} go={() => setAgo(n)} />)}</div></div>
+          {byBody.length ? byBody.map(([b, n]) => <div key={b} className="line small"><T x={bodyName(s, b)} /><T x={count(n, 'facility')} /></div>) : <p className="small muted"><T ar="لا توجد منشآت توضيحية هنا بعد" en="No sample facilities here yet" /></p>}<p className="small muted"><T ar="كل منشأة تُحسب على جهتها في الفترة المختارة." en="Each facility counts under its body for the chosen period." /></p></div> : null}
         {g ? g.id === L.hidden ? <p className="pill yellow"><T x={g.name} />: <T ar="مخفية، فالعدد قليل وقد يكشف هوية الأشخاص" en="hidden: too few people, they could be identified" /></p>
           : <div className={`card ${L.hot[g.id] ? 'yellow' : ''}`}><b><T x={g.name} /> · <N>{val(g.id)}</N></b>{L.hot[g.id] ? <p className="small"><T x={L.hot[g.id][1]} /></p> : <p className="small muted"><T ar="في المعدل المعتاد" en="Within the usual range" /></p>}</div> : null}
       </div>
