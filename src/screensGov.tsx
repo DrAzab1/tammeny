@@ -1,3 +1,4 @@
+import { Triangle } from './Triangle'
 import { useState } from 'react'
 import qr from './assets/qr.svg'
 import { APP } from './config'
@@ -32,7 +33,7 @@ const BIG: { to: Screen; i: string; name: L; sub: L }[] = [
   { to: 'hub', i: '🏛️', name: l('معاملات الوزارة', 'Ministry work'), sub: l('المعاملات والتقارير والتوجيهات على الهيكل المعتمد', 'Requests, reports and directives on the approved structure') },
   { to: 'staff', i: '👥', name: l('القوى العاملة والتكليف', 'Workforce and placement'), sub: l('أين يوجد عجز في الأطباء، وتوزيع بقاعدة معلنة', 'Who is short of doctors, and placement by a public rule') },
   { to: 'views', i: '🔭', name: l('المنصة من كل ناحية', 'Every viewpoint'), sub: l('المريض والدولة والمالية والرقابة والمجتمع', 'Patient, state, finance, oversight and public') },
-  { to: 'controls', i: '🛡️', name: l('جرّب تكسرها', 'Try to break it'), sub: l('ضوابط رقابية تُختبر أمامك', 'Internal controls tested in front of you') },
+  { to: 'controls', i: '🛡️', name: l('جرّب أن تكسرها', 'Try to break it'), sub: l('ضوابط رقابية تُختبر أمامك', 'Internal controls tested in front of you') },
 ]
 export const LINK = 'https://drazab1.github.io/tammeny/'
 function Share() {
@@ -43,9 +44,11 @@ function Share() {
 export function Home({ play }: { play: (id: string) => void }) {
   const { s, d } = useApp()
   return <>
-    <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p><h1><T x={APP.platform} /></h1><p><T ar="هوية واحدة، وملف واحد، ودون ورق" en="One identity, one record, no paper" /></p>
+    <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><p><T ar="منظومة طبية موحدة، تحيطها رقابة تحفظ الموارد وتقلل مخاطر الفساد" en="One unified medical system, surrounded by oversight that protects resources and reduces corruption risk" /></p>
       <div className="row"><button type="button" className="btn gold" onClick={() => play('tour')}>▶ <T ar="جولة 3 دقائق: رحلة مريض واحد" en="3-minute tour: one patient's journey" /></button><button type="button" className="btn ghost" onClick={() => d({ t: 'nav', to: 'roles' })}><T ar="جرّب بنفسك" en="Try it yourself" /></button></div><div style={{ height: 40 }} />
       <svg className="pulse" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44h330l22-30 34 52 22-22h300l22-34 34 58 22-24h414" fill="none" stroke="#3fcf9f" strokeWidth="3" /></svg></div>
+    <h2><T ar="لمن هذه المنظومة؟" en="Who is it for?" /></h2>
+    <Triangle />
     <h2><T ar="متاح الآن" en="Working now" /></h2>
     <div className="grid big">{BIG.map((x) => <button type="button" key={x.to} className="card pick" onClick={() => d({ t: 'nav', to: x.to })}><span style={{ fontSize: '1.7rem', lineHeight: 1 }} aria-hidden="true">{x.i}</span><h2><T x={x.name} /></h2><span className="small muted"><T x={x.sub} /></span></button>)}</div>
     <div className="grid wide">{SERVICES.filter((x) => x.live && x.to !== 'hospital').map((x) => <button type="button" key={x.id} className="card pick green" onClick={() => d({ t: 'nav', to: x.to })}><h2><T x={x.name} /></h2><span className="small"><T x={x.sub} /></span></button>)}</div>
