@@ -1,0 +1,32 @@
+import { care2, refTick, seedCare2, type Care2Action, type Care2State } from './care2'
+import { billNew, cover, seedCover, type CoverAction, type CoverState } from './cover'
+import { behalf, family, guard, seedFamily, type FamilyAction, type FamilyState } from './family'
+import type { Chart, Order } from './hospital'
+import { hr, seedHr, type HrAction, type HrState } from './hr'
+import { planning, seedPlan, type PlanAction, type PlanState } from './plan'
+import { network, seedNet, type NetAction, type NetState } from './relations'
+import { roles, type JobId, type RoleAction } from './roles'
+import { rx, seedRx, type RxAction, type RxState } from './rx'
+import type { State } from './state'
+import { suggest, type Idea, type IdeaAction } from './suggest'
+
+// The parts that sit on the shared foundation: each one keeps its own data and answers its own actions.
+export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState { ideas: Idea[]; job: JobId | null }
+export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction
+
+const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles]
+export const before = (s: State, now: number): State => refTick(s, now)
+export const refused = guard
+export function extra(s: State, a: { t: string }, now: number): State | null {
+  for (const f of PARTS) { const r = f(s, a, now); if (r) return r }
+  return null
+}
+/** What follows from any action, wherever it was handled. */
+export const after = (prev: State, next: State, a: { t: string }, now: number): State => behalf(prev, billNew(prev, next, now), a, now)
+
+export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ideas: [], job: null })
+/** Sample prescriptions, as the doctor's orders they are. */
+export function withRx(charts: Record<string, Chart>, now: number): Record<string, Chart> {
+  const o = (id: string, item: string, days: number, done: boolean, dx: string): Order => ({ id, item, from: 'unit', ts: now - days * 86_400_000, status: done ? 'done' : 'new', checks: [], dx, ...(done ? { result: { ar: 'تم الصرف', en: 'Dispensed' } } : {}) }), add = (pid: string, ...xs: Order[]) => ({ ...charts[pid], orders: [...xs, ...charts[pid].orders] })
+  return { ...charts, p2: add('p2', o('rxs4', 'metformin', 1, false, 'E11')), p3: add('p3', { ...o('lab1', 'kidney', 0, false, 'O13'), from: 'obgyn' }, { ...o('rad1', 'us', 0, false, 'O13'), from: 'obgyn' }), g1: add('g1', o('rxs5', 'para', 0, false, 'R51')), p5: add('p5', o('hrx3', 'para', 20, true, 'R51')), f1: add('f1', o('rxs1', 'para', 33, true, 'I10')), f2: add('f2', o('rxs2', 'metformin', 33, true, 'E11')) }
+}

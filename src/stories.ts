@@ -139,6 +139,33 @@ export const STORIES: Story[] = [
   },
 ]
 
+STORIES.push(
+  {
+    id: 'degree', title: l('مؤهل موثّق قبل العلاوة', 'Verified before it is paid'), sub: l('شهادة تُراجع، ثم تُصرف العلاوة', 'A document is checked, then the allowance goes through'),
+    steps: [
+      { cap: l('حصلت نهى على دبلوم بعد التخرج، فقدمته من ملفها الوظيفي.', 'Noha earned a postgraduate diploma and submits it from her employee file.'), run: [{ t: 'hr', me: 'W-02', view: 'me', dept: 109 }, { t: 'qualNew', kind: 'diploma', title: 'دبلوم الرعاية المركزة', issuer: 'معهد توضيحي', no: 'D-377' }, { t: 'nav', to: 'hr' }] },
+      { cap: l('طلبت العلاوة، وحاولت الموارد البشرية اعتمادها. فأوقفها النظام: المؤهل لم يُتحقق منه.', 'She asks for the allowance and human resources tries to approve it. It is stopped: the qualification is not verified.'), run: [{ t: 'hrAsk', kind: 'allow', qual: '@' }, { t: 'hr', view: 'verify', dept: 110 }, { t: 'hrRule', id: '@', ok: true }] },
+      { cap: l('تحققت إدارة أخرى من المؤهل بتأكيد مكتوب من الجهة المانحة.', 'Another department verifies it with a written confirmation from the issuing body.'), run: [{ t: 'hr', view: 'verify', dept: 109 }, { t: 'qualOp', id: '@', op: 'start' }, { t: 'qualOp', id: '@', op: 'ok', text: 'خ-512' }] },
+      { cap: l('مرّت العلاوة الآن، وترى نهى النتيجة في ملفها.', 'The allowance now goes through, and Noha sees it in her file.'), run: [{ t: 'hrRule', id: '@', ok: true }, { t: 'hr', me: 'W-02', view: 'me' }] },
+      { cap: l('كل خطوة في السجل المختوم: من قدّم، ومن تحقق، ومن اعتمد.', 'Every step is in the sealed log: who submitted, who verified, who approved.'), run: [{ t: 'nav', to: 'log' }] },
+      END,
+    ],
+  },
+  {
+    id: 'plan', title: l('خطة، لا ترقيع', 'A plan, not patches'), sub: l('من فجوة التمويل إلى مؤشر يتحرك', 'From a funding gap to an indicator that moves'),
+    steps: [
+      { cap: l('نشاط في الهدف الأول ينقصه تمويل. الفجوة محسوبة من الخطة نفسها.', 'An activity under the first goal is short of funds. The gap is worked out from the plan itself.'), run: [{ t: 'pl', tab: 'gap' }, { t: 'nav', to: 'plan' }] },
+      { cap: l('جهة تموّل هذا المجال، والملخص المرسل إليها يُكتب من الخطة وحده.', 'A donor funds this area, and its one-page brief writes itself from the plan.'), run: [{ t: 'pl', tab: 'donors', donor: 'x-d1', sel: 'ac1' }] },
+      { cap: l('مرّت الاتفاقية على التفاوض والمراجعة القانونية واعتماد الوزير، حتى التوقيع.', 'The agreement passes negotiation, legal review and the Minister’s approval, up to signing.'), run: [{ t: 'dealNew', donor: 'x-d1', act: 'ac1', tool: 'grant', amount: 24 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 29 }, { t: 'dealStep', id: '@', as: 6 }, { t: 'dealStep', id: '@', as: 36 }] },
+      { cap: l('وصل المبلغ وصُرف من بند هذا النشاط، لا من غيره.', 'The money arrives and is spent from this activity’s own line.'), run: [{ t: 'dealPay', id: '@', amount: 24 }, { t: 'spend', line: '@', amount: 12 }] },
+      { cap: l('تحرك المؤشر من 18 إلى 34 ألف مريض تحت المتابعة.', 'The indicator moves from 18 to 34 thousand patients followed.'), run: [{ t: 'indSet', act: 'ac1', v: 34, as: 39 }, { t: 'pl', tab: 'tree', sel: 'ac1' }] },
+      { cap: l('حاولت جهة ثانية تمويل النشاط نفسه بالكامل، فتوقف الطلب: التكلفة مدبَّرة بالفعل.', 'A second source tries to fund the same activity in full. It is stopped: the cost is already covered.'), run: [{ t: 'pl', tab: 'deals' }, { t: 'dealNew', donor: 'x-d2', act: 'ac1', tool: 'loan', amount: 40 }] },
+      { cap: l('وعرضت جهة نشاطًا خارج الخطة. سُجّل العرض، وينتظر تعديلًا يعتمده الوزير.', 'Another offers something outside the plan. It is recorded and waits for an amendment the Minister approves.'), run: [{ t: 'dealOffer', donor: 'x-d3', text: 'منصة تدريب عن بعد', tool: 'support', amount: 0 }] },
+      END,
+    ],
+  },
+)
+
 /** '@' stands for the latest visitor reading or the latest letter. */
 export function resolve(a: Action, s: { readings: { id: string; by: string }[]; letters: { id: string }[] }): Action {
   if ('aid' in a && a.aid === 'al-@') return { ...a, aid: 'al-' + s.readings.filter((r) => r.by === 'V-014').at(-1)?.id }

@@ -25,6 +25,14 @@ Live: https://drazab1.github.io/tammeny/
 | Data security: what the demo does and what a real system needs | `src/screensSecurity.tsx` |
 | Shared link options: `?lang=ar`, `?lang=en`, `?story=tour` | `src/link.ts` |
 | Overview, links between bodies, medical tourism | `src/screensTour.tsx` |
+| Cover, pre-authorization and claims | `src/cover.ts`, `src/dx.ts` |
+| Prescriptions, referrals and samples | `src/rx.ts`, `src/care2.ts`, `src/screensCare2.tsx` |
+| Human resources | `src/hr.ts`, `src/screensHr.tsx` |
+| Roles, and who the patient's service is for | `src/roles.ts`, `src/family.ts`, `src/screensMe.tsx` |
+| Bodies, relations, directives, reports and reviews | `src/relations.ts`, `src/screensNet.tsx` |
+| Plan, budget lines, funding gap and agreements | `src/plan.ts`, `src/screensPlan.tsx` |
+| Results counted from the records | `src/results.ts`, `src/ResultsCard.tsx` |
+| Suggestions, and how the platform is built | `src/suggest.ts`, `src/screensBuilt.tsx` |
 | Document check by code, before and after, 90-day pilot | `src/screensExtra.tsx` |
 
 - `npm run dev`: run locally

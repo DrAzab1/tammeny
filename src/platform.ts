@@ -5,6 +5,7 @@ import { rightsDue } from './rights'
 import { REPORTS, reportProblems, typeOf, typesOf, type Directive } from './catalog'
 import { master, partiesOf } from './master'
 import { affiliationAt, facOf, gives, nearest } from './places'
+import { knownDx, needsReason } from './dx'
 import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
@@ -20,7 +21,7 @@ export type HospTab = 'sum' | 'hist' | 'ask' | 'end'
 export type PlatformAction =
   | { t: 'hosp'; dept?: string; pid?: string; person?: number; tab?: HospTab }
   | { t: 'me'; pid?: string; tab?: MeTab } | { t: 'rightsPay' }
-  | { t: 'order'; item: string; why: string } | { t: 'orderOp'; id: string; op: OrderOp; text?: string }
+  | { t: 'order'; item: string; why: string; dx?: string } | { t: 'orderOp'; id: string; op: OrderOp; text?: string }
   | { t: 'leaveHosp'; p: Leaving } | { t: 'arriveHosp'; pid: string; to: string; why?: L } | { t: 'glass'; why: string }
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
@@ -88,7 +89,12 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const dept = x.dept ?? s.dept, pid = x.pid ?? s.hospPid, st = { ...s, dept, hospPid: pid, person: x.person ?? s.person, hospTab: x.tab ?? (x.pid ? 'sum' as const : s.hospTab), stop: null }
       return x.pid ? { ...st, views: [...s.views, { pid, who: DEPTS[dept].name, ts: now }] } : st
     }
-    case 'order': return chart(place(c, x.item, s.dept, x.why, preg, `o${seq}`, now))
+    case 'order': {
+      // Asked in the order form itself, and only for the services an insurer needs a reason for.
+      const dx = x.dx || knownDx(c), r = place(c, x.item, s.dept, x.why, preg, `o${seq}`, now)
+      if (!isStop(r) && needsReason(x.item) && (!dx || !x.why.trim())) return chart(dx ? refuse('reason', 'اكتب السبب الطبي في سطر واحد', 'Write the medical reason in one line') : refuse('reason', 'اختر التشخيص من القائمة', 'Pick the diagnosis from the list'))
+      return chart(isStop(r) || !dx ? r : { ...r, orders: r.orders.map((o) => (o.id === `o${seq}` ? { ...o, dx } : o)) })
+    }
     case 'orderOp': return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
     case 'leaveHosp': return chart(discharge(c, s.dept, x.p, now))
     case 'arriveHosp': {

@@ -25,6 +25,8 @@ export const NOUNS = {
   kind: noun('نوع واحد | نوعان | نوعين | أنواع | نوعًا | نوع | type | types'),
   facility: noun('منشأة واحدة | منشأتان | منشأتين | منشآت | منشأة | منشأة | facility | facilities'),
   letter: noun('خطاب واحد | خطابان | خطابين | خطابات | خطابًا | خطاب | letter | letters'),
+  place: noun('مكان واحد | مكانان | مكانين | أماكن | مكانًا | مكان | place | places'),
+  employee: noun('موظف واحد | موظفان | موظفين | موظفين | موظفًا | موظف | employee | employees'),
   leave: noun('يوم إجازة واحد | يوما إجازة | يومي إجازة | أيام إجازة | يوم إجازة | يوم إجازة | day of leave | days of leave'),
   pound: noun('جنيه واحد | جنيهان | جنيهين | جنيهات | جنيهًا | جنيه | pound | pounds'),
 } satisfies Record<string, Noun>

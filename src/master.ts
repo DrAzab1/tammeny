@@ -5,6 +5,7 @@ import { holder, ROLES, type Role, type Step, type TxType } from './flow'
 import { ccFor, ORGS, registerOrg, type Letter } from './letters'
 import { SEAT } from './org'
 import { affiliationAt, bodyName, DISTRICTS, facOf, govName, type Fac, type Listed } from './places'
+import { addLink, bodyOf, linkProblem, registry, REL_TYPES, type NewBody, type NewLink } from './relations'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -15,7 +16,7 @@ export interface NewFacility { ar: string; en: string; type: string; gov: string
 /** `at` is the effective date; 0 means today. */
 export interface Transfer { facs: string[]; to: string; at: number; no: string }
 export interface NewListed { list: 'type' | 'body'; ar: string; en: string }
-type Data = { kind: 'service'; p: NewService } | { kind: 'facility'; p: NewFacility } | { kind: 'transfer'; p: Transfer } | { kind: 'list'; p: NewListed }
+type Data = { kind: 'service'; p: NewService } | { kind: 'facility'; p: NewFacility } | { kind: 'transfer'; p: Transfer } | { kind: 'list'; p: NewListed } | { kind: 'body'; p: NewBody } | { kind: 'link'; p: NewLink }
 export type Draft = Data & { id: string; by: number; ts: number; status: 'review' | 'ok' | 'refused'; checked?: number; note?: string; settled?: boolean }
 export type MdTab = 'facs' | 'service' | 'facility' | 'transfer' | 'list' | 'review'
 export interface MasterState { drafts: Draft[]; services: { type: TxType; owner: number }[]; md: { tab: MdTab; sel: string | null } }
@@ -32,12 +33,15 @@ export function title(s: State, x: Data): L {
   if (x.kind === 'service') return l(`خدمة جديدة: ${x.p.ar}`, `New service: ${x.p.en}`)
   if (x.kind === 'facility') return l(`منشأة جديدة: ${x.p.ar}`, `New facility: ${x.p.en}`)
   if (x.kind === 'list') return x.p.list === 'type' ? l(`نوع منشأة جديد: ${x.p.ar}`, `New facility type: ${x.p.en}`) : l(`جهة تبعية جديدة: ${x.p.ar}`, `New affiliation body: ${x.p.en}`)
+  if (x.kind === 'body') return l(`جهة جديدة: ${x.p.ar}`, `New body: ${x.p.en}`)
+  if (x.kind === 'link') return l(`علاقة ${REL_TYPES[x.p.type].name.ar}: ${bodyOf(s, x.p.a).name.ar} ← ${bodyOf(s, x.p.b).name.ar}`, `${REL_TYPES[x.p.type].name.en} relation: ${bodyOf(s, x.p.a).name.en} → ${bodyOf(s, x.p.b).name.en}`)
   return l(`نقل تبعية ${count(x.p.facs.length, 'facility', true).ar} إلى ${bodyName(s, x.p.to).ar} بالقرار ${x.p.no}`, `Transfer ${count(x.p.facs.length, 'facility').en} to ${bodyName(s, x.p.to).en}, decision ${x.p.no}`)
 }
 
 const dayStart = (ts: number) => new Date(ts).setHours(0, 0, 0, 0), same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 /** Why this entry cannot be accepted now. Asked when it is entered and again when it is approved. */
 function problem(s: State, x: Data, types: TxType[], now: number, self?: string): Stop | null {
+  if (x.kind === 'link') return linkProblem(s, x.p, now)
   if (x.kind !== 'transfer' && (!x.p.ar.trim() || !x.p.en.trim())) return stop('reason', 'اكتب الاسم بالعربية والإنجليزية', 'Write the name in Arabic and English')
   const twin = (names: L[]) => x.kind !== 'transfer' && names.some((n) => same(n.ar, x.p.ar) || same(n.en, x.p.en))
   if (x.kind === 'service') {
@@ -50,6 +54,7 @@ function problem(s: State, x: Data, types: TxType[], now: number, self?: string)
     if (DISTRICTS.find((d) => d.id === x.p.district)?.gov !== x.p.gov) return stop('access', 'الإدارة لا تتبع هذه المحافظة', 'The district is not in this governorate')
     return bodyProblem(s, x.p.body, [x.p.gov])
   }
+  if (x.kind === 'body') return twin(registry(s).map((y) => y.name)) ? stop('dup', 'توجد جهة بهذا الاسم بالفعل', 'A body with this name already exists') : null
   if (x.kind === 'list') return twin((x.p.list === 'type' ? s.facTypes : s.bodies).map((y) => y.name)) ? stop('dup', 'الاسم موجود في القائمة بالفعل', 'The name is already on the list') : null
   if (x.kind === 'transfer') {
     const facs = x.p.facs.map((id) => facOf(s, id))
@@ -153,6 +158,8 @@ export function master(s: State, a: { t: string }, now: number, types: TxType[])
     const row: Listed = { id: `ls-${d.id}`, name: l(live.p.ar.trim(), live.p.en.trim()) }
     st = live.p.list === 'type' ? { ...st, facTypes: [...st.facTypes, row] } : { ...st, bodies: [...st.bodies, row] }
   }
+  if (live.kind === 'body') st = { ...st, ext: [...st.ext, { id: `x-${d.id}`, type: live.p.type, name: l(live.p.ar.trim(), live.p.en.trim()) }] }
+  if (live.kind === 'link') st = { ...st, rels: addLink(st, live.p, `rl-${d.id}`, now) }
   if (live.kind === 'transfer') st = settle({ ...st, facs: st.facs.map((f) => (live.p.facs.includes(f.id) ? { ...f, aff: [...f.aff, { body: live.p.to, from: at, no: live.p.no }] } : f)) }, now)
   register(st)
   return st

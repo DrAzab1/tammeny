@@ -2,7 +2,7 @@ import { register, settle } from './master'
 import { initial, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = 'tammeny-demo-v7'
+const KEY = 'tammeny-demo-v8'
 
 export function load(): State {
   const fresh = initial()

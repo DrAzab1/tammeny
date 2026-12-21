@@ -9,6 +9,7 @@ import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 export function CheckDoc() {
   const { s, d } = useApp(), [code, setCode] = useState(''), [asked, setAsked] = useState('')
   const all = Object.entries(s.charts).flatMap(([pid, c]) => c.docs.map((x) => ({ ...x, pid })))
+  const work = asked ? s.asks.find((x) => x.code?.toUpperCase() === asked) : undefined, person = work && s.staff.find((x) => x.id === work.emp)
   const hit = asked ? all.find((x) => x.code.toUpperCase() === asked) : undefined, p = hit && s.patients.find((x) => x.id === hit.pid), doc = hit && (DOCS.find((x) => x.id === hit.id) ?? (hit.name ? { name: hit.name } : undefined))
   const mask = (n: string) => n.split(' ').map((w, i) => (i ? `${w[0]}.` : w)).join(' ')
   return <>
@@ -16,7 +17,7 @@ export function CheckDoc() {
     <div className="card"><label className="field"><T ar="رمز التحقق المطبوع على الوثيقة" en="Verification code printed on the document" /><input className="ltr" value={code} placeholder="TM-…" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') setAsked(code.trim().toUpperCase()) }} /></label>
       <div className="row"><Btn kind="sm fill" ar="تحقق" en="Check" disabled={!code.trim()} go={() => setAsked(code.trim().toUpperCase())} />{all[0] ? <Btn kind="sm" ar="جرّب رمز آخر وثيقة صدرت" en="Try the latest issued code" go={() => { setCode(all[0].code); setAsked(all[0].code.toUpperCase()) }} /> : null}</div>
     </div>
-    {asked ? hit && doc && p ? <div className="card green"><h3>✓ <T ar="وثيقة صحيحة صادرة من المنصة" en="A genuine document issued by the platform" /></h3>
+    {work && person ? <div className="card green"><h3>✓ <T ar="وثيقة صحيحة صادرة من المنصة" en="A genuine document issued by the platform" /></h3><p><b><T ar="شهادة عمل" en="Certificate of employment" /></b> · <T ar="صدرت في" en="issued" /> <N>{day(work.ts)}</N></p><p className="small"><T ar="صاحب الوثيقة: " en="Holder: " /><T x={l(mask(person.name.ar), mask(person.name.en))} /></p></div> : asked ? hit && doc && p ? <div className="card green"><h3>✓ <T ar="وثيقة صحيحة صادرة من المنصة" en="A genuine document issued by the platform" /></h3>
       <p><b><T x={doc.name} /></b> · <T ar="صدرت في" en="issued" /> <N>{day(hit.ts)}</N></p>
       <p className="small"><T ar="صاحب الوثيقة: " en="Holder: " /><T x={l(mask(p.name.ar), mask(p.name.en))} /></p>
       <p className="small muted"><T ar="تظهر صحة الوثيقة فقط، ولا يظهر أي شيء من الملف الطبي. وفي التشغيل الفعلي يُسجَّل كل استعلام في سجل الملف." en="Only validity is shown, nothing from the medical record. In real use every check would be logged in the record." /></p></div>

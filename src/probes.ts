@@ -8,7 +8,8 @@ import { breakGlass, confirmOld, discharge, orderStep, place, seedCharts, waitin
 import { platform } from './platform'
 import { l, type L } from './rules'
 import { advance } from './seed'
-import { initial } from './state'
+import { reduce } from './engine'
+import { initial, type Action } from './state'
 
 const T0 = 1_800_000_000_000
 /** `trust` unwraps a result that must be valid; the attempt after it is the one under test. */
@@ -17,6 +18,9 @@ const said = (x: object): L | null => (isStop(x) ? x.msg : null)
 const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v' }, all, `t${title}`, `N-${title}`, T0)
 const chart = (id: string): Chart => ({ ...seedCharts(T0)[id], ...(id === 'p1' ? { at: 'er' } : {}) }) // p1 is tried as an emergency patient
 const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', false, 'z', T0))
+
+/** The real reducer, step by step on a fresh copy. What the last step was refused with is the result. */
+const go = (...xs: Action[]): L | null => xs.reduce((s, a) => reduce(s, a, T0), initial('both', T0)).stop?.msg ?? null
 
 /** Each probe really tries to break one control on a throwaway copy. A missing message means the control failed. */
 export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | null> }> = {
@@ -48,5 +52,12 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   derived: { try: l('شهادة زواج دون تحاليل', 'A premarital certificate with no tests'), run: () => platform(initial('both', T0), { t: 'docIssue', pid: 'g1', doc: 'marriage' } as { t: string }, T0)?.stop?.msg ?? null },
   fair: { try: l('نقل طبيب إلى مكان دون سبب', 'Moving a doctor with no reason'), run: () => { const w = freshWorkforce(); return said(movePlaced({ ...w, status: 'proposed', placed: allocate(w.have) }, CANDIDATES[0].id, 'del', '')) } },
   audit: { try: l('البحث عن خطوة اعتماد أو صرف عند المراجعة الداخلية', 'Looking for any approval or payment given to internal audit'), run: () => (TYPES.some((x) => x.steps.some((y) => y.role === 'audit' && y.verb !== 'check')) ? null : l(`${count(TYPES.length, 'procedure').ar}: المراجعة تفحص فقط، ولا تعتمد ولا تصرف`, `${count(TYPES.length, 'procedure').en}: audit only examines; it never approves or pays`)) },
+  preauth: { try: l('مطالبة بخدمة تحتاج إلى موافقة مسبقة دون موافقة', 'Claiming a service that needed pre-authorization, without one'), run: () => { const s = initial('both', T0), b = { ...s.bills[4], id: 'B-1', item: 'mri', status: 'draft' as const }; return reduce({ ...s, bills: [b] }, { t: 'billSend', id: 'B-1' }, T0).stop?.msg ?? null } },
+  chain: { try: l('نتيجة لعينة لم يُسجَّل إرسالها', 'A result for a sample whose dispatch was never recorded'), run: () => go({ t: 'smStep', id: 'S-0997', k: 'result' }) },
+  qualify: { try: l('علاوة بمؤهل لم يكتمل التحقق منه', 'An allowance on a qualification still being verified'), run: () => go({ t: 'hr', me: 'W-06' }, { t: 'hrAsk', kind: 'allow', qual: 'ql10' }, { t: 'hrRule', id: '@', ok: true }) },
+  inplan: { try: l('موازنة لنشاط غير مرتبط بهدف', 'Budgeting an activity with no goal'), run: () => go({ t: 'actLine', id: 'ac10', amount: 5, source: 'state', as: 100 }) },
+  onefund: { try: l('تمويل نشاط بأكثر من تكلفته', 'Funding an activity above its cost'), run: () => go({ t: 'dealNew', donor: 'x-d1', act: 'ac1', tool: 'grant', amount: 40 }) },
+  purpose: { try: l('صرف منحة نشاط على نشاط آخر', "Spending one activity's grant on another"), run: () => go({ t: 'spend', line: 'ln3', amount: 1, act: 'ac1' }) },
+  extok: { try: l('توقيع قرض تنقصه موافقة', 'Signing a loan with an approval missing'), run: () => go({ t: 'dealStep', id: 'dls3', as: 6 }) },
   log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('انكسرت السلسلة عند السطر 2', 'The chain broke at row 2') : null } },
 }

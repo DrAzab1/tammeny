@@ -37,6 +37,13 @@ export const CONTROLS: Control[] = [
   C('derived', 'both', 'prevent', 'الوثيقة تصدر من خدمة فعلية', 'Documents come from real care', 'شهادة خُتمت دون فحص', 'A certificate stamped without a check', 'السجلات الطبية', 'Medical records'),
   C('fair', 'admin', 'prevent', 'تكليف بقاعدة معلنة', 'Placement by a public rule', 'واسطة في توزيع الأطباء', 'Favouritism in posting doctors', 'شئون التكليف', 'Assignment affairs'),
   C('audit', 'admin', 'prevent', 'المراجعة الداخلية لا تنفّذ', 'Internal audit never operates', 'أن يراجع صاحب القرار قراره بنفسه', 'Whoever decides also audits the decision', 'المراجعة الداخلية والحوكمة', 'Internal audit and governance'),
+  C('preauth', 'admin', 'prevent', 'الموافقة المسبقة قبل المطالبة', 'Pre-authorization before a claim', 'خدمة خارج التغطية تُقدَّم ثم تُرفض مطالبتها', 'A service outside the plan is given, then its claim is refused', 'التأمين الصحي', 'Health insurance'),
+  C('chain', 'care', 'detect', 'سلسلة العينة كاملة', 'The sample chain is complete', 'نتيجة من عينة ضاعت أو تأخرت في الطريق', 'A result from a sample that was lost or delayed', 'المعامل', 'Laboratories'),
+  C('qualify', 'admin', 'prevent', 'المؤهل يُتحقق منه أولًا', 'Qualifications are verified first', 'علاوة أو ترقية بشهادة لم يؤكدها أحد', 'An allowance or promotion on a document nobody confirmed', 'الموارد البشرية', 'Human resources'),
+  C('inplan', 'admin', 'prevent', 'لا تمويل خارج الخطة', 'No funding outside the plan', 'مشروع لا يخدم أي هدف معتمد', 'A project that serves no approved goal', 'التخطيط', 'Planning'),
+  C('onefund', 'admin', 'prevent', 'النشاط لا يُموَّل مرتين', 'An activity is not funded twice', 'مصدران يدفعان التكلفة نفسها', 'Two sources pay the same cost', 'الموازنة', 'Budget'),
+  C('purpose', 'admin', 'prevent', 'المال لغرضه فقط', 'Money stays with its purpose', 'صرف تمويل نشاط على نشاط آخر', 'Money for one activity spent on another', 'الموازنة', 'Budget'),
+  C('extok', 'admin', 'prevent', 'موافقات القرض قبل التوقيع', 'Loan approvals before signing', 'توقيع قرض لم توافق عليه الجهات المختصة', 'Signing a loan the responsible bodies never approved', 'العلاقات الدولية', 'International relations'),
   C('log', 'both', 'detect', 'سجل لا يمكن تعديله', 'A log that shows tampering', 'أن يمحو أحد أثر قراره', 'Someone erases their own trace', 'المراجعة الداخلية', 'Internal Audit'),
 ]
 export const controlOf = (id: string) => CONTROLS.find((c) => c.id === id)!

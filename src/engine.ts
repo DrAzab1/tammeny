@@ -5,6 +5,7 @@ import { note, type Chart } from './hospital'
 import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
 import { settle } from './master'
+import { after, before, extra, refused } from './modules'
 import { medsOf } from './record'
 import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
 import { freshAuth, initial, OK, PLACE, REC_TO, WHO, type Action, type Case, type Claim, type ClaimStatus, type Msg, type Reading, type State, type Toast } from './state'
@@ -22,8 +23,11 @@ const at = <T extends { id: string }>(xs: T[], id: string, f: (x: T) => T) => xs
 const add = (xs: string[], x: string) => (xs.includes(x) ? xs : [...xs, x])
 const front = (xs: string[], x: string) => [x, ...xs.filter((y) => y !== x)]
 
-export function reduce(s0: State, a: Action, now = Date.now()): State {
-  s0 = settle(s0, now) // transfers whose effective date has come
+export function reduce(prev: State, a: Action, now = Date.now()): State {
+  const s0 = before(settle(prev, now), now) // transfers and appointments whose time has come
+  return refused(s0, a, now) ?? after(s0, extra(s0, a, now) ?? base(s0, a, now), a, now)
+}
+function base(s0: State, a: Action, now: number): State {
   const own = platform(s0, a, now)
   if (own) return own
   let s = s0

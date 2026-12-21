@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Chart } from './hospital'
+import { Results } from './ResultsCard'
 import { count } from './count'
 import { completeness, EVENTS, KPIS, measure, sampleDay, stampsUnder, UNITS, type Ev, type Stamp } from './kpi'
 import { affiliationAt } from './places'
@@ -32,6 +33,8 @@ export function Kpis() {
       <p className="small"><T ar="حسب جهة التبعية في يوم القياس:" en="By affiliation on the day measured:" /></p><div className="row">{s.bodies.filter((b) => s.facs.some((f) => f.id in UNITS && affiliationAt(f, AT).body === b.id)).map((b) => <Btn key={b.id} kind="sm" x={b.name} pressed={body === b.id} go={() => { setBody(b.id); setUnit('') }} />)}</div><p className="small muted"><T ar="كل زيارة تُحسب على الجهة التي كانت المنشأة تتبعها في يومها، فالنقل اللاحق لا يغيّر مؤشرًا سابقًا." en="Each visit counts under the body the facility belonged to that day, so a later transfer never changes an earlier indicator." /></p>
       <p className="small"><T ar="اكتمال البيانات: " en="Data completeness: " /><b className="ltr">{done}%</b> <span className="muted"><T ar="من الزيارات تحمل كل الأختام المطلوبة، والزيارة الناقصة لا تدخل الحساب ولا تُخمَّن" en="of visits carry every required stamp; an incomplete visit is left out, never guessed" /></span></p>
     </div>
+    <Results />
+    <h2><T ar="زمن الخدمة" en="Service times" /></h2>
     <div className="cols two">{KPIS.map((x) => {
       const r = measure(DAY, x, unit || undefined), ok = r.median <= x.target
       return <button key={x.id} type="button" className={`card kpi-card ${open === x.id ? 'on' : ''}`} onClick={() => setOpen(x.id)} aria-pressed={open === x.id}>

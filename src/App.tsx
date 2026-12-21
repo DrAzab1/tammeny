@@ -5,9 +5,16 @@ import { Physio } from './Physio'
 import { FullLog, PatientFile } from './screensFile'
 import { l, type L } from './rules'
 import { Doctor, Family, Login, Measure, Sms, Verify, Visits } from './screensCare'
-import { Hospital, Me } from './screensHospital'
+import { CoverScreen, ReferScreen, RxScreen, SamplesScreen } from './screensCare2'
+import { Hospital } from './screensHospital'
+import { Hr } from './screensHr'
+import { Me } from './screensMe'
+import { Between } from './screensNet'
+import { Plan } from './screensPlan'
+import { Built, Suggest } from './screensBuilt'
+import { Roles } from './screensRoles'
 import { About, Controls, Hub, Staff, Views } from './screensHub'
-import { Audit, Claims, Finale, Home, Letters, Ministry, Questions, Roles, Service, Unit } from './screensGov'
+import { Audit, Claims, Finale, Home, Letters, Ministry, Questions, Service, Unit } from './screensGov'
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { load, save } from './storage'
 import { resolve, STORIES } from './stories'
@@ -26,11 +33,12 @@ const TITLE: Partial<Record<Screen, L>> = {
   family: l('تطبيق الأسرة', 'Family app'), sms: l('رسائل ومكالمات', 'SMS and voice'), unit: l('وحدة طب الأسرة بالأشمونين', 'Al-Ashmunein health unit'), claims: l('هيئة التأمين الصحي الشامل · المطالبات (نموذج مقترح)', 'Universal Health Insurance · Claims (proposed model)'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('سجل القرارات', 'Decision log'), audit: l('المراجعة الداخلية', 'Internal Audit'), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('لوحة المتابعة الوطنية', 'National dashboard'), letters: l('المخاطبات', 'Correspondence'),
   hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('معاملات الوزارة', 'Ministry work'), controls: l('الضوابط الرقابية', 'Internal controls'), about: l('عن المنصة وصاحبها', 'About and author'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('المنصة من كل ناحية', 'Every viewpoint'), overview: l('لوحة عامة توضيحية', 'Illustrative overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء التلقائية', 'Automatic performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
 }
+Object.assign(TITLE, { cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: l('الموارد البشرية', 'Human resources'), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), roles: APP.platform } satisfies Partial<Record<Screen, L>>)
 const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Hospital, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism, flows: Flows, healthmap: HealthMap, kpis: Kpis, checkdoc: CheckDoc, before: BeforeAfter, pilot: Pilot, master: Master, security: Security,
-  'svc-rx': Service, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Hospital, 'svc-map': HealthMap,
+  home: () => null, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Hospital, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism, flows: Flows, healthmap: HealthMap, kpis: Kpis, checkdoc: CheckDoc, before: BeforeAfter, pilot: Pilot, master: Master, security: Security, cover: CoverScreen, rx: RxScreen, refer: ReferScreen, samples: SamplesScreen, hr: Hr, between: Between, plan: Plan, built: Built,
+  'svc-rx': RxScreen, 'svc-claims': Service, 'svc-supply': Service, 'svc-hospital': Hospital, 'svc-map': HealthMap,
 }
-const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security']
+const OFFICIAL: Screen[] = ['ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'refer', 'samples', 'hr', 'between', 'plan', 'built']
 const TUNA = { lat: 27.77, lon: 30.74 } // approximate village centre
 
 function Presenter({ s, d, close }: { s: State; d: (a: Action) => void; close: () => void }) {
@@ -48,7 +56,6 @@ function Presenter({ s, d, close }: { s: State; d: (a: Action) => void; close: (
   return <div className="drawer" onClick={(e) => { if (e.target === e.currentTarget) close() }}><div role="dialog" aria-modal="true" aria-label="Presenter">
     <div className="row between"><h1><T ar="المحاكاة والإعدادات" en="Simulation and settings" /></h1><Btn kind="sm" ar="إغلاق" en="Close" go={close} /></div>
     <p className="small muted"><T ar="غيّر ما سيحدث في الزيارة القادمة، وشاهد كيف يتصرف النظام." en="Change what happens in the next visit and see how the system reacts." /></p>
-    <div className="row"><Btn kind="sm" ar="خط أكبر" en="Larger text" pressed={s.big} go={() => d({ t: 'big', on: !s.big })} /></div>
     {opt('face', l('الوجه أمام الكاميرا', 'Face at the camera'), [['match', l('مطابق', 'Match')], ['other', l('شخص آخر', 'Someone else')], ['photo', l('صورة', 'A photo')], ['covered', l('نقاب أو إضاءة ضعيفة', 'Veil or dark')]])}
     {opt('camera', l('كشف الرمش', 'Blink check'), [[false, l('محاكاة', 'Simulated')], [true, l('كاميرا حقيقية', 'Real camera')]])}
     {opt('gps', l('المكان', 'Place'), [['in', l('داخل القرية', 'In village')], ['out', l('خارجها 6 كم', '6 km away')], ['off', l('الـGPS مغلق', 'GPS off')]])}
@@ -96,17 +103,19 @@ export default function App() {
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(false) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
 
   const held = useRef(false), home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' }))
-  const View = VIEW[s.screen], back = s.screen === 'file' ? s.fileFrom : BACK[s.screen], dark = OFFICIAL.includes(s.screen)
+  const View = VIEW[s.screen], way = BACK[s.screen], back = s.screen === 'file' ? s.fileFrom : s.job && way && s.screen !== 'roles' && s.screen !== 'me' && (way === 'home' || way === 'roles') ? (s.job === 'patient' ? 'me' : 'roles') : way, dark = OFFICIAL.includes(s.screen)
   return <Ctx.Provider value={ctx}><div className={`app ${story ? 'has-story' : ''}`}>
     <header className={`bar ${dark ? 'dark' : ''}`}>
       <button type="button" className="logo" aria-label={s.lang === 'en' ? 'Home' : 'الرئيسية'} onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; setPanel(true) }, 600) }} onPointerUp={() => clearTimeout(hold.current)} onPointerLeave={() => clearTimeout(hold.current)} onContextMenu={(e) => e.preventDefault()} onClick={() => { if (!held.current) home() }}><Pulse /></button>
       {back && !story ? <button type="button" className="back" aria-label={s.lang === 'en' ? 'Back' : 'رجوع'} onClick={() => d({ t: 'nav', to: back })}><span className="flip">←</span></button> : null}
       <h2 className="grow"><T x={TITLE[s.screen] ?? (s.screen === 'roles' ? APP.service : APP.platform)} /></h2>
+      {!story && (s.job === 'patient' || s.screen === 'me') && s.whom !== 'street' ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}>🚨 <T ar="طوارئ" en="Emergency" /></button> : null}
+      <button type="button" className="size" aria-pressed={s.big} aria-label={s.lang === 'en' ? 'Large text' : 'خط كبير'} onClick={() => d({ t: 'big', on: !s.big })}>{s.lang === 'en' ? <>A<small>A</small></> : <>أ<small>أ</small></>}</button>
       <div className="langs" role="group" aria-label="Language">{([['ar', 'ع'], ['en', 'EN'], ['both', 'ع+EN']] as [Lang, string][]).map(([k, n]) => <button type="button" key={k} aria-pressed={s.lang === k} onClick={() => d({ t: 'lang', lang: k })}>{n}</button>)}</div>
       <p className="by"><span>{AUTHOR.name.ar}</span><span>© {AUTHOR.year}</span><span lang="en">{AUTHOR.name.en}</span></p>
     </header>
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
-    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home play={play} /> : <View />}
+    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home play={play} /> : <View />}{s.screen === 'home' ? null : <Suggest key={s.screen} />}
       <button type="button" className="author" onClick={() => (story ? undefined : d({ t: 'nav', to: 'about' }))}><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b> © <N>{AUTHOR.year}</N></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b> © {AUTHOR.year}</span><span lang="en" className="ltr tiny">Copyright (c) {AUTHOR.year} Ahmed Mahmoud ElAzab. All rights reserved.</span></button></main>
     <div className="watermark" aria-hidden="true" style={{ backgroundImage: WATERMARK }} />
     {s.toast && !story ? <button type="button" className={`toast ${s.toast.tone}`} role="status" onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null}
@@ -114,7 +123,7 @@ export default function App() {
       <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? raw('leaveStory') : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('إيقاف التشغيل التلقائي', 'Stop auto-play') : l('▶ تشغيل تلقائي للعرض', '▶ Auto-play for presenting')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={() => raw('leaveStory')} /></div></div></div> : null}
     {story ? null : <nav className="tabs" aria-label={s.lang === 'en' ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /><T ar="الرئيسية" en="Home" /></button>
-      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><Icon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.500c2 .8 3.200 2.700 3.500 5.500" /><T ar="غيّر الدور" en="Switch role" /></button>
+      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'job', id: null })}><Icon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-4 3-6 6.5-6s6 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.500c2 .8 3.200 2.700 3.500 5.500" /><T ar="غيّر الدور" en="Switch role" /></button>
       <button type="button" aria-expanded={panel} onClick={() => setPanel(true)}><Icon d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5" /><T ar="المحاكاة" en="Simulation" /></button>
     </nav>}
     {panel ? <Presenter s={s} d={d} close={() => setPanel(false)} /> : null}

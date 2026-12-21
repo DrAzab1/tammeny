@@ -1,17 +1,10 @@
 import { useState } from 'react'
+import { Bars } from './Bars'
+import { Results } from './ResultsCard'
 import { DOCS } from './care'
 import { count } from './count'
 import { finalLevel, l, type L, type Level } from './rules'
-import { Btn, Kpi, LEVEL, N, Pill, T, To, useApp, useT } from './ui'
-
-/** One row of a simple bar chart: label, value, and a bar that shares one scale with its siblings. */
-function Bars({ rows, unit }: { rows: { x: L; v: number; tone?: string }[]; unit: L }) {
-  const t = useT(), max = Math.max(1, ...rows.map((r) => r.v))
-  return <div className="bars" role="table">{rows.map((r) => <div key={r.x.en} className="bar-row" role="row" title={`${t(r.x)}: ${r.v} ${t(unit)}`}>
-    <span role="cell" className="bar-x">{r.tone ? <i className={`dot ${r.tone}`} aria-hidden="true" /> : null}<T x={r.x} /></span>
-    <span role="cell" className="bar-track"><span className={`bar-fill ${r.tone ?? ''}`} style={{ inlineSize: `${(r.v / max) * 100}%` }} /></span>
-    <b role="cell" className="ltr bar-v">{r.v}</b></div>)}</div>
-}
+import { Btn, Kpi, LEVEL, N, Pill, T, To, useApp } from './ui'
 
 /** The end of the guided tour: numbers counted live from what happened in this demo, on this device. */
 export function Overview() {
@@ -33,6 +26,7 @@ export function Overview() {
       <Kpi x={l('خطوات في السجل المختوم', 'Steps in the sealed log')} v={s.log.length} go={() => d({ t: 'nav', to: 'log' })} />
       <Kpi x={l('محاولات أوقفتها الضوابط', 'Attempts stopped by controls')} v={s.blocked.length} tone={s.blocked.length ? 'red' : ''} go={() => d({ t: 'nav', to: 'controls' })} />
     </div>
+    <Results />
     <div className="cols two">
       <div className="card"><h3><T ar="القراءات المنزلية حسب النتيجة" en="Home readings by result" /></h3>
         {done.length ? <Bars unit={l('قراءة', 'readings')} rows={(['green', 'yellow', 'red'] as Level[]).map((k) => ({ x: LEVEL[k], v: by(k), tone: k }))} /> : <p className="small muted"><T ar="لا توجد قراءات بعد. شغّل الجولة أو جرّب دور الرائدة." en="No readings yet. Run the tour or try the visitor role." /></p>}</div>
@@ -64,10 +58,11 @@ function Node({ x, sel, go }: { x: Link; sel: boolean; go: () => void }) {
   return <button type="button" className={`card pick link ${sel ? 'on' : ''}`} aria-pressed={sel} onClick={go}><b><T x={x.name} /></b><Pill tone="yellow" x={l('ربط مقترح', 'Proposed link')} /></button>
 }
 export function Connect() {
-  const [sel, pick] = useState(0), x = LINKS[sel]
+  const { d } = useApp(), [sel, pick] = useState(0), x = LINKS[sel]
   // On a phone the details sit above the list, so bring them into view after a tap.
   const setSel = (i: number) => { pick(i); if (innerWidth < 760) document.querySelector('.core')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   return <>
+    <div className="row"><Btn kind="fill" ar="افتح خريطة الجهات الحية" en="Open the live map of bodies" go={() => d({ t: 'nav', to: 'between' })} /></div>
     <div className="card note small"><T ar="خريطة مقترحة: كل خط هنا اقتراح للنقاش، وليس ربطًا قائمًا. الربط الفعلي يحتاج إلى اتفاق مع كل جهة ومراجعة قانونية وفنية." en="A proposed map: every line here is a proposal for discussion, not an existing connection. Real links need an agreement with each body plus legal and technical review." /></div>
     <div className="hubmap">
       <div className="side"><h3><T ar="داخل الوزارة" en="Inside the Ministry" /></h3>{LINKS.map((y, i) => y.inside ? <Node key={y.name.en} x={y} sel={i === sel} go={() => setSel(i)} /> : null)}</div>
