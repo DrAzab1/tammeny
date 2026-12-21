@@ -1,7 +1,7 @@
 import { Triangle } from './Triangle'
 import { useState } from 'react'
 import qr from './assets/qr.svg'
-import { APP, AUTHOR } from './config'
+import { APP } from './config'
 import { PAID, patientOf } from './engine'
 import { canSee, isLate, isOpen, letterOps, ORGS, type LetterOp, type LetterStatus } from './letters'
 import { partiesOf } from './master'
@@ -50,7 +50,7 @@ function Share() {
 export function Home({ play }: { play: (id: string) => void }) {
   const { s, d } = useApp()
   return <>
-    <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><p><T ar="منظومة طبية موحدة، تحيطها رقابة تحفظ الموارد وتقلل مخاطر الفساد" en="One unified medical system, surrounded by oversight that protects resources and reduces corruption risk" /></p><p><b><T x={AUTHOR.hope} /></b></p>
+    <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><p><T ar="منظومة طبية موحدة، تحيطها رقابة تحفظ الموارد وتقلل مخاطر الفساد" en="One unified medical system, surrounded by oversight that protects resources and reduces corruption risk" /></p>
       <div className="row"><button type="button" className="btn gold" onClick={() => play('tour')}>▶ <T ar="جولة 3 دقائق: رحلة مريض واحد" en="3-minute tour: one patient's journey" /></button><button type="button" className="btn ghost" onClick={() => d({ t: 'nav', to: 'roles' })}><T ar="جرّب بنفسك" en="Try it yourself" /></button></div><div style={{ height: 40 }} />
       <svg className="pulse" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44h330l22-30 34 52 22-22h300l22-34 34 58 22-24h414" fill="none" stroke="#3fcf9f" strokeWidth="3" /></svg></div>
     <h2><T ar="لمن هذه المنظومة؟" en="Who is it for?" /></h2>

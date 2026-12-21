@@ -10,8 +10,6 @@ export const AUTHOR = {
   name: { ar: 'د/ أحمد محمود العزب', en: 'Dr. Ahmed Mahmoud ElAzab' },
   role: { ar: 'متخصص في الحوكمة ومكافحة الفساد', en: 'Governance and anti-corruption specialist' },
   year: 2026,
-  /** The author's own words, in their own voice. */
-  hope: { ar: 'ده اللي بتمنى أشوفه في يوم من الأيام في مصر', en: 'What I hope to see in Egypt one day' },
 }
 
 // PROVISIONAL: must be confirmed by a clinician before any real use.

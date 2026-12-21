@@ -238,6 +238,12 @@ describe('part 6: master data', () => {
 })
 
 describe('part 7: honest figures', () => {
+  it('the site speaks formal Arabic only', () => {
+    const all = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+    const said = /(?<![\u0621-\u0652])(ده|اللي|عشان|علشان|مش|إزاي|ازاي|كده|دلوقتي|عاوز|عايز|مفيش|برضه|لسه)(?![\u0621-\u0652])/
+    expect(Object.keys(all).length).toBeGreaterThan(20)
+    for (const [f, x] of Object.entries(all)) expect(said.exec(x)?.[0], f).toBeUndefined()
+  })
   it('the dashboard works its figures out from the demo data', () => {
     const s = fresh()
     expect(reachedTarget(s.patients, s.readings)).toEqual({ ok: 4, n: 7 })
