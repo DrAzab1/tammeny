@@ -42,7 +42,8 @@ describe('one structure', () => {
   })
   it('shows a team exactly as its members see their superior', () => {
     const go = (id: string): string[] => [id, ...teamOf(id).flatMap(go)], all = [...go('minister@top')]
-    for (const id of all) for (const x of teamOf(id)) expect(bossOf(x), x).toBe(id)
+    // One comparison for everyone: thousands of separate ones take seconds.
+    expect(all.flatMap((id) => teamOf(id).filter((x) => bossOf(x) !== id).map((x) => `${x} is not under ${id}`))).toEqual([])
     const own = all.filter((x) => named(parse(x).place)); expect(new Set(own.map(userOf)).size).toBe(own.length)
   })
   it('names nobody in a real place', () => {
