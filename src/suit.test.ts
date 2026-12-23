@@ -8,7 +8,7 @@ import { ORGS } from './letters'
 import { actorOf, mailOf, waiting } from './mail'
 import { near } from './near'
 import { isSample } from './places'
-import { menuOf, stepsOf } from './roles'
+import { menuOf, stepsOf } from './profile/main/roles'
 import { blocks } from './screensRoles'
 import { initial, type State } from './state'
 

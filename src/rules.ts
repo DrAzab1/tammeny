@@ -1,7 +1,9 @@
 import { CLINICAL, RULES } from './config'
+import { fill } from './profile/words'
 
 export interface L { ar: string; en: string }
-export const l = (ar: string, en: string): L => ({ ar, en })
+/** A text in both languages. Marks such as {leader} take the words of the profile. */
+export const l = (ar: string, en: string): L => fill(ar, en)
 
 export type Level = 'green' | 'yellow' | 'red'
 export type Method = 'face' | 'fingerprint' | 'otp' | 'none'

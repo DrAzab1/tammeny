@@ -1,5 +1,5 @@
 import { Icon } from './Icon'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { useState } from 'react'
 import { SAMPLE_STEPS, slotsFor, specsOpen, type Ref, type Sample, type SampleStep } from './care2'
 import { priceOf } from './care'
@@ -51,7 +51,7 @@ function BillCard({ b }: { b: Bill }) {
   const tap = (f: BillField) => { if (f === 'dx' || f === 'why') { setOpen(f); setV('') } else d({ t: 'billFix', id: b.id, field: f }) }
   const save = (x: string) => { d({ t: 'billFix', id: b.id, field: open!, v: x }); if (x.trim()) setOpen(null) }
   return <div className={`card ${b.status === 'back' ? 'edge-red' : ''}`} data-bill={b.id}><div className="row between"><h3><T x={billLine(s, b)} /></h3><Pill tone={BILL[b.status]![0]} x={BILL[b.status]![1]} /></div>
-    <p className="small muted"><N>{b.id}</N> · <T ar={`${b.amount} ج`} en={`EGP ${b.amount}`} /> · <N>{day(b.ts)}</N>{dxName(b.dx) ? <> · <T x={dxName(b.dx)!} /></> : null}</p>
+    <p className="small muted"><N>{b.id}</N> · <T ar={`${b.amount} ج`} en={`{cur} ${b.amount}`} /> · <N>{day(b.ts)}</N>{dxName(b.dx) ? <> · <T x={dxName(b.dx)!} /></> : null}</p>
     {back ? <div className="card red"><b><T x={back.name} /></b>{b.note ? <span>{b.note}</span> : null}<span className="small"><T x={resendBy(b, NOW)} /></span><div className="row"><Btn kind="sm" x={FIX[back.fix]} go={() => tap(back.fix)} /></div></div> : null}
     {mine ? gaps.map((g) => <div key={g.field} className="line small"><span>✗ <T x={g.msg} /></span><Btn kind="sm" x={FIX[g.field]} go={() => tap(g.field)} /></div>) : null}
     {open === 'dx' ? <DxPick v="" set={save} /> : open === 'why' ? <><Why v={v} set={setV} /><Btn kind="sm" ar="احفظ" en="Save" go={() => save(v)} /></> : null}
@@ -65,7 +65,7 @@ function PreCard({ x }: { x: Tx }) {
 }
 function BillRule({ b }: { b: Bill }) {
   const { s, d } = useApp(), [why, setWhy] = useState(''), [note, setNote] = useState('')
-  return <div className="card"><div className="row between"><h3><T x={billLine(s, b)} /></h3><b><T ar={`${b.amount} ج`} en={`EGP ${b.amount}`} /></b></div><p className="small">{dxName(b.dx) ? <T x={dxName(b.dx)!} /> : null} · <T x={say(b.why)} /></p>
+  return <div className="card"><div className="row between"><h3><T x={billLine(s, b)} /></h3><b><T ar={`${b.amount} ج`} en={`{cur} ${b.amount}`} /></b></div><p className="small">{dxName(b.dx) ? <T x={dxName(b.dx)!} /> : null} · <T x={say(b.why)} /></p>
     <Pick x={l('سبب الإعادة', 'Reason to return')} v={why} set={setWhy} opts={[['', l('اختر', 'Choose')], ...Object.entries(REFUSALS).map(([k, x]) => [k, x.name] as [string, L])]} />
     {why ? <label className="field"><T ar="ملاحظة (اختياري)" en="Note (optional)" /><input value={note} onChange={(e) => setNote(e.target.value)} /></label> : null}
     <div className="row"><Btn kind="sm fill" ar="اقبل وادفع" en="Accept and pay" go={() => d({ t: 'billRule', id: b.id, ok: true })} /><Btn kind="sm red" ar="أعدها للتصحيح" en="Return to fix" go={() => d({ t: 'billRule', id: b.id, ok: false, why: (why || undefined) as Refusal | undefined, note })} /></div></div>
@@ -143,6 +143,6 @@ function SampleCard({ x }: { x: Sample }) {
 export function SamplesScreen() {
   const { s, d } = useApp(), tests = Object.entries(ITEMS).filter(([, x]) => x.kind === 'lab'), [pid, setPid] = useState('p1'), [item, setItem] = useState('kidney'), [tab, setTab] = useState<'list' | 'new'>('list'), fac = facOf(s, s.patients.find((p) => p.id === pid)?.fac)
   return <><Tabs at={tab} go={setTab} xs={[['list', l('عينات اليوم', 'Today’s samples'), s.samples.filter((x) => x.status === 'open').length], ['new', l('عينة جديدة', 'New sample')]]} /><StopCard />
-    {tab === 'new' ? <div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={setPid} opts={people(s)} /><Pick x={l('التحليل', 'Test')} v={item} set={setItem} opts={tests.map(([k, x]) => [k, x.name])} />{fac ? <p className="small muted"><T x={fac.name} /><To /><T x={SAMPLE_STEPS.received} /> · <T ar={`${priceOf(item)} ج (مثال)`} en={`EGP ${priceOf(item)} (sample)`} /></p> : null}<Btn kind="fill" ar="خذ العينة" en="Take the sample" go={() => { d({ t: 'smTake', pid, item, fac: fac?.id ?? 'mal' }); setTab('list') }} /></div>
+    {tab === 'new' ? <div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={setPid} opts={people(s)} /><Pick x={l('التحليل', 'Test')} v={item} set={setItem} opts={tests.map(([k, x]) => [k, x.name])} />{fac ? <p className="small muted"><T x={fac.name} /><To /><T x={SAMPLE_STEPS.received} /> · <T ar={`${priceOf(item)} ج (مثال)`} en={`{cur} ${priceOf(item)} (sample)`} /></p> : null}<Btn kind="fill" ar="خذ العينة" en="Take the sample" go={() => { d({ t: 'smTake', pid, item, fac: fac?.id ?? 'mal' }); setTab('list') }} /></div>
       : <div className="grid wide" data-focus>{s.samples.map((x) => <SampleCard key={x.id} x={x} />)}</div>}</>
 }

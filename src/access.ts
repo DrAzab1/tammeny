@@ -12,10 +12,12 @@ import { heads, rightsOf } from './powers'
 import { l } from './rules'
 import { grantFor, within } from './seats'
 import type { Action, Screen, State } from './state'
+import { HOSTS } from './profile/main/hosts'
+import { UN } from './profile/main/units'
 
 // The one table of permissions: post + unit + capacity. The reducer reads it before every action,
 // so hiding a button is never what protects the data.
-type Who = 'all' | Kind[]
+export type Who = 'all' | Kind[]
 const CARE: Kind[] = ['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'desk'], LEAD: Kind[] = ['exec', 'middle', 'upper', 'aide', 'minister'], DESKS: Kind[] = ['office', 'structure', 'auditor', 'insurer']
 const STAFF: Kind[] = [...CARE, 'visitor', 'stock', ...LEAD, ...DESKS], PLAN: Kind[] = [...LEAD, 'office', 'auditor'], NET: Kind[] = [...LEAD, 'office', 'auditor', 'structure']
 
@@ -80,7 +82,7 @@ export function overLimit(s: State, c: Cap, a: Action): number | null {
 }
 
 /** Internal audit examines, writes and advises. It never approves, pays, publishes or edits, whatever the rank. */
-const AUDIT = 'n28', AUDIT_MAY: Action['t'][] = ['openFile', 'drawSample', 'caseResult', 'audStart', 'flowAdvise', 'revDoc', 'revFind', 'revClose', 'letterNew', 'letterOp', 'letterEdit', 'circOp', 'qualNew', 'hrAsk', 'reqOp', 'ordOp']
+const AUDIT = UN.audit, AUDIT_MAY: Action['t'][] = ['openFile', 'drawSample', 'caseResult', 'audStart', 'flowAdvise', 'revDoc', 'revFind', 'revClose', 'letterNew', 'letterOp', 'letterEdit', 'circOp', 'qualNew', 'hrAsk', 'reqOp', 'ordOp']
 const auditStep = (s: State, id: unknown) => { const t = txOf(s, id), st = t && holder(t) ? t.steps[t.at] : null; return !st || st.verb === 'check' }
 /** The department that owns a workflow. */
 export const flowHome = (type: unknown) => `n${OWNER[type as string] ?? 107}`
@@ -104,14 +106,14 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
-    case 'lineMove': return mine(c, 'n100')
+    case 'lineMove': return mine(c, UN.budget)
     case 'revNew': return !x.by || outside(x.by)
     case 'revDoc': case 'revFind': case 'revClose': { const v = reviewOf(s, x.id); return !v || (v.by === AUDIT ? c.place === AUDIT : c.place !== AUDIT) }
     case 'revGive': case 'revPlan': case 'revFix': case 'revReject': { const v = reviewOf(s, x.id); return !v || mine(c, v.dept) }
     case 'flowSave': case 'flowSubmit': return c.kind === 'structure' || !x.type || c.place === flowHome(x.type)
     case 'flowReview': return c.roles.includes('legal')
     case 'flowPublish': return c.lead && (!x.type || c.place === flowHome(x.type))
-    case 'passGive': case 'passEnd': return c.place === 'n6' || c.place === 'top' && c.kind === 'minister'
+    case 'passGive': case 'passEnd': return c.place === UN.office || c.place === 'top' && c.kind === 'minister'
     case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return !at || c.place === `f:${at}` }
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
@@ -126,7 +128,7 @@ export function may(s: State, c: Cap, a: Action): boolean {
 }
 /** The user who would normally do this. */
 function named(s: State, a: Action): string | null {
-  const x = a as unknown as Any, lead = (b: unknown) => { const p = typeof b === 'string' ? placeOfBody(b) : null; return p === 'n6' ? 'minister@top' : p ? leadOf(p) : null }
+  const x = a as unknown as Any, lead = (b: unknown) => { const p = typeof b === 'string' ? placeOfBody(b) : null; return p === UN.office ? 'minister@top' : p ? leadOf(p) : null }
   switch (x.t) {
     case 'hub': return x.role ? playerOf(x.role as Role) : null
     case 'seat': return x.org || x.rank ? writerFor((x.org as string) ?? s.org, (x.rank as 'staff' | 'manager') ?? 'manager') : null
@@ -143,11 +145,11 @@ function named(s: State, a: Action): string | null {
     case 'svcBack': { const p = s.pauses.find((y) => y.id === x.id); return p ? leadOf(`f:${p.fac}`) : null }
     case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
-    case 'lineMove': return 'head@n100'
+    case 'lineMove': return `head@${UN.budget}`
     case 'revGive': case 'revPlan': case 'revFix': case 'revReject': { const v = reviewOf(s, x.id); return v ? lead(v.dept) : null }
-    case 'flowSave': case 'flowSubmit': case 'flowPublish': return x.type ? `head@${flowHome(x.type)}` : 'head@n101'
-    case 'flowReview': return 'spec@n29'
-    case 'passGive': case 'passEnd': return 'head@n6'
+    case 'flowSave': case 'flowSubmit': case 'flowPublish': return x.type ? `head@${flowHome(x.type)}` : `head@${UN.contracts}`
+    case 'flowReview': return `spec@${UN.legal}`
+    case 'passGive': case 'passEnd': return `head@${UN.office}`
     case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return at ? make(x.t === 'stockUse' && !at.startsWith('mal') ? 'pharm' : 'store', `f:${at}`) : null }
     case 'preAsk': case 'billSend': case 'billFix': return 'accounts@f:mal'
     default: return null
@@ -158,8 +160,6 @@ export function userFor(s: State, a: Action): string | null {
   return [first, ...DEMO_ALL].find((id) => id && may(s, capOf(s, id), a)) ?? null
 }
 export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
-/** Who to sign in as for a screen this account cannot open. */
-const HOSTS: Partial<Record<Screen, string>> = { brief: 'minister@top', me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', stock: 'store@f:mal', 'svc-supply': 'store@f:mal', money: 'spec@n100', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
 
 /** Before every action. A story changes to the right user by itself. Anyone else is stopped, and told who can do it. */

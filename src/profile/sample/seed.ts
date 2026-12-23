@@ -1,13 +1,13 @@
-import { typeOf } from './catalog'
-import { isStop } from './controls'
-import { act, holder, start, type Role, type StartInput, type Tx } from './flow'
-import { seedCharts } from './hospital'
-import { seedBuys } from './money'
-import { seedMaster, type MasterState } from './master'
-import { affiliationAt, facOf, nearest, seedPlaces, type Places } from './places'
-import { seedPlan } from './plan'
-import type { Platform } from './platform'
-import { freshWorkforce } from './workforce'
+import { typeOf } from '../../catalog'
+import { isStop } from '../../controls'
+import { act, holder, start, type Role, type StartInput, type Tx } from '../../flow'
+import { seedCharts } from '../../hospital'
+import { seedBuys } from '../../money'
+import { seedMaster, type MasterState } from '../../master'
+import { affiliationAt, facOf, nearest, seedPlaces, type Places } from '../../places'
+import { seedPlan } from '../../plan'
+import type { Platform } from '../../platform'
+import { freshWorkforce } from '../../workforce'
 
 /** Moves a request forward with complete, honest inputs. Used for sample data and for tests. */
 export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
@@ -42,13 +42,13 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('protocol', 'emp', { title: 'تدريب الأطباء بالمستشفيات الجامعية' }, 2, 3, { unit: 'n4' })
   own('second2', 'emp', { title: 'ندب طبيب تخدير إلى مستشفى الأمل التوضيحي' }, 2, 2, { fac: 'mal' })
   own('second2', 'emp', { title: 'نقل ممرضة بين مستشفيين' }, 1, 1, { fac: 'mal' })
-  own('gap', 'emp', { title: 'سد عجز أطباء التخدير بالمحافظة' }, 0, 1, { unit: 'gov:dma' })
+  own('gap', 'emp', { title: 'سد عجز أطباء التخدير {governorate.by}' }, 0, 1, { unit: 'gov:dma' })
   own('grant', 'emp', { title: 'منحة لتدريب فرق الطوارئ' }, 0, 1, { unit: 'n36' })
   own('appraise', 'emp', { title: 'تقييم مديري الإدارات التابعة' }, 0, 2, { unit: 'n13' })
   own('train', 'emp', { title: 'تدريب العاملين على صرف الاستحقاقات' }, 0, 1, { unit: 'n109' })
   own('train', 'emp', { title: 'تدريب على تغذية مرضى الكلى' }, 0, 1, { unit: 'n112' })
   own('field', 'emp', { title: 'زيارة متابعة لوحدة النور التوضيحية' }, 0, 1, { unit: 'ds:a1' })
-  own('meeting', 'emp', { title: 'اجتماع رؤساء القطاعات' }, 0, 1, { unit: 'n5' })
+  own('meeting', 'emp', { title: 'اجتماع رؤساء {sectors}' }, 0, 1, { unit: 'n5' })
   own('leave', 'emp', { title: 'إجازة 3 أيام' }, 0, 1, { fac: 'tun' })
   tx[tx.length - 1].owner = 'dentist@f:tun'
   own('auditrec', 'emp', { title: 'توصية جرد المخازن كل 3 شهور' }, 1, 5, { fac: 'mal' })

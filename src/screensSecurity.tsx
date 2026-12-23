@@ -13,7 +13,7 @@ const NOW_HAS: { name: L; what: L; to: Screen; see: L }[] = [
 const NEEDS: [L, L][] = [
   [l('سجل على الخادم', 'A log kept on the server'), l('السجل الآن على جهاز المستخدم. في النظام الحقيقي يُحفظ على خادم مستقل، مع نسخة لا يملك أحد تعديلها.', 'The log now sits on the user’s device. A real system keeps it on a separate server, with a copy nobody can edit.')],
   [l('تشفير', 'Encryption'), l('تشفير البيانات عند النقل وعند الحفظ، وإدارة المفاتيح لدى جهة مسئولة.', 'Data encrypted in transit and at rest, with keys managed by a responsible body.')],
-  [l('مراجعة قانونية', 'Legal review'), l('مراجعة وفق قانون حماية البيانات الشخصية رقم 151 لسنة 2020: الموافقة، وحقوق صاحب البيانات، ومدة الحفظ، والإبلاغ عن أي اختراق.', 'Review under Personal Data Protection Law 151 of 2020: consent, the rights of the data subject, retention periods and breach notification.')],
+  [l('مراجعة قانونية', 'Legal review'), l('مراجعة وفق {dataLaw}: الموافقة، وحقوق صاحب البيانات، ومدة الحفظ، والإبلاغ عن أي اختراق.', 'Review under {dataLaw}: consent, the rights of the data subject, retention periods and breach notification.')],
   [l('اختبار أمني', 'Security testing'), l('اختبار اختراق من جهة مستقلة قبل التشغيل، ثم بصورة دورية.', 'An independent penetration test before launch, then at regular intervals.')],
 ]
 /** What protects the data in this demo, and what a real system would still need. */

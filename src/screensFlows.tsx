@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { flowHome } from './access'
 import { nameOfPerson } from './people'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { GROUPS, typesOf } from './catalog'
 import { controlOf } from './controls'
 import { count } from './count'
@@ -13,6 +13,7 @@ import { ServiceCard } from './screensCard'
 import { LawTag } from './screensLegal'
 import { StopCard } from './screensHospital'
 import { Btn, day, N, Pill, T, useApp, useT } from './ui'
+import { UN } from './profile/main/units'
 
 const STATUS: Record<FlowStatus | 'none', [string, L]> = {
   none: ['yellow', l('مسودة لم تُراجع بعد', 'Draft, not reviewed yet')],
@@ -32,7 +33,7 @@ export function Flows() {
   const status: FlowStatus | 'none' = saved?.status ?? 'none', locked = status === 'review' || status === 'reviewed', canEdit = as === 'dept' && !locked
   const problems = flowProblems(type, steps), dept = ownerName(id)
   const change = (f: (x: Step[]) => Step[]) => setEdit({ id, steps: f(steps.map((x) => ({ ...x }))) })
-  const play = (who: 'dept' | 'legal' | 'audit') => { setAs(who); setNote(''); d({ t: 'sign', id: who === 'dept' ? `head@${flowHome(id)}` : who === 'legal' ? 'spec@n29' : 'auditor@n28', quiet: true }) }, advice = s.advice.filter((x) => x.type === id)
+  const play = (who: 'dept' | 'legal' | 'audit') => { setAs(who); setNote(''); d({ t: 'sign', id: who === 'dept' ? `head@${flowHome(id)}` : who === 'legal' ? `spec@${UN.legal}` : `auditor@${UN.audit}`, quiet: true }) }, advice = s.advice.filter((x) => x.type === id)
   const pick = (g: string) => { setGroup(g); setId(TYPES.find((x) => x.group === g)!.id); setEdit(null) }
   return <>
     <div className="card note small"><T ar="عدّل الخطوات، ثم أرسلها للمراجعة والاعتماد." en="Edit the steps, then send for review and approval." /></div>

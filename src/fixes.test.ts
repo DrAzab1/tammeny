@@ -13,7 +13,9 @@ import { loadRef } from './ref'
 import { chartOf, docCode } from './platform'
 import { bpPoints, conditionsOf, latestTests, medsOf, QUEUE_RULE, reachedTarget, sortAlerts } from './record'
 import { initial, type Action, type State } from './state'
-import { resolve, STORIES } from './stories'
+import { resolve, STORIES } from './profile/sample/stories'
+import { PROFILE } from './profile/id'
+import { pick } from './profile/id'
 
 const NOW = 1_800_000_000_000, DAY = 86_400_000
 const run = (s: State, ...a: Action[]) => a.reduce((x, y) => reduce(x, y, NOW), s)
@@ -109,7 +111,7 @@ describe('part 2: clinical rules (provisional)', () => {
 })
 
 describe('part 3: language', () => {
-  const src = import.meta.glob('./*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  const src = import.meta.glob(['./*.{ts,tsx}', './profile/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
   const code = Object.entries(src).filter(([f]) => !f.includes('.test.'))
   it('numbers agree with their nouns', () => {
     const ar = (n: number, id: NounId, obl = false) => count(n, id, obl).ar
@@ -131,13 +133,14 @@ describe('part 3: language', () => {
 describe('part 4: a shared link', () => {
   it('opens the tour in Arabic only, and ignores anything unknown', () => {
     expect(fromUrl('?lang=ar&story=tour')).toEqual({ lang: 'ar', story: 'tour' })
+    expect(fromUrl('?page=rollout')).toEqual({ page: 'rollout' }); expect(fromUrl('?page=log')).toEqual({})
     expect(fromUrl('?lang=en')).toEqual({ lang: 'en' })
     expect(fromUrl('?lang=fr&story=nothing')).toEqual({})
   })
 })
 
 describe('part 5: place of service', () => {
-  it('covers the 27 governorates, with one stored level under two names', async () => {
+  it.runIf(PROFILE === 'main')('covers the 27 governorates, with one stored level under two names', async () => {
     expect([GOVS.length, new Set(GOVS.map((g) => g.id)).size]).toEqual([29, 29])
     expect(GOVS.slice(0, 2).map((g) => isSample(g.id))).toEqual([true, true])
     await loadRef()
@@ -156,7 +159,7 @@ describe('part 5: place of service', () => {
   it('every request carries a facility that gives the service, and the wrong one is refused', () => {
     const s = fresh(), clinic: Action = { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: 'g1' } }, r = run(s, clinic)
     expect([r.tx[0].fac, r.tx[0].body]).toEqual(['mal', 'curative'])
-    expect(crumb(r, r.tx[0].fac, NOW)!.en).toBe('Sample governorate › Sample health district › Al-Amal Sample Hospital · Curative medicine sector')
+    expect(crumb(r, r.tx[0].fac, NOW)!.en).toBe(pick('Sample governorate › Sample health district › Al-Amal Sample Hospital · Curative medicine sector', 'Sample North Province › Sample health district › Al-Amal Sample Hospital · Hospitals branch'))
     expect(run(s, { ...clinic, p: { ...clinic.p, fac: 'ash' } } as Action).stop?.control).toBe('access')
     for (const x of [...s.tx.filter((y) => !y.unit), ...s.claims]) expect(facOf(s, x.fac), x.id).toBeDefined()
     for (const x of s.tx.filter((y) => y.unit)) expect(partyOf(x.unit!), x.id).toBeTruthy()
@@ -192,7 +195,7 @@ describe('part 6: master data', () => {
   it('an approved facility appears in the lists under its body', () => {
     const p = { ar: 'مركز توضيحي', en: 'Sample centre', type: 'family-centre', gov: 'dmb', district: 'b1', body: 'eha', services: ['visit'] }
     const s = run(unit(), { t: 'mdDraft', draft: { kind: 'facility', p } }, ...ok(2))
-    expect(crumb(s, s.facs.at(-1)!.id, NOW)!.en).toBe('Second sample governorate › Fourth sample health district › Sample centre · Healthcare Authority')
+    expect(crumb(s, s.facs.at(-1)!.id, NOW)!.en).toBe(pick('Second sample governorate › Fourth sample health district › Sample centre · Healthcare Authority', 'Sample South Province › Fourth sample health district › Sample centre · Sample Care Network'))
     expect(run(unit(), { t: 'mdDraft', draft: { kind: 'facility', p: { ...p, gov: 'dma', district: 'a1' } } }).stop?.control).toBe('access')
   })
   it('a transfer keeps the full history and leaves past records as they were', () => {
@@ -243,7 +246,7 @@ describe('part 6: master data', () => {
 
 describe('part 7: honest figures', () => {
   it('the site speaks formal Arabic only', () => {
-    const all = import.meta.glob(['./*.ts', './*.tsx', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+    const all = import.meta.glob(['./*.ts', './*.tsx', './profile/**/*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     const said = /(?<![\u0621-\u0652])(ده|اللي|عشان|علشان|مش|إزاي|ازاي|كده|دلوقتي|عاوز|عايز|مفيش|برضه|لسه)(?![\u0621-\u0652])/
     expect(Object.keys(all).length).toBeGreaterThan(20)
     for (const [f, x] of Object.entries(all)) expect(said.exec(x)?.[0], f).toBeUndefined()

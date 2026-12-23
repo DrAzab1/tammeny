@@ -9,6 +9,8 @@ import { govOfDistrict, isSample } from './places'
 import { LEVELS, levelOfUser, rightsOf, type LevelId } from './powers'
 import { loadRef } from './ref'
 import { initial, type Action, type State } from './state'
+import { LIMITS } from './profile/limits'
+import { PROFILE } from './profile/id'
 
 const T0 = Date.now(), DAY = 86_400_000
 beforeAll(async () => { await loadRef() })
@@ -118,7 +120,7 @@ describe('circulars', () => {
 
 describe('each level has its own authority', () => {
   const who: Record<string, LevelId> = { 'minister@top': 'minister', 'advisor@top': 'aide', 'head@n1': 'sector', 'head@n13': 'central', 'head@n57': 'general', 'head@n109': 'general', 'head@n112': 'unit', 'under@gov:dma': 'dir', 'dhead@ds:a1': 'dist', 'hhead@f:mal': 'fac', 'uhead@f:tun': 'fac', 'ward@f:mal/obgyn': 'ward', 'spec@n100': 'staff' }
-  it('puts every post on one level, and no two levels have the same rights', () => {
+  it.runIf(PROFILE === 'main')('puts every post on one level, and no two levels have the same rights', () => {
     for (const [id, k] of Object.entries(who)) expect(levelOfUser(id), id).toBe(k)
     const all = Object.values(LEVELS).map(({ name: _n, sees: _s, like: _l, circ, ...r }) => JSON.stringify([circ?.en ?? null, r])), lead = all.slice(0, 10)
     expect(new Set(lead).size).toBe(lead.length)
@@ -133,7 +135,7 @@ describe('each level has its own authority', () => {
     expect(['head@n1', 'under@gov:dma', 'dhead@ds:a1', 'hhead@f:mal', 'advisor@top'].map(send)).toEqual([true, true, true, false, false])
   })
   it('stops a final approval above the limit of the post, and names who can give it', () => {
-    let s = as('spec@n100'); s = { ...s, role: 'emp' }; s = run(s, { t: 'txStart', type: 'purchase', p: { title: 'أجهزة توضيحية', amount: 60_000, vendor: 'v', line: 'ln17', buy: 'b6', qty: 5 } } as Action); const t = s.tx.find((x) => x.title === 'أجهزة توضيحية')!
+    let s = as('spec@n100'); s = { ...s, role: 'emp' }; s = run(s, { t: 'txStart', type: 'purchase', p: { title: 'أجهزة توضيحية', amount: LIMITS.head * 0.6, vendor: 'v', line: 'ln17', buy: 'b6', qty: 5 } } as Action); const t = s.tx.find((x) => x.title === 'أجهزة توضيحية')!
     expect(t.steps[0].verb).toBe('approve')
     const low = run(as('uhead@f:tun', s), { t: 'txAct', id: t.id, op: 'ok', p: {} } as Action); expect([low.stop?.control, low.tx.find((x) => x.id === t.id)!.at]).toEqual(['limit', 0])
     const up = as(low.pass!, low); expect(overLimit(up, capNow(up)!, { t: 'txAct', id: t.id, op: 'ok', p: {} } as Action)).toBeNull()

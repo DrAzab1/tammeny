@@ -3,7 +3,7 @@ import { reduce } from './engine'
 import { holder } from './flow'
 import { amountsOf, buyLeft, chain, costOf, isCommitted, stockOf } from './money'
 import { initial, type Action, type State } from './state'
-import { STORIES } from './stories'
+import { STORIES } from './profile/sample/stories'
 
 const T0 = 1_800_000_000_000, DAY = 86_400_000, fresh = () => initial('both', T0)
 const run = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T0), s)

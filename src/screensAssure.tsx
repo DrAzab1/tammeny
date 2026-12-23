@@ -6,7 +6,7 @@ import { dep } from './org'
 import { nameOfPerson } from './people'
 import { bodyOf, FIND_ST, N as node, type Review } from './relations'
 import { l, type L } from './rules'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { Tabs } from './screensHospital'
 import { Btn, clock, day, Kpi, N, NOW, Pill, T, To, useApp } from './ui'
 
@@ -33,7 +33,7 @@ export function Recommendations() {
   const send = () => { d({ t: 'letterNew', to: 'minister', subject: s.lang === 'en' ? 'Internal audit report' : 'تقرير المراجعة الداخلية', body: s.lang === 'en' ? `Open findings: ${open.length}. Past their date: ${late.length}. Rejected: ${against.length}.` : `ملاحظات مفتوحة: ${open.length}. فات موعدها: ${late.length}. مرفوضة: ${against.length}.`, urgent: false }); d({ t: 'nav', to: 'letters' }) }
   return <><div className="grid"><Kpi x={l('ملاحظات مفتوحة', 'Open findings')} v={open.length} /><Kpi x={l('فات موعدها', 'Past their date')} v={late.length} tone={late.length ? 'red' : 'green'} /><Kpi x={l('رفضتها الإدارة', 'Rejected')} v={against.length} /></div>
     <div className="cols two"><div className="card"><h2><T ar="توصيات فات موعدها" en="Recommendations past their date" /></h2>{late.length ? late.map((x) => <FindLine key={x.f.id} x={x} />) : none}</div><div className="card"><h2><T ar="ملاحظات مرفوضة وأسبابها" en="Rejected findings and reasons" /></h2>{against.length ? against.map((x) => <FindLine key={x.f.id} x={x} />) : none}</div></div>
-    <div><Btn kind="fill" ar="اكتب التقرير إلى الوزير" en="Write the report to the Minister" go={send} /></div></>
+    <div><Btn kind="fill" ar="اكتب التقرير إلى {leader}" en="Write the report to {leader}" go={send} /></div></>
 }
 export function RiskRegister() {
   const { s, d } = useApp()

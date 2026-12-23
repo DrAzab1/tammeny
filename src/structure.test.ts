@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import REFERENCE from './data/reference.json'
-import LISTS from './data/lists.json'
+import REFERENCE from './profile/main/data/reference.json'
+import LISTS from './profile/main/data/lists.json'
 import { reduce } from './engine'
 import { NODES } from './org'
 import { AUTHORITIES, bossOf, chainOf, leadOf, named, nameOfPerson, parse, peopleAt, rung, RUNGS, teamOf, titleOf, unitAbove, unitsUnder, userOf } from './people'
@@ -8,6 +8,7 @@ import { BODIES, FAC_TYPES, GOVS, isSample, SAMPLE_GOVS } from './places'
 import { loadRef, REF } from './ref'
 import { grantFor, holderOf, mayApprove } from './seats'
 import { initial, type Action, type State } from './state'
+import { PROFILE } from './profile/id'
 
 const T0 = Date.now(), DAY = 86_400_000
 const fresh = () => initial('both', T0), run = (s: State, ...xs: Action[]) => xs.reduce((x, a) => reduce(x, a, T0), s), admin = () => run(fresh(), { t: 'hub', role: 'master' })
@@ -16,7 +17,7 @@ beforeAll(async () => { await loadRef() })
 
 describe('places from the reference list', () => {
   it('keeps the short lists equal to the reference file', () => { for (const [k, v] of Object.entries(LISTS)) expect(v, k).toEqual((REFERENCE as unknown as Record<string, unknown>)[k]) })
-  it('knows every type, body and district of every facility', () => {
+  it.runIf(PROFILE === 'main')('knows every type, body and district of every facility', () => {
     expect(REF.now!.facs).toHaveLength(REFERENCE.facilities.length)
     for (const f of REF.now!.facs) { expect(FAC_TYPES.some((x) => x.id === f.type) && BODIES.some((x) => x.id === f.body), f.name).toBe(true); expect(REF.now!.districts.some((d) => d.id === f.district && d.gov === f.gov), f.name).toBe(true) }
   })
@@ -46,19 +47,19 @@ describe('one structure', () => {
     expect(all.flatMap((id) => teamOf(id).filter((x) => bossOf(x) !== id).map((x) => `${x} is not under ${id}`))).toEqual([])
     const own = all.filter((x) => named(parse(x).place)); expect(new Set(own.map(userOf)).size).toBe(own.length)
   })
-  it('names nobody in a real place', () => {
+  it.runIf(PROFILE === 'main')('names nobody in a real place', () => {
     expect(nameOfPerson('under@gov:cai').ar).toBe('شاغل الوظيفة غير مسجل'); expect(nameOfPerson(`hhead@f:${REF.now!.facs.find((f) => f.type.startsWith('hospital'))!.id}`).ar).toBe('شاغل الوظيفة غير مسجل')
     expect(nameOfPerson(`under@gov:${SAMPLE_GOVS[0].id}`).ar).not.toBe('شاغل الوظيفة غير مسجل')
   })
-  it('follows the law: leading posts head a sector, a central administration or a general department', () => {
+  it.runIf(PROFILE === 'main')('follows the law: leading posts head a sector, a central administration or a general department', () => {
     expect(['head.sector', 'head.central', 'head.general', 'head.unit', 'vice', 'minister'].map((x) => rung(x).cls)).toEqual(['leading', 'leading', 'leading', 'supervisory', 'advisory', 'authority'])
     expect(RUNGS.every((x) => rung(x.id).tier)).toBe(true); expect(Object.keys(AUTHORITIES)).toContain('uhia')
   })
-  it('takes department names from the approved structure only', () => {
-    const src = import.meta.glob('./*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  it.runIf(PROFILE === 'main')('takes department names from the approved structure only', () => {
+    const src = import.meta.glob(['./*.{ts,tsx}', './profile/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     // Words that also name a clinical service or a subject keep their everyday meaning.
     const care = ['العلاج الطبيعي', 'التغذية العلاجية', 'مكافحة العدوى', 'الأشعة', 'التمريض', 'المنح والبعثات', 'الأمن', 'الصحة الواحدة', 'سلامة المرضى'], titles = NODES.flatMap((n) => [n.name.ar, `قطاع ${n.name.ar}`, `الإدارة العامة ل${n.name.ar}`]).filter((x) => !care.includes(x))
-    for (const [f, t] of Object.entries(src)) if (!f.includes('.test.') && f !== './org.ts') for (const x of titles) expect(t.includes(`'${x}'`), `${f}: ${x}`).toBe(false)
+    for (const [f, t] of Object.entries(src)) if (!f.includes('.test.') && !f.endsWith('/structure.ts')) for (const x of titles) expect(t.includes(`'${x}'`), `${f}: ${x}`).toBe(false)
   })
 })
 

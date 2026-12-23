@@ -29,7 +29,7 @@ const LAYERS: Layer[] = [
   { id: 'epi', tab: l('وبائية', 'Epidemics'), color: '#c5302b', title: l('الخريطة الوبائية', 'Epidemic map'), metric: l('بلاغات الحمى مقارنة بالمعتاد', 'Fever reports against the usual'), unit: '%', flag: 200,
     of: (_, x) => pct(x.fever, x.usual), rule: l('بلاغات الأسبوع ÷ المعتاد. العلامة عند الضعف.', 'This week’s reports ÷ the usual. Marked at double.'), source: l('الأعراض المسجلة في الزيارات', 'Symptoms recorded at visits'), idea: l('رصد التجمعات قبل وصولها إلى الضعف', 'Finding clusters before they double'), decides: l('أين يتحرك فريق الترصد', 'Where the surveillance team goes'),
     parts: (x) => [[l('هذا الأسبوع', 'This week'), x.fever], [l('المعتاد', 'Usual'), x.usual]] },
-  { id: 'money', tab: l('مالية', 'Finance'), color: '#8a5d0a', title: l('الخريطة المالية', 'Finance map'), metric: l('تكلفة المريض المنضبط بالجنيه', 'Pounds per patient on target'), unit: 'egp', flag: 1300,
+  { id: 'money', tab: l('مالية', 'Finance'), color: '#8a5d0a', title: l('الخريطة المالية', 'Finance map'), metric: l('تكلفة المريض المنضبط {money.by}', 'Pounds per patient on target'), unit: 'egp', flag: 1300,
     of: costPer, rule: l('المنصرف على الزيارات ÷ المنضبطين', 'Spent on visits ÷ patients on target'), source: l('بند الزيارات المنزلية في الخطة', 'The home visit line in the plan'), idea: l('تقدير احتياج العام القادم', 'Estimating next year’s need'), decides: l('أين يحقق المبلغ نتيجة أكبر', 'Where money achieves more'),
     parts: (x) => [[l('ضغطهم منضبط', 'On target'), x.ok]] },
 ]

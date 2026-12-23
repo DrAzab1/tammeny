@@ -14,16 +14,34 @@ One reducer (`engine.ts`) handles every action in this order:
 
 | Area | Files |
 |---|---|
-| Places, structure, people, posts | `data/reference.json`, `ref.ts`, `places.ts`, `people.ts`, `posts.ts`, `seats.ts` |
+| Places, structure, people, posts | `ref.ts`, `places.ts`, `people.ts`, `posts.ts`, `seats.ts` |
 | Accounts and permissions | `accounts.ts`, `access.ts`, `powers.ts` |
 | Mail and circulars | `letters.ts`, `mail.ts`, `files.ts` |
-| Patient record | `hospital.ts` (chart, orders), `emr.ts` (bedside), `clinical.ts` (every limit and dose), `dx.ts` (ICD-10 list), `emrSeed.ts` (sample patients) |
+| Patient record | `hospital.ts` (chart, orders), `emr.ts` (bedside), `clinical.ts` (every limit and dose), `dx.ts` (ICD-10 list) |
 | Prescriptions, referrals, samples, claims | `rx.ts`, `care2.ts`, `cover.ts`, `claims.ts` |
 | Requests, plan, relations, workforce | `flow.ts`, `catalog.ts`, `plan.ts`, `relations.ts`, `hr.ts`, `workforce.ts` |
-| Controls and legal basis | `controls.ts`, `probes.ts`, `legal.ts` |
+| Controls and legal basis | `controls.ts`, `legal.ts` |
+| Local settings and sample records | `profile/` (see below) |
 | Storage | `storage.ts` (the `Store` interface), `files.ts` (attachments) |
 
-`data/reference.json` holds names only and loads after the first screen. Lists show one district at a time and cannot be exported.
+`profile/main/data/reference.json` holds names only and loads after the first screen. Lists show one district at a time and cannot be exported.
+
+## Profiles
+
+Everything local lives in `src/profile/`. The other files are the engine and hold no local name, law, amount or limit; `profile.test.ts` checks that on every build.
+
+| Folder or file | What it holds |
+|---|---|
+| `id.ts` | Which profile runs: `?profile=second`, or `VITE_PROFILE` at build time |
+| `words.ts` | Words for the office, the areas, the currency, the outside bodies, plus calendar and rest days |
+| `structure.ts`, `limits.ts`, `legal.ts`, `rights.ts`, `posts.ts`, `places.ts`, `cover.ts` | The value of the current profile for each topic |
+| `main/` | The main profile, and the settings that the second one shares |
+| `second/` | An invented country: 67 units on two levels, one health act, lower limits, another currency and rest day |
+| `sample/` | Invented records, accounts, stories and probes used by the demo |
+
+A text writes `{leader}` or `{governorate}` and `l()` fills in the word of the profile. The engine names a unit by its part (`UN.budget`), never by its number. Each profile keeps its own data in the browser.
+
+The tests run twice, once on each profile. Ten checks run on the main profile only, because they verify its own content: the 112 units, the reference list, the legal counts and the text length.
 
 ## Data model
 
@@ -211,3 +229,15 @@ Assumed values, to be replaced by the Ministry:
 | Review periods offered | `REVIEW_IN` | 30, 60, 90 days |
 | Smallest group shown | `FEW` | 10 |
 | Seeded decisions D-18 to D-21, their costs and targets | `seedCards` | invented |
+
+## Implementation plan
+
+`profile/main/rollout.ts` holds the plan shown on the page: existing systems, stages, baseline, cost, ownership, continuity, and what an adopter changes. Costs stay empty until the site survey.
+
+| Assumed value | Now |
+| --- | --- |
+| First stage | 90 days in one directorate |
+| Longest stop of a critical service | 1 hour |
+| Most data that may be lost | 5 minutes |
+| Backup, and restore test | every day, and every 3 months |
+| Cost period | 5 years |

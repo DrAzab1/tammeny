@@ -11,6 +11,7 @@ import { Pick, StopCard, Tabs } from './screensHospital'
 import { Levels } from './screensPowers'
 import { ACTING, FOLLOWS, holderOf } from './seats'
 import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
+import { UN } from './profile/main/units'
 
 const TABS: ['tree' | 'places' | 'posts' | 'levels', L][] = [['tree', l('الهيكل', 'Structure')], ['places', l('المنشآت', 'Facilities')], ['posts', l('الوظائف والتفويض', 'Posts and delegation')], ['levels', l('صلاحيات المستويات', 'Rights by level')]]
 /** Search ignores the spellings people mix up. */
@@ -58,7 +59,7 @@ function Places() {
   const all = isSample(gov) ? s.facs.filter((f) => f.district === at).map((f) => ({ id: f.id, name: f.name, type: f.type, body: affiliationAt(f, NOW).body })) : [...(ref?.facs ?? []).filter((f) => f.district === at).map((f) => ({ id: f.id, name: l(f.name, f.name), type: f.type, body: f.body })), ...s.facs.filter((f) => f.district === at).map((f) => ({ id: f.id, name: f.name, type: f.type, body: affiliationAt(f, NOW).body }))]
   const xs = all.filter((f) => (kind === 'all' || kindOfType(f.type) === kind) && (!q.trim() || plain(t(f.name)).includes(plain(q.trim())))), f = all.find((x) => x.id === sel) ?? xs[0], own = f ? facOf(s, f.id) : undefined, two = f ? parentsOf(f.body, gov) : null
   return <div className="cols side"><div className="card">
-    <Pick x={l('المحافظة', 'Governorate')} v={gov} set={(g) => { setGov(g); setSel(null) }} opts={GOVS.map((g) => [g.id, g.name])} />
+    <Pick x={l('{governorate}', '{Governorate}')} v={gov} set={(g) => { setGov(g); setSel(null) }} opts={GOVS.map((g) => [g.id, g.name])} />
     {zones.length ? <><Pick x={districtLabel(gov)} v={at} set={(x) => { setDist(x); setSel(null) }} opts={zones.map((x) => [x.id, x.name])} />
       <Pick x={l('النوع', 'Type')} v={kind} set={setKind} opts={[['all', l('كل الأنواع', 'All types')], ['hospital', l('مستشفيات', 'Hospitals')], ['center', l('مراكز طب أسرة', 'Family medicine centres')], ['unit', l('وحدات طب أسرة', 'Family medicine units')], ['office', l('مكاتب صحة', 'Health offices')]]} />
       <label className="field"><T ar="ابحث داخل هذه الإدارة" en="Search within this district" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -70,7 +71,7 @@ function Places() {
 }
 
 function Posts() {
-  const { s, d } = useApp(), admin = s.role === 'master', live = s.grants.filter((g) => g.end > NOW), [p, setP] = useState({ from: 'head@n1', to: 'advisor@top', scope: 'n13', days: 30, no: '' }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
+  const { s, d } = useApp(), admin = s.role === 'master', live = s.grants.filter((g) => g.end > NOW), [p, setP] = useState({ from: `head@${UN.curative}`, to: 'advisor@top', scope: `n${NODES.find((x) => x.level === 'general')!.n}`, days: 30, no: '' }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
   const givers = ['minister@top', ...NODES.filter((n) => n.level === 'sector' || n.level === 'central').map((n) => `head@n${n.n}`)], takers = ['vice@top', 'assistant@top', 'advisor@top', 'aide@top', ...NODES.filter((n) => n.level === 'central').map((n) => `head@n${n.n}`)], full = (x: string) => { const a = titleOf(x), b = placeName(parse(x).place); return parse(x).place === 'top' ? a : l(`${a.ar} · ${b.ar}`, `${a.en} · ${b.en}`) }
   return <><div className="card"><div className="row between"><h2><T ar="التفويضات السارية" en="Delegations in force" /></h2>{admin ? null : <Btn kind="sm" ar="ادخل كمسئول الهيكل" en="Enter as structure administrator" go={() => d({ t: 'hub', role: 'master' })} />}</div>
     {live.length ? live.map((g) => <div key={g.id} className="line"><span><b><T x={full(g.to)} /></b><br /><span className="small"><T ar="يعتمد نيابة عن" en="Approves for" /> <T x={full(g.from)} /> · <T ar="في" en="in" /> <T x={placeName(g.scope)} /></span><br /><span className="small muted"><N>{g.no}</N> · <N>{day(g.start)}</N> - <N>{day(g.end)}</N></span></span>{admin ? <Btn kind="sm red" ar="أنهِ التفويض" en="End it" go={() => d({ t: 'grantEnd', id: g.id })} /> : null}</div>) : <p className="muted"><T ar="لا يوجد تفويض ساري" en="No delegation in force" /></p>}

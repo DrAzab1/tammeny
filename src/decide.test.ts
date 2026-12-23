@@ -9,7 +9,7 @@ import { near } from './near'
 import { typeOf } from './catalog'
 import { isSample } from './places'
 import { initial, type Action, type State } from './state'
-import { STORIES } from './stories'
+import { STORIES } from './profile/sample/stories'
 
 const T0 = Date.now(), DAY = 86_400_000, fresh = () => initial('both', T0), at = (s: State, now: number, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, now), s), run = (s: State, ...xs: Action[]) => at(s, T0, ...xs)
 const ID = fresh().ledger.find((b) => b.who?.ar.includes('نادية'))!.id

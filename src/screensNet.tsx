@@ -4,7 +4,7 @@ import { BothSides, Cards, SharedServices } from './screensAgree'
 import { Icon } from './Icon'
 import type { Attach } from './letters'
 import { FileField, FileList } from './screensMail'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { useState } from 'react'
 import { blank, DecisionCard, DecisionForm, filled, isDecision, reviewsDue, type Form } from './screensDecide'
 import { count } from './count'
@@ -41,7 +41,7 @@ function Map() {
           <Btn kind="sm" ar="بطاقة العلاقة" en="Relation card" go={() => d({ t: 'net', tab: 'cards', rel: r.id })} />
           <h3><T ar="مفتوح الآن" en="Open now" /></h3>{liveItems(s, r, NOW).length ? liveItems(s, r, NOW).map((x, i) => <div key={i} className="line small"><span>{x.late ? <Pill tone="red" x={l('متأخر', 'Late')} /> : null} <T x={x.x} /></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'net', tab: x.tab, sel: x.sel })} /></div>) : none}
           <Btn kind="sm" x={l('اعرض هذه الجهة', 'Show this body')} go={() => to(r.a === me ? r.b : r.a)} /></div> : null}
-        {b.type === 'directorate' ? <div className="card small"><div className="line"><T ar="تتبع فنيًا" en="Technical parent" /><b><T ar="قطاعات الوزارة" en="Ministry sectors" /></b></div><div className="line"><T ar="تتبع إداريًا" en="Administrative parent" /><b>{relsOf(s, me, NOW).filter((x) => x.b === me && x.type === 'admin').map((x) => <T key={x.id} x={name(s, x.a)} />)}</b></div><Btn kind="sm" ar="غيّر التبعية الإدارية" en="Change the administrative parent" go={() => d({ t: 'net', tab: 'edit' })} /></div> : null}
+        {b.type === 'directorate' ? <div className="card small"><div className="line"><T ar="تتبع فنيًا" en="Technical parent" /><b><T ar="{sectors.a} {ministry}" en="{ministry.a} {sectors}" /></b></div><div className="line"><T ar="تتبع إداريًا" en="Administrative parent" /><b>{relsOf(s, me, NOW).filter((x) => x.b === me && x.type === 'admin').map((x) => <T key={x.id} x={name(s, x.a)} />)}</b></div><Btn kind="sm" ar="غيّر التبعية الإدارية" en="Change the administrative parent" go={() => d({ t: 'net', tab: 'edit' })} /></div> : null}
         {past.length ? <details className="card small"><summary><b><T ar={`علاقات سابقة (${past.length})`} en={`Past relations (${past.length})`} /></b></summary>{past.map((x) => <div key={x.id} className="line"><span><T x={REL_TYPES[x.type].name} /> · <T x={name(s, x.a === me ? x.b : x.a)} /></span><N>{day(x.from)} – {day(x.to!)}</N></div>)}</details> : null}</div>
       <div className="stack"><Side x={l('جهات تابعة', 'Below')} xs={down} me={me} rel={s.net.rel} />{peers.length ? <Side x={l('جهات تنسيق', 'Alongside')} xs={peers} me={me} rel={s.net.rel} /> : null}</div></div></>
 }
@@ -95,7 +95,7 @@ function ReqCard({ q }: { q: Req }) {
     {q.st !== 'open' ? null : open ? <><label className="field"><T x={l(`رد ${name(s, q.hold).ar}`, `Answer from ${name(s, q.hold).en}`)} /><input value={text} onChange={(e) => setText(e.target.value)} /></label><div className="row">{q.hold === q.from && !q.arb ? <Btn kind="sm fill" ar="أرسل الرد" en="Send the answer" go={() => op('reply')} /> : <><Btn kind="sm fill" ar="وافق" en="Agree" go={() => op('done')} />{q.arb ? null : <Btn kind="sm" ar="اطلب استكمالًا" en="Ask for more" go={() => op('ask')} />}<Btn kind="sm red" ar="اعتذر" en="Decline" go={() => op('refuse')} /></>}</div></> : <Btn kind="sm" ar="رد على الطلب" en="Answer" go={() => setOpen(true)} />}
     <details><summary className="small"><T ar="خط السير" en="History" /></summary>{q.trail.map((x, i) => <div key={i} className="line small"><span><T x={x.who} />: <T x={x.what} /></span><N>{day(x.ts)}</N></div>)}</details></div>
 }
-const BETWEEN = { directorates: l('بين المديريات', 'Between directorates'), authorities: l('مع الهيئات الصحية', 'With health authorities'), state: l('مع الجهات الحكومية', 'With government bodies') }
+const BETWEEN = { directorates: l('بين {directorates}', 'Between {directorates}'), authorities: l('مع الهيئات الصحية', 'With health authorities'), state: l('مع الجهات الحكومية', 'With government bodies') }
 function Reqs() {
   const { s, d } = useApp(), [f, setF] = useState<keyof typeof BETWEEN | ''>(''), [open, setOpen] = useState(false), [kind, setKind] = useState<ReqKind>('transfer'), k = REQS[kind], drs = registry(s).filter((b) => b.type === 'directorate').map((b) => [b.id, b.name] as [string, L]), [from, setFrom] = useState('dr-dma'), [to, setTo] = useState('dr-dmb'), [text, setText] = useState(''), a = k.from ?? from, b = k.to ?? to
   const xs = s.reqs.filter((q) => !f || REQS[q.kind].between === f)

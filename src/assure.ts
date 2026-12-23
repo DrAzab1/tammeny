@@ -7,6 +7,8 @@ import { dep } from './org'
 import { l, type L } from './rules'
 import type { State } from './state'
 import { typeOf } from './catalog'
+import { U, UN } from './profile/main/units'
+export { seedAssure, seedReview } from './profile/sample/assure'
 
 // Independent oversight. Whoever owns a control runs it, another body follows risk, and internal audit only tests.
 // Risks, scores, the plan and the days are invented examples.
@@ -23,35 +25,13 @@ export type AssureAction = { t: 'aud'; tab: AudTab } | { t: 'audStart'; id: stri
 
 export const scoreOf = (r: Risk) => r.like * r.effect
 export const levelOf = (r: Risk): [string, L] => (scoreOf(r) >= 15 ? ['red', l('عالٍ', 'High')] : scoreOf(r) >= 8 ? ['yellow', l('متوسط', 'Medium')] : ['green', l('منخفض', 'Low')])
-export const auditor = (who: 1 | 2) => (who === 1 ? 'auditor@n28' : colleague('auditor@n28', 2))
+export const auditor = (who: 1 | 2) => (who === 1 ? `auditor@${UN.audit}` : colleague(`auditor@${UN.audit}`, 2))
 export const itemState = (s: State, x: AuditItem): 'planned' | 'running' | 'done' => { const v = s.reviews.find((y) => y.id === x.rev); return !v ? 'planned' : v.finds.length && v.finds.every((f) => f.st === 'closed') ? 'done' : 'running' }
 /** Highest risk first, whatever the quarter. */
 export const planOf = (s: State) => [...s.audits].sort((a, b) => scoreOf(s.risks.find((r) => r.id === b.risk)!) - scoreOf(s.risks.find((r) => r.id === a.risk)!))
 export type Row = { v: Review; f: Find }
 export const findsBy = (s: State, by: string): Row[] => s.reviews.filter((v) => v.by === by).flatMap((v) => v.finds.map((f) => ({ v, f })))
 export const lateFinds = (xs: Row[], now: number) => xs.filter(({ f }) => f.st === 'plan' && !!f.plan && f.plan.due < now)
-
-export function seedAssure(now: number): AssureState {
-  const r = (id: string, ar: string, en: string, owner: number, like: number, effect: number, control: string, nar: string, nen: string): Risk => ({ id, name: l(ar, en), owner, like, effect, control, next: l(nar, nen) })
-  return {
-    aud: 'cases', passes: [], tests: {},
-    risks: [
-      r('k1', 'تجزئة المشتريات لتجنب الاعتماد', 'Purchases split to avoid approval', 101, 4, 4, 'split', 'مراجعة عينة شهرية', 'Review a monthly sample'), r('k2', 'صرف فاتورة مرتين', 'An invoice paid twice', 100, 2, 5, 'invoice', 'مطابقة ربع سنوية', 'Quarterly matching'),
-      r('k3', 'الاطلاع على ملف مريض دون سبب', 'A record opened without a reason', 97, 3, 4, 'glass', 'مراجعة كل فتح طارئ', 'Review every emergency opening'), r('k4', 'معاملات تتأخر دون تصعيد', 'Requests that stall without escalation', 107, 3, 3, 'deadline', 'متابعة أسبوعية', 'Weekly follow-up'),
-      r('k5', 'صرف دواء مع حساسية مسجلة', 'A medicine given despite an allergy', 55, 1, 5, 'allergy', 'اختبار شهري للضابط', 'Monthly control test'), r('k6', 'قرار لصالح قريب أو شريك', 'A decision that favours a relative', 29, 2, 4, 'coi', 'تحديث الإقرارات سنويًا', 'Renew declarations yearly'),
-      r('k7', 'أرقام غير صحيحة في التقارير', 'Wrong numbers in reports', 38, 3, 3, 'report', 'مطابقة عينة مع السجلات', 'Match a sample to records'), r('k8', 'توثيق مؤهل غير صحيح', 'A false qualification accepted', 109, 2, 3, 'qualify', 'مراسلة الجهة المانحة', 'Write to the issuing body'),
-    ],
-    audits: [
-      { id: 'u1', risk: 'k1', title: l('خطوات الشراء واعتمادها', 'Purchase steps and approval'), dept: 101, q: 1, flow: 'purchase' }, { id: 'u2', risk: 'k3', title: l('مراجعة الفتح الطارئ للملفات', 'How emergency openings are reviewed'), dept: 97, q: 1 },
-      { id: 'u3', risk: 'k2', title: l('صرف الفواتير', 'Invoice payment'), dept: 100, q: 2 }, { id: 'u4', risk: 'k4', title: l('مدد المعاملات والتصعيد', 'Request times and escalation'), dept: 107, q: 3 }, { id: 'u5', risk: 'k8', title: l('توثيق المؤهلات', 'Checking qualifications'), dept: 109, q: 4, by: 'auditor@n28', rev: 'rvs3' },
-    ],
-    advice: [{ type: 'purchase', by: 'auditor@n28', ts: now - 60 * DAY, note: 'فصل الاستلام عن الصرف' }],
-  }
-}
-/** The seeded internal review: one recommendation past its date and one finding the department rejected. */
-export const seedReview = (now: number): Review => ({ id: 'rvs3', no: 'A-10', by: N(AUDIT), dept: N(109), title: l('توثيق المؤهلات', 'Checking qualifications'), ts: now - 50 * DAY, docs: [{ id: 'dcs4', name: 'سجل المؤهلات', due: now - 44 * DAY, given: 'كشف 31' }], finds: [
-  { id: 'fds4', text: 'مؤهلات دون خطاب تأكيد', ts: now - 40 * DAY, plan: { act: 'مراسلة الجهات المانحة', owner: 'مدير الاستحقاقات والمزايا', due: now - 6 * DAY }, st: 'plan' },
-  { id: 'fds5', text: 'مدة التحقق تتجاوز المهلة', ts: now - 40 * DAY, st: 'rejected', against: { why: 'المهلة تبدأ من اكتمال المستندات', ts: now - 33 * DAY } }] })
 
 export function assure(s: State, a: { t: string }, now: number): State | null {
   const x = a as AssureAction, unit = dep(AUDIT)
@@ -78,7 +58,7 @@ export function assure(s: State, a: { t: string }, now: number): State | null {
       return hit.length ? tell(out, 'red', `ارتفع الخطر: ${hit[0].name.ar}`, `Risk raised: ${hit[0].name.en}`) : out
     }
     case 'passGive': {
-      const v = s.reviews.find((y) => y.id === x.rev), who = dep(6)
+      const v = s.reviews.find((y) => y.id === x.rev), who = dep(U.office)
       if (!v || !v.by.startsWith('x-')) return s
       if (!(x.days > 0 && x.days <= MAX_DAYS)) return halt(s, now, who, no('deadline', 'المدة من يوم إلى 30 يومًا', 'The period is 1 to 30 days'))
       const b = bodyOf(s, v.by).name, p: FilePass = { id: `fp${s.seq + 1}`, rev: v.id, ts: now, until: now + x.days * DAY, seen: [] }
@@ -91,7 +71,7 @@ export function assure(s: State, a: { t: string }, now: number): State | null {
       if (now >= p.until) return halt(s, now, b, no('access', 'انتهت مدة الملف. اطلب مدة جديدة', 'The file has expired. Ask for a new period'))
       return did(s, now, b, `فتح ملف المراجعة ${v.no} للقراءة`, `Review file ${v.no} opened to read`, { passes: swap(s.passes, p.id, { seen: [...p.seen, now] }) })
     }
-    case 'passEnd': { const p = s.passes.find((y) => y.id === x.id); return p && p.until > now ? did(s, now, dep(6), 'إنهاء ملف القراءة', 'Read-only file ended', { passes: swap(s.passes, p.id, { until: now }) }) : s }
+    case 'passEnd': { const p = s.passes.find((y) => y.id === x.id); return p && p.until > now ? did(s, now, dep(U.office), 'إنهاء ملف القراءة', 'Read-only file ended', { passes: swap(s.passes, p.id, { until: now }) }) : s }
     default: return null
   }
 }

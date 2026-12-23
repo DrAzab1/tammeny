@@ -8,7 +8,7 @@ import { amountsOf, openLines } from './money'
 import { facOf, gives } from './places'
 import { bodyOf, type Order } from './relations'
 import { l, type L } from './rules'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { Pick } from './screensHospital'
 import { Btn, day, N, NOW, Pill, T, useApp } from './ui'
 
@@ -22,7 +22,7 @@ export function DecisionForm({ f, set, to }: { f: Form; set: (f: Form) => void; 
   const { s } = useApp(), ms = measures(s), m = measureOf(s, f.ind) ?? ms[0], opt = (i: number, p: Partial<Form['opts'][0]>) => set({ ...f, opts: f.opts.map((x, j) => (j === i ? { ...x, ...p } : x)) })
   return <div className="stack"><label className="field"><T ar="المشكلة" en="The problem" /><input value={f.problem} onChange={(e) => set({ ...f, problem: e.target.value })} /></label>
     <div className="grid wide"><Pick x={l('المؤشر', 'Indicator')} v={m.id} set={(ind) => set({ ...f, ind })} opts={ms.map((x) => [x.id, x.name])} /><label className="field"><T ar={`المستهدف (الآن ${value(m, m.now(s, NOW))})`} en={`Target (now ${value(m, m.now(s, NOW))})`} /><input inputMode="numeric" value={f.target} onChange={(e) => set({ ...f, target: whole(e.target.value) })} /></label></div>
-    <b className="small"><T ar="البدائل وتكلفة كل منها" en="Options, each with its cost" /></b>{f.opts.map((x, i) => <div key={i} className="opt"><label className="check"><input type="radio" name="opt" checked={f.pick === i} onChange={() => set({ ...f, pick: i })} /><T ar={`البديل ${i + 1}`} en={`Option ${i + 1}`} /></label><input aria-label={`option ${i + 1}`} value={x.name} onChange={(e) => opt(i, { name: e.target.value })} /><input inputMode="numeric" aria-label={`cost ${i + 1}`} placeholder={s.lang === 'en' ? 'Pounds' : 'جنيه'} value={x.cost} onChange={(e) => opt(i, { cost: whole(e.target.value) })} /></div>)}
+    <b className="small"><T ar="البدائل وتكلفة كل منها" en="Options, each with its cost" /></b>{f.opts.map((x, i) => <div key={i} className="opt"><label className="check"><input type="radio" name="opt" checked={f.pick === i} onChange={() => set({ ...f, pick: i })} /><T ar={`البديل ${i + 1}`} en={`Option ${i + 1}`} /></label><input aria-label={`option ${i + 1}`} value={x.name} onChange={(e) => opt(i, { name: e.target.value })} /><input inputMode="numeric" aria-label={`cost ${i + 1}`} placeholder={s.lang === 'en' ? 'Pounds' : '{money.a}'} value={x.cost} onChange={(e) => opt(i, { cost: whole(e.target.value) })} /></div>)}
     <label className="field"><T ar="سبب الاختيار" en="Why this one" /><input value={f.why} onChange={(e) => set({ ...f, why: e.target.value })} /></label>
     <div className="grid wide"><Pick x={l('المسئول عن النتيجة', 'Who answers for the result')} v={to.includes(f.post) ? f.post : to[0] ?? ''} set={(post) => set({ ...f, post })} opts={to.length ? to.map((b) => [b, bodyOf(s, b).name]) : [['', l('اختر الجهات أولًا', 'Choose the bodies first')]]} /><Pick x={l('البند', 'Budget line')} v={f.line} set={(line) => set({ ...f, line })} opts={openLines(s).map((y) => { const n = s.acts.find((a) => a.id === y.act)!.name, z = egp(amountsOf(s, y.id).left); return [y.id, l(`${n.ar} · المتاح ${z.ar}`, `${n.en} · ${z.en} left`)] })} />
       <Pick x={l('موعد المراجعة', 'Review in')} v={String(f.days)} set={(n) => set({ ...f, days: +n })} opts={REVIEW_IN.map((n) => [String(n), count(n, 'day')])} /></div></div>

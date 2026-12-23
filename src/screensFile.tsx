@@ -8,7 +8,7 @@ import { chartOf } from './platform'
 import { bpPoints, conditionsOf, latestTests, medsOf } from './record'
 import { finalLevel, l } from './rules'
 import { Where } from './screensPlace'
-import { STORIES } from './stories'
+import { STORIES } from './profile/sample/stories'
 import { Btn, clock, day, LEVEL, N, Pill, T, Trend, useApp, useT } from './ui'
 
 const MEDS = { yes: l('تناول الدواء', 'Took medicine'), missed: l('نسي الدواء', 'Missed medicine'), out: l('نفد الدواء', 'Medicine ran out') }
@@ -41,7 +41,7 @@ export function PatientFile() {
         {moves.length ? <div className="card"><h2><T ar="العلاج الطبيعي" en="Physiotherapy" /></h2>{moves.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span>{t(EXERCISES.find((e) => e.id === x.ex)!.name)} · {t(l(`ألم ${x.pain}/10`, `pain ${x.pain}/10`))}</span><b><N>{x.best}°</N></b></div>)}</div> : null}
         <div className="card"><h2><T ar="الرسائل" en="Messages" /></h2>{msgs.length ? msgs.slice(-3).map((m) => <p key={m.id} className="small"><T x={m.text} /></p>) : none}</div>
         <div className="card"><h2><T ar="من فتح الملف؟" en="Who opened this file?" /></h2>
-          <p className="small muted"><T ar="ترى هيئة التأمين الأختام فقط، وترى الوزارة أرقامًا مجمّعة، ولا يفتح أيٌّ منهما هذا الملف." en="The insurer sees only the stamps and the Ministry sees only totals. Neither can open this file." /></p>
+          <p className="small muted"><T ar="ترى {insurer} الأختام فقط، وترى {ministry} أرقامًا مجمّعة، ولا يفتح أيٌّ منهما هذا الملف." en="The insurer sees only the stamps and {ministry} sees only totals. Neither can open this file." /></p>
           {views.slice(-6).reverse().map((v, i) => <div key={i} className="line small"><span>{t(v.who)}</span><N>{day(v.ts)} {clock(v.ts)}</N></div>)}</div>
         <div className="card"><h2><T ar="الموافقة" en="Consent" /></h2>
           {p.withdrawn ? <><p className="small"><T ar="القياسات والزيارات الجديدة متوقفة بطلب المريض." en="New readings and visits are stopped at the patient's request." /></p><Btn kind="sm" ar="وافق المريض مجددًا" en="Patient agrees again" go={() => d({ t: 'consent', pid: p.id, on: true })} /></>

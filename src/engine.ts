@@ -256,7 +256,7 @@ function base(s0: State, a: Action, now: number): State {
       log(WHO.system, 'لا رد خلال 10 دقائق، فتحوّل التنبيه إلى طبيب آخر', 'No answer in 10 minutes. Alert moved to a second doctor')
       toast('yellow', 'تحوّل التنبيه إلى الطبيب البديل', 'Alert moved to the second doctor'); break
 
-    case 'voice': msg(uid('m'), a.pid, 'voice', 'مكالمة صوتية: النتيجة نفسها والخطوة التالية باللهجة المصرية', 'Voice call: the same result and next step, in Egyptian Arabic'); break
+    case 'voice': msg(uid('m'), a.pid, 'voice', 'مكالمة صوتية: النتيجة نفسها والخطوة التالية {dialect}', 'Voice call: the same result and next step, {dialect}'); break
     case 'reminder': { const d = medsOf(chartOf(s, a.pid)); msg(uid('m'), a.pid, 'voice', `تذكير: موعد ${d.ar}`, `Reminder: time for ${d.en}`); break }
     case 'reply': msg(uid('m'), a.pid, 'reply', '1 = حسنًا، فهمت', '1 = Got it'); set({ missedCalls: 0 }); break
     case 'noReply': {
@@ -324,8 +324,8 @@ function base(s0: State, a: Action, now: number): State {
       if (a.confirmed) {
         // Widen the check to this person's other paid claims.
         homeClaims(s).filter((c) => c.by === x.by && c.id !== x.claim && PAID.includes(c.status) && !s.cases.some((y) => y.kind === 'sample' && y.claim === c.id)).forEach((c) => openCase('sample', c.by, l(`توسيع الفحص: ${c.id}`, `Wider check: ${c.id}`), c.id))
-        toast('red', 'تأكدت المخالفة: إحالة إلى التحقيق الإداري، وإخطار هيئة التأمين', 'Violation confirmed: sent for disciplinary review, and the insurer was told')
-      } else if (x.kind === 'referral' && x.claim) { claim(x.claim, { status: 'review' }); toast('green', 'لا توجد مخالفة، وعادت المطالبة إلى هيئة التأمين لتقرر فيها', 'No violation. The claim returns to the insurer to decide') }
+        toast('red', 'تأكدت المخالفة: إحالة إلى التحقيق الإداري، وإخطار {insurer}', 'Violation confirmed: sent for disciplinary review, and the insurer was told')
+      } else if (x.kind === 'referral' && x.claim) { claim(x.claim, { status: 'review' }); toast('green', 'لا توجد مخالفة، وعادت المطالبة إلى {insurer} لتقرر فيها', 'No violation. The claim returns to the insurer to decide') }
       else toast('green', 'لا توجد مخالفة، وأُغلقت الحالة', 'No violation. Case closed')
       break
     }

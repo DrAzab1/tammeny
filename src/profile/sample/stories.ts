@@ -1,5 +1,6 @@
-import { l, type L } from './rules'
-import type { Action, Sim } from './state'
+import { l, type L } from '../../rules'
+import type { Action, Sim } from '../../state'
+import { deep } from '../words'
 
 /** `demo` asks the screen to act by itself once the step is shown. */
 export interface Step { cap: L; run: Action[]; demo?: 'tamper' }
@@ -12,7 +13,7 @@ const LOGIN = l('دخلت الرائدة سعاد. الحالة الأخطر ت�
 const VERIFY = l('يرمش الحاج محمد مرتين، فيتأكد حضوره.', 'Hajj Mohamed blinks twice to confirm he is present.')
 const END: Step = { cap: l('انتهت القصة. جرّب الخدمة بنفسك.', 'End of the story. Try the service yourself.'), run: [{ t: 'nav', to: 'finale' }] }
 
-export const STORIES: Story[] = [
+export const STORIES: Story[] = deep([
   {
     id: 'tour', title: l('جولة في 3 دقائق', 'A 3-minute tour'), sub: l('من قراءة في المنزل إلى رد الطبيب والوثيقة', 'From a home reading to the doctor and a document'),
     steps: [
@@ -26,7 +27,7 @@ export const STORIES: Story[] = [
     ],
   },
   {
-    id: 'rescue', title: l('قراءة خطرة من المنزل', 'A dangerous reading at home'), sub: l('قراءة من منزل في قرية تصل حتى الوزارة', 'One reading travels from a village home to the Ministry'),
+    id: 'rescue', title: l('قراءة خطرة من المنزل', 'A dangerous reading at home'), sub: l('قراءة من منزل في قرية تصل حتى {ministry}', 'One reading travels from a village home to {ministry}'),
     steps: [
       { cap: LOGIN, run: start({ reading: 'red', repeat: 'still' }) },
       { cap: VERIFY, run: [{ t: 'openVisit', pid: 'p1' }] },
@@ -37,7 +38,7 @@ export const STORIES: Story[] = [
       { cap: l('وصلت التعليمات إلى الحاج محمد برسالة قصيرة.', 'Hajj Mohamed receives the instructions by SMS.'), run: [{ t: 'nav', to: 'sms' }, { t: 'reply', pid: 'p1' }] },
       { cap: l('ترى الصيدلية الجرعة الجديدة وتجهّزها لخط سير الرائدة.', 'The pharmacy sees the new dose and packs it for the visitor.'), run: [{ t: 'nav', to: 'unit' }] },
       { cap: l('الأختام الأربعة سليمة، فدُفعت المطالبة تلقائيًا.', 'All four stamps are good, so the claim is paid automatically.'), run: [{ t: 'nav', to: 'claims' }] },
-      { cap: l('ترى الوزارة المراكز التي تحتاج إلى تدخل.', 'The Ministry sees which districts need action.'), run: [{ t: 'nav', to: 'ministry' }] },
+      { cap: l('ترى {ministry} المراكز التي تحتاج إلى تدخل.', '{Ministry} sees which districts need action.'), run: [{ t: 'nav', to: 'ministry' }] },
       END,
     ],
   },
@@ -46,7 +47,7 @@ export const STORIES: Story[] = [
     steps: [
       { cap: l('سجّلت رائدة 9 قراءات في 12 دقيقة. سبع منها بالقيمة نفسها، واثنتان خارج القرية.', 'A visitor files 9 readings in 12 minutes. Seven are identical and two are outside the village.'), run: [{ t: 'fraudBatch' }, { t: 'nav', to: 'claims' }] },
       { cap: l('حاول المراجع الدفع، فأُوقف لعدم اكتمال التحقق.', 'The reviewer tries to pay and is stopped: verification is incomplete.'), run: [{ t: 'tryPay', id: 'C-104238' }] },
-      { cap: l('فتح مراجع هيئة التأمين الصحي الشامل فحصًا تفصيليًا.', 'The Universal Health Insurance reviewer opens a full review.'), run: [{ t: 'examine', id: 'C-104238' }] },
+      { cap: l('فتح مراجع {body.ins} فحصًا تفصيليًا.', 'The Universal Health Insurance reviewer opens a full review.'), run: [{ t: 'examine', id: 'C-104238' }] },
       { cap: l('رُفضت المطالبة، وأُحيل بلاغ إلى المراجعة الداخلية.', 'The claim is refused and a report goes to Internal Audit.'), run: [{ t: 'examined', id: 'C-104238', outcome: 'suspect' }] },
       { cap: l('تحقق المراجعة الداخلية في البلاغ، وتسحب عينات عشوائية.', 'Internal Audit looks into the report and draws random samples.'), run: [{ t: 'drawSample' }, { t: 'nav', to: 'audit' }] },
       END,
@@ -85,11 +86,11 @@ export const STORIES: Story[] = [
   {
     id: 'letter', title: l('من مؤشر إلى خطاب', 'From an indicator to a letter'), sub: l('من مؤشر على الشاشة إلى قرار في إدارة صحية', 'From an indicator on screen to action in a health district'),
     steps: [
-      { cap: l('ترى الوزارة 6 قرى في إدارة توضيحية لم تُزر منذ 30 يومًا.', 'The Ministry sees 6 sample villages with no visit for 30 days.'), run: [{ t: 'nav', to: 'ministry' }] },
-      { cap: l('أصبحت التوصية خطابًا رسميًا برقم ومهلة، ونسخة للمديرية.', 'The recommendation becomes an official letter with a number and deadline.'), run: [{ t: 'rec', id: 'visitors' }, { t: 'seat', org: 'disA2', rank: 'manager' }, { t: 'nav', to: 'letters' }] },
+      { cap: l('ترى {ministry} 6 قرى في إدارة توضيحية لم تُزر منذ 30 يومًا.', '{Ministry} sees 6 sample villages with no visit for 30 days.'), run: [{ t: 'nav', to: 'ministry' }] },
+      { cap: l('أصبحت التوصية خطابًا رسميًا برقم ومهلة، ونسخة {directorate.to}.', 'The recommendation becomes an official letter with a number and deadline.'), run: [{ t: 'rec', id: 'visitors' }, { t: 'seat', org: 'disA2', rank: 'manager' }, { t: 'nav', to: 'letters' }] },
       { cap: l('استلمت الإدارة، وكلّف مديرها موظفًا بالرد.', 'The district receives it and the manager assigns it to staff.'), run: [{ t: 'letterOp', id: '@', op: 'receive' }, { t: 'letterOp', id: '@', op: 'assign' }] },
-      { cap: l('انقضت المهلة، فصُعّد الخطاب إلى المديرية تلقائيًا.', 'The deadline passes, so the letter goes up to the directorate.'), run: [{ t: 'letterLate', id: '@' }] },
-      { cap: l('وصل الرد، وأغلق القطاع الموضوع.', 'The answer arrives and the sector closes it.'), run: [{ t: 'letterOp', id: '@', op: 'reply', text: 'تم تكليف 4 رائدات' }, { t: 'seat', org: 'primary', rank: 'manager' }, { t: 'letterOp', id: '@', op: 'close' }] },
+      { cap: l('انقضت المهلة، فصُعّد الخطاب إلى {directorate} تلقائيًا.', 'The deadline passes, so the letter goes up to the {directorate}.'), run: [{ t: 'letterLate', id: '@' }] },
+      { cap: l('وصل الرد، وأغلق {sector} الموضوع.', 'The answer arrives and the {sector} closes it.'), run: [{ t: 'letterOp', id: '@', op: 'reply', text: 'تم تكليف 4 رائدات' }, { t: 'seat', org: 'primary', rank: 'manager' }, { t: 'letterOp', id: '@', op: 'close' }] },
       END,
     ],
   },
@@ -120,24 +121,24 @@ export const STORIES: Story[] = [
       { cap: l('يظهر العجز والزيادة في كل منشأة.', 'Every facility shows its shortage or surplus.'), run: [{ t: 'nav', to: 'staff' }] },
       { cap: l('شغّلت شئون التكليف التوزيع. لكل طبيب مكان وسبب.', 'Assignment affairs runs the placement. Every doctor gets a place and a reason.'), run: [{ t: 'hub', role: 'takleef' }, { t: 'wfRun' }] },
       { cap: l('حاولت شئون التكليف الاعتماد، فأُوقفت: من وزّع لا يعتمد.', 'They try to approve it and are stopped: whoever placed cannot approve.'), run: [{ t: 'wfApprove' }] },
-      { cap: l('اعتمد رئيس القطاع، ونُشرت النتيجة بأسبابها، وانخفض العجز.', 'The sector head approves. Results are published and the shortage falls.'), run: [{ t: 'hub', role: 'profs' }, { t: 'wfApprove' }] },
+      { cap: l('اعتمد رئيس {sector}، ونُشرت النتيجة بأسبابها، وانخفض العجز.', 'The {sector} head approves. Results are published and the shortage falls.'), run: [{ t: 'hub', role: 'profs' }, { t: 'wfApprove' }] },
       END,
     ],
   },
   {
-    id: 'transfer', title: l('نقل تبعية منشأة', 'Transferring a facility'), sub: l('مستشفيات محافظة تنتقل إلى جهة أخرى بخطاباتها', 'A governorate’s hospitals change body, with their letters'),
+    id: 'transfer', title: l('نقل تبعية منشأة', 'Transferring a facility'), sub: l('مستشفيات {governorate.a} تنتقل إلى جهة أخرى بخطاباتها', 'A {governorate}’s hospitals change body, with their letters'),
     steps: [
-      { cap: l('مثال توضيحي، لا يعبّر عن قرار فعلي. ستنتقل مستشفيات محافظة توضيحية إلى جهة أخرى.', 'An illustrative example, not a real decision. A sample governorate’s hospitals will move to another body.'), run: [{ t: 'hub', role: 'master' }, { t: 'hosp', person: 1 }, { t: 'md', tab: 'facs', sel: 'mal' }, { t: 'nav', to: 'master' }] },
+      { cap: l('مثال توضيحي، لا يعبّر عن قرار فعلي. ستنتقل مستشفيات {governorate.a} توضيحية إلى جهة أخرى.', 'An illustrative example, not a real decision. A sample {governorate}’s hospitals will move to another body.'), run: [{ t: 'hub', role: 'master' }, { t: 'hosp', person: 1 }, { t: 'md', tab: 'facs', sel: 'mal' }, { t: 'nav', to: 'master' }] },
       { cap: l('أدخل الموظف الأول النقل مرة واحدة، بتاريخ السريان ورقم القرار.', 'The first employee enters the transfer, with its date and decision number.'), run: [{ t: 'mdDraft', draft: { kind: 'transfer', p: { facs: ['min', 'mal', 'dei'], to: 'smc', at: 0, no: '45/2026 (توضيحي)' } } }] },
       { cap: l('حاول أن يعتمد ما أدخله، فأُوقف: من أدخل لا يعتمد.', 'They try to approve it and are stopped: whoever enters cannot approve.'), run: [{ t: 'mdRule', id: '@', ok: true }] },
       { cap: l('اعتمده زميل آخر، فسرى النقل. يبقى السجل السابق كما هو.', 'A colleague approves and the transfer takes effect. Earlier records stay unchanged.'), run: [{ t: 'hosp', person: 2 }, { t: 'mdRule', id: '@', ok: true }, { t: 'md', tab: 'facs', sel: 'mal' }] },
-      { cap: l('خطاب أُغلق قبل النقل: بقي باسم القطاع العلاجي.', 'A letter closed before the transfer keeps the curative sector.'), run: [{ t: 'seat', org: 'dirA', rank: 'manager', letter: 'm0' }, { t: 'nav', to: 'letters' }] },
+      { cap: l('خطاب أُغلق قبل النقل: بقي باسم {sector} العلاجي.', 'A letter closed before the transfer keeps the curative {sector}.'), run: [{ t: 'seat', org: 'dirA', rank: 'manager', letter: 'm0' }, { t: 'nav', to: 'letters' }] },
       { cap: l('خطاب مفتوح عن المستشفى نفسه: انتقل إلى الجهة الجديدة.', 'An open letter about the same hospital moves to the new body.'), run: [{ t: 'seat', letter: 'm5' }] },
       { cap: l('صدر الخطاب الجديد إلى الجهة الجديدة مباشرة.', 'The new letter goes straight to the new body.'), run: [{ t: 'seat' }, { t: 'letterNew', to: 'smc', subject: 'خطة تشغيل مستشفى الأمل التوضيحي', body: 'برجاء موافاتنا بخطة التشغيل بعد نقل التبعية.', urgent: false, fac: 'mal' }, { t: 'letterOp', id: '@', op: 'approve' }] },
       END,
     ],
   },
-]
+])
 
 STORIES.push(
   {
@@ -168,7 +169,7 @@ STORIES.push(
     id: 'state', title: l('من رقم أحمر إلى نتيجة منشورة', 'From a red figure to a published result'), sub: l('قرار له بند ومستهدف وموعد مراجعة', 'A decision with money, a target and a review date'),
     steps: [
       { cap: l('في الموجز التنفيذي رقم أحمر: مناطق تنقصها شرائط السكر.', 'The executive brief shows a red figure: areas short of glucose strips.'), run: [{ t: 'hub', role: 'minister' }, { t: 'nav', to: 'brief' }] },
-      { cap: l('قرار الوزير له بند ومسئول ومستهدف وموعد مراجعة.', 'The Minister decides: money, an owner, a target and a review date.'), run: [{ t: 'ordNew', from: 'n6', text: 'توفير شرائط السكر في المناطق الناقصة', to: ['dr-dma'], card: { problem: 'مناطق تنقصها شرائط السكر', ind: 'strips', opts: [{ name: 'تسليم الشرائط من مخازن الوحدات', cost: 4_000 }, { name: 'شراء كمية جديدة', cost: 80_000 }], pick: 0, why: 'الرصيد موجود في المخازن', post: 'dr-dma', line: 'ln1', target: 2, days: 30 } }, { t: 'nav', to: 'between' }] },
+      { cap: l('قرار {leader} له بند ومسئول ومستهدف وموعد مراجعة.', '{Leader} decides: money, an owner, a target and a review date.'), run: [{ t: 'ordNew', from: 'n6', text: 'توفير شرائط السكر في المناطق الناقصة', to: ['dr-dma'], card: { problem: 'مناطق تنقصها شرائط السكر', ind: 'strips', opts: [{ name: 'تسليم الشرائط من مخازن الوحدات', cost: 4_000 }, { name: 'شراء كمية جديدة', cost: 80_000 }], pick: 0, why: 'الرصيد موجود في المخازن', post: 'dr-dma', line: 'ln1', target: 2, days: 30 } }, { t: 'nav', to: 'between' }] },
       { cap: l('سلّم مخزن الوحدة 100 شريط إلى الرائدة.', 'The unit’s store hands 100 strips to the visitor.'), run: [{ t: 'ordOp', id: '@', body: 'dr-dma', op: 'ack', as: 'dr-dma' }, { t: 'reorder', id: 'tun-strip351' }, { t: 'stripSend', id: 'tun-strip351' }, { t: 'nav', to: 'stock' }] },
       { cap: l('جاء موعد المراجعة. تحرك المؤشر، فاستمر القرار.', 'The review date comes. The indicator moved, so the decision continues.'), run: [{ t: 'ordDue', id: '@' }, { t: 'ordJudge', id: '@', as: 'n6', say: 'go', why: 'تحقق المستهدف' }, { t: 'net', tab: 'orders' }, { t: 'nav', to: 'between' }] },
       { cap: l('النتيجة منشورة للناس دون أسماء.', 'The result is published, with no names.'), run: [{ t: 'nav', to: 'published' }] },
@@ -180,11 +181,11 @@ STORIES.push(
     steps: [
       { cap: l('نشاط في الهدف الأول ينقصه تمويل.', 'An activity under the first goal is short of funds.'), run: [{ t: 'pl', tab: 'gap' }, { t: 'nav', to: 'plan' }] },
       { cap: l('جهة تموّل هذا المجال، وملخص النشاط جاهز من الخطة.', 'A donor funds this area, and the activity brief is ready.'), run: [{ t: 'pl', tab: 'donors', donor: 'x-d1', sel: 'ac1' }] },
-      { cap: l('مرّت الاتفاقية بالمراجعة القانونية واعتماد الوزير حتى التوقيع.', 'The agreement passes legal review and the Minister’s approval, up to signing.'), run: [{ t: 'dealNew', donor: 'x-d1', act: 'ac1', tool: 'grant', amount: 24 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 29 }, { t: 'dealStep', id: '@', as: 6 }, { t: 'dealStep', id: '@', as: 36 }] },
+      { cap: l('مرّت الاتفاقية بالمراجعة القانونية واعتماد {leader} حتى التوقيع.', 'The agreement passes legal review and {leader}’s approval, up to signing.'), run: [{ t: 'dealNew', donor: 'x-d1', act: 'ac1', tool: 'grant', amount: 24 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 36 }, { t: 'dealStep', id: '@', as: 29 }, { t: 'dealStep', id: '@', as: 6 }, { t: 'dealStep', id: '@', as: 36 }] },
       { cap: l('وصل المبلغ، وصُرف من بند النشاط.', 'The money arrives and is spent from the activity’s line.'), run: [{ t: 'dealPay', id: '@', amount: 24 }, { t: 'spend', line: '@', amount: 12 }] },
       { cap: l('تحرك المؤشر من 18 إلى 34 ألف مريض تحت المتابعة.', 'The indicator moves from 18 to 34 thousand patients followed.'), run: [{ t: 'indSet', act: 'ac1', v: 34, as: 39 }, { t: 'pl', tab: 'tree', sel: 'ac1' }] },
       { cap: l('حاولت جهة ثانية تمويل النشاط نفسه، فأُوقف الطلب. التكلفة مدبَّرة بالفعل.', 'A second source tries to fund the same activity and is stopped. The cost is already covered.'), run: [{ t: 'pl', tab: 'deals' }, { t: 'dealNew', donor: 'x-d2', act: 'ac1', tool: 'loan', amount: 40 }] },
-      { cap: l('عرضت جهة نشاطًا خارج الخطة. سُجّل العرض، وينتظر اعتماد الوزير.', 'Another body offers an activity outside the plan. It waits for the Minister’s approval.'), run: [{ t: 'dealOffer', donor: 'x-d3', text: 'منصة تدريب عن بعد', tool: 'support', amount: 0 }] },
+      { cap: l('عرضت جهة نشاطًا خارج الخطة. سُجّل العرض، وينتظر اعتماد {leader}.', 'Another body offers an activity outside the plan. It waits for {leader}’s approval.'), run: [{ t: 'dealOffer', donor: 'x-d3', text: 'منصة تدريب عن بعد', tool: 'support', amount: 0 }] },
       END,
     ],
   },

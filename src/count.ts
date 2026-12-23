@@ -1,4 +1,5 @@
 import { l, type L } from './rules'
+import { MONEY } from './profile/words'
 
 // Arabic counting: 1 and 2 are said with the noun alone, 3 to 10 take the plural, 11 to 99 the accusative singular.
 interface Noun { one: string; two: string; obl: string; few: string; many: string; all: string; en: [string, string] }
@@ -33,7 +34,7 @@ export const NOUNS = {
   month: noun('شهر واحد | شهران | شهرين | أشهر | شهرًا | شهر | month | months'),
   year: noun('سنة واحدة | سنتان | سنتين | سنوات | سنة | سنة | year | years'),
   time: noun('مرة واحدة | مرتان | مرتين | مرات | مرة | مرة | time | times'),
-  pound: noun('جنيه واحد | جنيهان | جنيهين | جنيهات | جنيهًا | جنيه | pound | pounds'),
+  pound: noun(MONEY),
 } satisfies Record<string, Noun>
 export type NounId = keyof typeof NOUNS
 

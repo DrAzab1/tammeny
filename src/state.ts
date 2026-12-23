@@ -1,5 +1,5 @@
 import type { Rank } from './letters'
-import { INPATIENTS } from './emrSeed'
+import { INPATIENTS } from './profile/sample/emrSeed'
 import { seedModules, withRx, type ModuleAction, type Modules } from './modules'
 import type { MasterAction, MasterState } from './master'
 import { dep } from './org'
@@ -8,11 +8,11 @@ import type { Platform, PlatformAction } from './platform'
 import { priceOf } from './care'
 import type { Claim, ClaimStatus, HomeClaim } from './claims'
 import { seedBills } from './cover'
-import { seedPlatform } from './seed'
+import { seedPlatform } from './profile/sample/seed'
 import { l, reasonFor, type Gps, type L, type Level, type Method, type Stamps, type Vitals } from './rules'
 
 export type Screen =
-  | 'home' | 'brief' | 'published' | 'openings' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree' | 'legal'
+  | 'home' | 'brief' | 'published' | 'rollout' | 'openings' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree' | 'legal'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'stock' | 'money' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
@@ -43,6 +43,8 @@ export interface State extends Platform, Places, MasterState, Modules {
 
 import './care'
 import './clinical'
+import { U } from './profile/main/units'
+import { deep } from './profile/words'
 export type Action =
   | PlatformAction | MasterAction | ModuleAction
   | { t: 'nav'; to: Screen } | { t: 'lang'; lang: Lang } | { t: 'sim'; patch: Partial<Sim> } | { t: 'toast'; toast: Omit<Toast, 'id'> | null }
@@ -62,8 +64,8 @@ export type Action =
 
 export const WHO = {
   soad: l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud'), amal: l('الرائدة أمل', 'Visitor Amal R.'), nadia: l('الرائدة نادية', 'Visitor Nadia S.'),
-  mona: l('د. منى حسن', 'Dr. Mona Hassan'), unit: l('وحدة الزهور التوضيحية', 'Al-Zohour sample unit'), insurer: l('مراجع المطالبات · هيئة التأمين الصحي الشامل', 'Claims reviewer, Universal Health Insurance Authority'),
-  audit: dep(28), ministry: l('الوزارة', 'Ministry'), system: l('النظام', 'System'), physio: l('العلاج الطبيعي', 'Physiotherapy'),
+  mona: l('د. منى حسن', 'Dr. Mona Hassan'), unit: l('وحدة الزهور التوضيحية', 'Al-Zohour sample unit'), insurer: l('مراجع المطالبات · {body.ins}', 'Claims reviewer, {body.ins}'),
+  audit: dep(U.audit), ministry: l('{ministry}', '{ministry.a}'), system: l('النظام', 'System'), physio: l('العلاج الطبيعي', 'Physiotherapy'),
 }
 export const PLACE = { tuna: l('قرية النور', 'Al-Nour village'), ash: l('قرية الزهور', 'Al-Zohour village'), delga: l('قرية الوادي', 'Al-Wadi village'), ps: l('مدينة الشاطئ', 'Al-Shatea town'), minya: l('مدينة الأمل', 'Al-Amal town') }
 /** The health unit each sample village is registered with. */
@@ -77,7 +79,7 @@ const A = (id: string, pid: string, level: Level, info: L, ts: number): Alert =>
 
 export function initial(lang: Lang = 'both', now = Date.now()): State {
   const MIN = 60_000, seeded = seedPlatform(now)
-  return {
+  return deep({
     lang, screen: 'home', seq: 100, toast: null, story: null, touched: [],
     sim: { face: 'match', gps: 'in', device: 'ok', reading: 'red', repeat: 'still', online: true, camera: false },
     auth: freshAuth(),
@@ -108,5 +110,5 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     recs: [],
     ...seeded, ...seedModules(now), charts: withRx(seeded.charts, now),
     org: 'dirA', rank: 'manager', letterId: null,
-  }
+  })
 }

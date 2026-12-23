@@ -19,7 +19,7 @@ import { Brief, Published } from './screensBrief'
 import { About } from './screensAbout'
 import { Home, Services, Stories } from './screensHome'
 import { Acting, hasPeople, hasSim, TxSim, VISIT } from './picks'
-import { inRole } from './roles'
+import { inRole } from './profile/main/roles'
 import { Icon } from './Icon'
 import { Controls, Hub, Staff, Views } from './screensHub'
 import { Audit, Claims, Finale, Ministry, Questions, Service, Unit } from './screensGov'
@@ -27,7 +27,7 @@ import { clearFiles } from './files'
 import { Letters } from './screensMail'
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { load, save } from './storage'
-import { resolve, STORIES } from './stories'
+import { resolve, STORIES } from './profile/sample/stories'
 import { Flows } from './screensFlows'
 import { Kpis } from './screensKpi'
 import { BeforeAfter, CheckDoc, Pilot } from './screensExtra'
@@ -38,23 +38,26 @@ import { Tree } from './screensTree'
 import { dep } from './org'
 import { LawTag, Legal } from './screensLegal'
 import { BY_SCREEN } from './legal'
+import { PROFILE } from './profile/id'
+import { openProfile, Rollout } from './screensRollout'
 import { MoneyScreen, StockScreen } from './screensMoney'
 import { Security } from './screensSecurity'
 import { Connect, Overview, Tourism } from './screensTour'
 import { BACK, backOf, Btn, Contact, Ctx, Pulse, T, useApp } from './ui'
+import { U } from './profile/main/units'
+import { VILLAGE } from './profile/main/places'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
-  family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(28), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
+  family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(U.audit), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
   openings: l('الفتح الطارئ للملفات', 'Emergency openings'), hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
 }
-Object.assign(TITLE, { brief: l('الموجز التنفيذي', 'Executive brief'), published: l('ما ننشره للناس', 'What we publish'), cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: dep(27), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), services: l('كل الخدمات', 'All services'), stories: l('القصص', 'Stories'), tree: l('هيكل الوزارة', 'Ministry structure'), 'svc-claims': l('مطالبات التأمين', 'Insurance claims'), legal: l('الأساس القانوني', 'Legal basis'), 'svc-supply': l('الإمداد والتموين', 'Supply chain'), stock: l('رصيد المخازن والأجهزة', 'Stock and devices'), money: l('أين ذهب المال؟', 'Where did the money go?') } satisfies Partial<Record<Screen, L>>)
+Object.assign(TITLE, { brief: l('الموجز التنفيذي', 'Executive brief'), published: l('ما ننشره للناس', 'What we publish'), rollout: l('خطة التطبيق', 'Implementation plan'), cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: dep(U.staff), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), services: l('كل الخدمات', 'All services'), stories: l('القصص', 'Stories'), tree: l('هيكل {ministry}', '{ministry.a} structure'), 'svc-claims': l('مطالبات التأمين', 'Insurance claims'), legal: l('الأساس القانوني', 'Legal basis'), 'svc-supply': l('الإمداد والتموين', 'Supply chain'), stock: l('رصيد المخازن والأجهزة', 'Stock and devices'), money: l('أين ذهب المال؟', 'Where did the money go?') } satisfies Partial<Record<Screen, L>>)
 export const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, brief: Brief, published: Published, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Emr, openings: Openings, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism, flows: Flows, healthmap: HealthMap, kpis: Kpis, checkdoc: CheckDoc, before: BeforeAfter, pilot: Pilot, master: Master, security: Security, cover: CoverScreen, rx: RxScreen, refer: ReferScreen, samples: SamplesScreen, hr: Hr, between: Between, plan: Plan, built: Built, services: Services, stories: Stories, tree: Tree, legal: Legal,
+  home: () => null, brief: Brief, published: Published, rollout: Rollout, roles: Roles, login: Login, visits: Visits, verify: Verify, reading: Measure, doctor: Doctor, family: Family, sms: Sms, unit: Unit, claims: Claims, ministry: Ministry, finale: Finale, letters: Letters, audit: Audit, questions: Questions, physio: Physio, file: PatientFile, log: FullLog, hospital: Emr, openings: Openings, me: Me, hub: Hub, controls: Controls, about: About, staff: Staff, views: Views, overview: Overview, connect: Connect, tourism: Tourism, flows: Flows, healthmap: HealthMap, kpis: Kpis, checkdoc: CheckDoc, before: BeforeAfter, pilot: Pilot, master: Master, security: Security, cover: CoverScreen, rx: RxScreen, refer: ReferScreen, samples: SamplesScreen, hr: Hr, between: Between, plan: Plan, built: Built, services: Services, stories: Stories, tree: Tree, legal: Legal,
   'svc-rx': RxScreen, 'svc-claims': Service, 'svc-supply': StockScreen, stock: StockScreen, money: MoneyScreen, 'svc-hospital': Emr, 'svc-map': HealthMap,
 }
-const OFFICIAL: Screen[] = ['brief', 'published', 'ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'openings', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'refer', 'samples', 'hr', 'between', 'plan', 'built', 'tree', 'legal', 'stock', 'money']
-const TUNA = { lat: 27.77, lon: 30.74 } // approximate village centre
+const OFFICIAL: Screen[] = ['brief', 'published', 'rollout', 'ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'openings', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'refer', 'samples', 'hr', 'between', 'plan', 'built', 'tree', 'legal', 'stock', 'money']
 
 /** Language and text size, and a clean start. */
 function Settings({ close }: { close: () => void }) {
@@ -77,7 +80,7 @@ function Presenter({ close }: { close: () => void }) {
     setGps(l('جارٍ تحديد الموقع...', 'Locating...'))
     if (!navigator.geolocation) { setGps(l('الجهاز لا يدعمGPS', 'GPS is not available here')); return }
     navigator.geolocation.getCurrentPosition(({ coords: c }) => {
-      const rad = Math.PI / 180, h = Math.sin(((c.latitude - TUNA.lat) * rad) / 2) ** 2 + Math.cos(c.latitude * rad) * Math.cos(TUNA.lat * rad) * Math.sin(((c.longitude - TUNA.lon) * rad) / 2) ** 2, km = 12742 * Math.asin(Math.sqrt(h))
+      const rad = Math.PI / 180, h = Math.sin(((c.latitude - VILLAGE.lat) * rad) / 2) ** 2 + Math.cos(c.latitude * rad) * Math.cos(VILLAGE.lat * rad) * Math.sin(((c.longitude - VILLAGE.lon) * rad) / 2) ** 2, km = 12742 * Math.asin(Math.sqrt(h))
       d({ t: 'sim', patch: { gps: km <= RULES.geofenceKm ? 'in' : 'out' } })
       setGps(l(`أنت على بعد ${Math.round(km)} كم من قرية النور`, `You are ${Math.round(km)} km from Al-Nour village`))
     }, () => setGps(l('الموقع غير متاح أو مرفوض', 'Location unavailable or refused')), { timeout: 10_000 })
@@ -114,7 +117,7 @@ export default function App() {
     raw([{ t: 'reset' }, { t: 'story', id, step }, ...st.steps.slice(0, step + 1).flatMap((x) => x.run)])
   }, [])
   // A shared link can open the tour directly, for example ?lang=ar&story=tour
-  useEffect(() => { const { story } = fromUrl(location.search); if (story) goStep(story, 0) }, [goStep])
+  useEffect(() => { const { story, page } = fromUrl(location.search); if (story) goStep(story, 0); else if (page) raw({ t: 'nav', to: page }) }, [goStep])
   const play = useCallback((id: string) => { from.current = shown.current; goStep(id, 0) }, [goStep]), leave = () => { raw('leaveStory'); raw({ t: 'nav', to: from.current }); from.current = 'home' }, ctx = useMemo(() => ({ s, d, play }), [s, d, play])
   const story = s.story ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0
 
@@ -156,6 +159,7 @@ export default function App() {
         {sim ? <button type="button" className="btn sm with" aria-expanded={panel === 'sim'} onClick={() => setPanel('sim')}><Icon n="sim" size={18} /><T ar="المحاكاة" en="Simulation" /></button> : null}
         {sos ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}><Icon n="sos" size={20} /><T ar="طوارئ" en="Emergency" /></button> : null}</div> : null}
     </header>
+    {PROFILE !== 'main' ? <div className="proto"><T ar="بلد توضيحي مؤلف" en="Invented sample country" /> <button type="button" className="back-main" onClick={() => openProfile('main')}><T ar="العودة إلى الملف الأساسي" en="Back to the main profile" /></button></div> : null}
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
     <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<View /></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
       <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><Contact /><span className="ltr">© {AUTHOR.year}</span></footer></main>

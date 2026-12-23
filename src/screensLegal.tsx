@@ -9,9 +9,10 @@ import { CATALOG } from './screensHome'
 import { Btn, N, Pill, T, useApp, useT } from './ui'
 
 /** Pages about the platform itself, where everyone sees the tag. */
-const OPEN = ['about', 'before', 'security', 'legal', 'built', 'pilot', 'connect', 'questions']
+const OPEN = ['about', 'rollout', 'before', 'security', 'legal', 'built', 'pilot', 'connect', 'questions']
 const PAGE: Record<string, L> = { security: l('أمان البيانات', 'Data security') }
-const nameOf = (id: string): L => CATALOG.flatMap((g) => g.xs).find((x) => x.to === id)?.name ?? PAGE[id]
+const EXTRA: Record<string, L> = { rollout: l('خطة التطبيق', 'Implementation plan') }
+const nameOf = (id: string): L => CATALOG.flatMap((g) => g.xs).find((x) => x.to === id)?.name ?? PAGE[id] ?? EXTRA[id]
 
 /** The services, requests, controls and removed steps that stand on a rule. */
 export function usesOf(id: string): L[] {

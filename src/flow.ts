@@ -1,20 +1,15 @@
 import { count } from './count'
 import { isStop, type Stop } from './controls'
 import { amountsOf, funded, type Fund, type Goods, type Wanted } from './money'
-import { dep, sectorName } from './org'
 import { l, type L } from './rules'
+export { LIMITS } from './profile/limits'
+import { LIMITS } from './profile/limits'
+export { ROLES } from './profile/main/steps'
+import { ROLES } from './profile/main/steps'
 
 // One engine runs every request: who holds it now, what they may do, by when, and what stops it.
 // Roles, limits, deadlines and steps are illustrative and must be matched to the real regulations.
-const R = (ar: string, en: string) => l(ar, en)
-export const ROLES = {
-  citizen: R('المواطن', 'Citizen'), emp: R('موظف الإدارة الطالبة', 'Requesting employee'), head: R('مدير الإدارة', 'Department head'), sector: R('رئيس القطاع المختص', 'Sector head'), minister: dep(6),
-  budget: dep(100), buy: dep(101), tech: R('اللجنة الفنية', 'Technical committee'), store: R('المخازن', 'Stores'), pay: R('الحسابات والصرف', 'Accounts and payment'), legal: dep(29),
-  hr: dep(27), it: dep(24), gov: R('لجنة الحوكمة (مقترحة)', 'Governance committee (proposed)'), audit: dep(28),
-  unit: R('الوحدة الصحية', 'Health unit'), hospital: R('المستشفى', 'Hospital'), pharm: R('الصيدلية', 'Pharmacy'), insurer: R('التأمين الصحي', 'Health insurance'), council: dep(57), fund: dep(102),
-  license: dep(42), prevent: dep(2), quality: dep(12), takleef: dep(94), profs: R(`رئيس ${sectorName(4).ar}`, `Head of the ${sectorName(4).en}`),
-  master: R('وحدة البيانات الأساسية (مقترحة)', 'Master data unit (proposed)'),
-} as const
+export const R = (ar: string, en: string) => l(ar, en)
 export type Role = keyof typeof ROLES
 export const VERBS = {
   check: R('مراجعة', 'Check'), approve: R('اعتماد', 'Approve'), decide: R('قرار', 'Decide'), act: R('تنفيذ', 'Carry out'), visit: R('معاينة', 'Inspect'), receive: R('استلام وفحص', 'Receive and inspect'), pay: R('صرف', 'Pay'), issue: R('إصدار', 'Issue'),
@@ -23,8 +18,6 @@ export type Verb = keyof typeof VERBS
 /** These must never be done by someone who already had a hand in the same request. */
 const INDEPENDENT: Verb[] = ['approve', 'decide', 'pay', 'receive']
 const EVIDENCE: Verb[] = ['visit', 'receive']
-export const LIMITS = { head: 100_000, sector: 1_000_000 }
-
 export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
 export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean
   /** Facility types that give it, and whether finishing it issues a document. Set on services added as data. */

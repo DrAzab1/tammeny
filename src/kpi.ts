@@ -1,5 +1,6 @@
 import { affiliationAt, type Fac } from './places'
 import { l, type L } from './rules'
+export { KPIS } from './profile/main/indicators'
 
 // Performance indicators computed from the time stamps the service records by itself as people do their work.
 // Each indicator is a formula over two stamps that already exist in the record.
@@ -18,15 +19,6 @@ export const EVENTS: Record<Ev, [L, L]> = {
 }
 
 export interface Kpi { id: string; name: L; from: Ev; to: Ev; target: number }
-/** Each indicator is the time between two recorded stamps, per visit; the median and the 90th percentile are reported. */
-export const KPIS: Kpi[] = [
-  { id: 'door2doc', name: l('زمن انتظار المريض حتى أول تشخيص', 'Patient wait until the first diagnosis'), from: 'arrive', to: 'dx', target: 30 },
-  { id: 'triage', name: l('زمن الانتظار حتى الفرز', 'Wait until triage'), from: 'arrive', to: 'triage', target: 10 },
-  { id: 'lab', name: l('زمن إنجاز التحليل', 'Laboratory turnaround time'), from: 'labIn', to: 'labOut', target: 60 },
-  { id: 'pharm', name: l('زمن الانتظار في الصيدلية', 'Waiting time at the pharmacy'), from: 'pharmIn', to: 'dispensed', target: 15 },
-  { id: 'stay', name: l('مدة الزيارة كاملة', 'Total visit time'), from: 'arrive', to: 'exit', target: 120 },
-]
-
 /** Stamps from facilities that belonged to this body when each stamp was made. A later transfer moves none of them. */
 export const stampsUnder = (stamps: Stamp[], facs: Fac[], body: string): Stamp[] => stamps.filter((x) => { const f = facs.find((y) => y.id === x.unit); return !!f && affiliationAt(f, x.ts).body === body })
 

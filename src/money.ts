@@ -9,10 +9,12 @@ import { facOf } from './places'
 import type { Act, Line, PlanState } from './plan'
 import { l, type L } from './rules'
 import type { State } from './state'
+import { U } from './profile/main/units'
+export { seedBuys, seedMoney } from './profile/sample/money'
 
 // One thread for public money: goal, activity, budget line, commitment, purchase, receipt, stock or device, service, indicator.
 // Every link is an id on the record itself, so the chain can be walked from any end. Quantities and prices are invented.
-const DAY = 86_400_000
+export const DAY = 86_400_000
 /** An item in the yearly purchase plan. */
 export interface Buy { id: string; line: string; name: L; kind: 'stock' | 'asset'; item?: string; qty: number; price: number }
 export interface Goods { kind: 'stock' | 'asset'; item?: string; name: L; qty: number }
@@ -104,7 +106,7 @@ export function stockTick(prev: State, next: State, a: { t: string }, now: numbe
   }
   return s
 }
-const KEEPER = l('أمين المخزن', 'Storekeeper'), CUSTODY = l('مسئول العهدة بالمنشأة', 'Custodian at the facility'), PHARMACIST = l('الصيدلي', 'Pharmacist')
+export const KEEPER = l('أمين المخزن', 'Storekeeper'), CUSTODY = l('مسئول العهدة بالمنشأة', 'Custodian at the facility'), PHARMACIST = l('الصيدلي', 'Pharmacist')
 /** What a receipt adds: a batch in the store, or a device with a place and a custodian. */
 export function received(s: State, x: Tx, p: ActInput, now: number): State | Stop {
   const g = x.goods, qty = p.qty ?? g?.qty ?? 0, place = x.fac ?? 'mal'
@@ -147,18 +149,18 @@ export function chain(s: State, k: NodeK, id: string): Link[] {
   const outs = s.moves.filter((m) => (m.kind === 'give' || m.kind === 'use') && batches.some((b) => b.id === m.batch)), goods = !txs.length || txs.some((x) => x.goods) || batches.length > 0
   const places = uniq(outs.map((m) => m.place)), txRow = (x: Tx, sub: L): Row => ({ k: 'tx', id: x.id, name: x.goods?.name ?? l(x.title, x.title), sub })
   const out: Link[] = [
-    { id: 'goal', name: l('الهدف', 'Goal'), rows: goals.map((g) => ({ name: g.name })), miss: goals.length ? undefined : dep(38) },
-    { id: 'act', name: l('النشاط', 'Activity'), rows: acts.map((a) => ({ k: 'act', id: a.id, name: a.name, sub: nodeOf(a.owner).name })), miss: acts.length ? undefined : dep(38) },
-    { id: 'line', name: l('بند الموازنة', 'Budget line'), rows: lines.map((y) => { const m = amounts(s, y, s.tx); return { k: 'line', id: y.id, name: y.chapter, sub: l(`معتمد ${egp(m.approved).ar}، والمتاح ${egp(m.left).ar}`, `Approved ${egp(m.approved).en}, left ${egp(m.left).en}`) } }), miss: lines.length ? undefined : dep(100) },
-    { id: 'commit', name: l('الارتباط', 'Commitment'), rows: agreed.map((x) => txRow(x, x.paid !== undefined ? l(`دُفع ${egp(x.paid).ar}`, `Paid ${egp(x.paid).en}`) : l(`مرتبط به ${egp(x.amount!).ar}`, `Committed ${egp(x.amount!).en}`))), miss: agreed.length ? undefined : (stay(txs) ?? dep(100)) },
-    { id: 'buy', name: l('الشراء', 'Purchase'), rows: bought.map((x) => txRow(x, l(`${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`, `${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`))), miss: old.length || before.length ? dep(101) : bought.length ? undefined : (stay(txs) ?? dep(101)), note: before.length ? l(`صُرف ${egp(before.reduce((n, y) => n + whole(y.spent), 0)).ar} دون ربط بشراء`, `${egp(before.reduce((n, y) => n + whole(y.spent), 0)).en} spent with no linked purchase`) : old.length ? l('رصيد سابق دون شراء مسجل', 'Earlier stock with no recorded purchase') : undefined },
+    { id: 'goal', name: l('الهدف', 'Goal'), rows: goals.map((g) => ({ name: g.name })), miss: goals.length ? undefined : dep(U.plan) },
+    { id: 'act', name: l('النشاط', 'Activity'), rows: acts.map((a) => ({ k: 'act', id: a.id, name: a.name, sub: nodeOf(a.owner).name })), miss: acts.length ? undefined : dep(U.plan) },
+    { id: 'line', name: l('بند الموازنة', 'Budget line'), rows: lines.map((y) => { const m = amounts(s, y, s.tx); return { k: 'line', id: y.id, name: y.chapter, sub: l(`معتمد ${egp(m.approved).ar}، والمتاح ${egp(m.left).ar}`, `Approved ${egp(m.approved).en}, left ${egp(m.left).en}`) } }), miss: lines.length ? undefined : dep(U.budget) },
+    { id: 'commit', name: l('الارتباط', 'Commitment'), rows: agreed.map((x) => txRow(x, x.paid !== undefined ? l(`دُفع ${egp(x.paid).ar}`, `Paid ${egp(x.paid).en}`) : l(`مرتبط به ${egp(x.amount!).ar}`, `Committed ${egp(x.amount!).en}`))), miss: agreed.length ? undefined : (stay(txs) ?? dep(U.budget)) },
+    { id: 'buy', name: l('الشراء', 'Purchase'), rows: bought.map((x) => txRow(x, l(`${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`, `${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`))), miss: old.length || before.length ? dep(U.contracts) : bought.length ? undefined : (stay(txs) ?? dep(U.contracts)), note: before.length ? l(`صُرف ${egp(before.reduce((n, y) => n + whole(y.spent), 0)).ar} دون ربط بشراء`, `${egp(before.reduce((n, y) => n + whole(y.spent), 0)).en} spent with no linked purchase`) : old.length ? l('رصيد سابق دون شراء مسجل', 'Earlier stock with no recorded purchase') : undefined },
     { id: 'receipt', name: l('الاستلام', 'Receipt'), rows: goods ? ins.map((m) => { const x = s.tx.find((y) => y.id === m.tx)!; return txRow(x, l(`${m.qty.toLocaleString('en')} في ${placeName(s, m.place).ar}`, `${m.qty.toLocaleString('en')} at ${placeName(s, m.place).en}`)) }) : got.map((x) => txRow(x, l('استلام موثّق', 'Receipt recorded'))), miss: (goods ? ins : got).length ? undefined : KEEPER },
   ]
   if (goods) out.push(
     { id: 'stock', name: l('المخزون أو الجهاز', 'Stock or device'), rows: [...uniq(batches.map((b) => `${b.item}|${b.place}`)).map((q): Row => { const [item, place] = q.split('|'), n = batches.filter((b) => b.item === item && b.place === place).reduce((z, b) => z + b.qty, 0); return { k: 'item', id: item, name: goodName(item), sub: l(`${n.toLocaleString('en')} في ${placeName(s, place).ar}`, `${n.toLocaleString('en')} at ${placeName(s, place).en}`) } }), ...devices.map((x): Row => ({ k: 'asset', id: x.id, name: x.name, sub: l(`${x.qty.toLocaleString('en')} في ${placeName(s, x.place).ar}`, `${x.qty.toLocaleString('en')} at ${placeName(s, x.place).en}`) }))], miss: batches.length || devices.length ? undefined : KEEPER },
     { id: 'service', name: l('الخدمة المقدمة', 'Service given'), rows: [...places.map((q): Row => { const n = outs.filter((m) => m.place === q).length; return { name: l(`صُرف ${count(n, 'time').ar}`, `Dispensed ${count(n, 'time').en}`), sub: placeName(s, q) } }), ...devices.filter((x) => x.state === 'ok').map((x): Row => ({ name: l('يعمل في مكانه', 'Working in place'), sub: placeName(s, x.place) }))], miss: outs.length || devices.some((x) => x.state === 'ok') ? undefined : devices.length ? CUSTODY : PHARMACIST },
   )
-  out.push({ id: 'ind', name: l('المؤشر', 'Indicator'), rows: acts.map((a) => ({ k: 'act', id: a.id, name: a.ind.name, sub: l(`الآن ${a.ind.at.toLocaleString('en')} من ${a.ind.target.toLocaleString('en')}`, `Now ${a.ind.at.toLocaleString('en')} of ${a.ind.target.toLocaleString('en')}`) })), miss: acts.length ? undefined : dep(39) })
+  out.push({ id: 'ind', name: l('المؤشر', 'Indicator'), rows: acts.map((a) => ({ k: 'act', id: a.id, name: a.ind.name, sub: l(`الآن ${a.ind.at.toLocaleString('en')} من ${a.ind.target.toLocaleString('en')}`, `Now ${a.ind.at.toLocaleString('en')} of ${a.ind.target.toLocaleString('en')}`) })), miss: acts.length ? undefined : dep(U.follow) })
   return out
 }
 
@@ -168,7 +170,7 @@ export function money(s: State, a: { t: string }, now: number): State | null {
   switch (x.t) {
     case 'mo': return { ...s, mo: { k: x.k, id: x.id }, stop: null }
     case 'lineMove': {
-      const from = s.lines.find((y) => y.id === x.from), to = s.lines.find((y) => y.id === x.to), why = x.why.trim(), who = dep(100), stop = (r: Stop) => halt(s, now, who, r)
+      const from = s.lines.find((y) => y.id === x.from), to = s.lines.find((y) => y.id === x.to), why = x.why.trim(), who = dep(U.budget), stop = (r: Stop) => halt(s, now, who, r)
       if (!from || !to || from.id === to.id) return stop(no('budget', 'اختر بندين مختلفين', 'Choose two different lines'))
       if (!why) return stop(no('reason', 'اكتب سبب النقل', 'Write the reason for the move'))
       if (from.deal || to.deal) return stop(no('purpose', 'مال الاتفاقية لا يُنقل إلى بند آخر', 'Agreement money does not move to another line'))
@@ -202,24 +204,7 @@ export function money(s: State, a: { t: string }, now: number): State | null {
 }
 
 // ---- Sample data ----
-const PLACES = ['mal', 'min', 'dei', 'tun', 'ash', 'del', 'pss', 'psu', 'a', 'b', 'c', 'ax1', 'ax2'], MEDS = () => Object.entries(ITEMS).filter(([, x]) => x.kind === 'med' && x.to === 'pharm').map(([k]) => k)
-const LOW: Record<string, number> = { 'psu:metformin': 0, 'tun:metformin': 0, 'tun:losartan': 3, 'ash:losartan': 0 }, PRICE: Record<string, number> = { metformin: 40, losartan: 55, amlodipine: 35, insulin: 95 }
+export const PLACES = ['mal', 'min', 'dei', 'tun', 'ash', 'del', 'pss', 'psu', 'a', 'b', 'c', 'ax1', 'ax2'], MEDS = () => Object.entries(ITEMS).filter(([, x]) => x.kind === 'med' && x.to === 'pharm').map(([k]) => k)
+export const LOW: Record<string, number> = { 'psu:metformin': 0, 'tun:metformin': 0, 'tun:losartan': 3, 'ash:losartan': 0 }, PRICE: Record<string, number> = { metformin: 40, losartan: 55, amlodipine: 35, insulin: 95 }
 /** Medicines with an approved product from another maker. An example list: a drug committee sets the real one. */
 export const SAME = ['losartan', 'metformin', 'amox', 'aspirin', 'para']
-export const seedBuys = (): Buy[] => {
-  const b = (id: string, line: string, ar: string, en: string, qty: number, price: number, item?: string): Buy => ({ id, line, name: l(ar, en), kind: item ? 'stock' : 'asset', item, qty, price }), m = (id: string, item: string, qty: number) => b(id, 'ln15', ITEMS[item].name.ar, ITEMS[item].name.en, qty, PRICE[item], item)
-  return [m('b1', 'metformin', 20_000), m('b2', 'losartan', 15_000), m('b3', 'amlodipine', 15_000), m('b4', 'insulin', 20_000), b('b5', 'ln1', goodName(STRIP).ar, goodName(STRIP).en, 200_000, 4, STRIP),
-    b('b6', 'ln17', 'جهاز قياس ضغط', 'Blood pressure monitor', 200, 1_700), b('b7', 'ln17', 'جهاز رسم قلب', 'ECG machine', 6, 120_000), b('b8', 'ln4', 'جهاز تحليل السكر التراكمي', 'HbA1c analyser', 45, 90_000), b('b9', 'ln8', 'ثلاجة تطعيمات', 'Vaccine fridge', 120, 25_000)]
-}
-export function seedMoney(now: number): MoneyState {
-  const ledger: Batch[] = [], put = (place: string, item: string, qty: number, days: number, no: string, p: Partial<Batch> = {}) => { if (qty) ledger.push({ id: `${place}-${item}${ledger.length}`, item, no, expiry: now + days * DAY, place, qty, price: PRICE[item] ?? 30, ...p }) }
-  PLACES.forEach((q, i) => {
-    MEDS().forEach((k, j) => put(q, k, LOW[`${q}:${k}`] ?? 12, 90 + ((i * 37 + j * 53) % 400), `L-${200 + i}${10 + j}`))
-    SAME.forEach((k, j) => put(q, k + ALT, 12, 150 + ((i * 29 + j * 61) % 300), `A-${200 + i}${j}`))
-    put(q, STRIP, q === 'ash' ? 40 : 600, 200 + i * 9, `S-${300 + i}`, { price: 4 })
-  })
-  put('mal', 'heparin', 6, -5, 'L-190')
-  const held = (who: L, place: string, qty: number) => put(place, STRIP, qty, 240, 'S-290', { who, price: 4 })
-  held(l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud'), 'tun', 120); held(l('الرائدة أمل', 'Visitor Amal R.'), 'ash', 35); held(l('الرائدة نادية', 'Visitor Nadia S.'), 'tun', 18)
-  return { buys: seedBuys(), ledger, moves: [{ id: 'mv0', ts: now - 20 * DAY, kind: 'in', batch: 'as-s0', item: '', place: 'mal', qty: 50, tx: 's0' }], assets: [{ id: 'as-s0', name: l('جهاز قياس ضغط', 'Blood pressure monitor'), qty: 50, place: 'mal', keeper: CUSTODY, state: 'ok', tx: 's0', ts: now - 20 * DAY }], shifts: [], mo: null }
-}

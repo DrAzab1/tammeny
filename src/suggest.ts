@@ -2,14 +2,15 @@ import { typeOf } from './catalog'
 import { DAY, did, halt, no, swap } from './kit'
 import { nodeOf, OWNER } from './org'
 import { l, type L } from './rules'
-import type { Screen, State } from './state'
+import type { State } from './state'
+import { DESK } from './profile/main/desks'
 
 // A suggestion made on a staff screen goes to the department that owns that work, with a date for the answer.
 export interface Idea { id: string; to: number; on: L; text: string; ts: number; due: number; reply?: string }
 export type IdeaAction = { t: 'idea'; text: string } | { t: 'ideaReply'; id: string; text: string }
 export const IDEA_DAYS = 10
 /** The department behind each staff screen. On an open request, the owner of that service answers. */
-export const DESK: Partial<Record<Screen, number>> = { unit: 86, doctor: 87, hospital: 60, hub: 32, letters: 103, staff: 94, flows: 28, kpis: 99, healthmap: 38, ministry: 39, audit: 28, controls: 28, master: 24, security: 97, 'svc-rx': 55, cover: 40, refer: 56, samples: 70, hr: 110, between: 54, connect: 54, plan: 38, checkdoc: 99, log: 28, 'svc-supply': 103 }
+export { DESK }
 export const deskOf = (s: State): number | undefined => { const x = s.screen === 'hub' && s.sel ? s.tx.find((y) => y.id === s.sel) : undefined; return x ? OWNER[x.type] : DESK[s.screen] }
 export function suggest(s: State, a: { t: string }, now: number): State | null {
   const x = a as IdeaAction, text = 'text' in x && typeof x.text === 'string' ? x.text.trim() : ''

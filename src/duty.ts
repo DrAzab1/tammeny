@@ -1,8 +1,10 @@
+import { BIG } from './profile/structure'
 import type { Cap } from './accounts'
 import type { TxType } from './flow'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
 import { leadOf, parse } from './people'
+import { UN } from './profile/main/units'
 
 // One part, such as "the health unit", is several people. This table says which of them does the work,
 // so a request reaches the post that handles it and nobody else.
@@ -40,9 +42,9 @@ export const postsFor = (x: Tx): string[] | null => (holder(x) && holder(x) === 
 const placeOf = (x: Tx) => x.unit ?? (x.fac ? `f:${x.fac}` : null)
 /** The sector above a place: up the structure for a department, primary care for a health unit, curative care for the rest. */
 const sectorFor = (at: string): string => {
-  if (/^n\d+$/.test(at)) for (let n: number | null = +at.slice(1); n; n = nodeOf(n).parent) if (nodeOf(n).level === 'sector') return `n${n}`
-  if (/^n\d+$/.test(at)) return 'n5'
-  return at.startsWith('f:') && parse(leadOf(at)).post.id === 'uhead' ? 'n3' : 'n1'
+  if (/^n\d+$/.test(at)) for (let n: number | null = +at.slice(1); n; n = nodeOf(n).parent) if (nodeOf(n).level === BIG) return `n${n}`
+  if (/^n\d+$/.test(at)) return UN.permanent
+  return at.startsWith('f:') && parse(leadOf(at)).post.id === 'uhead' ? UN.primary : UN.curative
 }
 /** Whether this waiting request is this person's own work. */
 export function isMine(c: Cap, x: Tx): boolean {

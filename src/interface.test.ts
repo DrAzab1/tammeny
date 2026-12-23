@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { VIEW } from './App'
 import { reduce } from './engine'
-import { JOB_GROUPS, JOBS_ALL, STORY_GROUPS } from './roles'
+import { JOB_GROUPS, JOBS_ALL, STORY_GROUPS } from './profile/main/roles'
 import { CATALOG } from './screensHome'
 import { initial, type State } from './state'
-import { STORIES } from './stories'
+import { STORIES } from './profile/sample/stories'
+import { PROFILE } from './profile/id'
 
 const T0 = Date.now()
-const SRC = Object.fromEntries(Object.entries(import.meta.glob('./*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).filter(([f]) => !f.includes('.test.')))
+const SRC = Object.fromEntries(Object.entries(import.meta.glob(['./*.{ts,tsx}', './profile/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).filter(([f]) => !f.includes('.test.')))
 const LIT = String.raw`(?:'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|` + '`(?:[^`\\\\]|\\\\.)*`)'
 const PAIR = new RegExp(String.raw`(?:\bl\(|\bar=\{?|toast\('\w+', )(${LIT})(?:\}?\s+en=\{?|, )(${LIT})`, 'g')
 const texts = Object.entries(SRC).flatMap(([f, s]) => [...s.matchAll(PAIR)].flatMap((m) => [m[1], m[2]].map((x) => ({ f: f.slice(2), x: x.slice(1, -1).replace(/\$\{[^}]*\}/g, '1') }))))
@@ -16,11 +17,11 @@ const parts = (x: string) => x.replace(/\b(Dr|Mr)\./g, '$1').split(/(?<=[.؟?!])
 /** Pages where paragraphs are allowed: about, officials' questions and data security. */
 const LONG_PAGES = ['screensAbout.tsx', 'screensSecurity.tsx', 'screensGov.tsx']
 /** Consent, clinical safety, legal and emergency-access wording is kept in full. */
-const KEPT = ['للمتابعة فقط، وليس للتشخيص', 'For follow-up only, not a diagnosis', 'نسجّل القياسات ليتابعك', 'We record readings so', 'ترى هيئة التأمين الأختام فقط', 'The insurer sees only', 'ستتوقف الزيارات والقياسات', 'New visits and readings will stop', 'الملف مغلق. يمكن فتحه', 'The record is locked. In an emergency', 'تجربة محدودة في مديرية واحدة.', 'A limited trial in one directorate.']
+const KEPT = ['للمتابعة فقط، وليس للتشخيص', 'For follow-up only, not a diagnosis', 'نسجّل القياسات ليتابعك', 'We record readings so', 'ترى {insurer} الأختام فقط', 'The insurer sees only', 'ستتوقف الزيارات والقياسات', 'New visits and readings will stop', 'الملف مغلق. يمكن فتحه', 'The record is locked. In an emergency', 'تجربة محدودة في {directorate.a} واحدة.', 'A limited trial in one {directorate}.']
 
 describe('text on the screens', () => {
   it('reads the source', () => expect(texts.length).toBeGreaterThan(2000))
-  it('keeps every helper text to twelve words', () => {
+  it.runIf(PROFILE === 'main')('keeps every helper text to twelve words', () => {
     const long = texts.filter(({ f, x }) => !LONG_PAGES.includes(f) && !KEPT.some((k) => x.startsWith(k)) && (f.endsWith('.tsx') ? words(x) > 12 : parts(x).length > 2 || parts(x).some((y) => words(y) > 12)))
     expect(long.map(({ f, x }) => `${f}: ${x}`)).toEqual([])
   })
@@ -42,7 +43,7 @@ describe('the way in', () => {
     for (const k of [all.map((x) => x.to), all.map((x) => x.name.ar), all.map((x) => x.name.en), all.map((x) => x.i)]) expect(new Set(k).size).toBe(k.length)
   })
   it('leaves no service out', () => {
-    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal']
+    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal', 'rollout']
     expect(Object.keys(VIEW).filter((x) => !inside.includes(x) && !all.some((y) => y.to === x))).toEqual([])
   })
   it('groups every story once', () => expect(Object.values(STORY_GROUPS).flat().sort()).toEqual(STORIES.map((x) => x.id).sort()))

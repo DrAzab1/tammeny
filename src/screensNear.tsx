@@ -21,7 +21,7 @@ export function WhereNow() {
     {home ? <p className="small"><T ar="الملف مسجل في:" en="Registered at:" /> <b><T x={home.name} /></b></p> : null}
     {x && !edit ? <p><b><T x={govName(govOfDistrict(x.district))} /> · <T x={districtName(x.district)} /></b><br /><span className="small"><T x={WHY[x.why]} /> · <T ar="حتى" en="Until" /> <N>{day(x.until)}</N></span></p> : null}
     {edit ? <><div className="grid wide">
-      <Pick x={l('المحافظة', 'Governorate')} v={gov} set={(g) => { setGov(g); setDistrict(DISTRICTS.find((y) => y.gov === g)!.id) }} opts={SAMPLE_GOVS.map((g) => [g.id, g.name])} />
+      <Pick x={l('{governorate}', '{Governorate}')} v={gov} set={(g) => { setGov(g); setDistrict(DISTRICTS.find((y) => y.gov === g)!.id) }} opts={SAMPLE_GOVS.map((g) => [g.id, g.name])} />
       <Pick x={l('المنطقة', 'Area')} v={district} set={setDistrict} opts={DISTRICTS.filter((y) => y.gov === gov).map((y) => [y.id, y.name])} />
       <Pick x={l('السبب', 'Reason')} v={why} set={(v) => setWhy(v as AwayWhy)} opts={(Object.keys(WHY) as AwayWhy[]).map((k) => [k, WHY[k]])} />
       <Pick x={l('مدة الإقامة', 'Length of stay')} v={stay} set={setStay} opts={STAYS.map((n) => [String(n), count(n, 'day')])} /></div>
@@ -39,7 +39,7 @@ function Place({ x, on, go }: { x: Near; on: boolean; go: () => void }) {
 export function NearPick({ type, v, set }: { type: TxType; v: string; set: (id: string) => void }) {
   const { s } = useApp(), xs = near(s, s.me, type, NOW).slice(0, 3)
   return <div className="stack"><h3><T ar="أقرب الأماكن" en="Nearest places" /></h3>{xs.map((x) => <Place key={x.fac.id} x={x} on={v === x.fac.id} go={() => set(x.fac.id)} />)}
-    {xs.length ? <p className="small muted"><T ar="المسافات والمواعيد أمثلة. العيادات مغلقة يوم الجمعة." en="Distances and hours are examples. Clinics close on Friday." /></p> : <p className="small"><T ar="لا يوجد مكان قريب يقدم الخدمة الآن" en="No nearby place gives this service now" /></p>}
+    {xs.length ? <p className="small muted"><T ar="المسافات والمواعيد أمثلة. العيادات مغلقة يوم {restday}." en="Distances and hours are examples. Clinics close on {restday}." /></p> : <p className="small"><T ar="لا يوجد مكان قريب يقدم الخدمة الآن" en="No nearby place gives this service now" /></p>}
     <details><summary className="small"><b><T ar="اختر مكانًا آخر" en="Choose another place" /></b></summary><PlacePick key={v} v={v} set={set} type={type} /></details></div>
 }
 /** "Where do I go?": the place, the service, and the closest facility, on one page. */

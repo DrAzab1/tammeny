@@ -166,8 +166,8 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'wfApprove': {
       if (s.wf.status !== 'proposed') return s
-      if (s.role === 'takleef') return stopped(refuse('sod', 'من وزّع لا يعتمد. الاعتماد من رئيس القطاع', 'Whoever ran the placement cannot approve it. The sector head does'), ROLES.takleef)
-      if (s.role !== 'profs') return stopped(refuse('access', 'الاعتماد من رئيس قطاع تنمية المهن الطبية', 'The head of medical professions development approves'), ROLES[s.role])
+      if (s.role === 'takleef') return stopped(refuse('sod', 'من وزّع لا يعتمد. الاعتماد من رئيس {sector}', 'Whoever ran the placement cannot approve it. The {sector} head does'), ROLES.takleef)
+      if (s.role !== 'profs') return stopped(refuse('access', 'الاعتماد من رئيس {sector.a} تنمية المهن الطبية', 'The head of medical professions development approves'), ROLES[s.role])
       return log({ ...s, seq, stop: null, wf: approvePlaced(s.wf), touched: [...new Set([...s.touched, 'map'])] }, ROLES.profs, l('اعتماد ونشر نتيجة التكليف بأسبابها', 'Placement approved and published with its reasons'))
     }
 

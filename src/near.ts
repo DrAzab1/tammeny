@@ -3,6 +3,7 @@ import { DISTRICTS, facOf, gives, isSample, kindOfType, type Fac } from './place
 import { l, type L } from './rules'
 import { pausedAt } from './decide'
 import type { State } from './state'
+import { CALENDAR } from './profile/words'
 
 // Where to go for a service: the closest facilities to the registered address, or to where the person is staying.
 // Positions and hours are invented and belong to the sample places only. No real facility carries one.
@@ -37,7 +38,7 @@ export function near(s: State, pid: string, type: TxType, now: number): Near[] {
   const home = s.patients.find((p) => p.id === pid)?.fac ?? 'tun', x = awayOf(s, now), h = AT[home] ?? CENTRE[facOf(s, home)?.district ?? 'a1'] ?? AT.tun, from = x ? CENTRE[x.district] : [h[0] - 1, h[1] + 1], d = new Date(now)
   return s.facs.filter((f) => isSample(f.gov) && AT[f.id] && gives(f, type) && !pausedAt(s, f.id, type.id)).map((f) => {
     const hours = HOURS[kindOfType(f.type)] ?? HOURS.unit
-    return { fac: f, km: Math.max(1, Math.round(Math.hypot(AT[f.id][0] - from[0], AT[f.id][1] - from[1]) * 1.2)), own: f.id === home, open: d.getDay() !== 5 && d.getHours() >= hours[0] && d.getHours() < hours[1], hours }
+    return { fac: f, km: Math.max(1, Math.round(Math.hypot(AT[f.id][0] - from[0], AT[f.id][1] - from[1]) * 1.2)), own: f.id === home, open: !CALENDAR.closed.includes(d.getDay()) && d.getHours() >= hours[0] && d.getHours() < hours[1], hours }
   }).filter((x) => x.km <= 100).sort((a, b) => a.km - b.km)
 }
 /** The place a booking goes to when none was chosen: the registered unit at home, the closest one while away. */

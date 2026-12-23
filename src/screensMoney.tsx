@@ -9,10 +9,11 @@ import { amounts, buyLeft, carried, chain, costOf, goodName, openLines, stockOf,
 import { facOf } from './places'
 import { SOURCES } from './plan'
 import { l, type L } from './rules'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { Pick, StopCard, Tabs } from './screensHospital'
 import type { State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, To, useApp } from './ui'
+import { UN } from './profile/main/units'
 
 const none = <p className="small muted"><T ar="لا توجد بيانات بعد" en="No data yet" /></p>
 const digits = (v: string) => v.replace(/\D/g, ''), DAY = 86_400_000
@@ -20,7 +21,7 @@ export const lineName = (s: State, id: string): L => { const y = s.lines.find((x
 /** Approved, committed, paid and left. The same four figures wherever a line is shown. */
 export function FourAmounts({ id }: { id: string }) {
   const { s } = useApp(), y = s.lines.find((x) => x.id === id)!, m = amounts(s, y, s.tx), row = (x: L, v: number, b = false) => <div className="line small"><T x={x} />{b ? <b><N>{v.toLocaleString('en')}</N></b> : <N>{v.toLocaleString('en')}</N>}</div>
-  return <div>{row(l('المعتمد', 'Approved'), m.approved)}{m.got < m.approved ? row(l('وصل من التمويل', 'Received from the funder'), m.got) : null}{row(l('المرتبط به', 'Committed'), m.committed)}{row(l('المدفوع', 'Paid'), m.paid)}{row(l('المتاح بالجنيه', 'Left, in pounds'), m.left, true)}{m.waiting ? row(l('طلبات لم تُعتمد', 'Requests not yet approved'), m.waiting) : null}</div>
+  return <div>{row(l('المعتمد', 'Approved'), m.approved)}{m.got < m.approved ? row(l('وصل من التمويل', 'Received from the funder'), m.got) : null}{row(l('المرتبط به', 'Committed'), m.committed)}{row(l('المدفوع', 'Paid'), m.paid)}{row(l('المتاح {money.by}', 'Left, in {pounds}'), m.left, true)}{m.waiting ? row(l('طلبات لم تُعتمد', 'Requests not yet approved'), m.waiting) : null}</div>
 }
 
 // ---- What a request for money must say ----
@@ -33,14 +34,14 @@ export function MoneyPick({ type, w, set, amount, setAmount }: { type: string; w
     {buying && line ? <><Pick x={l('الصنف في خطة الشراء', 'Item in the purchase plan')} v={w.buy ?? OUT} set={(v) => set({ ...w, buy: v === OUT ? undefined : v, qty: undefined })} opts={[...items.map((x) => [x.id, x.name] as [string, L]), [OUT, l('صنف خارج الخطة', 'An item outside the plan')]]} />
       {b ? <p className="small muted"><T ar={`المتبقي في الخطة ${buyLeft(b, s.tx).toLocaleString('en')} · سعر الوحدة ${count(b.price, 'pound').ar}`} en={`${buyLeft(b, s.tx).toLocaleString('en')} left in the plan · unit price ${count(b.price, 'pound').en}`} /></p> : <><Pick x={l('النوع', 'Kind')} v={w.kind ?? 'asset'} set={(v) => set({ ...w, kind: v as 'stock', item: v === 'stock' ? meds[0][0] : undefined })} opts={[['asset', l('جهاز', 'Device')], ['stock', l('دواء', 'Medicine')]]} />{w.kind === 'stock' ? <Pick x={l('الدواء', 'Medicine')} v={w.item ?? ''} set={(v) => set({ ...w, item: v })} opts={meds.map(([k, x]) => [k, x.name])} /> : null}<label className="field"><T ar="سبب الشراء خارج الخطة" en="Why it is bought outside the plan" /><input value={w.why ?? ''} onChange={(e) => set({ ...w, why: e.target.value })} /></label></>}
       <label className="field"><T ar="الكمية" en="Quantity" /><input inputMode="numeric" value={w.qty ?? ''} onChange={(e) => qty(e.target.value)} /></label></> : null}
-    <label className="field"><T ar="المبلغ بالجنيه" en="Amount in pounds" /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(digits(e.target.value))} /></label></>
+    <label className="field"><T ar="المبلغ {money.by}" en="Amount in {pounds}" /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(digits(e.target.value))} /></label></>
 }
 
 // ---- Where did the money go? ----
 type Start = 'line' | 'tx' | 'item' | 'asset'
 function Move() {
   const { s, d } = useApp(), xs = openLines(s).filter((y) => !y.deal), [from, setFrom] = useState(xs[0].id), [to, setTo] = useState(xs[1].id), [n, setN] = useState(''), [why, setWhy] = useState(''), opts = xs.map((y) => [y.id, lineName(s, y.id)] as [string, L])
-  return <details className="card"><summary><b><T ar="نقل مبلغ بين بندين" en="Move money between two lines" /></b></summary><div className="stack"><Pick x={l('من', 'From')} v={from} set={setFrom} opts={opts} /><Pick x={l('إلى', 'To')} v={to} set={setTo} opts={opts} /><label className="field"><T ar="المبلغ بالجنيه" en="Amount in pounds" /><input inputMode="numeric" value={n} onChange={(e) => setN(digits(e.target.value))} /></label><label className="field"><T ar="السبب" en="Reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn ar="انقل المبلغ" en="Move it" disabled={!n} go={() => { d({ t: 'lineMove', from, to, amount: +n, why }); setN('') }} /></div></details>
+  return <details className="card"><summary><b><T ar="نقل مبلغ بين بندين" en="Move money between two lines" /></b></summary><div className="stack"><Pick x={l('من', 'From')} v={from} set={setFrom} opts={opts} /><Pick x={l('إلى', 'To')} v={to} set={setTo} opts={opts} /><label className="field"><T ar="المبلغ {money.by}" en="Amount in {pounds}" /><input inputMode="numeric" value={n} onChange={(e) => setN(digits(e.target.value))} /></label><label className="field"><T ar="السبب" en="Reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn ar="انقل المبلغ" en="Move it" disabled={!n} go={() => { d({ t: 'lineMove', from, to, amount: +n, why }); setN('') }} /></div></details>
 }
 export function MoneyScreen() {
   const { s, d } = useApp(), c = capNow(s), at = s.mo ?? { k: 'line' as NodeK, id: 'ln17' }, [tab, setTab] = useState<Start>(at.k === 'act' ? 'line' : at.k), links = chain(s, at.k, at.id)
@@ -51,7 +52,7 @@ export function MoneyScreen() {
     <Tabs<Start> at={tab} go={(k) => { setTab(k); if (opts[k][0]) d({ t: 'mo', k, id: opts[k][0][0] }) }} xs={[['line', l('البنود', 'Lines')], ['tx', l('المشتريات', 'Purchases')], ['item', l('الأصناف', 'Items')], ['asset', l('الأجهزة', 'Devices')]]} />
     <div className="cols side"><div className="stack"><div className="card"><Pick x={l('ابدأ من', 'Start from')} v={at.k === tab ? at.id : ''} set={(id) => go(tab, id)} opts={at.k === tab ? opts[tab] : [['', l('اختر', 'Choose')], ...opts[tab]]} />{at.k === 'line' ? <FourAmounts key={at.id} id={at.id} /> : null}</div>
       <div className="card"><h3><T ar="تكلفة الخدمة الواحدة" en="Cost per service" /></h3>{acts.map((id) => { const k = costOf(s, id), a = s.acts.find((x) => x.id === id)!; return <div key={id} className="line small"><T x={a.name} />{k ? <b><T x={count(k.each, 'pound')} /></b> : <span className="muted"><T ar="لا توجد بيانات بعد" en="No data yet" /></span>}</div> })}{acts.length ? null : none}</div>
-      {c?.body === 'n100' ? <Move /> : null}
+      {c?.body === UN.budget ? <Move /> : null}
       {shifts.length ? <div className="card"><h3><T ar="ما نُقل بين البنود" en="Moved between lines" /></h3>{shifts.map((x) => <div key={x.id} className="small"><p><b><T x={count(x.amount, 'pound')} /></b> · <N>{day(x.ts)}</N> · {x.why}</p><p className="muted"><T x={lineName(s, x.from)} /><To /><T x={lineName(s, x.to)} /></p></div>)}</div> : null}</div>
       <div className="card" data-focus><div className="row between"><h2><T ar="من الهدف إلى المؤشر" en="From goal to indicator" /></h2>{miss ? <Pill tone="yellow" x={l(`حلقات ناقصة: ${miss}`, `Missing links: ${miss}`)} /> : <Pill tone="green" x={l('السلسلة مكتملة', 'The chain is complete')} />}</div>
         <ol className="walk">{links.map((x) => <li key={x.id} className={x.miss ? 'miss' : 'on'}><b><T x={x.name} /></b>{x.rows.slice(0, 5).map((r, i) => <div key={i} className="small">{r.k && r.id && !(r.k === at.k && r.id === at.id) ? <button type="button" className="link-btn" onClick={() => go(r.k!, r.id!)}><T x={r.name.ar === r.name.en ? say(r.name.ar) : r.name} /></button> : <T x={r.name.ar === r.name.en ? say(r.name.ar) : r.name} />}{r.sub ? <span className="muted"> · <T x={r.sub} /></span> : null}</div>)}{x.rows.length > 5 ? <span className="small muted"><T ar={`و${x.rows.length - 5} غيرها`} en={`and ${x.rows.length - 5} more`} /></span> : null}

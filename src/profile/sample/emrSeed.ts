@@ -1,9 +1,9 @@
-import { VACCINES } from './clinical'
-import { blankClin, hoursOf, type Bed, type Clin, type EmrState, type ImagingReport, type LabReport, type Meta, type NoteKind, type Observation } from './emr'
-import { emptyChart, ITEMS, type Chart, type Entry, type EntryKind, type Med, type Site } from './hospital'
-import { DAY } from './kit'
-import { l, type L } from './rules'
-import type { Patient } from './state'
+import { VACCINES } from '../../clinical'
+import { blankClin, hoursOf, type Bed, type Clin, type EmrState, type ImagingReport, type LabReport, type Meta, type NoteKind, type Observation } from '../../emr'
+import { emptyChart, ITEMS, type Chart, type Entry, type EntryKind, type Med, type Site } from '../../hospital'
+import { DAY } from '../../kit'
+import { l, type L } from '../../rules'
+import type { Patient } from '../../state'
 
 // Eight invented patients at the sample hospital and unit. Every person, value and note here is made up.
 // Values, medicines, notes and diets are written to agree with each other. A CLINICIAN MUST REVIEW THEM.

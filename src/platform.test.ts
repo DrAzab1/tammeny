@@ -10,10 +10,11 @@ import { DOCS, docStatus, dueList, REMINDERS, requestType, selfRequest } from '.
 import { allocate, CANDIDATES, FACILITIES, fit, freshWorkforce, moves, need, SPECS, vacancies } from './workforce'
 import { NODES, nodeOf, OWNER, SEAT, SHIFT } from './org'
 import { rightsDue } from './rights'
-import { resolve, STORIES } from './stories'
-import { PROBES } from './probes'
-import { advance } from './seed'
+import { resolve, STORIES } from './profile/sample/stories'
+import { PROBES } from './profile/sample/probes'
+import { advance } from './profile/sample/seed'
 import { initial, type Action, type State } from './state'
+import { PROFILE } from './profile/id'
 
 const NOW = 1_800_000_000_000
 const run = (s: State, ...a: Action[]) => a.reduce((x, y) => reduce(x, y, NOW), s)
@@ -189,7 +190,7 @@ describe('workforce', () => {
 })
 
 describe('approved structure', () => {
-  it('holds all 112 jobs of the decision once, each with a real parent', () => {
+  it.runIf(PROFILE === 'main')('holds all 112 jobs of the decision once, each with a real parent', () => {
     expect(NODES.map((x) => x.n).sort((a, b) => a - b)).toEqual(Array.from({ length: 112 }, (_, i) => i + 1))
     for (const x of NODES) if (x.parent) expect(nodeOf(x.parent), String(x.n)).toBeDefined()
   })

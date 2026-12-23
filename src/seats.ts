@@ -3,6 +3,7 @@ import { bossOf, clsOf, EDITS, isLead, leadOf, nameOfPerson, parse, placeName, R
 import { TIERS, CLASSES, type Cls, type Tier } from './posts'
 import { l, type L } from './rules'
 import type { State } from './state'
+export { FOLLOWS, seedSeats } from './profile/main/seats'
 
 // Who holds each post, who acts in it, and who was given a written delegation.
 // Permissions belong to the seat, so they stay when a person moves, and the history stays on record.
@@ -18,8 +19,6 @@ export type SeatAction =
   | { t: 'grant'; from: string; to: string; scope: string; days: number; no: string } | { t: 'grantEnd'; id: string }
 
 const WHO = l('مسئول الهيكل', 'Structure administrator')
-/** The units each aide follows. They may comment and draft there, and nothing more without a delegation. */
-export const FOLLOWS: Record<string, string[]> = { 'vice@top': ['n1', 'n2', 'n3'], 'assistant@top': ['n7', 'n12'], 'advisor@top': ['n1'], 'aide@top': ['n6'] }
 export const ACTING = l('قائم بأعمال', 'Acting')
 
 /** Who sits in the post now: its holder, an acting holder, a stand-in during leave, or nobody. */
@@ -76,10 +75,5 @@ export function seats(s: State, a: { t: string }, now: number): State | null {
   const g = s.grants.find((y) => y.id === (x as { id: string }).id)
   return g ? did(s, now, WHO, `انتهى التفويض رقم ${g.no}`, `Delegation ${g.no} ended`, { grants: s.grants.map((y) => (y.id === g.id ? { ...y, end: now } : y)) }) : s
 }
-export const seedSeats = (now: number): SeatState => ({
-  ladder: {}, vacant: ['head@n111', 'dhead@ds:a3'], tree: { tab: 'tree', at: 'top' },
-  holds: [{ seat: 'dhead@ds:a3', who: nameOfPerson('dhead@ds:a1'), kind: 'acting', from: now - 40 * DAY, to: null, no: '31/2026' }, { seat: 'hhead@f:min', who: nameOfPerson('hdep@f:min'), kind: 'leave', from: now - 2 * DAY, to: now + 5 * DAY, no: '58/2026' }],
-  grants: [{ id: 'g1', from: 'minister@top', to: 'vice@top', scope: 'n1', start: now - 30 * DAY, end: now + 60 * DAY, no: '12/2026' }],
-})
 /** Kept in step with the saved ladder, so tiers read the same everywhere. */
 export const syncLadder = (s: SeatState) => { EDITS.now = s.ladder }

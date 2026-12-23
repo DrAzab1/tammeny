@@ -1,0 +1,29 @@
+import type { Shared } from '../../agree'
+import { l, type L } from '../../rules'
+export const st = (at: number, body: string, ar: string, en: string) => ({ at, body, what: l(ar, en) })
+const FOLLOW = 'n54', OFFICE = 'n6'
+
+// The agreement behind each relation.
+/** id | purpose | arbiter | data fields. `te-1` covers that sector in every directorate. */
+export const ROWS: Record<string, { why: L; by: string; fields?: L[] }> = {
+  'te-1': { why: l('جودة الخدمة العلاجية في المستشفيات', 'Quality of hospital care'), by: FOLLOW }, 'te-2': { why: l('الوقاية من الأمراض ومتابعة البلاغات', 'Disease prevention and follow-up of reports'), by: FOLLOW }, 'te-3': { why: l('خدمة أولية قريبة من كل أسرة', 'Primary care close to every family'), by: FOLLOW },
+  ad: { why: l('إدارة العاملين والموارد في {governorate}', 'Staff and resources in the {governorate}'), by: FOLLOW, fields: [l('أعداد العاملين', 'Staff numbers'), l('حالة المباني', 'State of buildings')] },
+  cd1: { why: l('استقبال المرضى وتبادل الفرق والأسرّة', 'Receiving patients, and sharing teams and beds'), by: FOLLOW, fields: [l('الأسرّة المتاحة', 'Beds available'), l('ملخص حالة المريض المحوَّل', 'Summary of the referred patient')] },
+  cd2: { why: l('توافر الدواء وسلامته', 'Medicine supply and safety'), by: OFFICE, fields: [l('الصنف والرصيد', 'Item and stock'), l('الأعراض الجانبية دون أسماء', 'Side effects, without names')] },
+  cd3: { why: l('اعتماد المنشآت وسلامة المرضى', 'Facility accreditation and patient safety'), by: OFFICE }, cd4: { why: l('خطة صحية ضمن خطة الدولة', 'A health plan inside the state plan'), by: OFFICE }, cd5: { why: l('موافقات القروض قبل توقيعها', 'Loan approvals before signing'), by: OFFICE },
+  cd6: { why: l('تنسيق الخدمات بين {governorate} و{ministry}', 'Coordinating services between {governorate} and {ministry.a}'), by: OFFICE, fields: [l('المنشآت العاملة', 'Working facilities'), l('أماكن العجز', 'Areas of shortage')] },
+  fu1: { why: l('إتاحة الموازنة ومتابعة صرفها', 'Releasing the budget and following its use'), by: OFFICE }, fu2: { why: l('سداد خدمات المؤمَّن عليهم', 'Paying for insured patients’ services'), by: OFFICE, fields: [l('الخدمة وسعرها', 'Service and price'), l('رقم الموافقة', 'Approval number')] },
+  fu3: { why: l('تمويل أنشطة معتمدة في الخطة', 'Funding activities approved in the plan'), by: OFFICE }, fu4: { why: l('قرض لأنشطة معتمدة في الخطة', 'A loan for activities approved in the plan'), by: OFFICE }, fu5: { why: l('خبرة فنية وتدريب', 'Technical advice and training'), by: OFFICE, fields: [l('نتائج التدريب المجمعة', 'Combined training results')] },
+  ct1: { why: l('توريد الأصناف المطلوبة في موعدها', 'Supplying the items needed on time'), by: OFFICE, fields: [l('الصنف والكمية', 'Item and quantity'), l('مكان التسليم وموعده', 'Delivery place and date')] },
+  ov1: { why: l('سلامة إجراءات التعاقد', 'Sound contracting procedures'), by: OFFICE }, ov2: { why: l('صحة الحسابات والصرف', 'Correct accounts and payments'), by: OFFICE },
+  old1: { why: l('تبعية إدارية سابقة', 'A former administrative line'), by: OFFICE, fields: [l('أعداد العاملين', 'Staff numbers')] },
+  t: { why: l('متابعة الجودة الفنية في المستوى التالي', 'Technical quality at the next level'), by: FOLLOW }, m: { why: l('إدارة العاملين والموارد بالمستوى التالي', 'Staff and resources at the next level'), by: FOLLOW, fields: [l('أعداد العاملين', 'Staff numbers'), l('ساعات العمل', 'Working hours')] },
+}
+export const SHARED: Shared[] = [
+  { id: 'bed', name: l('سرير رعاية مركزة', 'An intensive care bed'), lead: 'n67', unit: 'minute', parts: { 'f-tun': l('تطلب وترسل ملخص الحالة', 'Asks, and sends the case summary'), 'f-min': l('يؤكد السرير ويستقبل', 'Confirms the bed and receives'), 'dr-dma': l('توفر النقل', 'Provides transport'), ['n60']: l('تتابع إشغال الأسرّة', 'Follows bed use') },
+    line: [st(0, 'f-tun', 'طلب سرير ومعه ملخص الحالة', 'A bed is requested with the case summary'), st(3, 'n67', 'عرض الأسرّة المتاحة في {governorate}', 'Beds free in the {governorate} are listed'), st(14, 'f-min', 'تأكيد السرير وحجزه', 'The bed is confirmed and held'), st(25, 'dr-dma', 'خروج سيارة الإسعاف', 'The ambulance leaves'), st(70, 'f-min', 'وصول المريض وتسجيله', 'The patient arrives and is registered')] },
+  { id: 'med', name: l('دواء ناقص', 'A missing medicine'), lead: 'n55', unit: 'day', parts: { 'f-tun': l('تبلّغ عن النقص وتصرف البديل', 'Reports it and dispenses the alternative'), 'ds-a1': l('تنقل رصيدًا من وحدة قريبة', 'Moves stock from a nearby unit'), 'x-drug': l('ترد بموعد التوافر', 'Answers with a supply date'), ['n101']: l('تتعاقد على الكمية', 'Contracts for the quantity') },
+    line: [st(0, 'f-tun', 'بلاغ بنقص الدواء', 'The shortage is reported'), st(1, 'ds-a1', 'نقل رصيد من وحدة قريبة', 'Stock is moved from a nearby unit'), st(2, 'n55', 'طلب إلى هيئة الدواء', 'A request goes to the drug authority'), st(4, 'x-drug', 'رد بموعد التوافر', 'A supply date is given'), st(5, 'n101', 'شراء الكمية من البند المعتمد', 'The quantity is bought from the approved line'), st(12, 'f-tun', 'استلام الدواء وصرفه', 'The medicine is received and dispensed')] },
+  { id: 'move', name: l('منشأة تنتقل تبعيتها', 'A facility that changes hands'), lead: 'n54', unit: 'day', parts: { 'dr-dma': l('تسلّم الملفات والعهد', 'Hands over files and assets'), 'b-eha': l('تستلم وتدير', 'Receives and runs it'), ['n29']: l('تراجع القرار', 'Checks the decision'), ['n110']: l('تنقل ملفات العاملين', 'Moves the staff files') },
+    line: [st(0, 'n54', 'إعداد طلب النقل', 'The transfer is prepared'), st(5, 'n29', 'مراجعة القرار', 'The decision is checked'), st(12, 'dr-dma', 'جرد وتسليم الملفات والعهد', 'Files and assets are counted and handed over'), st(20, 'n110', 'نقل ملفات العاملين', 'Staff files are moved'), st(30, 'b-eha', 'بدء الإدارة، والسجلات السابقة باقية', 'The new body starts, and past records stay')] },
+]

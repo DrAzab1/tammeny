@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PROFILE } from './profile/id'
 import { l } from './rules'
 
 // The public list of districts and facilities: names, types and affiliation only.
@@ -10,7 +11,8 @@ export const REF: { now: Ref | null } = { now: null }
 
 export async function loadRef(): Promise<Ref> {
   if (REF.now) return REF.now
-  const x = (await import('./data/reference.json')).default, byGov = x.districts as Record<string, string[]>
+  if (PROFILE !== 'main') return (REF.now = { districts: [], facs: [] })
+  const x = (await import('./profile/main/data/reference.json')).default, byGov = x.districts as Record<string, string[]>
   // Names stay in Arabic in both languages: an English name would be an invention.
   const districts = Object.entries(byGov).flatMap(([gov, names]) => names.map((n, i) => ({ id: `${gov}.${i}`, gov, name: l(n, n) })))
   const facs = (x.facilities as string[][]).map(([gov, d, body, type, name], i) => ({ id: `r${i}`, gov, district: `${gov}.${byGov[gov].indexOf(d)}`, body, type, name }))

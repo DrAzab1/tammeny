@@ -1,11 +1,15 @@
-import { say } from './say'
+import { say } from './profile/sample/say'
+import { CHECKERS } from './profile/main/desks'
 import type { Stop } from './controls'
 import { DAY, did, halt, no, swap } from './kit'
-import { dep, nodeOf } from './org'
+import { nodeOf } from './org'
 import { facOf } from './places'
-import { manages } from './roles'
+import { manages } from './profile/main/roles'
 import { l, type L } from './rules'
 import type { State } from './state'
+export { KEY, seedHr } from './profile/sample/hr'
+import { KEY } from './profile/sample/hr'
+import { U } from './profile/main/units'
 
 // The employee side of the platform. People, documents, courses and dates are invented.
 export type Job = 'doctor' | 'nurse' | 'pharm' | 'tech' | 'admin'
@@ -29,7 +33,7 @@ export const QUAL_ST: Record<QualSt, [string, L]> = { submitted: ['yellow', l('�
 export const ASKS: Record<AskKind, L> = { allow: l('علاوة مؤهل', 'Qualification allowance'), promo: l('ترقية', 'Promotion'), cert: l('شهادة عمل', 'Certificate of employment') }
 export const VERIFY_DAYS = 10, WARN_DAYS = 60, PASS = 60
 /** The two departments that may verify a document. Which one does depends on where the employee works. */
-export const CHECKERS = [109, 107]
+export { CHECKERS }
 export const HR_DEPT = 110
 
 export const postOf = (e: Employee): Posting => e.posts.find((p) => !p.to) ?? e.posts[e.posts.length - 1]
@@ -46,13 +50,6 @@ export function trainingNeeds(s: State): { node: number; course: string; n: numb
   const avg = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
   return [...by].map(([k, xs]) => { const [node, course] = k.split('|'); return { node: +node, course, n: xs.length, pre: avg(xs.map((x) => x.pre!)), post: avg(xs.map((x) => x.post!)), need: xs.filter((x) => x.post! < PASS).length } }).sort((a, b) => b.need - a.need || a.post - b.post)
 }
-/** Key posts, how many each should have, and what the next person needs. An example list. */
-export const KEY: { id: string; name: L; node: number; fac?: string; job: Job; grade: number; want: number }[] = [
-  { id: 'nurse-head', name: l('مشرف تمريض · مستشفى الأمل التوضيحي', 'Nursing supervisor · Al-Amal Sample Hospital'), node: 95, fac: 'mal', job: 'nurse', grade: 3, want: 2 },
-  { id: 'pharm-head', name: l('رئيس صيدلية · مستشفى الشفاء التوضيحي', 'Head pharmacist · Al-Shifa Sample Hospital'), node: 55, fac: 'min', job: 'pharm', grade: 3, want: 2 },
-  { id: 'unit-head', name: l('مدير وحدة · وحدة النور التوضيحية', 'Unit manager · Al-Nour sample unit'), node: 86, fac: 'tun', job: 'doctor', grade: 3, want: 2 },
-  { id: 'plan-lead', name: l('أخصائي تخطيط أول', 'Senior planning officer'), node: 38, job: 'admin', grade: 3, want: 3 },
-]
 /** Who could fill it next: same profession, right grade or one below, with every document verified. */
 export const nextFor = (s: State, k: (typeof KEY)[number]) => s.staff.filter((e) => e.job === k.job && e.grade >= k.grade - 1).map((e) => { const q = s.quals.filter((x) => x.emp === e.id), trained = s.seats.filter((x) => x.emp === e.id && (x.post ?? 0) >= PASS).length; return { e, trained, ready: e.grade >= k.grade && q.some((x) => x.st === 'ok' && x.kind !== 'licence') && q.every((x) => x.st === 'ok') && trained > 0 } }).sort((a, b) => +b.ready - +a.ready || b.e.grade - a.e.grade)
 export const inPost = (s: State, k: (typeof KEY)[number]) => s.staff.filter((e) => { const p = postOf(e); return p.node === k.node && p.fac === k.fac && e.job === k.job }).length
@@ -114,53 +111,13 @@ export function hr(s: State, a: { t: string }, now: number): State | null {
     case 'seatHere': case 'seatScore': {
       const c = s.courses.find((y) => y.id === x.course)!, y = s.seats.find((z) => z.course === x.course && z.emp === x.emp), e = empOf(s, x.emp), set = (p: Partial<Seat>) => s.seats.map((z) => (z === y ? { ...z, ...p } : z))
       if (!y) return s
-      if (x.t === 'seatHere') return sameDay(c.day, now) ? did(s, now, nodeOf(92).name, `حضور ${e.name.ar} في ${c.name.ar}`, `${e.name.en} attended ${c.name.en}`, { seats: set({ here: now }) }) : stopped(no('evidence', 'الحضور يُسجَّل في يوم التدريب نفسه فقط', 'Attendance is recorded on the day of the course only'), nodeOf(92).name)
-      if (!y.here) return stopped(no('evidence', 'سجّل الحضور أولًا، ثم أدخل الدرجات', 'Record attendance first, then enter the scores'), nodeOf(92).name)
-      if (![x.pre, x.post].every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) return stopped(no('report', 'الدرجة رقم من صفر إلى 100', 'A score is a number from 0 to 100'), nodeOf(92).name)
-      return did(s, now, nodeOf(92).name, `درجات ${e.name.ar} في ${c.name.ar}: ${x.pre} ثم ${x.post}`, `Scores of ${e.name.en} in ${c.name.en}: ${x.pre}, then ${x.post}`, { seats: set({ pre: x.pre, post: x.post }) })
+      if (x.t === 'seatHere') return sameDay(c.day, now) ? did(s, now, nodeOf(U.training).name, `حضور ${e.name.ar} في ${c.name.ar}`, `${e.name.en} attended ${c.name.en}`, { seats: set({ here: now }) }) : stopped(no('evidence', 'الحضور يُسجَّل في يوم التدريب نفسه فقط', 'Attendance is recorded on the day of the course only'), nodeOf(U.training).name)
+      if (!y.here) return stopped(no('evidence', 'سجّل الحضور أولًا، ثم أدخل الدرجات', 'Record attendance first, then enter the scores'), nodeOf(U.training).name)
+      if (![x.pre, x.post].every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) return stopped(no('report', 'الدرجة رقم من صفر إلى 100', 'A score is a number from 0 to 100'), nodeOf(U.training).name)
+      return did(s, now, nodeOf(U.training).name, `درجات ${e.name.ar} في ${c.name.ar}: ${x.pre} ثم ${x.post}`, `Scores of ${e.name.en} in ${c.name.en}: ${x.pre}, then ${x.post}`, { seats: set({ pre: x.pre, post: x.post }) })
     }
     default: return null
   }
 }
 /** Where somebody works, in words: post, place and department. */
 export const postLine = (s: State, p: Posting): L => { const f = facOf(s, p.fac)?.name, n = nodeOf(p.node).name; return l(`${p.title.ar} · ${f ? `${f.ar} · ` : ''}${n.ar}`, `${p.title.en} · ${f ? `${f.en} · ` : ''}${n.en}`) }
-
-export function seedHr(now: number): HrState {
-  const ago = (d: number) => now - d * DAY, p = (node: number, fac: string | undefined, ar: string, en: string, from: number, to?: number): Posting => ({ node, fac, title: l(ar, en), from: ago(from), to: to === undefined ? undefined : ago(to) })
-  const e = (id: string, ar: string, en: string, job: Job, grade: number, hired: number, posts: Posting[], aim?: string, notes: Employee['notes'] = []): Employee => ({ id, name: l(ar, en), job, grade, hired: ago(hired), posts, aim, notes })
-  const q = (id: string, emp: string, kind: Qual['kind'], title: string, issuer: string, no: string, days: number, st: QualSt, x: Partial<Qual> = {}): Qual => ({ id, emp, kind, title, issuer, no, ts: ago(days), due: ago(days - VERIFY_DAYS), st, ref: st === 'ok' ? `ت-${no}` : undefined, ...x })
-  return {
-    hr: { me: 'W-02', view: 'me', dept: 109 },
-    staff: [
-      e('W-01', 'سامح فوزي', 'Sameh Fawzy', 'doctor', 3, 3600, [p(86, 'ash', 'طبيب أسرة', 'Family doctor', 3600, 1400), p(86, 'tun', 'مدير وحدة', 'Unit manager', 1400)], 'unit-head'),
-      e('W-02', 'نهى سالم', 'Noha Salem', 'nurse', 2, 2900, [p(95, 'dei', 'ممرضة', 'Nurse', 2900, 1100), p(95, 'mal', 'ممرضة نساء وتوليد', 'Maternity nurse', 1100)], 'nurse-head', [{ ts: ago(90), text: l('التزام عالٍ في مكافحة العدوى', 'Strong on infection control') }]),
-      e('W-03', 'رامي عادل', 'Ramy Adel', 'nurse', 3, 4100, [p(95, 'mal', 'مشرف تمريض', 'Nursing supervisor', 1500)]),
-      e('W-04', 'هبة منصور', 'Heba Mansour', 'pharm', 3, 3300, [p(55, 'min', 'صيدلي أول', 'Senior pharmacist', 2000)], 'pharm-head'),
-      e('W-05', 'وائل شريف', 'Wael Sherif', 'pharm', 2, 1700, [p(55, 'mal', 'صيدلي', 'Pharmacist', 1700)], 'pharm-head'),
-      e('W-06', 'دينا رشاد', 'Dina Rashad', 'doctor', 2, 1300, [p(86, 'del', 'طبيب أسرة', 'Family doctor', 1300)], 'unit-head'),
-      e('W-07', 'تامر حلمي', 'Tamer Helmy', 'tech', 2, 2200, [p(58, 'min', 'فني أشعة', 'Radiographer', 2200)]),
-      e('W-08', 'منال عبده', 'Manal Abdo', 'admin', 3, 3900, [p(109, undefined, 'أخصائي استحقاقات', 'Entitlements officer', 2100)]),
-      e('W-09', 'حازم بدر', 'Hazem Badr', 'admin', 2, 1500, [p(38, undefined, 'أخصائي تخطيط', 'Planning officer', 1500)], 'plan-lead'),
-      e('W-10', 'لمياء حسن', 'Lamia Hassan', 'nurse', 3, 3500, [p(95, 'pss', 'مشرفة تمريض', 'Nursing supervisor', 900)], 'nurse-head'),
-      e('W-11', 'أيمن زكي', 'Ayman Zaki', 'tech', 1, 700, [p(70, 'mal', 'فني معمل', 'Laboratory technician', 700)]),
-      e('W-12', 'سلوى كامل', 'Salwa Kamel', 'admin', 3, 4400, [p(28, undefined, 'مراجع داخلي', 'Internal auditor', 1900)]),
-    ],
-    quals: [
-      q('ql1', 'W-02', 'degree', 'بكالوريوس تمريض', 'كلية تمريض توضيحية', 'N-7781', 2900, 'ok'), q('ql2', 'W-02', 'licence', 'ترخيص مزاولة التمريض', 'نقابة توضيحية', 'L-2201', 700, 'ok', { until: now + 41 * DAY }),
-      q('ql3', 'W-10', 'degree', 'بكالوريوس تمريض', 'كلية تمريض توضيحية', 'N-6014', 3500, 'ok'), q('ql4', 'W-10', 'diploma', 'دبلوم إدارة التمريض', 'معهد توضيحي', 'D-118', 400, 'ok'),
-      q('ql5', 'W-03', 'degree', 'بكالوريوس تمريض', 'كلية تمريض توضيحية', 'N-5120', 4000, 'ok'), q('ql6', 'W-04', 'degree', 'بكالوريوس صيدلة', 'كلية صيدلة توضيحية', 'P-3310', 3300, 'ok'),
-      q('ql7', 'W-05', 'degree', 'بكالوريوس صيدلة', 'كلية صيدلة توضيحية', 'P-4471', 1700, 'ok'), q('ql8', 'W-05', 'licence', 'ترخيص مزاولة الصيدلة', 'نقابة توضيحية', 'L-1904', 900, 'ok', { until: now + 12 * DAY }),
-      q('ql9', 'W-01', 'diploma', 'دبلوم طب الأسرة', 'معهد توضيحي', 'D-090', 1500, 'ok'), q('ql10', 'W-06', 'cert', 'شهادة الإنعاش المتقدم', 'مركز توضيحي', 'C-552', 6, 'checking', { by: 109 }),
-      q('ql11', 'W-09', 'diploma', 'دبلوم التخطيط الصحي', 'معهد توضيحي', 'D-204', 13, 'submitted'), q('ql12', 'W-06', 'licence', 'ترخيص مزاولة الطب', 'نقابة توضيحية', 'L-1177', 1200, 'ok', { until: now + 500 * DAY }),
-    ],
-    courses: [
-      { id: 'c1', name: dep(79), node: 79, day: ago(40), seats: 20 }, { id: 'c2', name: l('الإنعاش القلبي الرئوي', 'Cardiopulmonary resuscitation'), node: 67, day: now, seats: 6 },
-      { id: 'c3', name: l('جودة البيانات', 'Data quality'), node: 99, day: now + 9 * DAY, seats: 15 }, { id: 'c4', name: l('سلامة الدواء', 'Medicine safety'), node: 55, day: ago(20), seats: 12 },
-    ],
-    seats: [
-      { course: 'c1', emp: 'W-02', here: ago(40), pre: 55, post: 88 }, { course: 'c1', emp: 'W-10', here: ago(40), pre: 60, post: 84 }, { course: 'c1', emp: 'W-03', here: ago(40), pre: 38, post: 52 }, { course: 'c1', emp: 'W-01', here: ago(40), pre: 58, post: 79 }, { course: 'c1', emp: 'W-06', here: ago(40), pre: 41, post: 56 },
-      { course: 'c4', emp: 'W-04', here: ago(20), pre: 71, post: 92 }, { course: 'c4', emp: 'W-05', here: ago(20), pre: 49, post: 58 }, { course: 'c2', emp: 'W-02' }, { course: 'c2', emp: 'W-06' }, { course: 'c3', emp: 'W-09' },
-    ],
-    asks: [],
-  }
-}

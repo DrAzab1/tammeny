@@ -8,6 +8,7 @@ import { count } from './count'
 import { dep } from './org'
 import { finalLevel, l, type L, type Level } from './rules'
 import { Btn, Kpi, LEVEL, N, NOW, Pill, T, To, useApp } from './ui'
+import { U } from './profile/main/units'
 
 /** The end of the guided tour: numbers counted live from what happened in this demo, on this device. */
 export function Overview() {
@@ -49,15 +50,15 @@ export function Overview() {
 interface Link { name: L; inside: boolean; gives: L; gets: L; owner: L }
 const LINKS: Link[] = [
   { inside: true, name: l('السياحة العلاجية', 'Medical tourism'), gives: l('الباقات العلاجية المعتمدة وطلبات المرضى من الخارج', 'Approved treatment packages and requests from abroad'), gets: l('المنشآت المعتمدة وطاقتها، ومتابعة المريض بعد سفره', 'Accredited facilities and capacity, and follow-up after travel'), owner: l('الإدارة المختصة بالسياحة العلاجية', 'The medical tourism department') },
-  { inside: true, name: l('المشروعات ومتابعتها والإنشاءات', 'Projects, follow-up and construction'), gives: l('مواعيد تسليم المنشآت الجديدة ونسب التنفيذ', 'Handover dates and progress of new facilities'), gets: l('أماكن العجز وحجم العمل الفعلي لترتيب الأولويات', 'Service gaps and real workload to set priorities'), owner: dep(104) },
-  { inside: true, name: dep(38), gives: l('الخطط والمستهدفات المعتمدة', 'Approved plans and targets'), gets: l('مؤشرات الخدمة والعجز بالأرقام لكل منطقة', 'Service indicators and gaps by area, in numbers'), owner: dep(38) },
-  { inside: true, name: dep(100), gives: l('الاعتمادات المتاحة لكل بند', 'Available allocations per line'), gets: l('الارتباطات والصرف من المعاملات لحظة حدوثها', 'Commitments and payments from requests as they happen'), owner: dep(100) },
-  { inside: false, name: l('هيئة الدواء المصرية', 'Egyptian Drug Authority'), gives: l('بيانات تسجيل الأدوية والتتبع الدوائي وسحب التشغيلات', 'Drug registration, tracking and batch recalls'), gets: l('بلاغات الأعراض الجانبية ونقص الأدوية من الصرف الفعلي', 'Side-effect reports and shortages seen at dispensing'), owner: l('هيئة الدواء المصرية', 'Egyptian Drug Authority') },
-  { inside: false, name: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), gives: l('قرارات المطالبات والتغطية', 'Claim and coverage decisions'), gets: l('المطالبات بأختامها الأربعة والخدمة المقدّمة فعلًا', 'Claims with their four stamps and the care actually given'), owner: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority') },
-  { inside: false, name: l('هيئة الرعاية الصحية', 'Egypt Healthcare Authority'), gives: l('خدمات منشآتها في محافظات التأمين الشامل', 'Services of its facilities in universal insurance governorates'), gets: l('ملف المريض نفسه عند انتقاله بين المنشآت', 'The same patient record when the patient moves between facilities'), owner: l('هيئة الرعاية الصحية', 'Egypt Healthcare Authority') },
-  { inside: false, name: l('الهيئة العامة للاعتماد والرقابة الصحية', 'GAHAR'), gives: l('مستوى اعتماد كل منشأة', 'Each facility’s accreditation level'), gets: l('مؤشرات الجودة وسلامة المرضى من الخدمة نفسها', 'Quality and patient-safety indicators from the service itself'), owner: l('الهيئة العامة للاعتماد والرقابة الصحية', 'GAHAR') },
-  { inside: false, name: l('هيئة الشراء الموحد والإمداد والتموين الطبي', 'Unified Procurement Authority'), gives: l('العقود والأصناف المتاحة ومواعيد التوريد', 'Contracts, available items and delivery dates'), gets: l('طلبات الصرف والأرصدة قبل النفاد', 'Dispensing requests and stock before it runs out'), owner: l('هيئة الشراء الموحد', 'Unified Procurement Authority') },
-  { inside: false, name: l('السفارات: الملحقون الطبيون والإداريون', 'Embassies: medical and administrative attachés'), gives: l('معلومات الطلب على العلاج في كل بلد', 'Demand for treatment in each country'), gets: l('المنشآت المعتمدة والباقات لاستخدامها في التسويق', 'Accredited facilities and packages for marketing'), owner: l('وزارة الخارجية بالتنسيق مع الوزارة', 'Foreign Affairs, with the Ministry') },
+  { inside: true, name: l('المشروعات ومتابعتها والإنشاءات', 'Projects, follow-up and construction'), gives: l('مواعيد تسليم المنشآت الجديدة ونسب التنفيذ', 'Handover dates and progress of new facilities'), gets: l('أماكن العجز وحجم العمل الفعلي لترتيب الأولويات', 'Service gaps and real workload to set priorities'), owner: dep(U.projects) },
+  { inside: true, name: dep(U.plan), gives: l('الخطط والمستهدفات المعتمدة', 'Approved plans and targets'), gets: l('مؤشرات الخدمة والعجز بالأرقام لكل منطقة', 'Service indicators and gaps by area, in numbers'), owner: dep(U.plan) },
+  { inside: true, name: dep(U.budget), gives: l('الاعتمادات المتاحة لكل بند', 'Available allocations per line'), gets: l('الارتباطات والصرف من المعاملات لحظة حدوثها', 'Commitments and payments from requests as they happen'), owner: dep(U.budget) },
+  { inside: false, name: l('{body.drug}', '{body.drug}'), gives: l('بيانات تسجيل الأدوية والتتبع الدوائي وسحب التشغيلات', 'Drug registration, tracking and batch recalls'), gets: l('بلاغات الأعراض الجانبية ونقص الأدوية من الصرف الفعلي', 'Side-effect reports and shortages seen at dispensing'), owner: l('{body.drug}', '{body.drug}') },
+  { inside: false, name: l('{body.ins}', '{body.ins}'), gives: l('قرارات المطالبات والتغطية', 'Claim and coverage decisions'), gets: l('المطالبات بأختامها الأربعة والخدمة المقدّمة فعلًا', 'Claims with their four stamps and the care actually given'), owner: l('{body.ins}', '{body.ins}') },
+  { inside: false, name: l('{body.care}', '{body.care}'), gives: l('خدمات منشآتها في {governorates.a} التأمين الشامل', 'Services of its facilities in universal insurance {governorates}'), gets: l('ملف المريض نفسه عند انتقاله بين المنشآت', 'The same patient record when the patient moves between facilities'), owner: l('{body.care}', '{body.care}') },
+  { inside: false, name: l('{body.acc}', '{body.acc}'), gives: l('مستوى اعتماد كل منشأة', 'Each facility’s accreditation level'), gets: l('مؤشرات الجودة وسلامة المرضى من الخدمة نفسها', 'Quality and patient-safety indicators from the service itself'), owner: l('{body.acc}', '{body.acc}') },
+  { inside: false, name: l('{body.proc}', '{body.proc}'), gives: l('العقود والأصناف المتاحة ومواعيد التوريد', 'Contracts, available items and delivery dates'), gets: l('طلبات الصرف والأرصدة قبل النفاد', 'Dispensing requests and stock before it runs out'), owner: l('{body.proc2}', '{body.proc2}') },
+  { inside: false, name: l('السفارات: الملحقون الطبيون والإداريون', 'Embassies: medical and administrative attachés'), gives: l('معلومات الطلب على العلاج في كل بلد', 'Demand for treatment in each country'), gets: l('المنشآت المعتمدة والباقات لاستخدامها في التسويق', 'Accredited facilities and packages for marketing'), owner: l('{ministry.a} الخارجية بالتنسيق مع {ministry}', 'Foreign Affairs, with {ministry}') },
 ]
 function Node({ x, sel, go }: { x: Link; sel: boolean; go: () => void }) {
   return <button type="button" className={`card pick link ${sel ? 'on' : ''}`} aria-pressed={sel} onClick={go}><b><T x={x.name} /></b><Pill tone="yellow" x={l('ربط مقترح', 'Proposed link')} /></button>
@@ -70,13 +71,13 @@ export function Connect() {
     <div className="row"><Btn kind="fill" ar="افتح خريطة الجهات الحية" en="Open the live map of bodies" go={() => d({ t: 'nav', to: 'between' })} /></div>
     <div className="card note small"><T ar="روابط مقترحة، وليست قائمة." en="Proposed links, not live ones." /></div>
     <div className="hubmap">
-      <div className="side"><h3><T ar="داخل الوزارة" en="Inside the Ministry" /></h3>{LINKS.map((y, i) => y.inside ? <Node key={y.name.en} x={y} sel={i === sel} go={() => setSel(i)} /> : null)}</div>
+      <div className="side"><h3><T ar="داخل {ministry}" en="Inside {ministry}" /></h3>{LINKS.map((y, i) => y.inside ? <Node key={y.name.en} x={y} sel={i === sel} go={() => setSel(i)} /> : null)}</div>
       <div className="core"><div className="core-dot"><T ar="المنصة الطبية الموحدة" en="Unified Medical Platform" /></div>
         <div className="card flow"><h3><T x={x.name} /></h3>
           <p><b><T ar="إلى المنصة" en="To the platform" /><To /></b> <T x={x.gives} /></p>
           <p><b><T ar="من المنصة" en="From the platform" /><To /></b> <T x={x.gets} /></p>
           <p className="small muted"><T ar="المسئول عن صحة البيانات: " en="Responsible for the data: " /><T x={x.owner} /></p></div></div>
-      <div className="side"><h3><T ar="خارج الوزارة" en="Outside the Ministry" /></h3>{LINKS.map((y, i) => y.inside ? null : <Node key={y.name.en} x={y} sel={i === sel} go={() => setSel(i)} />)}</div>
+      <div className="side"><h3><T ar="خارج {ministry}" en="Outside {ministry}" /></h3>{LINKS.map((y, i) => y.inside ? null : <Node key={y.name.en} x={y} sel={i === sel} go={() => setSel(i)} />)}</div>
     </div>
   </>
 }
@@ -93,10 +94,10 @@ const PRICE: [string, L][] = [['green', l('أقل من سعرها في بلد ا
 const PLACES: [L, L, L][] = [
   [l('منشأة توضيحية 1', 'Sample facility 1'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('فندقان قريبان · 40 غرفة متاحة', '2 hotels nearby · 40 rooms free')],
   [l('منشأة توضيحية 2', 'Sample facility 2'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('3 فنادق قريبة · 65 غرفة متاحة', '3 hotels nearby · 65 rooms free')],
-  [l('منشأة توضيحية 3 · جنوب سيناء', 'Sample facility 3 · South Sinai'), l('اعتماد مبدئي (مستوى توضيحي)', 'Provisional (sample level)'), l('فندق قريب · 25 غرفة متاحة', '1 hotel nearby · 25 rooms free')],
+  [l('منشأة توضيحية 3', 'Sample facility 3'), l('اعتماد مبدئي (مستوى توضيحي)', 'Provisional (sample level)'), l('فندق قريب · 25 غرفة متاحة', '1 hotel nearby · 25 rooms free')],
 ]
 const RUN: [L, L][] = [
-  [l('لجنة عليا', 'A higher committee'), l('ممثلو الوزارات المعنية، وخبراء في التسويق والتحول الرقمي', 'The ministries concerned, with marketing and digital experts')],
+  [l('لجنة عليا', 'A higher committee'), l('ممثلو الجهات الحكومية المعنية، وخبراء في التسويق والتحول الرقمي', 'The ministries concerned, with marketing and digital experts')],
   [l('الوجهات والتكلفة', 'Destinations and cost'), l('المدن والمستشفيات والفنادق، والتكلفة الفعلية لكل خدمة', 'Cities, hospitals and hotels, and the real cost of each service')],
   [l('الدول والتخصصات', 'Countries and specialties'), l('دول مستهدفة على مراحل، وخطة لكل دولة وتخصص', 'Target countries in phases, with a plan for each')],
   [l('السفارات', 'Embassies'), l('جمع معلومات الطلب، وتسويق الخدمات', 'Gather demand information and market the services')],
@@ -116,7 +117,7 @@ export function Tourism() {
       <Btn kind="fill" ar="اعرض المنشآت" en="Show facilities" go={() => setStep(1)} /></div> : null}
     {step === 1 ? <div className="stack">
       {PLACES.map(([n, acc, hotel], i) => <button type="button" key={n.en} className={`card pick ${i === place ? 'on' : ''}`} aria-pressed={i === place} onClick={() => setPlace(i)}><b><T x={n} /></b><span className="small"><Pill tone="green" x={acc} /> <T x={hotel} /></span></button>)}
-      <div className={`card ${price[0]}`}><h3><T ar="موقع السعر في مصر" en="Where the price stands in Egypt" /></h3><Pill x={SPECS[spec]} /> <Pill x={FROM[from]} /><p><b><T x={price[1]} /></b></p>
+      <div className={`card ${price[0]}`}><h3><T ar="موقع السعر في {country}" en="Where the price stands in {country}" /></h3><Pill x={SPECS[spec]} /> <Pill x={FROM[from]} /><p><b><T x={price[1]} /></b></p>
         <p className="small"><T ar="مثال توضيحي. تحدد اللجنة المختصة السعر الحقيقي." en="Illustrative. The committee sets the real price." /></p>
         <Btn kind="fill" ar="تم العلاج، التالي" en="Treated, next" go={() => setStep(2)} /></div></div> : null}
     {step === 2 ? <div className="card"><h3><T ar="برنامج متكامل بعد التعافي" en="A full programme after recovery" /></h3>

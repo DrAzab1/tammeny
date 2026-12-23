@@ -9,7 +9,7 @@ import { NODES } from './org'
 import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
 import { DISTRICTS, SAMPLE_GOVS } from './places'
 import { TIERS, type Tier } from './posts'
-import { examplesOf, FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './roles'
+import { examplesOf, FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './profile/main/roles'
 import { isMine } from './duty'
 import { l, type L } from './rules'
 import { StoryList } from './screensHome'
@@ -43,8 +43,8 @@ export function Menu({ xs }: { xs: Entry[] }) {
 export const DOORS: { id: Door; i: IconName; name: L; line: L }[] = [
   { id: 'ask', i: 'citizen', name: l('أطلب خدمة', 'I need a service'), line: l('مريض أو مواطن أو ولي أمر', 'Patient, citizen or parent') },
   { id: 'give', i: 'health', name: l('أقدّم خدمة', 'I provide a service'), line: l('طبيب، تمريض، صيدلي، فني، إداري بالمنشأة', 'Doctor, nurse, pharmacist, technician, facility staff') },
-  { id: 'work', i: 'office', name: l('العاملون بالوزارة', 'Ministry staff'), line: l('أخصائي، موظف، مراجع، بالديوان أو المديرية أو الإدارة', 'Specialist, employee or reviewer, at any level') },
-  { id: 'lead', i: 'decision', name: l('القيادات', 'Leadership'), line: l('المناصب القيادية من الوزير إلى مدير المنشأة', 'Leading posts, from the Minister to the facility manager') },
+  { id: 'work', i: 'office', name: l('العاملون {ministry.by}', '{ministry.a} staff'), line: l('أخصائي، موظف، مراجع، بالديوان أو {directorate} أو الإدارة', 'Specialist, employee or reviewer, at any level') },
+  { id: 'lead', i: 'decision', name: l('القيادات', 'Leadership'), line: l('المناصب القيادية من {leader} إلى مدير المنشأة', 'Leading posts, from {leader} to the facility manager') },
 ]
 /** Everyone in headquarters and the sample governorates, so any of them can be searched for and signed in. */
 function everyone(): string[] {

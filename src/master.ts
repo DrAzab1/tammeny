@@ -51,8 +51,8 @@ function problem(s: State, x: Data, types: TxType[], now: number, self?: string)
     if (!Number.isInteger(x.p.days) || x.p.days < 1 || x.p.days > 60) return stop('deadline', 'مهلة الطلب بين يوم واحد و60 يومًا', 'The deadline is between 1 and 60 days')
   }
   if (x.kind === 'facility') {
-    if (s.facs.some((f) => f.gov === x.p.gov && (same(f.name.ar, x.p.ar) || same(f.name.en, x.p.en)))) return stop('dup', 'توجد منشأة بهذا الاسم في المحافظة نفسها', 'A facility with this name already exists in the governorate')
-    if (govOfDistrict(x.p.district) !== x.p.gov) return stop('access', 'الإدارة لا تتبع هذه المحافظة', 'The district is not in this governorate')
+    if (s.facs.some((f) => f.gov === x.p.gov && (same(f.name.ar, x.p.ar) || same(f.name.en, x.p.en)))) return stop('dup', 'توجد منشأة بهذا الاسم في {governorate} نفسها', 'A facility with this name already exists in the {governorate}')
+    if (govOfDistrict(x.p.district) !== x.p.gov) return stop('access', 'الإدارة لا تتبع هذه {governorate}', 'The district is not in this {governorate}')
     return bodyProblem(s, x.p.body, [x.p.gov])
   }
   if (x.kind === 'body') return twin(registry(s).map((y) => y.name)) ? stop('dup', 'توجد جهة بهذا الاسم بالفعل', 'A body with this name already exists') : null

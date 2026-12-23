@@ -3,7 +3,7 @@ import { capNow } from './accounts'
 import { brief, csv, published, type Block, type Fig, type Table } from './brief'
 import { l } from './rules'
 import type { State } from './state'
-import { Btn, day, N, NOW, Pill, T, useApp } from './ui'
+import { Btn, day, N, NOW, Pill, Rows, T, useApp } from './ui'
 
 /** The Minister issues decisions. Whoever only reads the brief sees no button for it. */
 const issues = (s: State) => { const c = capNow(s); return !c || c.kind === 'minister' }
@@ -38,5 +38,5 @@ export function Published() {
   return <><h1><T ar="ما ننشره للناس" en="What we publish" /></h1><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
     <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><div className="row between"><h2><T x={x.name} /></h2><Btn kind="sm" ar="نزّل الجدول" en="Download the table" go={() => save(x, s.lang === 'en' ? 'en' : 'ar')} /></div><p className="small"><T ar="بتاريخ" en="As of" /> <N>{day(NOW)}</N></p>
-      <table className="pub"><thead><tr>{x.heads.map((h) => <th key={h.en}><T x={h} /></th>)}</tr></thead><tbody>{x.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><span className="pub-h small muted"><T x={x.heads[j]} /></span><span><T x={c} /></span></td>)}</tr>)}</tbody></table></div></>
+      <Rows heads={x.heads} rows={x.rows} /></div></>
 }

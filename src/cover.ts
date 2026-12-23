@@ -7,15 +7,14 @@ import { holder, ROLES, type Tx } from './flow'
 import { ITEMS } from './hospital'
 import { DAY, did, halt, nameOf, no, swap } from './kit'
 import { chartOf, platform } from './platform'
-import { l, type L, type Stamps } from './rules'
+import { l, type L } from './rules'
 import type { State } from './state'
+import { PLANS } from './profile/cover'
+export { seedCover, seedBills } from './profile/sample/cover'
 
 // Insurance before the service, and a claim that assembles itself after it. Plans, limits and dates are illustrative.
 export interface Plan { name: L; out: string[]; limit: number }
-export const PLANS: Record<string, Plan> = {
-  base: { name: l('التغطية الأساسية', 'Basic cover'), out: ['mri', 'cDental'], limit: 1000 },
-  wide: { name: l('التغطية الموسعة', 'Extended cover'), out: [], limit: 5000 },
-}
+export { PLANS }
 export interface Cover { plan: string; until: number }
 export type BillField = 'pre' | 'dx' | 'why' | 'face' | 'gps' | 'time' | 'device'
 export interface CoverState { covers: Record<string, Cover> }
@@ -133,20 +132,3 @@ export function cover(s: State, a: { t: string }, now: number): State | null {
 }
 export const billLine = (s: State, b: Bill): L => { const n = nameOf(s, b.pid), i = ITEMS[b.item].name; return l(`${i.ar} · ${n.ar}`, `${i.en} · ${n.en}`) }
 export const resendBy = (b: Bill, now: number): L => { const d = Math.max(0, Math.ceil((b.due! - now) / DAY)); return d ? l(`أعد الإرسال خلال ${count(d, 'day', true).ar}`, `Resend within ${count(d, 'day').en}`) : l('انتهت المهلة', 'The time has passed') }
-
-export function seedCover(now: number): CoverState {
-  return {
-    covers: { p1: { plan: 'base', until: now + 200 * DAY }, p2: { plan: 'base', until: now + 90 * DAY }, p3: { plan: 'base', until: now + 300 * DAY }, p4: { plan: 'base', until: now - 12 * DAY }, p5: { plan: 'base', until: now + 40 * DAY }, f1: { plan: 'wide', until: now + 250 * DAY }, f2: { plan: 'wide', until: now + 250 * DAY }, c1: { plan: 'base', until: now + 300 * DAY } },
-  }
-}
-export function seedBills(now: number): Bill[] {
-  const good: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }, b = (id: number, pid: string, item: string, days: number, dx: string, why: string, p: Partial<Bill>): Bill => ({ kind: 'facility', id: `B-${id}`, pid, item, oid: `s${id}`, fac: { p1: 'tun', p2: 'tun', p3: 'ash', p5: 'del', f1: 'psu', f2: 'psu' }[pid], dx, why, stamps: good, amount: priceOf(item), ts: now - days * DAY, status: 'pay', tries: 1, ...p })
-  return [
-    b(2040, 'p3', 'us', 1, 'O13', '', { status: 'draft', tries: 0, stamps: { ...good, face: 'none' } }),
-    b(2039, 'p2', 'kidney', 4, 'I10', 'متابعة', { status: 'back', refusal: 'why', due: now + 9 * DAY }),
-    b(2038, 'p5', 'hba1c', 6, 'I10', 'متابعة السكر كل 3 شهور', { status: 'back', refusal: 'dx', due: now + 7 * DAY }),
-    b(2037, 'f1', 'xray', 7, 'J18', 'سعال مستمر وحرارة', { status: 'sent' }),
-    b(2036, 'p1', 'kidney', 30, 'N18', 'متابعة وظائف الكلى', {}), b(2035, 'p2', 'hba1c', 33, 'E11', 'متابعة السكر كل 3 شهور', {}), b(2034, 'f2', 'hba1c', 35, 'E11', 'متابعة السكر كل 3 شهور', {}),
-    b(2033, 'p3', 'us', 60, 'O13', 'متابعة نمو الجنين', { tries: 2, refusal: 'why' }),
-  ]
-}

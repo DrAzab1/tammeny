@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { APP } from './config'
 import { Icon, type IconName } from './Icon'
-import { JOB_GROUPS, STORY_GROUPS } from './roles'
+import { JOB_GROUPS, STORY_GROUPS } from './profile/main/roles'
 import { dep } from './org'
 import { l, type L } from './rules'
-import { STORIES } from './stories'
+import { STORIES } from './profile/sample/stories'
 import { Doors } from './screensRoles'
 import type { Screen } from './state'
 import { Btn, T, useApp, useT } from './ui'
+import { U } from './profile/main/units'
 
 export function Home() {
   const { d, play } = useApp()
@@ -41,19 +42,19 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'claims', i: 'claims', name: l('مطالبات الزيارات', 'Home visit claims'), sub: l('مراجعة بأربعة أختام', 'Review with four stamps') },
   ] },
   { name: l('العاملون', 'Staff'), xs: [
-    { to: 'hr', i: 'hr', name: dep(27), sub: l('ملف الموظف ومؤهلاته وتدريبه', 'Employee file, qualifications and training') },
+    { to: 'hr', i: 'hr', name: dep(U.staff), sub: l('ملف الموظف ومؤهلاته وتدريبه', 'Employee file, qualifications and training') },
     { to: 'staff', i: 'staff', name: l('القوى العاملة والتكليف', 'Workforce and placement'), sub: l('العجز والزيادة في كل منشأة', 'Shortage and surplus in every facility') },
   ] },
   { name: l('الإدارة والتخطيط', 'Administration and planning'), xs: [
     { to: 'hub', i: 'hub', name: l('المعاملات', 'Requests'), sub: l('معاملات وتقارير وتوجيهات بمواعيدها', 'Requests, reports and directives with due dates') },
-    { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين القطاعات والمديريات', 'Letters between sectors and directorates') },
+    { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين {sectors} و{directorates}', 'Letters between {sectors} and {directorates}') },
     { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
     { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
     { to: 'money', i: 'money', name: l('أين ذهب المال؟', 'Where did the money go?'), sub: l('من البند إلى الخدمة، وبالعكس', 'From the line to the service, and back') },
     { to: 'stock', i: 'stock', name: l('رصيد المخازن والأجهزة', 'Stock and devices'), sub: l('الصنف والتشغيلة والصلاحية والمكان', 'Item, batch, expiry and place') },
     { to: 'openings', i: 'lock', name: l('الفتح الطارئ للملفات', 'Emergency openings'), sub: l('مراجعة من فتح ملفًا ولماذا', 'Who opened a record, and why') },
     { to: 'flows', i: 'flows', name: l('سير العمل لكل إدارة', 'Each department’s workflow'), sub: l('خطوات المعاملة ومراجعتها واعتمادها', 'Request steps, their review and approval') },
-    { to: 'tree', i: 'tree', name: l('هيكل الوزارة', 'Ministry structure'), sub: l('الإدارات والمنشآت والوظائف والتفويض', 'Departments, facilities, posts and delegation') },
+    { to: 'tree', i: 'tree', name: l('هيكل {ministry}', '{ministry.a} structure'), sub: l('الإدارات والمنشآت والوظائف والتفويض', 'Departments, facilities, posts and delegation') },
     { to: 'master', i: 'master', name: l('البيانات الأساسية', 'Master data'), sub: l('الخدمات والمنشآت ونقل التبعية', 'Services, facilities and transfers') },
   ] },
   { name: l('الرقابة', 'Oversight'), xs: [

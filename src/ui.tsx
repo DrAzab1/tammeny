@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Point } from './record'
-import { inRole, jobOf } from './roles'
+import { inRole, jobOf } from './profile/main/roles'
 import { l, type L, type Level } from './rules'
 import type { Action, Screen, State } from './state'
 import { AUTHOR } from './config'
+import { CALENDAR } from './profile/words'
 
 export const Ctx = createContext<{ s: State; d: (a: Action) => void; play: (id: string) => void }>(null!)
 export const useApp = () => useContext(Ctx)
@@ -26,6 +27,8 @@ export const N = ({ children }: { children: ReactNode }) => <span className="ltr
 export function Btn({ ar, en, x, go, kind = '', disabled, pressed }: { ar?: string; en?: string; x?: L; go: () => void; kind?: string; disabled?: boolean; pressed?: boolean }) {
   return <button type="button" className={`btn ${kind}`} onClick={go} disabled={disabled} aria-pressed={pressed}><T ar={ar} en={en} x={x} /></button>
 }
+/** A table that becomes a list of labelled lines on a phone. */
+export const Rows = ({ heads, rows }: { heads: L[]; rows: L[][] }) => <table className="pub"><thead><tr>{heads.map((h) => <th key={h.en}><T x={h} /></th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><span className="pub-h small muted"><T x={heads[j]} /></span><span><T x={c} /></span></td>)}</tr>)}</tbody></table>
 export const Pill = ({ tone = '', x }: { tone?: string; x: L }) => { const t = useT(); return <span className={`pill ${tone}`}>{t(x)}</span> }
 /** Said beside every figure that is written in and not worked out from the demo data. */
 export const Sample = () => <span className="pill gray"><T ar="رقم توضيحي" en="Illustrative figure" /></span>
@@ -77,14 +80,14 @@ export const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { 
 /** When the app was opened. Enough for validity and due dates, and stable while rendering. */
 export const NOW = Date.now()
 export const day = (ts: number) => {
-  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar', d = new Date(ts).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: ar ? 'long' : 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
+  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar', d = new Date(ts).toLocaleDateString(ar ? CALENDAR.ar : CALENDAR.en, { day: 'numeric', month: ar ? 'long' : 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
   return ar ? `\u2067${d}\u2069` : d
 }
 /** Points the way the text is read. */
 export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 
 /** The page above each screen, for someone who did not come in through a role. */
-const ABOUT: Screen[] = ['built', 'connect', 'before', 'security', 'pilot', 'questions', 'legal', 'svc-claims']
+const ABOUT: Screen[] = ['built', 'rollout', 'connect', 'before', 'security', 'pilot', 'questions', 'legal', 'svc-claims']
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', services: 'home', about: 'home', stories: 'services', finale: 'stories', verify: 'visits', reading: 'visits', log: 'controls',
   ...Object.fromEntries(ABOUT.map((x) => [x, 'about'])),

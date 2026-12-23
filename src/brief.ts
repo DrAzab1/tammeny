@@ -11,9 +11,10 @@ import { leadOf, titleOf } from './people'
 import { districtName, facOf } from './places'
 import { type Order } from './relations'
 import { l, type L } from './rules'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import type { Action, State } from './state'
 import { areaName } from './areas'
+import { UN } from './profile/main/units'
 
 // The four questions of the brief: the patient, the service, public money and the decisions. Nothing here is typed in:
 // each figure is counted from the records listed under it, and a figure with no records says so.
@@ -24,7 +25,7 @@ export interface Block { id: 'patient' | 'service' | 'money' | 'decision'; name:
 /** Days given to a figure that carries no date of its own. An assumed value. */
 export const WITHIN = 7
 const num = (n: number): L => l(n.toLocaleString('en'), n.toLocaleString('en')), mil = (n: number): L => l(`${(n / 1_000_000).toFixed(1)} مليون`, `${(n / 1_000_000).toFixed(1)} million`), egp = (n: number) => count(n, 'pound')
-const fac = (s: State, id?: string): L => facOf(s, id)?.name ?? l('ديوان الوزارة', 'Ministry headquarters')
+const fac = (s: State, id?: string): L => facOf(s, id)?.name ?? l('ديوان {ministry}', '{ministry.a} headquarters')
 const open = (x: Tx): Action[] => [{ t: 'hub', sel: x.id }, { t: 'nav', to: 'hub' }], see = (o: Order): Action[] => [{ t: 'net', tab: 'orders', sel: o.id }, { t: 'nav', to: 'between' }]
 const headOf = (body: string) => titleOf(leadOf(body.startsWith('dr-') ? `gov:${body.slice(3)}` : body))
 const txRow = (s: State, x: Tx, now: number): BriefRow => ({ x: l(`${x.no} · ${typeOf(x.type).name.ar}`, `${x.no} · ${typeOf(x.type).name.en}`), sub: l(`${fac(s, x.fac).ar} · لدى ${ROLES[holder(x) ?? 'head'].ar}`, `${fac(s, x.fac).en} · with ${ROLES[holder(x) ?? 'head'].en}`), bad: isLateTx(x, now), run: open(x) })
@@ -50,13 +51,13 @@ export function brief(s: State, now: number): Block[] {
       { id: 'stops', name: l('خدمات متوقفة', 'Services stopped'), v: num(stops.length), red: stops.length > 0, m: 'stops', rows: stops.map((x) => ({ x: l(`${typeOf(x.type).name.ar} · ${fac(s, x.fac).ar}`, `${typeOf(x.type).name.en} · ${fac(s, x.fac).en}`), sub: say(x.why), bad: true, run: [{ t: 'nav', to: 'stock' }] })), ask: stops.length ? { what: l(`إعادة خدمة متوقفة في ${fac(s, stops[0].fac).ar}`, `Restore a stopped service at ${fac(s, stops[0].fac).en}`), who: titleOf(leadOf(`f:${stops[0].fac}`)), by: soon } : undefined },
     ]),
     block('money', 'المال العام', 'Public money', [
-      { id: 'lines', name: l('بنود الخطة (جنيه)', 'Plan lines (pounds)'), v: mil(sum('left')), parts: [{ name: l('معتمد', 'Approved'), v: mil(sum('approved')) }, { name: l('مرتبط به', 'Committed'), v: mil(sum('committed')) }, { name: l('مدفوع', 'Paid'), v: mil(sum('paid')) }, { name: l('المتاح', 'Left'), v: mil(sum('left')) }], red: sum('left') < 0, rows: s.lines.map((y) => { const a = amountsOf(s, y.id); return { x: s.acts.find((z) => z.id === y.act)!.name, sub: l(`معتمد ${mil(a.approved).ar}، والمتاح ${mil(a.left).ar}`, `Approved ${mil(a.approved).en}, left ${mil(a.left).en}`), run: [{ t: 'mo', k: 'line', id: y.id }, { t: 'nav', to: 'money' }] } }) },
+      { id: 'lines', name: l('بنود الخطة ({money.a})', 'Plan lines ({pounds})'), v: mil(sum('left')), parts: [{ name: l('معتمد', 'Approved'), v: mil(sum('approved')) }, { name: l('مرتبط به', 'Committed'), v: mil(sum('committed')) }, { name: l('مدفوع', 'Paid'), v: mil(sum('paid')) }, { name: l('المتاح', 'Left'), v: mil(sum('left')) }], red: sum('left') < 0, rows: s.lines.map((y) => { const a = amountsOf(s, y.id); return { x: s.acts.find((z) => z.id === y.act)!.name, sub: l(`معتمد ${mil(a.approved).ar}، والمتاح ${mil(a.left).ar}`, `Approved ${mil(a.approved).en}, left ${mil(a.left).en}`), run: [{ t: 'mo', k: 'line', id: y.id }, { t: 'nav', to: 'money' }] } }) },
       { id: 'out', name: l('مشتريات خارج الخطة', 'Purchases outside the plan'), v: bought.length ? num(out.length) : null, red: out.length > 0, rows: out.map((x) => ({ x: l(`${x.no} · ${say(x.title).ar} · ${egp(x.amount ?? 0).ar}`, `${x.no} · ${say(x.title).en} · ${egp(x.amount ?? 0).en}`), sub: x.why ? say(x.why) : undefined, bad: true, run: open(x) })), ask: askTx(out.filter((x) => holder(x)), 'البت في شراء خارج الخطة', 'Decide on a purchase outside the plan') },
       { id: 'cost', name: l('تكلفة الخدمة الواحدة', 'Cost of one service'), v: costs.length ? egp(costs[0].c.each) : null, parts: costs.map(({ a, c }) => ({ name: a.name, v: egp(c.each) })), red: false, rows: costs.map(({ a, c }) => ({ x: a.name, sub: l(`${mil(c.used).ar} على ${count(c.n, 'service').ar}`, `${mil(c.used).en} over ${count(c.n, 'service').en}`), run: [{ t: 'mo', k: 'act', id: a.id }, { t: 'nav', to: 'money' }] })) },
     ]),
     block('decision', 'القرار', 'The decision', [
-      { id: 'past', name: l('قرارات حان موعد مراجعتها', 'Decisions past their review date'), v: all.length ? num(past.length) : null, red: past.length > 0, rows: past.map(decRow), ask: past.length ? { what: l(`مراجعة القرار ${past[0].no}: استمرار أو تعديل أو إيقاف`, `Review decision ${past[0].no}: continue, amend or stop`), who: titleOf(leadOf(past[0].from === 'n6' ? 'top' : past[0].from)), by: past[0].card.review } : undefined },
-      { id: 'wait', name: l('قرارات تنتظر الوزير', 'Decisions waiting for the Minister'), v: num(wait.length), red: wait.some((x) => isLateTx(x, now)), rows: wait.map((x) => txRow(s, x, now)), ask: askTx(wait, 'البت في معاملة تنتظر القرار', 'Decide on a waiting request') },
+      { id: 'past', name: l('قرارات حان موعد مراجعتها', 'Decisions past their review date'), v: all.length ? num(past.length) : null, red: past.length > 0, rows: past.map(decRow), ask: past.length ? { what: l(`مراجعة القرار ${past[0].no}: استمرار أو تعديل أو إيقاف`, `Review decision ${past[0].no}: continue, amend or stop`), who: titleOf(leadOf(past[0].from === UN.office ? 'top' : past[0].from)), by: past[0].card.review } : undefined },
+      { id: 'wait', name: l('قرارات تنتظر {leader}', 'Decisions waiting for {leader}'), v: num(wait.length), red: wait.some((x) => isLateTx(x, now)), rows: wait.map((x) => txRow(s, x, now)), ask: askTx(wait, 'البت في معاملة تنتظر القرار', 'Decide on a waiting request') },
       { id: 'still', name: l('قرارات لم يتحرك مؤشرها', 'Decisions whose indicator did not move'), v: all.length ? num(stuck.length) : null, red: stuck.length > 0, rows: stuck.map(decRow) },
     ]),
   ]

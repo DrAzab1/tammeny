@@ -1,7 +1,7 @@
-import { l, type L } from './rules'
+import { l, type L } from '../../rules'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
-const EN: Record<string, string> = {
+const TEXT: Record<string, string> = {
   'أجهزة ضغط للعيادات الخارجية': 'Blood pressure monitors for outpatient clinics',
   'إجازة 5 أيام': '5 days’ leave',
   'ترخيص مركز أشعة خاص': 'Licence for a private imaging centre',
@@ -61,13 +61,13 @@ const EN: Record<string, string> = {
   'تدريب الأطباء بالمستشفيات الجامعية': 'Training doctors at university hospitals',
   'ندب طبيب تخدير إلى مستشفى الأمل التوضيحي': 'Secondment of an anaesthetist to Al-Amal Sample Hospital',
   'نقل ممرضة بين مستشفيين': 'Transfer of a nurse between hospitals',
-  'سد عجز أطباء التخدير بالمحافظة': 'Cover the shortage of anaesthetists',
+  'سد عجز أطباء التخدير {governorate.by}': 'Cover the shortage of anaesthetists',
   'منحة لتدريب فرق الطوارئ': 'Grant to train emergency teams',
   'تقييم مديري الإدارات التابعة': 'Review of department managers',
   'تدريب العاملين على صرف الاستحقاقات': 'Staff training on entitlements',
   'تدريب على تغذية مرضى الكلى': 'Training on kidney patients’ nutrition',
   'زيارة متابعة لوحدة النور التوضيحية': 'Follow-up visit to Al-Nour Sample Unit',
-  'اجتماع رؤساء القطاعات': 'Meeting of sector heads',
+  'اجتماع رؤساء {sectors}': 'Meeting of {sector} heads',
   'إجازة 3 أيام': '3 days’ leave',
   'توصية جرد المخازن كل 3 شهور': 'Recommendation to count stores every 3 months',
   'إضافة خانة سبب الإجازة': 'Add a field for the leave reason',
@@ -142,4 +142,5 @@ const EN: Record<string, string> = {
   'محضر تسليم 100 شريط': 'Record of 100 strips handed over',
   'تحقق المستهدف': 'The target was reached',
 }
-export const say = (text = ''): L => l(text, EN[text] ?? text)
+const EN = Object.fromEntries(Object.entries(TEXT).map(([k, v]) => { const x = l(k, v); return [x.ar, x.en] }))
+export const say = (text = ''): L => { const x = l(text, text).ar; return l(x, EN[x] ?? x) }

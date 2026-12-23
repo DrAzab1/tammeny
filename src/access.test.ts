@@ -5,12 +5,12 @@ import { reduce } from './engine'
 import { partyOf } from './letters'
 import { teamOf } from './people'
 import { loadRef } from './ref'
-import { JOB_GROUPS } from './roles'
+import { JOB_GROUPS } from './profile/main/roles'
 import { blocks, hide } from './screensRoles'
 import { openEntry, openStep } from './screensRoles'
-import { stepsOf } from './roles'
+import { stepsOf } from './profile/main/roles'
 import { initial, type Action, type State } from './state'
-import { resolve, STORIES } from './stories'
+import { resolve, STORIES } from './profile/sample/stories'
 
 const T0 = Date.now()
 beforeAll(async () => { await loadRef() })

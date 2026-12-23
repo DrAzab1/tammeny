@@ -1,33 +1,17 @@
 import type { Stop } from './controls'
 import { l, type L } from './rules'
+export { FACILITIES, CANDIDATES } from './profile/sample/workforce'
+import { FACILITIES, CANDIDATES } from './profile/sample/workforce'
+export { SPECS } from './profile/main/specs'
+import { SPECS } from './profile/main/specs'
 
-// Need is worked out from workload (the idea behind WHO's WISN method). All numbers are illustrative.
-export const SPECS: Record<string, { name: L; minutes: number }> = {
-  family: { name: l('طب أسرة', 'Family medicine'), minutes: 15 }, em: { name: l('طوارئ', 'Emergency'), minutes: 30 }, icu: { name: l('رعاية مركزة', 'Intensive care'), minutes: 240 }, an: { name: l('تخدير', 'Anaesthesia'), minutes: 120 }, ob: { name: l('نساء وتوليد', 'Obstetrics'), minutes: 35 }, nurse: { name: l('تمريض', 'Nursing'), minutes: 25 },
-}
 export interface Facility { id: string; name: L; gov: L; load: Record<string, number>; have: Record<string, number> }
-const MINYA = l('محافظة توضيحية', 'Sample governorate'), PS = l('محافظة توضيحية ثانية', 'Second sample governorate')
-const f = (id: string, ar: string, en: string, gov: L, load: number[], have: number[]): Facility => { const k = Object.keys(SPECS); return { id, name: l(ar, en), gov, load: Object.fromEntries(k.map((x, i) => [x, load[i]])), have: Object.fromEntries(k.map((x, i) => [x, have[i]])) } }
-export const FACILITIES: Facility[] = [
-  f('mal', 'مستشفى الأمل التوضيحي', 'Al-Amal Sample Hospital', MINYA, [0, 42000, 2400, 5200, 14000, 98000], [0, 9, 4, 5, 6, 31]),
-  f('dei', 'مستشفى الرجاء التوضيحي', 'Al-Ragaa Sample Hospital', MINYA, [0, 26000, 1200, 2100, 8200, 52000], [0, 4, 1, 2, 4, 12]),
-  f('min', 'مستشفى الشفاء التوضيحي', 'Al-Shifa Sample Hospital', MINYA, [0, 51000, 4100, 8800, 12000, 130000], [0, 22, 14, 13, 9, 44]),
-  f('ash', 'وحدة الزهور التوضيحية', 'Al-Zohour sample unit', MINYA, [21000, 0, 0, 0, 2400, 11000], [2, 0, 0, 0, 1, 4]),
-  f('del', 'وحدة الوادي التوضيحية', 'Al-Wadi sample unit', MINYA, [26000, 0, 0, 0, 3000, 13000], [1, 0, 0, 0, 0, 3]),
-  f('pss', 'مستشفى البحر التوضيحي', 'Al-Bahr Sample Hospital', PS, [0, 30000, 2200, 4400, 7600, 76000], [0, 12, 7, 7, 6, 27]),
-  f('psu', 'وحدة الشاطئ التوضيحية', 'Al-Shatea sample unit', PS, [12000, 0, 0, 0, 1300, 6000], [5, 0, 0, 0, 1, 4]),
-]
 export const HOURS = 1500, ALLOWANCE = 1.15
 export const need = (x: Facility, spec: string) => (x.load[spec] ? Math.max(1, Math.round(((x.load[spec] * SPECS[spec].minutes) / 60 / HOURS) * ALLOWANCE)) : 0)
 export type Fit = 'none' | 'short' | 'ok' | 'extra'
 export function fit(have: number, want: number): Fit { return !want ? 'none' : have / want < 0.9 ? 'short' : have / want > 1.1 ? 'extra' : 'ok' }
 
 export interface Candidate { id: string; spec: string; score: number; wishes: string[]; special?: L }
-const c = (id: number, spec: string, score: number, wishes: string, special?: L): Candidate => ({ id: `D-${String(id).padStart(2, '0')}`, spec, score, wishes: wishes.split(' '), special })
-export const CANDIDATES: Candidate[] = [
-  c(1, 'family', 91.2, 'psu ash del'), c(2, 'family', 88.4, 'ash del'), c(3, 'family', 86.1, 'ash psu'), c(4, 'family', 79.5, 'ash del'), c(5, 'em', 90.3, 'min mal'), c(6, 'em', 85.7, 'mal dei'), c(7, 'em', 81.9, 'pss min'), c(8, 'icu', 89.0, 'min pss mal'),
-  c(9, 'icu', 84.6, 'mal dei'), c(10, 'an', 87.7, 'min mal'), c(11, 'an', 80.2, 'mal dei'), c(12, 'ob', 92.5, 'pss del'), c(13, 'ob', 83.3, 'del ash'), c(14, 'family', 77.0, 'del', l('ظرف صحي موثق', 'Documented health condition')),
-]
 export interface Placed { id: string; to: string | null; wish: number; why: L[]; offer?: string; moved?: string }
 export interface Workforce { status: 'open' | 'proposed' | 'approved'; placed: Placed[]; have: Record<string, Record<string, number>> }
 export const freshWorkforce = (): Workforce => ({ status: 'open', placed: [], have: Object.fromEntries(FACILITIES.map((x) => [x.id, { ...x.have }])) })

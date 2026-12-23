@@ -1,0 +1,19 @@
+import type { Door } from '../../accounts'
+import type { Role } from '../../flow'
+
+// Demo accounts, and the units that take a step of their own.
+/** Departments of the structure that take a step of their own in the requests. */
+export const UNIT_ROLE: Record<number, Role> = { 2: 'prevent', 4: 'profs', 6: 'minister', 12: 'quality', 24: 'it', 27: 'hr', 28: 'audit', 29: 'legal', 42: 'license', 57: 'council', 94: 'takleef', 100: 'budget', 101: 'buy', 102: 'fund', 109: 'hr' }
+export const UNIT_ORG: Record<number, string> = { 1: 'curative', 2: 'preventive', 3: 'primary', 9: 'smc', 10: 'mental', 24: 'digital', 28: 'audit' }
+/** Employee files that belong to a demo user. */
+export const FILES: Record<string, string> = { 'uhead@f:tun': 'W-01', 'nurse@f:mal/obgyn': 'W-02', 'charge@f:mal/obgyn': 'W-03', 'pharm@f:mal': 'W-05', 'famdoc@f:del': 'W-06', 'radtech@f:min': 'W-07', 'spec@n109': 'W-08', 'spec@n38': 'W-09', 'charge@f:pss': 'W-10', 'chemist@f:mal': 'W-11', 'auditor@n28': 'W-12' }
+
+/** People with more than one capacity: they choose after sign-in and can switch at any time. */
+export const SAME: string[][] = [['hhead@f:mal', 'consult@f:mal'], ['spec@n100', 'pt:g1']]
+/** The short lists on the sign-in page. */
+export const DEMO: Record<Door, string[]> = {
+  ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
+  give: ['famdoc@f:tun', 'dentist@f:tun', 'unurse@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
+  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107', 'privacy@f:mal'],
+  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
+}

@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /** Packs script, styles and fonts into one HTML file that opens with a double click, with no server or internet. */
 const oneFile = (): Plugin => ({
@@ -23,4 +24,9 @@ const oneFile = (): Plugin => ({
 // Relative paths: the same build runs inside the APK, from a link and locally.
 export default defineConfig(({ mode }) => mode === 'onefile'
   ? { base: './', publicDir: false, plugins: [react(), oneFile()], build: { outDir: 'dist-onefile', sourcemap: false, minify: true, assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
-  : { base: './', plugins: [react()], build: { sourcemap: false, minify: true } })
+  : { base: './', plugins: [react()], build: { sourcemap: false, minify: true },
+      // Every test runs on the main profile. The core tests run again on the second one, from the same source.
+      test: { projects: [
+        { extends: true, test: { name: 'main', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'main' } } },
+        { extends: true, test: { name: 'second', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'second' } } },
+      ] } })

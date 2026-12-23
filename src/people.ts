@@ -1,9 +1,13 @@
 import { DEPTS } from './hospital'
 import { LEVELS, NODES, nodeOf } from './org'
-import { affiliationAt, BODIES, directorate, districtName, districtsOf, type Fac, govName, govOfDistrict, GOVS, isSample, kindOfType, seedPlaces } from './places'
+import { affiliationAt, BODIES, directorate, districtName, districtsOf, type Fac, govName, govOfDistrict, GOVS, isSample, ZONED, kindOfType, seedPlaces } from './places'
 import { POSTS, postById, type Cls, type Post, type Tier } from './posts'
 import { REF, type Ref } from './ref'
 import { l, type L } from './rules'
+import { M, W, F, KNOWN, ONLY_WOMEN, WOMEN } from './profile/main/names'
+import { HEADS, LEVEL_LIMITS, PLAIN, RUNG_NAMES, SELF_NAMED, UNIT_NAMES } from './profile/structure'
+import { UN } from './profile/main/units'
+import type { Level } from './org'
 
 // Every person is worked out from one id: "post@place/department#number". The whole Ministry exists without storing a staff list.
 // Names are made up, and only for headquarters and the sample governorates. A real directorate, district or facility shows its posts with no holder.
@@ -26,7 +30,7 @@ export function placeOf(id: string): Site {
   return real().get(id) ?? { id, name: l(id, id), gov: 'dma', dist: 'a1', body: 'curative', unit: false, kind: 'hospital' }
 }
 /** Which office a facility reports to: the directorate, the district, a secretariat of the Ministry or an authority. */
-const over = (body: string) => (body === 'curative' ? 'dir' : body === 'primary' || body === 'preventive' ? 'dist' : body === 'smc' ? 'n9' : body === 'mental' ? 'n10' : `b:${body}`)
+const over = (body: string) => (body === 'curative' ? 'dir' : body === 'primary' || body === 'preventive' ? 'dist' : body === 'smc' ? UN.centres : body === 'mental' ? UN.mental : `b:${body}`)
 const sitesOf = (ok: (f: Site) => boolean): Site[] => [...[...SITES.keys()].map(placeOf), ...real().values()].filter(ok)
 /** Real places carry no names of people. */
 export const named = (place: string): boolean => { const [k, x] = place.split(':'); return k === 'gov' ? isSample(x) : k === 'ds' ? isSample(govOfDistrict(x)) : k === 'f' ? isSample(placeOf(x).gov) : true }
@@ -38,28 +42,18 @@ export const parse = (id: string): Person => {
 export const make = (post: string, place: string, dept?: string, k = 1) => `${post}@${place}${dept && dept !== postById(post).dept ? `/${dept}` : ''}${k > 1 ? `#${k}` : ''}`
 
 /** Authorities that report to the Minister and own facilities. */
-export const AUTHORITIES: Record<string, L> = Object.fromEntries([...BODIES.filter((b) => ['hio', 'gothi', 'cco', 'eha'].includes(b.id)).map((b) => [b.id, b.name]), ['uhia', l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority')]])
-const M = 'أحمد Ahmed|محمود Mahmoud|كريم Karim|طارق Tarek|هشام Hesham|سامح Sameh|عمرو Amr|وائل Wael|ياسر Yasser|شريف Sherif|أيمن Ayman|حسام Hossam|علاء Alaa|رامي Ramy|خالد Khaled|إيهاب Ehab|باسم Bassem|نادر Nader'.split('|')
-const W = 'منى Mona|هبة Heba|سارة Sara|نهى Noha|أمل Amal|دينا Dina|رانيا Rania|إيمان Eman|شيماء Shaimaa|نجلاء Naglaa|ياسمين Yasmine|سلوى Salwa|هالة Hala|مروة Marwa|داليا Dalia|ريهام Reham'.split('|')
-const F = 'عبد الحميد Abdel Hamid|السيد Elsayed|رشدي Roshdy|فوزي Fawzy|الشناوي El Shennawy|عبد الرازق Abdel Razek|زيدان Zidan|البدري El Badry|حافظ Hafez|رضوان Radwan|شاهين Shahin|عبد العال Abdel Aal|منصور Mansour|الجمال El Gammal|عطية Attia|بدران Badran|الصاوي El Sawy|نصار Nassar|خليفة Khalifa|سليمان Soliman'.split('|')
+export const AUTHORITIES: Record<string, L> = Object.fromEntries([...BODIES.filter((b) => ['hio', 'gothi', 'cco', 'eha'].includes(b.id)).map((b) => [b.id, b.name]), ['uhia', l('{body.ins}', '{body.ins}')]])
 export const hash = (x: string) => { let h = 2166136261; for (const c of x) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return (h ^ (h >>> 13)) >>> 0 }
 const cut = (x: string): [string, string] => { const i = x.search(/ [A-Z]/); return [x.slice(0, i), x.slice(i + 1)] }
-/** Demo users who already appear in the stories and in the employee files keep the same name everywhere. */
-const KNOWN: Record<string, L> = {
-  'visitor@f:tun': l('سعاد محمود', 'Soad Mahmoud'), 'famdoc@f:tun': l('د. منى حسن', 'Dr. Mona Hassan'), 'uhead@f:tun': l('د. سامح فوزي', 'Dr. Sameh Fawzy'), 'nurse@f:mal/obgyn': l('نهى سالم', 'Noha Salem'), 'charge@f:mal/obgyn': l('رامي عادل', 'Ramy Adel'), 'pharm@f:mal': l('د. وائل شريف', 'Dr. Wael Sherif'), 'famdoc@f:del': l('د. دينا رشاد', 'Dr. Dina Rashad'),
-  'radtech@f:min': l('تامر حلمي', 'Tamer Helmy'), 'spec@n109': l('منال عبده', 'Manal Abdo'), 'spec@n38': l('حازم بدر', 'Hazem Badr'), 'charge@f:pss': l('لمياء حسن', 'Lamia Hassan'), 'chemist@f:mal': l('أيمن زكي', 'Ayman Zaki'), 'auditor@n28': l('سلوى كامل', 'Salwa Kamel'), 'spec@n100': l('كريم محمد', 'Karim Mohamed'),
-}
-const ONLY_WOMEN = ['visitor', 'visits']
 export function nameOfPerson(id: string): L {
   const p = parse(id)
-  if (p.post.id === 'minister') return l('معالي الوزير', 'The Minister')
+  if (p.post.id === 'minister') return l('معالي {leader}', '{Leader}')
   if (!named(p.place)) return l('شاغل الوظيفة غير مسجل', 'No holder recorded')
   if (KNOWN[id]) return KNOWN[id]
   if (id === 'consult@f:mal') return nameOfPerson('hhead@f:mal') // one person, two capacities
   const h = hash(id), her = isWoman(id), [a, b] = cut((her ? W : M)[h % (her ? W : M).length]), second = (h >>> 5) % M.length, [c, d] = cut(M[!her && second === h % M.length ? (second + 1) % M.length : second]), [e, f] = cut(F[(h >>> 9) % F.length]), dr = p.post.family === 'doctor' || p.post.family === 'pharmacy' || ['top', 'gov', 'dist', 'hosp', 'unit', 'body'].includes(p.post.seat) && p.post.family === 'lead'
   return l(`${dr ? 'د. ' : ''}${a} ${c} ${e}`, `${dr ? 'Dr. ' : ''}${b} ${d} ${f}`)
 }
-const WOMEN = ['visitor@f:tun', 'famdoc@f:tun', 'nurse@f:mal/obgyn', 'famdoc@f:del', 'spec@n109', 'charge@f:pss', 'auditor@n28']
 export function isWoman(id: string): boolean { const p = parse(id), n = hash(id) >>> 3; if (KNOWN[id]) return WOMEN.includes(id); return p.post.id !== 'minister' && (ONLY_WOMEN.includes(p.post.id) || (p.post.family === 'nursing' ? n % 4 !== 0 : n % 5 < 2)) }
 
 export const isLead = (id: string) => ['authority', 'upper', 'middle', 'exec'].includes(tierOf(id))
@@ -68,25 +62,23 @@ const levelOf = (p: Person) => nodeOf(+p.place.slice(1)).level
 export const EDITS: { now: Record<string, { tier: Tier; cls: Cls }> } = { now: {} }
 /** The ladder has one row for each post. The head of a unit is four rows, one for each level of the structure. */
 export const rungOf = (id: string) => { const p = parse(id); return p.post.id === 'head' ? `head.${levelOf(p)}` : p.post.id }
-export const RUNGS: { id: string; name: L; tier: Tier; cls: Cls }[] = POSTS.flatMap((p) => p.id === 'head' ? [
-  { id: 'head.sector', name: l('الوكيل الدائم ورئيس القطاع', 'Permanent undersecretary and sector head'), tier: 'upper' as Tier, cls: 'leading' as Cls }, { id: 'head.central', name: l('رئيس إدارة مركزية أو أمانة', 'Head of a central administration or secretariat'), tier: 'upper' as Tier, cls: 'leading' as Cls },
-  { id: 'head.general', name: l('مدير عام', 'Director general'), tier: 'middle' as Tier, cls: 'leading' as Cls }, { id: 'head.unit', name: l('مدير إدارة', 'Department manager'), tier: 'middle' as Tier, cls: 'supervisory' as Cls }] : [{ id: p.id, name: p.name, tier: p.tier, cls: p.cls }])
+const RUNG_TIER: Record<Level, [Tier, Cls]> = { sector: ['upper', 'leading'], central: ['upper', 'leading'], general: ['middle', 'leading'], unit: ['middle', 'supervisory'] }
+export const RUNGS: { id: string; name: L; tier: Tier; cls: Cls }[] = POSTS.flatMap((p) => p.id === 'head' ? (Object.keys(RUNG_NAMES) as Level[]).map((k) => ({ id: `head.${k}`, name: RUNG_NAMES[k]!, tier: RUNG_TIER[k][0], cls: RUNG_TIER[k][1] })) : [{ id: p.id, name: p.name, tier: p.tier, cls: p.cls }])
 export const rung = (id: string) => ({ ...RUNGS.find((x) => x.id === id)!, ...EDITS.now[id] })
 export const tierOf = (id: string): Tier => rung(rungOf(id)).tier
 export const clsOf = (id: string): Cls => rung(rungOf(id)).cls
-export function limitOf(id: string): number { const p = parse(id); return p.post.id === 'head' ? { sector: 1_000_000, central: 500_000, general: 100_000, unit: 25_000 }[levelOf(p)] : p.post.limit }
+export function limitOf(id: string): number { const p = parse(id); return p.post.id === 'head' ? LEVEL_LIMITS[levelOf(p)] : p.post.limit }
 
 /** The place in one line: the department, the facility or the directorate. */
 export function placeName(place: string): L {
   const [k, x] = place.split(':')
-  if (place === 'top') return l('ديوان عام الوزارة', 'Ministry headquarters')
+  if (place === 'top') return l('ديوان عام {ministry}', '{ministry.a} headquarters')
   if (k === 'gov') return directorate(x)
-  if (k === 'ds') { const g = govOfDistrict(x), n = districtName(x); return isSample(g) ? n : ['cai', 'alx'].includes(g) ? l(`منطقة ${n.ar} الطبية`, `Medical zone · ${n.en}`) : l(`إدارة ${n.ar} الصحية`, `Health district · ${n.en}`) }
+  if (k === 'ds') { const g = govOfDistrict(x), n = districtName(x); return isSample(g) ? n : ZONED.includes(g) ? l(`منطقة ${n.ar} الطبية`, `Medical zone · ${n.en}`) : l(`إدارة ${n.ar} الصحية`, `Health district · ${n.en}`) }
   if (k === 'f') return placeOf(x).name
   if (k === 'b') return AUTHORITIES[x]
   const n = nodeOf(+place.slice(1))
-  if (n.n === 5) return n.name
-  return { sector: l(`قطاع ${n.name.ar}`, `${n.name.en} sector`), central: [9, 10, 11].includes(n.n) ? n.name : l(`الإدارة المركزية · ${n.name.ar}`, `Central administration · ${n.name.en}`), general: l(`الإدارة العامة · ${n.name.ar}`, `General department · ${n.name.en}`), unit: l(`إدارة ${n.name.ar}`, `${n.name.en} department`) }[n.level]
+  return SELF_NAMED.includes(n.n) || PLAIN.includes(n.n) ? n.name : UNIT_NAMES[n.level](n.name)
 }
 /** Where that is in the country, for a facility or a district. */
 export function whereabouts(place: string): L | null {
@@ -100,7 +92,7 @@ export function titleOf(id: string): L {
   const p = parse(id), her = isWoman(id)
   if (p.post.id === 'head') {
     const n = nodeOf(+p.place.slice(1))
-    return n.n === 5 ? n.name : { sector: l('رئيس قطاع', 'Head of sector'), central: l('رئيس إدارة مركزية', 'Head of central administration'), general: l('مدير عام', 'Director general'), unit: l('مدير إدارة', 'Department manager') }[n.level]
+    return SELF_NAMED.includes(n.n) ? n.name : HEADS[n.level]
   }
   if (p.post.id === 'nurse' && her) return l('ممرضة', 'Nurse')
   if (p.post.id === 'ward') return l(`رئيس قسم ${DEPTS[p.dept!].name.ar}`, `Head of ${DEPTS[p.dept!].name.en}`)
@@ -111,7 +103,7 @@ const HEAD_CODE = { sector: 'sh', central: 'ch', general: 'gm', unit: 'dm' } as 
 const WARD_NO = Object.keys(DEPTS)
 /** The username is built from the unit, the post and a serial, so it is never typed by hand and nobody shares one. */
 export const userOf = (id: string): string => {
-  const p = parse(id), at = p.place === 'top' ? '0' : p.place.replace(/^(n|gov:|ds:|f:|b:)/, ''), code = p.post.id === 'head' ? (p.place === 'n5' ? 'pu' : HEAD_CODE[levelOf(p)]) : CODE[p.post.id] ?? p.post.id
+  const p = parse(id), at = p.place === 'top' ? '0' : p.place.replace(/^(n|gov:|ds:|f:|b:)/, ''), code = p.post.id === 'head' ? (SELF_NAMED.includes(+p.place.slice(1)) ? 'pu' : HEAD_CODE[levelOf(p)]) : CODE[p.post.id] ?? p.post.id
   return `${at}.${code}.${String((p.dept && p.dept !== p.post.dept ? (WARD_NO.indexOf(p.dept) + 1) * 4 : 0) + p.k).padStart(2, '0')}`
 }
 export const byUser = (u: string, from: string[]) => from.find((id) => userOf(id) === u.trim().toLowerCase())
@@ -201,4 +193,4 @@ export function boxNo(place: string): string {
   if (place === 'top') return '0'
   return k === 'gov' ? `M${GOVS.findIndex((g) => g.id === x) + 1}` : k === 'ds' ? `D-${x}` : k === 'f' ? `F-${x}` : k === 'b' ? `H${Object.keys(AUTHORITIES).indexOf(x) + 1}` : place.slice(1)
 }
-export const levelName = (place: string): L => { const [k, x] = place.split(':'); return place === 'top' ? l('الوزارة', 'Ministry') : k === 'gov' ? l('مديرية شئون صحية', 'Health directorate') : k === 'ds' ? (['cai', 'alx'].includes(govOfDistrict(x)) ? l('منطقة طبية', 'Medical zone') : l('إدارة صحية', 'Health district')) : k === 'f' ? l('منشأة', 'Facility') : k === 'b' ? l('هيئة', 'Authority') : LEVELS[nodeOf(+place.slice(1)).level] }
+export const levelName = (place: string): L => { const [k, x] = place.split(':'); return place === 'top' ? l('{ministry}', '{ministry.a}') : k === 'gov' ? l('{directorate.a} شئون صحية', 'Health {directorate}') : k === 'ds' ? (['cai', 'alx'].includes(govOfDistrict(x)) ? l('منطقة طبية', 'Medical zone') : l('إدارة صحية', 'Health district')) : k === 'f' ? l('منشأة', 'Facility') : k === 'b' ? l('هيئة', 'Authority') : LEVELS[nodeOf(+place.slice(1)).level] }

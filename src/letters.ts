@@ -4,30 +4,20 @@ import { isStop, type Stop } from './controls'
 import { dep, sectorName } from './org'
 import { boxNo, levelName, placeName, unitAbove } from './people'
 import { l, type L } from './rules'
+export { ORGS } from './profile/main/parties'
+import { ORGS, PLACE } from './profile/main/parties'
+import { U } from './profile/main/units'
+import { BODIES } from './profile/places'
 
 // Every unit is a party with its own box and its own registers. A few parties keep a short name used across the platform.
-interface Party { name: L; kind: L; parent: string | null }
-export const ORGS: Record<string, Party> = {
-  minister: { name: dep(6), kind: l('ديوان', 'HQ'), parent: null },
-  primary: { name: sectorName(3), kind: l('قطاع', 'Sector'), parent: 'minister' },
-  curative: { name: sectorName(1), kind: l('قطاع', 'Sector'), parent: 'minister' },
-  audit: { name: dep(28), kind: l('إدارة', 'Department'), parent: 'minister' },
-  uhia: { name: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), kind: l('هيئة مستقلة', 'Separate authority'), parent: null },
-  digital: { name: dep(24), kind: l('إدارة', 'Department'), parent: 'minister' },
-  dirA: { name: l('مديرية المحافظة التوضيحية', 'Sample directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
-  dirB: { name: l('مديرية المحافظة التوضيحية الثانية', 'Second sample directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
-  disA1: { name: l('إدارة صحية توضيحية', 'Sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
-  disA2: { name: l('إدارة صحية توضيحية ثانية', 'Second sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
-}
+export interface Party { name: L; kind: L; parent: string | null }
 for (const [id, ar, en, parent] of [
-  ['smc', dep(9).ar, dep(9).en, 'minister'], ['mental', dep(10).ar, dep(10).en, 'minister'], ['preventive', sectorName(2).ar, sectorName(2).en, 'minister'], ['univ', 'المجلس الأعلى للجامعات', 'Supreme Council of Universities', null],
-  ['hio', 'الهيئة العامة للتأمين الصحي', 'Health Insurance Organisation', null], ['gothi', 'الهيئة العامة للمستشفيات والمعاهد التعليمية', 'Teaching hospitals and institutes organisation', null],
-  ['cco', 'المؤسسة العلاجية', 'Curative care organisation', null], ['eha', 'هيئة الرعاية الصحية', 'Healthcare Authority', null],
-] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: id === 'preventive' ? l('قطاع', 'Sector') : parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
+  ['smc', dep(U.centres).ar, dep(U.centres).en, 'minister'], ['mental', dep(U.mental).ar, dep(U.mental).en, 'minister'], ['preventive', sectorName(U.prevention).ar, sectorName(U.prevention).en, 'minister'], ['univ', BODIES.find((x) => x.id === 'univ')!.name.ar, BODIES.find((x) => x.id === 'univ')!.name.en, null],
+  ...['hio', 'gothi', 'cco', 'eha'].map((b) => { const n = BODIES.find((x) => x.id === b)!.name; return [b, n.ar, n.en, null] }),
+] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: id === 'preventive' ? l('{sector.a}', '{Sector}') : parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
 /** A body approved as master data becomes a party that letters can go to. */
 export function registerOrg(id: string, name: L): void { ORGS[id] ??= { name, kind: l('جهة تبعية', 'Body'), parent: null } }
 
-const PLACE: Record<string, string> = { minister: 'top', primary: 'n3', curative: 'n1', preventive: 'n2', audit: 'n28', digital: 'n24', smc: 'n9', mental: 'n10', dirA: 'gov:dma', dirB: 'gov:dmb', disA1: 'ds:a1', disA2: 'ds:a2', ...Object.fromEntries(['uhia', 'univ', 'hio', 'gothi', 'cco', 'eha'].map((b) => [b, `b:${b}`])) }
 const SHORT: Record<string, string> = { n6: 'minister', ...Object.fromEntries(Object.entries(PLACE).map(([k, v]) => [v, k])) }
 /** The party a unit writes as, and the unit behind a party. */
 export const partyOf = (place: string) => SHORT[place] ?? place

@@ -3,7 +3,7 @@ import { capNow, face } from './accounts'
 import { headFor, isMine, mayAsk, nearMe, postsFor } from './duty'
 import { ActingCard } from './picks'
 import { Icon } from './Icon'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { Ideas } from './screensBuilt'
 import { useState } from 'react'
 import { dueList } from './care'
@@ -16,7 +16,7 @@ import { Orders, Reports } from './screensNet'
 import { LEVELS, nodeOf, NODES, OWNER, SEAT, SHIFT } from './org'
 import { chartOf, type HubTab } from './platform'
 import { placeName } from './people'
-import { PROBES } from './probes'
+import { PROBES } from './profile/sample/probes'
 import { EMPLOYEES, rightsDue } from './rights'
 import { dep } from './org'
 import { BY_CONTROL, BY_TYPE } from './legal'
@@ -37,6 +37,7 @@ import { MoneyPick } from './screensMoney'
 import type { Screen, State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, To, useApp, useT } from './ui'
 import { CANDIDATES, FACILITIES, facility, fit, moves, need, SPECS, type Fit } from './workforce'
+import { U } from './profile/main/units'
 
 const egp = (n: number) => n.toLocaleString('en')
 const sha = async (f: File) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -62,7 +63,7 @@ function Detail({ x }: { x: Tx }) {
   const { s, d } = useApp(), t = useT(), type = typeOf(x.type), h = holder(x), me = capNow(s), [tone, n] = TX_ST[x.status], hide = type.secret && !['audit', 'gov', 'hospital'].includes(s.role)
   return <div className="stack" data-focus>
     <div className="row"><Btn kind="sm" ar="كل المعاملات" en="All requests" go={() => d({ t: 'hub', sel: null })} /></div>
-    <div className="card"><div className="row between"><h1><T x={type.name} /></h1><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N>EGP {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={nodeOf(OWNER[x.type]).name} /></p>{x.unit ? <p className="small"><T ar="الجهة الطالبة:" en="Requested by:" /> <T x={placeName(x.unit)} /></p> : <Where fac={x.fac} ts={x.ts} body={x.body} />}
+    <div className="card"><div className="row between"><h1><T x={type.name} /></h1><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N><T x={l('{cur}', '{cur}')} /> {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={nodeOf(OWNER[x.type]).name} /></p>{x.unit ? <p className="small"><T ar="الجهة الطالبة:" en="Requested by:" /> <T x={placeName(x.unit)} /></p> : <Where fac={x.fac} ts={x.ts} body={x.body} />}
       {x.line ? <p className="small"><T ar="النشاط:" en="Activity:" /> <T x={s.acts.find((a) => a.id === s.lines.find((y) => y.id === x.line)?.act)!.name} />{x.goods ? <> · <T x={x.goods.name} /> · <N>{x.goods.qty.toLocaleString('en')}</N></> : null}{me && opens(me, 'money') ? <> <Btn kind="sm" ar="تتبّع المال" en="Follow the money" go={() => { d({ t: 'mo', k: 'tx', id: x.id }); d({ t: 'nav', to: 'money' }) }} /></> : null}</p> : null}{x.why ? <p className="small"><Pill tone="yellow" x={l('خارج خطة الشراء', 'Outside the purchase plan')} /> {x.why}</p> : null}
       <About x={x} />
       {x.away ? <p className="small"><Pill tone="blue" x={l(`زائر · ${WHY[x.away.why].ar}`, `Visitor · ${WHY[x.away.why].en}`)} /> <T ar="مسجل في:" en="Registered at:" /> <T x={facOf(s, x.away.home)!.name} /></p> : null}
@@ -82,7 +83,7 @@ function NewTx() {
       {y.money ? <><MoneyPick type={y.id} w={w} set={setW} amount={amount} setAmount={setAmount} /><label className="field"><T ar="المورد" en="Supplier" /><input value={vendor} onChange={(e) => setVendor(e.target.value)} /></label></> : null}
       <PlacePick v={fac} set={setFac} /><Btn kind="fill" ar="ابدأ المعاملة" en="Start" disabled={!fac} go={() => d({ t: 'txStart', type: y.id, p: { ...(y.money ? w : {}), title: title || (s.buys.find((b) => b.id === w.buy && y.money)?.name.ar ?? ''), amount: amount ? +amount : undefined, vendor, fac, unit: me && !own ? me.place : undefined } })} /></div>
       <ServiceCard id={y.id} />
-      <div className="card"><h3><T ar="الطريق" en="The route" /></h3>{y.steps.map((x, i) => <p key={i} className="small">{i + 1}. <T ar={`${ROLES[x.role].ar}: ${VERBS[x.verb].ar} · ${x.days ? `خلال ${count(x.days, 'day', true).ar}` : 'اليوم نفسه'}${x.over ? ` (فوق ${egp(x.over)} ج)` : ''}${x.coi ? ' · إقرار تعارض مصالح' : ''}`} en={`${ROLES[x.role].en}: ${VERBS[x.verb].en} · ${x.days ? `within ${count(x.days, 'day').en}` : 'same day'}${x.over ? ` (above EGP ${egp(x.over)})` : ''}${x.coi ? ' · conflict declaration' : ''}`} /></p>)}</div></div></div>
+      <div className="card"><h3><T ar="الطريق" en="The route" /></h3>{y.steps.map((x, i) => <p key={i} className="small">{i + 1}. <T ar={`${ROLES[x.role].ar}: ${VERBS[x.verb].ar} · ${x.days ? `خلال ${count(x.days, 'day', true).ar}` : 'اليوم نفسه'}${x.over ? ` (فوق ${egp(x.over)} ج)` : ''}${x.coi ? ' · إقرار تعارض مصالح' : ''}`} en={`${ROLES[x.role].en}: ${VERBS[x.verb].en} · ${x.days ? `within ${count(x.days, 'day').en}` : 'same day'}${x.over ? ` (above {cur} ${egp(x.over)})` : ''}${x.coi ? ' · conflict declaration' : ''}`} /></p>)}</div></div></div>
 }
 
 function WhoOwns() {
@@ -93,7 +94,7 @@ function Structure() {
   const { s } = useApp(), [q, setQ] = useState(''), [at, setAt] = useState<number | null>(94), hit = (n: number) => { const x = nodeOf(n).name; return !q || x.ar.includes(q) || x.en.toLowerCase().includes(q.toLowerCase()) }, kids = (n: number | null) => NODES.filter((x) => x.parent === n), own = (n: number) => typesOf(s).filter((x) => OWNER[x.id] === n), x = at ? nodeOf(at) : null
   const path = (n: number): L[] => { const y = nodeOf(n); return [...(y.parent ? path(y.parent) : []), y.name] }
   const Line = ({ n }: { n: number }) => <button type="button" className="node-btn" aria-pressed={at === n} onClick={() => setAt(n)}><span><T x={nodeOf(n).name} /></span>{own(n).length ? <span className="count">{own(n).length}</span> : null}</button>
-  return <><div className="card"><h2><T ar="الهيكل المعتمد لوزارة الصحة والسكان" en="The Ministry's approved structure" /></h2><label className="field"><T ar="ابحث عن إدارة" en="Find a department" /><input value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
+  return <><div className="card"><h2><T ar="الهيكل المعتمد ل{ministry.a} الصحة والسكان" en="{Ministry}'s approved structure" /></h2><label className="field"><T ar="ابحث عن إدارة" en="Find a department" /><input value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
     <div className="cols side"><div className="stack">{x ? <div className="card green sticky"><p className="small">{path(x.n).slice(0, -1).map((y) => <span key={y.ar}><T x={y} /><To /></span>)}</p><h2><T x={x.name} /></h2><Pill x={LEVELS[x.level]} />
       {SHIFT[x.n] ? <><p className="small"><b><T ar="مع المنصة:" en="With the platform:" /></b> <T x={SHIFT[x.n]} /></p></> : null}
       {own(x.n).length ? <><b className="small"><T ar="مسئولة عن:" en="Answers for:" /></b>{own(x.n).map((y) => <div key={y.id} className="line small"><T x={y.name} /><N>{s.tx.filter((z) => z.type === y.id && holder(z)).length}</N></div>)}</> : <p className="small"><T ar="لم تُحدد خدماتها بعد." en="Its services are not listed yet." /></p>}</div> : null}</div>
@@ -124,7 +125,7 @@ export function Staff() {
     <div className="grid"><Kpi x={l('وظائف ناقصة', 'Posts short')} v={gap} tone="red" /><Kpi x={l('أماكن فيها زيادة', 'Places with surplus')} v={cells.filter((x) => fit(x.h, x.n) === 'extra').length} /><Kpi x={l('متقدمون للتكليف', 'Candidates')} v={CANDIDATES.length} /><Kpi x={l('حصلوا على رغبتهم الأولى', 'Got first choice')} v={w.placed.length ? firsts : '-'} tone="green" /></div>
     <div className="card"><h2><T ar="العجز والزيادة في كل منشأة" en="Shortage and surplus by facility" /></h2><div className="scroll"><table><thead><tr><th><T ar="المنشأة" en="Facility" /></th>{specs.map((k) => <th key={k}><T x={SPECS[k].name} /></th>)}</tr></thead><tbody>{FACILITIES.map((f) => <tr key={f.id}><td><b><T x={f.name} /></b><br /><span className="small muted"><T x={f.gov} /></span></td>{specs.map((k) => { const n = need(f, k), h = w.have[f.id][k], v = fit(h, n); return <td key={k}>{v === 'none' ? '-' : <span className={`pill ${FIT[v][0]}`}><N>{h}/{n}</N><br />{t(FIT[v][1])}</span>}</td> })}</tr>)}</tbody></table></div><p className="small muted"><T ar="الرقم: الموجود / المطلوب" en="Figures: available / needed" /></p></div>
     <div className="card" data-focus><h2><T ar="حركة التكليف بقاعدة معلنة" en="Placement by a published rule" /></h2><p className="small"><T ar="صاحب الدرجة الأعلى يختار أولًا من أماكن العجز." en="The highest score chooses first among places with a shortage." /></p>
-      <div className="row">{w.status === 'open' ? <Btn kind="fill" ar="شغّل التوزيع (شئون التكليف)" en="Run placement (assignment affairs)" go={() => as('takleef', () => d({ t: 'wfRun' }))} /> : null}{w.status === 'proposed' ? <><Btn kind="sm red" ar="جرّب: شئون التكليف تعتمد لنفسها" en="Try: assignment affairs approves itself" go={() => as('takleef', () => d({ t: 'wfApprove' }))} /><Btn kind="sm fill" ar="اعتماد رئيس قطاع تنمية المهن الطبية" en="Approve as head of medical professions" go={() => as('profs', () => d({ t: 'wfApprove' }))} /></> : null}{w.status === 'approved' ? <Pill tone="green" x={l('اعتُمدت ونُشرت بأسبابها', 'Approved and published with reasons')} /> : null}</div>
+      <div className="row">{w.status === 'open' ? <Btn kind="fill" ar="شغّل التوزيع (شئون التكليف)" en="Run placement (assignment affairs)" go={() => as('takleef', () => d({ t: 'wfRun' }))} /> : null}{w.status === 'proposed' ? <><Btn kind="sm red" ar="جرّب: شئون التكليف تعتمد لنفسها" en="Try: assignment affairs approves itself" go={() => as('takleef', () => d({ t: 'wfApprove' }))} /><Btn kind="sm fill" ar="اعتماد رئيس {sector.a} تنمية المهن الطبية" en="Approve as head of medical professions" go={() => as('profs', () => d({ t: 'wfApprove' }))} /></> : null}{w.status === 'approved' ? <Pill tone="green" x={l('اعتُمدت ونُشرت بأسبابها', 'Approved and published with reasons')} /> : null}</div>
       {w.placed.map((r) => { const c = CANDIDATES.find((y) => y.id === r.id)!; return <details key={r.id} className="line-d"><summary className="small"><b><N>{r.id}</N></b> · {t(SPECS[c.spec].name)} · <N>{c.score}</N><To />{r.to ? <><b>{t(facility(r.to).name)}</b> {r.wish ? t(l(`(رغبة ${r.wish})`, `(choice ${r.wish})`)) : ''}</> : c.special ? <Pill tone="yellow" x={l('لجنة معلنة', 'Declared committee')} /> : <Pill tone="yellow" x={l('لم يُحدد له مكان بعد', 'Not placed yet')} />}</summary>{r.why.map((y, i) => <p key={i} className="small muted"><T x={y} /></p>)}{r.offer ? <p className="small"><T ar={`معروض عليه (دون إلزام): ${facility(r.offer).name.ar}`} en={`Offered, not forced: ${facility(r.offer).name.en}`} /></p> : null}{w.status === 'proposed' ? <Exception id={r.id} /> : null}</details> })}
       {w.status === 'approved' ? <p className="small"><T ar="غير راضٍ؟ يذهب التظلم إلى جهة غير التي وزّعت:" en="Not satisfied? An appeal goes to a different body:" /> <Btn kind="sm" ar="قدّم تظلمًا" en="Appeal" go={() => { d({ t: 'hub', role: 'emp', tab: 'new' }); d({ t: 'txStart', type: 'grievance', p: { title: t(l('تظلم من نتيجة التكليف', 'Appeal a placement')) } }); d({ t: 'nav', to: 'hub' }) }} /></p> : null}</div>
     <div className="cols two"><div className="card"><h2><T ar="سد العجز من الزيادة" en="Cover shortages from surplus" /></h2>{plan.length ? plan.map((m, i) => <div key={i} className="line small"><span><T x={SPECS[m.spec].name} />: <T x={facility(m.from).name} /><To /><b><T x={facility(m.to).name} /></b></span><b><N>{m.n}</N></b></div>) : none}<p className="small muted"><T ar="اقتراحات للنقاش، والنقل بقرار وبموافقة القانون." en="Suggestions to discuss. A transfer needs a decision within the law." /></p></div>
@@ -153,11 +154,11 @@ export function Views() {
   const V: [L, [L, string | number][], Screen, (() => void)?][] = [
     [l('المريض', 'The patient'), [[l('خدمات متاحة', 'Services'), Object.keys(ITEMS).length + typesOf(s).filter((x) => x.side === 'patient').length], [l('فحوصات حان موعدها', 'Checks now due'), overdue], [l('وثائق صدرت من الملف', 'Documents from records'), docs]], 'me'],
     [l('مقدم الخدمة', 'The provider'), [[l('طلبات مفتوحة', 'Open orders'), Object.values(s.charts).reduce((n, c) => n + c.orders.filter((o) => o.status === 'new' || o.status === 'accepted').length, 0)], [l('تنبيهات حمراء', 'Red alerts'), s.alerts.filter((a) => a.level === 'red' && !a.closed).length]], 'hospital'],
-    [l('الوزارة', 'The Ministry'), [[l('معاملات مفتوحة', 'Open requests'), open.length], [l('فات موعدها', 'Overdue'), open.filter((x) => isLateTx(x, NOW)).length], [l('خطوات ومشاوير أُلغيت', 'Trips and steps removed'), trips]], 'hub', () => d({ t: 'hub', tab: 'who' })],
+    [l('{ministry}', '{Ministry}'), [[l('معاملات مفتوحة', 'Open requests'), open.length], [l('فات موعدها', 'Overdue'), open.filter((x) => isLateTx(x, NOW)).length], [l('خطوات ومشاوير أُلغيت', 'Trips and steps removed'), trips]], 'hub', () => d({ t: 'hub', tab: 'who' })],
     [l('المالية', 'Finance'), [[l('المتاح في البنود', 'Left on the lines'), egp(total(s, 'left'))], [l('مرتبط به', 'Committed'), egp(spent)]], 'hub', () => d({ t: 'hub', role: 'budget', tab: 'mine' })],
-    [dep(27), [[l('وظائف ناقصة', 'Posts short'), gap], [l('حقوق مستحقة لم تصل', 'Entitlements not delivered'), rightsDue(s.rights).length]], 'staff'],
+    [dep(U.staff), [[l('وظائف ناقصة', 'Posts short'), gap], [l('حقوق مستحقة لم تصل', 'Entitlements not delivered'), rightsDue(s.rights).length]], 'staff'],
     [l('التأمين الصحي', 'Health insurance'), [[l('مطالبات', 'Claims'), s.claims.length], [l('تنتظر قرارًا', 'Waiting for a decision'), held]], 'claims'],
-    [dep(28), [[l('ضوابط', 'Controls'), CONTROLS.length], [l('محاولات أُوقفت', 'Attempts stopped'), s.blocked.length], [l('ملفات فحص', 'Cases'), s.cases.length]], 'controls'],
+    [dep(U.audit), [[l('ضوابط', 'Controls'), CONTROLS.length], [l('محاولات أُوقفت', 'Attempts stopped'), s.blocked.length], [l('ملفات فحص', 'Cases'), s.cases.length]], 'controls'],
     [l('المجتمع', 'The public'), [[l('مشتريات منشورة بأسبابها', 'Purchases published with reasons'), s.tx.filter((x) => x.amount).length], [l('توجيهات تأكد تنفيذها', 'Directives confirmed'), s.orders.reduce((n, o) => n + o.rows.filter((x) => x.st === 'ok').length, 0)]], 'ministry'],
   ]
   return <>

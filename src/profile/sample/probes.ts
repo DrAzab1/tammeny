@@ -1,19 +1,20 @@
-import { facClaims } from './claims'
-import { allocate, CANDIDATES, freshWorkforce, movePlaced } from './workforce'
-import { count } from './count'
-import { network } from './relations'
-import { reportProblems, TYPES, typeOf } from './catalog'
-import { firstBroken, sealAll } from './chain'
-import { isStop } from './controls'
-import { act, climb, start, type Tx } from './flow'
-import { breakGlass, confirmOld, discharge, orderStep, place, seedCharts, waitingAck, warnings, type Chart } from './hospital'
-import { platform } from './platform'
-import { l, type L } from './rules'
+import { facClaims } from '../../claims'
+import { allocate, CANDIDATES, freshWorkforce, movePlaced } from '../../workforce'
+import { count } from '../../count'
+import { network } from '../../relations'
+import { reportProblems, TYPES, typeOf } from '../../catalog'
+import { firstBroken, sealAll } from '../../chain'
+import { isStop } from '../../controls'
+import { act, climb, start, type Tx } from '../../flow'
+import { breakGlass, confirmOld, discharge, orderStep, place, seedCharts, waitingAck, warnings, type Chart } from '../../hospital'
+import { platform } from '../../platform'
+import { l, type L } from '../../rules'
 import { advance } from './seed'
-import { reduce } from './engine'
-import { seedBuys } from './money'
-import { seedPlan } from './plan'
-import { initial, type Action } from './state'
+import { reduce } from '../../engine'
+import { seedBuys } from '../../money'
+import { seedPlan } from '../../plan'
+import { initial, type Action } from '../../state'
+import { LIMITS } from '../limits'
 
 const T0 = 1_800_000_000_000
 /** `trust` unwraps a result that must be valid; the attempt after it is the one under test. */
@@ -31,9 +32,9 @@ const go = (...xs: Action[]): L | null => xs.reduce((s, a) => reduce(s, a, T0), 
 export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | null> }> = {
   access: { try: l('المخازن تحاول اعتماد شراء', 'Stores try to approve a purchase'), run: () => said(act(trust(buy(9000)), 'store', 'ok', {}, [], T0)) },
   sod: { try: l('مدير يطلب شراء ويعتمده لنفسه', 'A head requests a purchase and approves it'), run: () => said(act(trust(buy(9000, 'x', 'head')), 'head', 'ok', {}, [], T0)) },
-  limit: { try: l('شراء بمليوني جنيه دون مكتب الوزير', "A 2 million purchase without the minister's office"), run: () => { const r = trust(buy(2_000_000)).steps.filter((x) => x.over).length; return r === 2 ? l('أضاف المبلغ اعتماد القطاع ومكتب الوزير تلقائيًا', "The amount added the sector's and the minister's approval by itself") : null } },
+  limit: { try: l('شراء بمليوني {money.a} دون مكتب {leader}', "A 2 million purchase without the minister's office"), run: () => { const r = trust(buy(2_000_000)).steps.filter((x) => x.over).length; return r === 2 ? l('أضاف المبلغ اعتماد {sector} ومكتب {leader} تلقائيًا', "The amount added the {sector}'s and the minister's approval by itself") : null } },
   budget: { try: l('تعاقد أكبر من الرصيد', 'A commitment above the funds'), run: () => said(buy(9_000_000)) },
-  split: { try: l('تقسيم 180 ألف على فاتورتين', 'Splitting 180,000 into two requests'), run: () => { const a = trust(buy(90_000, 'a')), b = trust(buy(90_000, 'b', 'emp', [a])); return b.steps[0].role === 'gov' ? b.trail[1].what : null } },
+  split: { try: l('تقسيم شراء كبير على فاتورتين', 'Splitting one large purchase into two'), run: () => { const a = trust(buy(LIMITS.head * 0.9, 'a')), b = trust(buy(LIMITS.head * 0.9, 'b', 'emp', [a])); return b.steps[0].role === 'gov' ? b.trail[1].what : null } },
   dup: { try: l('الطلب نفسه مرتين', 'The same request twice'), run: () => { const a = trust(buy(9000)); return said(buy(9000, 'x', 'emp', [a])) } },
   invoice: { try: l('صرف الفاتورة نفسها مرتين', 'Paying the same invoice twice'), run: () => { const a = advance(trust(buy(9000, 'a')), 9, [], T0), b = advance(trust(buy(8000, 'b')), 5, [a], T0); return said(act(b, 'pay', 'ok', { invoice: a.invoice }, [a, b], T0)) } },
   evidence: { try: l('استلام بضاعة دون محضر', 'Receiving goods with no report'), run: () => said(act(advance(trust(buy(9000)), 4, [], T0), 'store', 'ok', {}, [], T0)) },
@@ -41,7 +42,7 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   coi: { try: l('لجنة تقرر دون إقرار مصالح', 'A committee deciding with no declaration'), run: () => said(act(advance(trust(buy(9000)), 2, [], T0), 'tech', 'ok', {}, [], T0)) },
   deadline: { try: l('معاملة متوقفة بعد موعدها', 'A request left past its deadline'), run: () => { const r = climb(trust(buy(9000)), T0 + 9 * 86_400_000); return r.escalated ? r.trail.at(-1)!.what : null } },
   report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems('primary', { reg: 11240, seen: 9310, ok: 5240 }, {}, { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
-  verify: { try: l('مديرية تُغلق توجيهًا لنفسها', 'A directorate signing off its own work'), run: () => network(initial('both', T0), { t: 'ordOp', id: 'ors2', body: 'dr-dma', op: 'ok', as: 'dr-dma' } as { t: string }, T0)?.stop?.msg ?? null },
+  verify: { try: l('{directorate.a} تُغلق توجيهًا لنفسها', 'A {directorate} signing off its own work'), run: () => network(initial('both', T0), { t: 'ordOp', id: 'ors2', body: 'dr-dma', op: 'ok', as: 'dr-dma' } as { t: string }, T0)?.stop?.msg ?? null },
   allergy: { try: l('أموكسيسيللين لمريض لديه حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', false, 'z', T0)) },
   pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', true, 'z', T0)) },
   kidney: { try: l('صبغة لمريض كُلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', false, 'z', T0)) },
@@ -64,7 +65,7 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   onefund: { try: l('تمويل نشاط بأكثر من تكلفته', 'Funding an activity above its cost'), run: () => go({ t: 'dealNew', donor: 'x-d1', act: 'ac1', tool: 'grant', amount: 40 }) },
   purpose: { try: l('صرف منحة نشاط على نشاط آخر', "Spending one activity's grant on another"), run: () => go({ t: 'spend', line: 'ln3', amount: 1, act: 'ac1' }) },
   extok: { try: l('توقيع قرض تنقصه موافقة', 'Signing a loan with an approval missing'), run: () => go({ t: 'dealStep', id: 'dls3', as: 6 }) },
-  circ: { try: l('مدير مديرية يعمّم على مديرية أخرى', 'A directorate issues a circular to another one'), run: () => go({ t: 'sign', id: 'under@gov:dma' }, { t: 'circNew', draft: { subject: 'x', body: 'x', scope: ['gov:dmb'], startIn: 0, days: null, impl: false } }) },
+  circ: { try: l('مدير {directorate.a} يعمّم على {directorate.a} أخرى', 'A {directorate} issues a circular to another one'), run: () => go({ t: 'sign', id: 'under@gov:dma' }, { t: 'circNew', draft: { subject: 'x', body: 'x', scope: ['gov:dmb'], startIn: 0, days: null, impl: false } }) },
   sentlock: { try: l('تعديل خطاب بعد إرساله', 'Editing a letter after sending it'), run: () => go({ t: 'sign', id: 'under@gov:dma' }, { t: 'letterEdit', id: 'm5', subject: 'x', body: 'x' }) },
   answered: { try: l('إغلاق خطاب دون رد', 'Closing a letter with no reply'), run: () => go({ t: 'sign', id: 'under@gov:dma' }, { t: 'letterOp', id: 'm5', op: 'close' }) },
   adviser: { try: l('مستشار يعتمد خطابًا دون تفويض', 'An advisor approves a letter with no delegation'), run: () => go({ t: 'sign', id: 'aide@top' }, { t: 'letterNew', to: 'primary', subject: 'x', body: 'x', urgent: false }, { t: 'sign', id: 'advisor@top' }, { t: 'letterOp', id: '@', op: 'approve' }) },

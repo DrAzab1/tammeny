@@ -1,11 +1,11 @@
 import { ActingCard } from './picks'
-import { say } from './say'
+import { say } from './profile/sample/say'
 import { useState } from 'react'
 import { ASKS, CHECKERS, daysLeft, empOf, expiring, HR_DEPT, inPost, JOBS, KEY, KINDS, nextFor, PASS, postLine, postOf, QUAL_ST, trainingNeeds, verified, type Employee, type HrView, type Qual } from './hr'
 import { count } from './count'
 import { nodeOf } from './org'
 import { facOf } from './places'
-import { manages } from './roles'
+import { manages } from './profile/main/roles'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
 import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
@@ -76,7 +76,7 @@ function Team() {
 function Board() {
   const { s, d } = useApp(), t = useT(), exp = expiring(s, NOW), wait = s.quals.filter((q) => q.st === 'submitted' || q.st === 'checking').length, passed = s.seats.filter((x) => (x.post ?? 0) >= PASS).length, places = [...new Set(s.staff.map((e) => postOf(e).fac ?? ''))], gap = KEY.reduce((n, k) => n + Math.max(0, k.want - inPost(s, k)), 0)
   return <><div className="grid"><Kpi x={l('الموظفون', 'Staff')} v={s.staff.length} /><Kpi x={l('وظائف ناقصة', 'Posts short')} v={gap} tone="red" /><Kpi x={l('مؤهلات تنتظر التحقق', 'Waiting for verification')} v={wait} go={() => d({ t: 'hr', view: 'verify' })} /><Kpi x={l('تدريبات اجتازوها', 'Courses passed')} v={passed} go={() => d({ t: 'hr', view: 'train' })} /><Kpi x={l('تراخيص قاربت الانتهاء', 'Licences expiring')} v={exp.length} tone={exp.length ? 'yellow' : ''} /></div>
-    <div className="cols two"><div className="card"><h3><T ar="حسب المكان" en="By place" /></h3><Bars unit={l('موظف', 'staff')} rows={places.map((f) => ({ x: f ? facOf(s, f)!.name : l('ديوان الوزارة', 'Ministry offices'), v: s.staff.filter((e) => (postOf(e).fac ?? '') === f).length })).sort((a, b) => b.v - a.v)} /></div>
+    <div className="cols two"><div className="card"><h3><T ar="حسب المكان" en="By place" /></h3><Bars unit={l('موظف', 'staff')} rows={places.map((f) => ({ x: f ? facOf(s, f)!.name : l('ديوان {ministry}', '{ministry.a} offices'), v: s.staff.filter((e) => (postOf(e).fac ?? '') === f).length })).sort((a, b) => b.v - a.v)} /></div>
       <div className="card"><h3><T ar="حسب المهنة" en="By profession" /></h3><Bars unit={l('موظف', 'staff')} rows={Object.values(JOBS).map((n, i) => ({ x: n, v: s.staff.filter((e) => e.job === Object.keys(JOBS)[i]).length }))} /></div>
       <div className="card"><h3><T ar="العجز عن الهيكل" en="Gap against the structure" /></h3>{KEY.map((k) => { const n = k.want - inPost(s, k); return <div key={k.id} className="line small"><T x={k.name} />{n > 0 ? <Pill tone="red" x={l(`ينقص ${n}`, `${n} short`)} /> : <Pill tone="green" x={l('مكتمل', 'Full')} />}</div> })}</div>
       <div className="card"><h3><T ar="تراخيص قاربت الانتهاء" en="Licences about to expire" /></h3>{exp.length ? exp.map((q) => <div key={q.id} className="line small"><span><b>{t(empOf(s, q.emp).name)}</b> · <T x={say(q.title)} /></span><Pill tone={daysLeft(q, NOW) < 30 ? 'red' : 'yellow'} x={count(daysLeft(q, NOW), 'day')} /></div>) : none}</div></div></>

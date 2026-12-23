@@ -5,9 +5,14 @@ import { nodeOf } from './org'
 import { isLead, leadOf, make, nameOfPerson, parse, placeName, tierOf, titleOf, userOf } from './people'
 import { affiliationAt, facOf, govOfDistrict } from './places'
 import type { Tier } from './posts'
-import type { JobId } from './roles'
+import type { JobId } from './profile/main/roles'
 import { l, type L } from './rules'
 import type { State } from './state'
+export { SAME, DEMO } from './profile/main/accounts'
+import { UNIT_ROLE, UNIT_ORG, FILES, SAME, DEMO } from './profile/main/accounts'
+import { PLAYS, DEPT_POST, ORG_LEAD, ORG_STAFF } from './profile/main/players'
+import { UN } from './profile/main/units'
+import { BIG } from './profile/structure'
 
 // Who is signed in. An account is one post in one unit, or one citizen. Everything it may do follows from that.
 // Sign-in is a simulation: no password is asked for, typed or stored.
@@ -27,18 +32,12 @@ const KIND: Record<string, Kind> = {
   ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
 }
 const TIER_KIND: Record<Tier, Kind> = { authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
-/** Departments of the structure that take a step of their own in the requests. */
-const UNIT_ROLE: Record<number, Role> = { 2: 'prevent', 4: 'profs', 6: 'minister', 12: 'quality', 24: 'it', 27: 'hr', 28: 'audit', 29: 'legal', 42: 'license', 57: 'council', 94: 'takleef', 100: 'budget', 101: 'buy', 102: 'fund', 109: 'hr' }
-const UNIT_ORG: Record<number, string> = { 1: 'curative', 2: 'preventive', 3: 'primary', 9: 'smc', 10: 'mental', 24: 'digital', 28: 'audit' }
-/** Employee files that belong to a demo user. */
-const FILES: Record<string, string> = { 'uhead@f:tun': 'W-01', 'nurse@f:mal/obgyn': 'W-02', 'charge@f:mal/obgyn': 'W-03', 'pharm@f:mal': 'W-05', 'famdoc@f:del': 'W-06', 'radtech@f:min': 'W-07', 'spec@n109': 'W-08', 'spec@n38': 'W-09', 'charge@f:pss': 'W-10', 'chemist@f:mal': 'W-11', 'auditor@n28': 'W-12' }
-
 function rolesOf(id: string): Role[] {
   const { post, place } = parse(id), n = +place.slice(1)
   if (post.id === 'minister') return ['minister']
   if (post.id === 'structure') return ['master', 'gov', 'emp']
   if (post.id === 'auditor') return ['audit']
-  if (post.seat === 'node') { const own = UNIT_ROLE[n]; return post.id === 'head' ? [...(own ? [own] : []), nodeOf(n).level === 'sector' ? 'sector' : 'head'] : [...(own ? [own] : []), 'emp'] }
+  if (post.seat === 'node') { const own = UNIT_ROLE[n]; return post.id === 'head' ? [...(own ? [own] : []), nodeOf(n).level === BIG ? 'sector' : 'head'] : [...(own ? [own] : []), 'emp'] }
   if (post.id === 'reviewer') return ['insurer']
   if (post.id === 'bodyhead') return place === 'b:uhia' ? ['insurer', 'head'] : ['head']
   if (post.id === 'dhr') return ['hr', 'head']
@@ -62,7 +61,7 @@ function orgOf(s: State, place: string): string {
   return 'minister'
 }
 /** The same unit in the list of bodies and relations. */
-export const bodyId = (place: string): string => { const [k, x] = place.split(':'); return place === 'top' ? 'n6' : k === 'gov' ? `dr-${x}` : x ? `${k}-${x}` : place }
+export const bodyId = (place: string): string => { const [k, x] = place.split(':'); return place === 'top' ? UN.office : k === 'gov' ? `dr-${x}` : x ? `${k}-${x}` : place }
 export const placeOfBody = (b: string): string | null => (/^n\d+$/.test(b) ? b : b.startsWith('dr-') ? `gov:${b.slice(3)}` : /^(ds|f|b)-/.test(b) ? b.replace('-', ':') : null)
 
 export function capOf(s: State, id: string): Cap {
@@ -80,16 +79,7 @@ export function face(s: State, id: string): { name: L; title: L; unit: L; user: 
 /** An invented file number. It never comes from the national ID. */
 export const fileNo = (pid: string) => { let h = 7; for (const c of pid) h = (h * 131 + c.charCodeAt(0)) % 900_000; return `p-${100_000 + h}` }
 
-/** People with more than one capacity: they choose after sign-in and can switch at any time. */
-export const SAME: string[][] = [['hhead@f:mal', 'consult@f:mal'], ['spec@n100', 'pt:g1']]
 export const capsOf = (id: string) => SAME.find((g) => g.includes(id)) ?? [id]
-/** The short lists on the sign-in page. */
-export const DEMO: Record<Door, string[]> = {
-  ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
-  give: ['famdoc@f:tun', 'dentist@f:tun', 'unurse@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
-  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107', 'privacy@f:mal'],
-  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
-}
 /** The entry each person belongs to: those who treat patients, those who hold a leading post, and everyone else by place. */
 export function doorOf(id: string): Door {
   if (id.startsWith('pt:')) return 'ask'
@@ -98,16 +88,8 @@ export function doorOf(id: string): Door {
 }
 export const DEMO_ALL = Object.values(DEMO).flat()
 
-/** The person who normally plays each part, used when another user is needed to go on. */
-const PLAYS: Record<Role, string> = {
-  citizen: 'pt:g1', emp: 'spec@n100', head: 'head@n36', sector: 'head@n1', minister: 'minister@top', budget: 'spec@n100', buy: 'spec@n101', tech: 'engineer@f:mal', store: 'store@f:mal', pay: 'accounts@f:mal', legal: 'spec@n29', hr: 'spec@n109', it: 'spec@n24', gov: 'structure@n107', audit: 'auditor@n28',
-  unit: 'famdoc@f:tun', hospital: 'desk@f:mal', pharm: 'pharm@f:mal', insurer: 'reviewer@b:uhia', council: 'spec@n57', fund: 'spec@n102', license: 'spec@n42', prevent: 'spec@n2', quality: 'spec@n12', takleef: 'spec@n94', profs: 'head@n4', master: 'structure@n107',
-}
 export const playerOf = (r: Role) => PLAYS[r]
-const DEPT_POST: Record<string, string> = { unit: 'famdoc@f:tun', dental: 'dentist@f:tun', vacc: 'unurse@f:tun/vacc', clinic: 'doctor@f:mal/clinic', lab: 'chemist@f:mal', path: 'chemist@f:mal/path', rad: 'radtech@f:min', blood: 'blood@f:mal', pharm: 'pharm@f:mal', physio: 'physio@f:mal', diet: 'diet@f:mal', infect: 'infect@f:mal', social: 'social@f:mal', desk: 'desk@f:mal', records: 'records@f:mal', finance: 'accounts@f:mal', endo: 'nurse@f:mal/endo', obgyn: 'ward@f:mal/obgyn' }
 export const workerIn = (dept: string) => DEPT_POST[dept] ?? make('doctor', 'f:mal', dept)
-const ORG_LEAD: Record<string, string> = { minister: 'head@n6', primary: 'head@n3', curative: 'head@n1', preventive: 'head@n2', audit: 'head@n28', digital: 'head@n24', smc: 'head@n9', mental: 'head@n10', dirA: 'under@gov:dma', dirB: 'under@gov:dmb', disA1: 'dhead@ds:a1', disA2: 'dhead@ds:a2' }
-const ORG_STAFF: Record<string, string> = { minister: 'spec@n6', primary: 'spec@n3', curative: 'spec@n1', preventive: 'spec@n2', audit: 'auditor@n28', digital: 'spec@n24', smc: 'spec@n9', mental: 'spec@n10', dirA: 'gspec@gov:dma', dirB: 'gspec@gov:dmb', disA1: 'stat@ds:a1', disA2: 'stat@ds:a2', uhia: 'reviewer@b:uhia' }
 export const writerFor = (org: string, rank: Rank): string | null => (rank === 'staff' && ORG_STAFF[org]) || ORG_LEAD[org] || (/^(n\d|gov:|ds:|f:|b:)/.test(org) ? leadOf(org) : null) || (['uhia', 'hio', 'gothi', 'cco', 'eha'].includes(org) ? leadOf(`b:${org}`) : null)
 export const fileOwner = (emp: string) => Object.keys(FILES).find((k) => FILES[k] === emp) ?? null
 

@@ -20,8 +20,8 @@ export function PlacePick({ v, set, type }: { v: string; set: (id: string) => vo
   const zones = DISTRICTS.filter((x) => x.gov === at.gov), kinds = s.facTypes.filter((k) => ok.some((x) => x.district === at.district && x.type === k.id)), list = ok.filter((x) => x.district === at.district && (at.kind === 'all' || x.type === at.kind))
   return <div className="card"><h3><T ar="مكان تقديم الخدمة" en="Place of service" /></h3>
     <div className="grid wide">
-      <Pick x={l('المحافظة', 'Governorate')} v={at.gov} set={(gov) => move({ gov, district: DISTRICTS.filter((x) => x.gov === gov).sort((a, b) => +!!first(gov, b.id, 'all') - +!!first(gov, a.id, 'all'))[0].id, kind: 'all' })} opts={SAMPLE_GOVS.map((g) => [g.id, g.name])} />
-      <Pick x={l('مديرية الشئون الصحية', 'Health directorate')} v={at.gov} set={() => {}} opts={[[at.gov, directorate(at.gov)]]} />
+      <Pick x={l('{governorate}', '{Governorate}')} v={at.gov} set={(gov) => move({ gov, district: DISTRICTS.filter((x) => x.gov === gov).sort((a, b) => +!!first(gov, b.id, 'all') - +!!first(gov, a.id, 'all'))[0].id, kind: 'all' })} opts={SAMPLE_GOVS.map((g) => [g.id, g.name])} />
+      <Pick x={l('{directorate.a} الشئون الصحية', 'Health {directorate}')} v={at.gov} set={() => {}} opts={[[at.gov, directorate(at.gov)]]} />
       <Pick x={l('الإدارة الصحية', 'Health district')} v={at.district} set={(district) => move({ ...at, district, kind: 'all' })} opts={zones.map((x) => [x.id, x.name])} />
       {kinds.length > 1 ? <Pick x={l('نوع المنشأة', 'Facility type')} v={at.kind} set={(kind) => move({ ...at, kind })} opts={[['all', l('كل الأنواع', 'All types')], ...kinds.map((k) => [k.id, typeName(s, k.id)] as [string, typeof k.name])]} /> : null}
       {list.length ? <Pick x={l('المنشأة', 'Facility')} v={v} set={set} opts={list.map((x) => [x.id, x.name])} /> : null}

@@ -4,7 +4,7 @@ import { reduce } from './engine'
 import { canSee, ccFor, ORGS } from './letters'
 import { bpLevel, decide, finalLevel, hasPattern, type Method, type Stamps } from './rules'
 import { initial, type Action, type Sim, type State } from './state'
-import { resolve, STORIES } from './stories'
+import { resolve, STORIES } from './profile/sample/stories'
 
 const run = (s: State, ...as: Action[]) => as.reduce((x, a) => reduce(x, a), s)
 const signIn: Action[] = [{ t: 'loginPw', ok: true }, { t: 'loginFace', ok: true }]
