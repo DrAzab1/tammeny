@@ -146,7 +146,7 @@ export function teamOf(id: string): string[] {
     case 'under': return [...['depcare', 'depprev', 'dprim', 'dpharm', 'dnurse', 'dhr', 'gspec'].map((p) => make(p, place)), ...districtsOf(x).map((d) => make('dhead', `ds:${d.id}`))]
     case 'depcare': return facs((f) => f.gov === x && over(f.body) === 'dir')
     case 'dhead': return [...['dprev', 'visits', 'stat'].map((p) => make(p, place)), ...facs((f) => f.dist === x && over(f.body) === 'dist')]
-    case 'hhead': return [make('hdep', place), ...wardsOf(x).map((w) => make('ward', place, w)), ...['matron', 'pharm', 'chemist', 'radtech', 'blood', 'physio', 'diet', 'infect', 'quality', 'social', 'desk', 'records', 'accounts', 'store', 'engineer'].map((p) => make(p, place))]
+    case 'hhead': return [make('hdep', place), ...wardsOf(x).map((w) => make('ward', place, w)), ...['matron', 'pharm', 'chemist', 'radtech', 'blood', 'physio', 'diet', 'infect', 'quality', 'privacy', 'social', 'desk', 'records', 'accounts', 'store', 'engineer'].map((p) => make(p, place))]
     case 'ward': return [make('consult', place, dept), make('doctor', place, dept), make('resident', place, dept), make('resident', place, dept, 2)]
     case 'matron': return wardsOf(x).map((w) => make('charge', place, w))
     case 'charge': return [make('nurse', place, dept), make('nurse', place, dept, 2), make('nurse', place, dept, 3)]

@@ -1,0 +1,139 @@
+# Architecture
+
+This describes the prototype as it is. It is a demo with invented people and values, not an operating system. The last section lists what a real deployment must add.
+
+## Modules
+
+One reducer (`engine.ts`) handles every action in this order:
+
+1. `before`: time passes (letters fall due, transfers happen, doses move forward, emergency access ends).
+2. `gate` (`access.ts`): the permission check. Hiding a button is never what protects the data.
+3. `refused` (`family.ts`): what one person may do in another person's file.
+4. The first module that answers the action (`modules.ts`), otherwise the base reducer.
+5. `after`: claims, lab numbers, dose times, beds and the role's progress.
+
+| Area | Files |
+|---|---|
+| Places, structure, people, posts | `data/reference.json`, `ref.ts`, `places.ts`, `people.ts`, `posts.ts`, `seats.ts` |
+| Accounts and permissions | `accounts.ts`, `access.ts`, `powers.ts` |
+| Mail and circulars | `letters.ts`, `mail.ts`, `files.ts` |
+| Patient record | `hospital.ts` (chart, orders), `emr.ts` (bedside), `clinical.ts` (every limit and dose), `dx.ts` (ICD-10 list), `emrSeed.ts` (sample patients) |
+| Prescriptions, referrals, samples, claims | `rx.ts`, `care2.ts`, `cover.ts` |
+| Requests, plan, relations, workforce | `flow.ts`, `catalog.ts`, `plan.ts`, `relations.ts`, `hr.ts`, `workforce.ts` |
+| Controls and legal basis | `controls.ts`, `probes.ts`, `legal.ts` |
+| Storage | `storage.ts` (the `Store` interface), `files.ts` (attachments) |
+
+`data/reference.json` holds names only and loads after the first screen. Lists show one district at a time and cannot be exported.
+
+## Data model
+
+```mermaid
+erDiagram
+  UNIT ||--o{ UNIT : contains
+  UNIT ||--o{ SEAT : has
+  POST ||--o{ SEAT : defines
+  PERSON ||--o{ SEAT : "holds, from and to"
+  SEAT ||--o{ GRANT : delegates
+  UNIT ||--o{ LETTER : "sends and receives"
+  UNIT ||--o{ REGISTER : numbers
+  CIRCULAR }o--|| UNIT : "issued by"
+  PATIENT ||--|| CHART : has
+  PATIENT ||--|| CLIN : has
+  CHART ||--o{ ORDER : contains
+  CLIN ||--o{ OBSERVATION : contains
+  CLIN ||--o{ NOTE : contains
+  CLIN ||--o{ CONDITION : contains
+  CLIN ||--o{ ADMINISTRATION : contains
+  PATIENT ||--o{ OPENING : "opened in an emergency"
+  ORDER ||--o| CLAIM : bills
+```
+
+`CHART` and `CLIN` are two parts of one record under one patient id. There is no second patient file.
+
+New bedside records carry `id`, `by`, `at`, `upd`, `v` and `unit`: who made it, when, last change, version and place. Doses, tasks and older parts of the demo carry a shorter set, so a real build must extend it to all of them. Nothing is deleted. A record is ended with a reason, or corrected by an addition.
+
+| HL7 FHIR resource | Here |
+|---|---|
+| Patient | `Patient` |
+| Encounter | the present stay in `Clin` (`since`, `why`, `bed`, `dr`) and visit entries in `Chart` |
+| Observation | `Observation` (vital signs), values inside `LabReport` |
+| DiagnosticReport | `LabReport`, `ImagingReport` |
+| Condition | `Condition`, with an ICD-10 code |
+| MedicationRequest | a medicine `Order` and the resulting `Med` |
+| MedicationAdministration | `MedicationAdministration` |
+| ServiceRequest | `Order` for tests, imaging, consultations and procedures |
+| Consent | `consent` on the order |
+| AuditEvent | `log`, `views`, `Opening` |
+
+The names follow FHIR. The shapes do not yet, so an interface layer is needed before exchanging data.
+
+## Access
+
+Permission = post + unit + capacity. `SCREENS` lists who opens each screen and `ACTS` who may carry out each action. The type requires every action to be listed.
+
+| Who | Named patients | Main rights |
+|---|---|---|
+| Minister, deputies, sector heads | No | Rights and money limits by level (`powers.ts`) |
+| Advisers and aides | No | Follow up; act only with a written delegation |
+| Directorate, district and facility heads | No | Their own unit and those below it |
+| Doctor | Patients in the department now | Diagnosis, orders, notes, discharge |
+| Nurse | Patients in the department now | Vital signs, doses, risks, handover |
+| Pharmacy, laboratory, radiology | Patients with an order for them | Their own step of the order |
+| Reception, records, accounts | Administrative data | Arrival, beds, claims |
+| Privacy officer | File numbers and reasons only | Reviews emergency openings |
+| Internal audit | Only with an open case | Reviews and never operates |
+| Patient | Their own record | Sees who opened it and why |
+
+**Emergency opening.** A written reason opens the record for 4 hours and creates a review due in 48 hours (`config.ts`). The reviewer is never the person who opened it nor their direct manager. A late review goes up one level. The patient is told of the opening and of the outcome.
+
+**Confidential entries.** Mental and reproductive health entries are hidden from teams not treating them, with a note that something is hidden.
+
+## Registers
+
+Each unit has its own incoming and outgoing series for each year. Circulars have a separate series. A number is given once, on approval or on receipt, and is never reused, even if the letter is cancelled.
+
+## Letter and circular states
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> approval
+  approval --> returned
+  returned --> approval
+  approval --> sent : outgoing number
+  sent --> received : incoming number
+  received --> assigned
+  assigned --> answer
+  answer --> replied
+  received --> replied
+  replied --> closed
+  draft --> cancelled
+  returned --> cancelled
+  sent --> cancelled : number kept
+  received --> cancelled : number kept
+  closed --> received : reopened
+```
+
+`asked` is a request for clarification while a letter is with the receiver. A circular is drafted, approved by the person whose level allows it, issued, then read and acknowledged by each recipient. It can be ended or replaced by a newer one.
+
+## What is simulated
+
+- Sign-in, face check, location, device and text messages
+- Every person, value, letter, request, claim and amount
+- Laboratory and imaging results; the images are drawings
+- The sealed log, which is kept in the same browser as the data
+- Links with identity, insurance and facility systems
+
+## What a real deployment must add
+
+1. A server that repeats every permission check. A browser cannot protect data from its own user.
+2. An identity provider with strong sign-in, linked to employment records.
+3. A database behind the `Store` interface, with concurrent editing and version conflicts handled.
+4. Encryption in transit and at rest, with managed keys.
+5. Backups, tested recovery and a plan for working offline.
+6. An independent log that system administrators cannot change.
+7. Independent security testing.
+8. Clinical approval of everything in `clinical.ts`, `config.ts` and the order checks. All of it is provisional.
+9. Legal approval of access rules, retention, confidentiality and e-signature.
+10. Approval of posts, limits and rights by the responsible departments.
+11. Integration with laboratory, imaging, pharmacy and insurance systems.

@@ -13,7 +13,7 @@ import { l, type L } from './rules'
 import { MyRefs, MyRx } from './screensCare2'
 import { RecordView, StopCard, Tabs, TX_ST } from './screensHospital'
 import { PlacePick, Where } from './screensPlace'
-import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
+import { clock, Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
 
 const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
 const KIN: Record<Rel, L> = { child: l('ابن أو ابنة', 'Son or daughter'), spouse: l('زوج أو زوجة', 'Spouse'), parent: l('والد أو والدة', 'Parent'), other: l('من الأسرة', 'Relative') }
@@ -97,7 +97,7 @@ function MyPrivacy() {
   const kin = relatives(s, s.me).filter((x) => (s.patients.find((p) => p.id === x.pid)?.age ?? 0) >= 18), own = s.user === s.me
   return <div className="cols two"><div className="card"><h3><T ar="من يتصرف نيابة عني؟" en="Who can act for me" /></h3>{kin.length ? kin.map((x) => { const on = !!s.agents[s.me]?.includes(x.pid); return <div key={x.pid} className="line small"><span><b><T x={nameOf(s, x.pid)} /></b><br /><span className="muted"><T x={KIN[x.rel]} /></span></span>{own ? <Btn kind={on ? 'sm red' : 'sm fill'} x={on ? l('ألغِ السماح', 'Withdraw') : l('اسمح', 'Allow')} go={() => d({ t: 'agent', pid: s.me, who: x.pid, on: !on })} /> : <Pill tone={on ? 'green' : 'gray'} x={on ? l('مسموح', 'Allowed') : l('غير مسموح', 'Not allowed')} />}</div> }) : none}
       <details><summary className="small"><b><T ar="شخص من خارج الأسرة" en="Someone outside the family" /></b></summary>{c.delegates.map((x) => <div key={x.ar} className="line small"><T x={x} /><Btn kind="sm red" ar="إلغاء" en="Remove" go={() => d({ t: 'delegate', pid: s.me, name: x.ar, on: false })} /></div>)}<label className="field"><T ar="الاسم" en="Name" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="توكيل" en="Allow" disabled={!name.trim()} go={() => { d({ t: 'delegate', pid: s.me, name, on: true }); setName('') }} /></details></div>
-    <div className="card"><h3><T ar="من فتح ملفي؟" en="Who opened my record?" /></h3>{views.length ? views.slice(-8).reverse().map((v, i) => <div key={i} className="line small"><span>{t(v.who)}</span><N>{day(v.ts)}</N></div>) : <p className="small muted"><T ar="لم يفتحه أحد في هذه التجربة" en="Nobody in this demo yet" /></p>}</div>
+    <div className="card"><h3><T ar="من فتح ملفي؟" en="Who opened my record?" /></h3>{views.length ? views.slice(-8).reverse().map((v, i) => <div key={i} className="line small"><span><b>{t(v.who)}</b>{v.as ? <> · {t(v.as)}</> : null}<br />{v.why ? <><T ar="السبب:" en="Reason:" /> {v.why}</> : <T ar="ضمن الرعاية" en="As part of care" />}</span><N>{day(v.ts)} {clock(v.ts)}</N></div>) : <p className="small muted"><T ar="لم يفتحه أحد في هذه التجربة" en="Nobody in this demo yet" /></p>}</div>
     <div className="card red"><h3><Icon n="card" size={20} /> <T ar="بطاقة الطوارئ" en="Emergency card" /></h3><p><T ar="فصيلة الدم" en="Blood group" />: <b><N>{c.blood}</N></b></p><p><T ar="حساسية" en="Allergies" />: {c.allergies.map((a) => t(a.name)).join('، ') || '-'}</p><p><T ar="أدوية" en="Medicines" />: {activeMeds(c).map((m) => t(m.name)).join('، ') || '-'}</p><p><T ar="أمراض" en="Conditions" />: {c.problems.map(t).join('، ') || '-'}</p></div></div>
 }
 export function Me() {

@@ -2,7 +2,9 @@ import { accounts, seedAccounts, type AccountAction, type AccountState } from '.
 import { care2, refTick, seedCare2, type Care2Action, type Care2State } from './care2'
 import { billNew, cover, seedCover, type CoverAction, type CoverState } from './cover'
 import { behalf, family, guard, seedFamily, type FamilyAction, type FamilyState } from './family'
-import type { Chart, Order } from './hospital'
+import { emr, emrAfter, emrTick, type EmrAction, type EmrState } from './emr'
+import { seedEmr, seedInpatients } from './emrSeed'
+import { seedCharts, type Chart, type Order } from './hospital'
 import { mail, mailTick, seedMail, type MailAction, type MailState } from './mail'
 import { hr, seedHr, type HrAction, type HrState } from './hr'
 import { planning, seedPlan, type PlanAction, type PlanState } from './plan'
@@ -14,22 +16,22 @@ import type { State } from './state'
 import { suggest, type Idea, type IdeaAction } from './suggest'
 
 // The parts that sit on the shared foundation: each one keeps its own data and answers its own actions.
-export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState, RoleState, SeatState, AccountState, MailState { ideas: Idea[] }
-export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction | SeatAction | AccountAction | MailAction
+export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState, RoleState, SeatState, AccountState, MailState, EmrState { ideas: Idea[] }
+export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction | SeatAction | AccountAction | MailAction | EmrAction
 
-const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles, seats, accounts, mail]
-export const before = (s: State, now: number): State => mailTick(refTick(s, now), now)
+const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles, seats, accounts, mail, emr]
+export const before = (s: State, now: number): State => emrTick(mailTick(refTick(s, now), now), now)
 export const refused = guard
 export function extra(s: State, a: { t: string }, now: number): State | null {
   for (const f of PARTS) { const r = f(s, a, now); if (r) return r }
   return null
 }
 /** What follows from any action, wherever it was handled. */
-export const after = (prev: State, next: State, a: { t: string }, now: number): State => journey(prev, behalf(prev, billNew(prev, next, now), a, now), a)
+export const after = (prev: State, next: State, a: { t: string }, now: number): State => journey(prev, behalf(prev, billNew(prev, emrAfter(prev, next, a as { t: string } & Record<string, unknown>, now), now), a, now), a)
 
-export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ideas: [], ...seedRoles(), ...seedSeats(now), ...seedAccounts(), ...seedMail(now) })
+export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ideas: [], ...seedRoles(), ...seedSeats(now), ...seedAccounts(), ...seedMail(now), ...seedEmr(now, { ...seedCharts(now), ...seedInpatients(now) }) })
 /** Sample prescriptions, as the doctor's orders they are. */
 export function withRx(charts: Record<string, Chart>, now: number): Record<string, Chart> {
   const o = (id: string, item: string, days: number, done: boolean, dx: string): Order => ({ id, item, from: 'unit', ts: now - days * 86_400_000, status: done ? 'done' : 'new', checks: [], dx, ...(done ? { result: { ar: 'تم الصرف', en: 'Dispensed' } } : {}) }), add = (pid: string, ...xs: Order[]) => ({ ...charts[pid], orders: [...xs, ...charts[pid].orders] })
-  return { ...charts, p2: add('p2', o('rxs4', 'metformin', 1, false, 'E11')), p3: add('p3', { ...o('lab1', 'kidney', 0, false, 'O13'), from: 'obgyn' }, { ...o('rad1', 'us', 0, false, 'O13'), from: 'obgyn' }), g1: add('g1', o('rxs5', 'para', 0, false, 'R51')), p5: add('p5', o('hrx3', 'para', 20, true, 'R51')), f1: add('f1', o('rxs1', 'para', 33, true, 'I10')), f2: add('f2', o('rxs2', 'metformin', 33, true, 'E11')) }
+  return { ...charts, ...seedInpatients(now), p2: add('p2', o('rxs4', 'metformin', 1, false, 'E11')), p3: add('p3', { ...o('lab1', 'kidney', 0, false, 'O13'), from: 'obgyn' }, { ...o('rad1', 'us', 0, false, 'O13'), from: 'obgyn' }), g1: add('g1', o('rxs5', 'para', 0, false, 'R51')), p5: add('p5', o('hrx3', 'para', 20, true, 'R51')), f1: add('f1', o('rxs1', 'para', 33, true, 'I10')), f2: add('f2', o('rxs2', 'metformin', 33, true, 'E11')) }
 }

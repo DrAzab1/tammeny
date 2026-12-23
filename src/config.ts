@@ -29,6 +29,9 @@ export const FOLLOW_UP = {
   fromDays: 7, toDays: 14,
 }
 
+/** Opening a record in an emergency: how long it lasts, and how soon it must be reviewed. */
+export const EMERGENCY = { hours: 4, reviewHours: 48 }
+
 export const RULES = {
   maxTries: 3,
   measureWindowSec: 120,

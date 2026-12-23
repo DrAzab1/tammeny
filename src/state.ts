@@ -1,4 +1,5 @@
 import type { Rank } from './letters'
+import { INPATIENTS } from './emrSeed'
 import { seedModules, withRx, type ModuleAction, type Modules } from './modules'
 import type { MasterAction, MasterState } from './master'
 import { dep } from './org'
@@ -9,7 +10,7 @@ import { l, reasonFor, type Decision, type Gps, type L, type Level, type Method,
 
 export type ClaimStatus = Decision | 'asked' | 'review' | 'paidAfter' | 'refused'
 export type Screen =
-  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree' | 'legal'
+  | 'home' | 'openings' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree' | 'legal'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
@@ -35,12 +36,13 @@ export interface State extends Platform, Places, MasterState, Modules {
   sessions: PhysioSession[]; claims: Claim[]; cases: Case[]; alerts: Alert[]; msgs: Msg[]; missedCalls: number
   referrals: Referral[]; packs: Pack[]; strips: { who: L; n: number; ordered: boolean }[]
   log: { ts: number; who: L; what: L }[]; supervisor: L[]; recs: { id: string; text: L; started: boolean }[]
-  filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number }[]; big: boolean
+  filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number; as?: L; why?: string }[]; big: boolean
   org: string; rank: Rank; letterId: string | null
   touched: string[]; toast: Toast | null; story: { id: string; step: number } | null; seq: number
 }
 
 import './care'
+import './clinical'
 export type Action =
   | PlatformAction | MasterAction | ModuleAction
   | { t: 'nav'; to: Screen } | { t: 'lang'; lang: Lang } | { t: 'sim'; patch: Partial<Sim> } | { t: 'toast'; toast: Omit<Toast, 'id'> | null }
@@ -89,6 +91,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
       P('f2', l('الحاجة سعاد', 'Hajja Soad'), 60, PLACE.ps, l('ملف أسرة', 'Family file'), 'green', '4471', [126, 127, 125]),
       P('g1', l('كريم محمد', 'Karim Mohamed'), 28, PLACE.tuna, l('مقبل على الزواج', 'Getting married'), 'green', '8032', []),
       P('c1', l('عمر هشام', 'Omar Hesham'), 4, PLACE.ash, l('طفل · ملف أسرة', 'Child, family file'), 'green', '0084', []),
+      ...INPATIENTS,
     ],
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')].map((c, i) => ({ ...c, fac: UNIT_OF[c.site.en], ts: now - (i + 3) * 1440 * MIN })),

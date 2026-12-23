@@ -28,6 +28,9 @@ export const NOUNS = {
   place: noun('مكان واحد | مكانان | مكانين | أماكن | مكانًا | مكان | place | places'),
   employee: noun('موظف واحد | موظفان | موظفين | موظفين | موظفًا | موظف | employee | employees'),
   leave: noun('يوم إجازة واحد | يوما إجازة | يومي إجازة | أيام إجازة | يوم إجازة | يوم إجازة | day of leave | days of leave'),
+  hour: noun('ساعة واحدة | ساعتان | ساعتين | ساعات | ساعة | ساعة | hour | hours'),
+  month: noun('شهر واحد | شهران | شهرين | أشهر | شهرًا | شهر | month | months'),
+  year: noun('سنة واحدة | سنتان | سنتين | سنوات | سنة | سنة | year | years'),
   pound: noun('جنيه واحد | جنيهان | جنيهين | جنيهات | جنيهًا | جنيه | pound | pounds'),
 } satisfies Record<string, Noun>
 export type NounId = keyof typeof NOUNS

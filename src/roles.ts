@@ -7,7 +7,7 @@ import { l, type L } from './rules'
 import type { Action, Screen, State } from './state'
 
 // Who is using the platform. Each job sees one page: three steps to start with, its own services, and an example.
-export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov'
+export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy'
 export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
@@ -31,6 +31,7 @@ const letters = go('letters', 'البريد', 'Mail', 'letters')
 const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
+const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 /** An emergency opening for the auditor to look at, made only when there is none yet. */
@@ -47,7 +48,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       start: [step('افتح ملف مريض', 'Open a patient’s record', 'hospital', [hosp('unit', 'p2', 'sum')]), step('اطلب تحليلًا أو اكتب روشتة', 'Order a test or a prescription', 'hospital', [hosp('unit', 'p2', 'ask')], { by: does('order') }), step('راجع تنبيهات المتابعة عن بعد', 'Review remote follow-up alerts', 'doctor')],
       menu: { today: [go('hospital', 'مرضى الوحدة', 'Unit patients', 'hospital', hosp('unit', 'p2', 'ask')), go('doctor', 'المتابعة عن بعد', 'Remote follow-up', 'doctor')], patients: [refer, go('rx', 'الروشتات', 'Prescriptions', 'rx'), samples], requests: [cover, letters], file: mine('W-01') } },
     { id: 'nurse', i: 'nurse', name: l('تمريض', 'Nurse'), stories: ['chest'],
-      start: [step('افتح مرضى القسم', 'Open the ward patients', 'hospital', [hosp('obgyn', 'p3', 'sum')]), step('سجّل عينة', 'Record a sample', 'samples', [], { by: does('smTake', 'smStep', 'smAgain') }), step('تابع إحالة', 'Follow a referral', 'refer', [], { by: does('refArrive', 'refAgain', 'refBook') })],
+      start: [step('افتح مرضى القسم', 'Open the ward patients', 'hospital', [hosp('obgyn', 'p3', 'sum')]), step('سجّل العلامات الحيوية', 'Record vital signs', 'hospital', [{ t: 'emr', view: 'file', tab: 'vit' }], { by: does('vitals') }), step('أعطِ الجرعات المستحقة', 'Give the due doses', 'hospital', [{ t: 'emr', view: 'file', tab: 'meds' }], { by: does('dose') })],
       menu: { today: [go('hospital', 'مرضى القسم', 'Ward patients', 'hospital', hosp('obgyn', 'p3', 'sum'))], patients: [samples, refer], requests: [letters], file: mine('W-02') } },
     { id: 'pharm', i: 'pharm', name: l('صيدلي', 'Pharmacist'), stories: ['rescue'],
       start: [step('افتح الروشتات المنتظرة', 'Open waiting prescriptions', 'rx'), step('اصرف روشتة', 'Dispense a prescription', 'rx', [], { by: does('rxGive') }), step('راجع دواءً ناقصًا', 'Review a missing medicine', 'unit')],
@@ -85,6 +86,9 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
       start: [step('افتح البلاغات', 'Open the reports', 'audit'), step('راجع حالة فتح طارئ لملف', 'Review an emergency record opening', 'audit', [], { prep: opened }), test],
       menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls, legal], requests: [letters], file: mine('W-12') } },
+    { id: 'privacy', i: 'lock', name: l('خصوصية البيانات', 'Data privacy'), stories: ['transfer'],
+      start: [step('افتح مراجعات الفتح الطارئ', 'Open the emergency openings', 'openings'), step('سجّل نتيجة المراجعة', 'Record the outcome', 'openings', [], { by: does('endRule') }), test],
+      menu: { today: [openings], team: [controls, legal], requests: [letters] } },
     { id: 'gov', i: 'gov', name: l('الحوكمة', 'Governance'), stories: ['transfer', 'placement'],
       start: [step('راجع سير عمل', 'Review a workflow', 'flows'), step('راجع الجهات والعلاقات', 'Review bodies and relations', 'between', [{ t: 'net', tab: 'map' }]), test],
       menu: { today: [flows, controls], team: [log, go('security', 'أمن المعلومات', 'Security', 'security'), between, legal], requests: [go('master', 'البيانات الأساسية', 'Master data', 'master', { t: 'hub', role: 'master' })] } },

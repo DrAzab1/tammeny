@@ -20,6 +20,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
+  openings: ['office', ...LEAD],
   healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
@@ -36,6 +37,8 @@ export const ACTS: Record<Action['t'], Who> = {
   order: ['doctor'], orderOp: CARE, leaveHosp: ['doctor'], arriveHosp: ['doctor', 'nurse', 'desk'], glass: ['doctor', 'nurse'], allergy: ['doctor', 'nurse'], stopMed: ['doctor'], oldPaper: ['doctor', 'desk'], unknown: ['doctor', 'nurse', 'desk'], merge: ['desk'],
   refBook: ['doctor'], refArrive: ['doctor', 'nurse', 'desk', 'visitor'], refPass: ['doctor', 'nurse', 'desk', 'visitor'], refAgain: ['doctor', 'nurse', 'desk', 'visitor'], smTake: ['nurse', 'doctor', 'lab', 'visitor'], smStep: ['lab', 'nurse', 'visitor'], smAgain: ['nurse', 'doctor', 'lab', 'visitor'],
   rxGive: ['pharm'], rxAlt: ['pharm'], rxTo: ['patient', 'pharm', 'doctor'], rxHome: ['patient', 'pharm', 'doctor'], pack: ['pharm', 'stock'], short: ['pharm', 'stock'], alternative: ['pharm'], reorder: ['pharm', 'stock', 'visitor'],
+  emr: CARE, vitals: ['doctor', 'nurse'], noteNew: ['doctor', 'nurse'], noteAdd: ['doctor', 'nurse'], condAdd: ['doctor'], condEnd: ['doctor'], orderSet: ['doctor'], diet: ['doctor'], triage: ['doctor', 'nurse'], dose: ['nurse'], taskNew: ['doctor', 'nurse'], taskDone: ['nurse'], risk: ['nurse'], fluid: ['nurse'], careNew: ['nurse'], careEnd: ['nurse'], handover: ['nurse'],
+  preop: ['doctor', 'nurse'], opNote: ['doctor'], wake: ['nurse'], bedMove: ['doctor', 'nurse', 'desk'], bedReady: ['nurse', 'desk'], bedOut: ['doctor', 'nurse'], lineNext: CARE, vaccGive: ['doctor', 'nurse'], weigh: ['doctor', 'nurse'], upDone: ['doctor', 'nurse'], endRule: ['office', ...LEAD],
   // Insurance
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
@@ -108,6 +111,7 @@ function named(s: State, a: Action): string | null {
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? playerOf(h) : null }
+    case 'endRule': return s.ends.find((e) => e.id === x.id)?.to ?? null
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
     case 'directiveOp': return writerFor(x.op === 'ok' || x.op === 'back' ? 'minister' : (x.org as string), 'manager')

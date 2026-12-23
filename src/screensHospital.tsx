@@ -23,10 +23,18 @@ export function Tabs<K extends string>({ xs, at, go }: { xs: [K, L, number?][]; 
 export const Pick = ({ x, v, set, opts }: { x: L; v: string; set: (v: string) => void; opts: [string, L][] }) => { const t = useT(); return <label className="field"><T x={x} /><select value={v} onChange={(e) => set(e.target.value)}>{opts.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label> }
 const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
 
+/** Every visit and event, from every place. */
+export function History({ pid, viewer }: { pid: string; viewer: string }) {
+  const { s, d } = useApp(), t = useT(), [kind, setKind] = useState<EntryKind | 'all'>('all'), c = chartOf(s, pid), rows = c.entries.map((e, i) => ({ e, i })).filter(({ e }) => kind === 'all' || e.kind === kind).sort((a, b) => b.e.ts - a.e.ts), care = viewer !== 'self' && DEPTS[viewer]?.kind === 'care' && access(c, viewer) === 'full'
+  return <div className="card"><h3><T ar="التاريخ المرضي من كل الأماكن" en="History from every place" /></h3>
+      <div className="row">{([['all', l('الكل', 'All')], ...Object.entries(KINDS)] as [EntryKind | 'all', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={kind === k} go={() => setKind(k)} />)}</div>
+      {rows.length ? rows.slice(0, 14).map(({ e, i }) => <div key={i} className="line small"><span><Pill tone={e.site === 'old' ? 'yellow' : 'blue'} x={SITES[e.site]} /> {e.secret && viewer !== 'self' && viewer !== 'psych' ? <i><T ar="قيد محجوب بطبيعته السرية" en="Entry hidden: confidential care" /></i> : <>{t(DEPTS[e.dept]?.name ?? SITES[e.site])}: {t(e.text)}</>}
+        {e.old ? <span className="row"><Pill tone="yellow" x={l('من أوراق قديمة ولم تُؤكَّد بعد', 'From paper, not confirmed')} />{care ? <><Btn kind="sm" ar="صحيحة" en="Correct" go={() => d({ t: 'oldPaper', i, right: true })} /><Btn kind="sm" ar="غير صحيحة" en="Wrong" go={() => d({ t: 'oldPaper', i, right: false })} /></> : null}</span> : null}</span><N>{new Date(e.ts).getFullYear() === new Date(NOW).getFullYear() ? day(e.ts) : new Date(e.ts).getFullYear()}</N></div>) : none}</div>
+}
 /** The same record everywhere. `viewer` is a department, or 'self' for the person. */
 export function RecordView({ pid, viewer }: { pid: string; viewer: string }) {
-  const { s, d } = useApp(), t = useT(), [kind, setKind] = useState<EntryKind | 'all'>('all'), c = chartOf(s, pid), meds = activeMeds(c), past = c.meds.filter((m) => m.stopped)
-  const tests = c.orders.filter((o) => o.status === 'done' && ITEMS[o.item].test).sort((a, b) => b.ts - a.ts), rows = c.entries.map((e, i) => ({ e, i })).filter(({ e }) => kind === 'all' || e.kind === kind).sort((a, b) => b.e.ts - a.e.ts)
+  const { s, d } = useApp(), t = useT(), c = chartOf(s, pid), meds = activeMeds(c), past = c.meds.filter((m) => m.stopped)
+  const tests = c.orders.filter((o) => o.status === 'done' && ITEMS[o.item].test).sort((a, b) => b.ts - a.ts)
   const care = viewer !== 'self' && DEPTS[viewer]?.kind === 'care' && access(c, viewer) === 'full'
   return <>
     <div className="cols two">
@@ -40,16 +48,13 @@ export function RecordView({ pid, viewer }: { pid: string; viewer: string }) {
         <div className="card"><h3><T ar="آخر التحاليل والأشعة" en="Latest tests and imaging" /></h3>{tests.length ? tests.slice(0, 6).map((o) => { const ok = stillValid(c, o.item, NOW); return <div key={o.id} className="line small"><span><b>{t(ITEMS[o.item].name)}</b><br />{t(o.result ?? ITEMS[o.item].ok)}</span><span style={{ textAlign: 'end' }}><N>{day(o.ts)}</N>{ok ? <><br /><Pill tone="green" x={l('سارٍ', 'Valid')} /></> : null}</span></div> }) : none}</div>
       </div>
     </div>
-    <div className="card"><h3><T ar="التاريخ المرضي من كل الأماكن" en="History from every place" /></h3>
-      <div className="row">{([['all', l('الكل', 'All')], ...Object.entries(KINDS)] as [EntryKind | 'all', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={kind === k} go={() => setKind(k)} />)}</div>
-      {rows.length ? rows.slice(0, 14).map(({ e, i }) => <div key={i} className="line small"><span><Pill tone={e.site === 'old' ? 'yellow' : 'blue'} x={SITES[e.site]} /> {e.secret && viewer !== 'self' && viewer !== 'psych' ? <i><T ar="قيد محجوب بطبيعته السرية" en="Entry hidden: confidential care" /></i> : <>{t(DEPTS[e.dept]?.name ?? SITES[e.site])}: {t(e.text)}</>}
-        {e.old ? <span className="row"><Pill tone="yellow" x={l('من أوراق قديمة ولم تُؤكَّد بعد', 'From paper, not confirmed')} />{care ? <><Btn kind="sm" ar="صحيحة" en="Correct" go={() => d({ t: 'oldPaper', i, right: true })} /><Btn kind="sm" ar="غير صحيحة" en="Wrong" go={() => d({ t: 'oldPaper', i, right: false })} /></> : null}</span> : null}</span><N>{new Date(e.ts).getFullYear() === new Date(NOW).getFullYear() ? day(e.ts) : new Date(e.ts).getFullYear()}</N></div>) : none}</div>
+    <History pid={pid} viewer={viewer} />
   </>
 }
 
 const OPS: Record<OrderOp, L> = { consent: l('المريض وافق', 'Patient consents'), decline: l('المريض رفض', 'Patient declines'), accept: l('استلام', 'Accept'), reject: l('رفض بسبب', 'Refuse with reason'), check: l('تأكيد خطوة الأمان', 'Confirm safety step'), result: l('تمت، النتيجة مطمئنة', 'Done, reassuring result'), critical: l('نتيجة حرجة', 'Critical result'), ack: l('اطلعت على النتيجة الحرجة', 'I have seen the critical result') }
 const ST: Record<Order['status'], [string, L]> = { new: ['yellow', l('جديد', 'New')], accepted: ['blue', l('قيد التنفيذ', 'In progress')], done: ['green', l('تم', 'Done')], rejected: ['red', l('مرفوض', 'Refused')] }
-function OrderRow({ o }: { o: Order }) {
+export function OrderRow({ o }: { o: Order }) {
   const { s, d } = useApp(), [why, setWhy] = useState(''), c = chartOf(s, s.hospPid), it = ITEMS[o.item], ops = orderOps(o, c, s.dept), [tone, n] = ST[o.status]
   return <div className={`card ${waitingAck(o) ? 'red' : ''}`}><div className="row between"><h3><T x={it.name} /></h3><Pill tone={tone} x={n} /></div><p className="small muted"><T x={DEPTS[o.from].name} /><To /><T x={DEPTS[it.to].name} /></p>
     {it.checks?.map((k, i) => <p key={i} className="small"><Icon n={o.checks[i] ? 'yes' : 'no'} size={18} /> <T x={k} /></p>)}{o.result ? <p><b><T x={o.result} /></b></p> : null}{o.due ? <p className="small"><T ar="يُجرى بين" en="To be done between" /> <N>{day(o.notBefore ?? o.ts)} – {day(o.due)}</N></p> : null}
@@ -57,7 +62,7 @@ function OrderRow({ o }: { o: Order }) {
     <div className="row">{ops.map((op) => <Btn key={op} kind={`sm ${op === 'critical' || op === 'reject' || op === 'decline' ? 'red' : op === 'result' || op === 'accept' ? 'fill' : ''}`} x={OPS[op]} go={() => d({ t: 'orderOp', id: o.id, op, text: why })} />)}</div></div>
 }
 
-function NewOrder() {
+export function NewOrder() {
   const { s, d } = useApp(), t = useT(), [item, setItem] = useState('troponin'), [why, setWhy] = useState(''), [q, setQ] = useState(''), c = chartOf(s, s.hospPid), preg = !!s.patients.find((p) => p.id === s.hospPid)?.pregnant
   const [dx, setDx] = useState(knownDx(c))
   const list = Object.entries(ITEMS).filter(([, x]) => !q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase())), groups = [...new Set(list.map(([, x]) => x.group))], at = list.some(([k]) => k === item) ? item : list[0]?.[0], warn = at ? warnings(at, c, preg, NOW) : []
@@ -69,7 +74,7 @@ function NewOrder() {
       <Btn kind="fill" ar="اطلب" en="Order" go={() => { d({ t: 'order', item: at, why, dx: needsReason(at) ? dx : undefined }); setWhy('') }} /></> : <p className="small muted"><T ar="لا توجد خدمة بهذا الاسم" en="No service by that name" /></p>}</div>
 }
 
-function Glass() {
+export function Glass() {
   const { s, d } = useApp(), [why, setWhy] = useState(''), home = !chartOf(s, s.hospPid).at && DEPTS[s.dept].kind === 'care', admin = DEPTS[s.dept].kind === 'admin'
   return <div className="card yellow"><h2><Icon n="lock" size={22} /> <T ar="هذا المريض ليس في هذا القسم" en="This patient is not with this department" /></h2>
     <p><T ar="الملف مغلق. يمكن فتحه في الطوارئ فقط مع سبب مكتوب، ويصل ذلك إلى المراجعة الداخلية، ويرى المريض من فتح ملفه." en="The record is locked. In an emergency you can open it with a written reason. Internal Audit is told, and the patient sees who opened it." /></p>
@@ -77,7 +82,7 @@ function Glass() {
     {admin ? null : <><label className="field"><T ar="السبب" en="Reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn kind="red" ar="فتح طارئ" en="Emergency access" go={() => { d({ t: 'glass', why }); setWhy('') }} /></>}</div>
 }
 
-function EndVisit() {
+export function EndVisit() {
   const { s, d } = useApp(), c = chartOf(s, s.hospPid), [dx, setDx] = useState(''), [meds, setMeds] = useState(false), [follow, setFollow] = useState(false), [to, setTo] = useState('clinic'), left = beforeDischarge(c, { dx, meds, follow })
   if (!c.at) return <div className="card"><h3><T ar="المريض ليس في زيارة الآن" en="No visit is open" /></h3><Pick x={l('سجّل وصوله إلى', 'Record arrival at')} v={to} set={setTo} opts={Object.entries(DEPTS).filter(([, x]) => x.kind === 'care').map(([k, x]) => [k, x.name])} /><Btn kind="fill" ar="وصل" en="Arrived" go={() => d({ t: 'arriveHosp', pid: s.hospPid, to })} /></div>
   return <div className="card"><h3><T ar="إنهاء الزيارة" en="End the visit" /></h3><label className="field"><T ar="التشخيص" en="Diagnosis" /><input value={dx} onChange={(e) => setDx(e.target.value)} /></label>
@@ -86,7 +91,7 @@ function EndVisit() {
     <Btn kind="fill" ar="خروج آمن" en="Safe discharge" go={() => d({ t: 'leaveHosp', p: { dx, meds, follow } })} /></div>
 }
 
-function AddAllergy() {
+export function AddAllergy() {
   const { d } = useApp(), [kind, setKind] = useState<AllergyType>('drug'), [name, setName] = useState('')
   return <details className="card"><summary><b><T ar="إضافة حساسية" en="Add an allergy" /></b></summary><div className="stack"><Pick x={l('النوع', 'Type')} v={kind} set={(v) => setKind(v as AllergyType)} opts={Object.entries(ALLERGY_TYPES)} /><label className="field"><T ar="من ماذا؟" en="To what?" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="سجّل" en="Record" go={() => { d({ t: 'allergy', kind, name }); setName('') }} /></div></details>
 }

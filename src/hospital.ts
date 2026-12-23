@@ -21,7 +21,7 @@ export const DEPTS: Record<string, { name: L; kind: DeptKind; site: Site }> = {
 export type EntryKind = 'visit' | 'lab' | 'img' | 'med' | 'op' | 'vacc' | 'note'
 export interface Item {
   name: L; to: string; group: L; kind: EntryKind; ok: L; critical?: L; dose?: L
-  allergy?: string; avoidInPregnancy?: boolean; radiation?: boolean; contrast?: boolean; clash?: string
+  allergy?: string; avoidInPregnancy?: boolean; radiation?: boolean; contrast?: boolean; clash?: string; renal?: number
   consent?: boolean; checks?: L[]; two?: boolean; moves?: boolean; test?: boolean; valid?: number
 }
 export const DONE_ON_FILE = l('تم، والنتيجة في الملف', 'Done; result is on file')
@@ -97,6 +97,8 @@ export function warnings(id: string, c: Chart, pregnant: boolean, now: number): 
   if (pregnant && it.avoidInPregnancy) add(true, 'pregnancy', 'ممنوع: خطر على الحمل. اختر بديلًا', 'Blocked: unsafe in pregnancy. Choose an alternative')
   if (pregnant && it.radiation) add(false, 'pregnancy', 'المريضة حامل، والإشعاع يحتاج إلى سبب مكتوب', 'The patient is pregnant; radiation needs a written reason')
   if (it.contrast && c.creatinine > 1.5) add(false, 'kidney', `الكرياتينين ${c.creatinine}، وقد تضر الصبغة الكلى`, `Creatinine is ${c.creatinine}; contrast may harm the kidneys`)
+  if (it.renal && c.creatinine > it.renal) add(false, 'kidney', `الكرياتينين ${c.creatinine}، والدواء قد يضر الكلى`, `Creatinine is ${c.creatinine}; this medicine may harm the kidneys`)
+  if (it.kind === 'med' && c.at && DEPTS[c.at].site === 'hosp' && (activeMeds(c).some((m) => m.id === id) || c.orders.some((o) => o.item === id && isOpenOrder(o)))) add(false, 'repeat', `${it.name.ar} ضمن علاجه الحالي أو مطلوب بالفعل`, `${it.name.en} is already being given or ordered`)
   if (it.clash && activeMeds(c).some((m) => m.id === it.clash)) add(false, 'interaction', `يتعارض مع ${ITEMS[it.clash].name.ar}: خطر نزيف`, `Clashes with ${ITEMS[it.clash].name.en}: bleeding risk`)
   const last = it.test ? c.orders.filter((o) => o.item === id && o.status !== 'rejected' && now - o.ts < (it.valid ?? 7) * 86_400_000).at(-1) : undefined
   if (last) add(false, 'repeat', last.result ? `أُجري من قبل ونتيجته ما زالت سارية: ${last.result.ar}` : 'مطلوب بالفعل ولم يكتمل بعد', last.result ? `Already done and still valid: ${last.result.en}` : 'Already requested and still open')
@@ -214,7 +216,7 @@ export function seedCharts(now: number): Record<string, Chart> {
     p2: { ...blank, blood: 'B+', at: 'unit', female: true, tags: ['dm', 'htn'], problems: [DM, HTN], allergies: [{ id: 'contrast', type: 'contrast', name: ALLERGY_TYPES.contrast, reaction: l('هبوط في الضغط', 'Drop in blood pressure') }], meds: [m('metformin', 800, 'unit')], orders: [o('hba1c', 3, 'unit', l('8.1%', '8.1%')), o('eyes', 40, 'clinic', l('بداية تأثر من السكر', 'Early diabetic changes')), o('flu', 365), o('bpvisit', 22), o('kidney', 350)],
       entries: [e(365, 'unit', 'unit', 'vacc', 'تطعيم الأنفلونزا', 'Flu vaccine'), e(40, 'clinic', 'clinic', 'visit', 'كشف عيون: بداية تأثر من السكر', 'Eye check: early diabetic changes'), e(3, 'unit', 'lab', 'lab', 'سكر تراكمي: 8.1%', 'HbA1c: 8.1%')] },
     p3: { ...blank, blood: 'O-', at: 'obgyn', female: true, tags: ['preg'], orders: [o('anc', 16), o('fetal', 60, 'obgyn'), o('tetanus', 20), o('bloodtype', 200, 'obgyn', l('O-', 'O-'))], problems: [l('حامل أسبوع 32', 'Pregnant, week 32'), l('ضغط الحمل', 'High BP in pregnancy')], allergies: [{ id: 'latex', type: 'latex', name: ALLERGY_TYPES.latex, reaction: l('حكة وتورم', 'Itching and swelling') }], meds: [{ id: 'methyldopa', name: l('ميثيل دوبا', 'Methyldopa'), dose: l('250 مجم', '250 mg'), from: ago(30), site: 'hosp' }],
-      entries: [e(60, 'hosp', 'obgyn', 'img', 'موجات صوتية: الجنين طبيعي', 'Ultrasound: baby is well'), e(20, 'unit', 'unit', 'vacc', 'تطعيم التيتانوس', 'Tetanus vaccine')] },
+      entries: [e(1470, 'hosp', 'obgyn', 'visit', 'ولادة طبيعية لطفلها الأول', 'Normal birth of her first child'), e(190, 'unit', 'unit', 'visit', 'بداية متابعة الحمل', 'Antenatal care began'), e(60, 'hosp', 'obgyn', 'img', 'موجات صوتية: الجنين طبيعي', 'Ultrasound: baby is well'), e(20, 'unit', 'unit', 'vacc', 'تطعيم التيتانوس', 'Tetanus vaccine')] },
     p4: { ...blank, blood: 'AB+', tags: ['htn'], orders: [o('bpvisit', 5), o('kidney', 120)], problems: [HTN, l('خشونة ركبة', 'Knee osteoarthritis')], meds: [aml(500)], entries: [e(50, 'clinic', 'clinic', 'img', 'أشعة ركبة: خشونة متوسطة', 'Knee X-ray: moderate arthritis'), e(21, 'hosp', 'physio', 'visit', 'بداية برنامج تمارين الركبة', 'Knee exercise programme started')] },
     p5: { ...blank, blood: 'A-', at: 'clinic', female: true, tags: ['dm'], orders: [o('hba1c', 130)], problems: [DM], allergies: [{ id: 'bee', type: 'env', name: l('لسع النحل', 'Bee stings'), reaction: l('تورم شديد', 'Severe swelling') }], meds: [m('metformin', 600, 'unit')], entries: [e(90, 'hosp', 'diet', 'visit', 'خطة تغذية لمريض سكر', 'Diabetic meal plan')] },
     f1: { ...blank, blood: 'O+', tags: ['htn'], orders: [o('bpvisit', 33)], problems: [HTN], meds: [aml(700)], delegates: [l('ابنته هالة', 'His daughter Hala')], entries: [e(33, 'unit', 'unit', 'visit', 'زيارة متابعة', 'Follow-up visit')] },

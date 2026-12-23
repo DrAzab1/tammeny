@@ -1,7 +1,7 @@
 import { ITEMS, type Chart } from './hospital'
 import { l, type L } from './rules'
 
-/** Diagnoses are picked in words. The code is what is stored and exchanged; no screen shows it. */
+/** Diagnoses are picked in words. The code is what is stored and exchanged; the clinical record shows it beside the words. */
 export interface Dx { code: string; name: L }
 export const DX: Dx[] = `
 I10 | ضغط مرتفع | High blood pressure
