@@ -42,7 +42,7 @@ describe('the way in', () => {
     for (const k of [all.map((x) => x.to), all.map((x) => x.name.ar), all.map((x) => x.name.en), all.map((x) => x.i)]) expect(new Set(k).size).toBe(k.length)
   })
   it('leaves no service out', () => {
-    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map']
+    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal']
     expect(Object.keys(VIEW).filter((x) => !inside.includes(x) && !all.some((y) => y.to === x))).toEqual([])
   })
   it('groups every story once', () => expect(Object.values(STORY_GROUPS).flat().sort()).toEqual(STORIES.map((x) => x.id).sort()))

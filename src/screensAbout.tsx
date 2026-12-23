@@ -8,7 +8,7 @@ import { T, useApp } from './ui'
 
 const PAGES: [IconName, L, Screen][] = [
   ['built', l('كيف بُنيت؟', 'How it is built'), 'built'], ['connect', l('من يتصل بمن؟', 'Who connects with whom?'), 'connect'], ['before', l('قبل المنصة وبعدها', 'Before and after'), 'before'],
-  ['security', l('أمان البيانات', 'Data security'), 'security'], ['pilot', l('تجربة 90 يومًا', '90-day pilot'), 'pilot'], ['questions', l('أسئلة المسئولين', 'Questions officials ask'), 'questions'], ['film', l('القصص', 'Stories'), 'stories'],
+  ['security', l('أمان البيانات', 'Data security'), 'security'], ['legal', l('الأساس القانوني', 'Legal basis'), 'legal'], ['pilot', l('تجربة 90 يومًا', '90-day pilot'), 'pilot'], ['questions', l('أسئلة المسئولين', 'Questions officials ask'), 'questions'], ['film', l('القصص', 'Stories'), 'stories'],
 ]
 const PRINCIPLES: [L, L][] = [
   [l('الملف الواحد', 'One record'), l('ملف واحد في المستشفى والوحدة والعيادة', 'One record across hospital, unit and clinic')],

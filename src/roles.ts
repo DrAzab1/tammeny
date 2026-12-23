@@ -28,7 +28,7 @@ const hosp = (dept: string, pid: string, tab: 'sum' | 'ask'): Action => ({ t: 'h
 const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee file', 'hr', { t: 'hr', me, view: 'me' })]
 const mail = (org: string, rank: 'manager' | 'staff') => go('letters', 'المخاطبات', 'Correspondence', 'letters', { t: 'seat', org, rank })
 const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples'), letters = mail('dirA', 'staff')
-const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
+const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
 const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 /** An emergency opening for the auditor to look at, made only when there is none yet. */
@@ -77,15 +77,15 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [mail('minister', 'manager'), go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
       start: [step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
-      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), mail('minister', 'manager')] } },
+      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, legal], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), mail('minister', 'manager')] } },
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
       start: [step('افتح البلاغات', 'Open the reports', 'audit'), step('راجع حالة فتح طارئ لملف', 'Review an emergency record opening', 'audit', [], { prep: opened }), test],
-      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls], requests: [letters], file: mine('W-12') } },
+      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls, legal], requests: [letters], file: mine('W-12') } },
     { id: 'gov', i: 'gov', name: l('الحوكمة', 'Governance'), stories: ['transfer', 'placement'],
       start: [step('راجع سير عمل', 'Review a workflow', 'flows'), step('راجع الجهات والعلاقات', 'Review bodies and relations', 'between', [{ t: 'net', tab: 'map' }]), test],
-      menu: { today: [flows, controls], team: [log, go('security', 'أمن المعلومات', 'Security', 'security'), between], requests: [go('master', 'البيانات الأساسية', 'Master data', 'master', { t: 'hub', role: 'master' })] } },
+      menu: { today: [flows, controls], team: [log, go('security', 'أمن المعلومات', 'Security', 'security'), between, legal], requests: [go('master', 'البيانات الأساسية', 'Master data', 'master', { t: 'hub', role: 'master' })] } },
   ] },
 ]
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)

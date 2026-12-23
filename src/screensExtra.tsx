@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { CUTS, GROUPS, typesOf } from './catalog'
+import { BY_CUT } from './legal'
+import { LawTag } from './screensLegal'
 import { DOCS } from './care'
 import { count } from './count'
 import { l, type L } from './rules'
@@ -38,7 +40,7 @@ export function BeforeAfter() {
     </div>
     <div className="card"><div className="row">{Object.entries(GROUPS).map(([g, n]) => <Btn key={g} kind="sm" x={n} pressed={g === group} go={() => setGroup(g)} />)}</div>
       <table><thead><tr><th><T ar="الخدمة" en="Service" /></th><th><T ar="قبل: على الورق" en="Before: on paper" /></th><th><T ar="بعد: على المنصة" en="After: on the platform" /></th></tr></thead>
-        <tbody>{list.map((x) => <tr key={x.id}><td><b><T x={x.name} /></b></td><td className="small">{x.cuts.map((c) => <div key={c}>✗ <T x={CUTS[c]} /></div>)}</td><td className="small">✓ <T x={l(`طلب واحد، و${count(x.steps.length, 'step').ar} لها مسئول ومهلة`, `One request; ${count(x.steps.length, 'step').en}, each with an owner and a deadline`)} /></td></tr>)}</tbody></table>
+        <tbody>{list.map((x) => <tr key={x.id}><td><b><T x={x.name} /></b></td><td className="small">{x.cuts.map((c) => <div key={c}>✗ <T x={CUTS[c]} /><LawTag ids={BY_CUT[c]} /></div>)}</td><td className="small">✓ <T x={l(`طلب واحد، و${count(x.steps.length, 'step').ar} لها مسئول ومهلة`, `One request; ${count(x.steps.length, 'step').en}, each with an owner and a deadline`)} /></td></tr>)}</tbody></table>
     </div>
   </>
 }

@@ -5,6 +5,8 @@ import { count } from './count'
 import { flowProblems, REVIEW_EVERY, ROLES, STEP_CONTROLS, VERBS, type FlowStatus, type Role, type Step, type Verb } from './flow'
 import { ownerName } from './platform'
 import { l, type L } from './rules'
+import { BY_STEP, BY_TYPE } from './legal'
+import { LawTag } from './screensLegal'
 import { StopCard } from './screensHospital'
 import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 
@@ -30,13 +32,13 @@ export function Flows() {
   return <>
     <div className="card note small"><T ar="عدّل الخطوات، ثم أرسلها للمراجعة والاعتماد." en="Edit the steps, then send for review and approval." /></div>
     <div className="card"><div className="row">{Object.entries(GROUPS).map(([g, n]) => <Btn key={g} kind="sm" x={n} pressed={g === group} go={() => pick(g)} />)}</div>
-      <label className="field"><T ar="المعاملة" en="Request" /><select value={id} onChange={(e) => { setId(e.target.value); setEdit(null); setNote('') }}>{TYPES.filter((x) => x.group === group).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select></label>
+      <label className="field"><T ar="المعاملة" en="Request" /><select value={id} onChange={(e) => { setId(e.target.value); setEdit(null); setNote('') }}>{TYPES.filter((x) => x.group === group).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select></label><LawTag ids={BY_TYPE[id]} />
       <p className="small"><T ar="الإدارة المسئولة: " en="Owning department: " /><b><T x={dept} /></b> · <Pill tone={STATUS[status][0]} x={STATUS[status][1]} />{saved?.v ? <> · <T ar="الإصدار المعتمد" en="Published version" /> <N>{saved.v}</N>{saved.ts ? <> · <T ar="بتاريخ" en="dated" /> <N>{day(saved.ts)}</N> · <T ar="المراجعة القادمة" en="next review" /> <N>{day(saved.ts + REVIEW_EVERY)}</N></> : null}</> : null}</p>
       <div className="row" role="group" aria-label={t(l('تعمل باسم', 'Acting as'))}><Btn kind="sm" x={l(`باسم ${dept.ar}`, `As ${dept.en}`)} pressed={as === 'dept'} go={() => setAs('dept')} /><Btn kind="sm" x={l('باسم المراجعة الداخلية والحوكمة', 'As Internal Audit and Governance')} pressed={as === 'gov'} go={() => setAs('gov')} /></div>
     </div>
     <StopCard />
     {saved?.status === 'returned' && saved.note ? <div className="card red small"><b><T ar="سبب الإرجاع: " en="Returned because: " /></b>{saved.note}</div> : null}
-    <div className="card"><h3><T ar="الخطوات" en="Steps" /></h3>
+    <div className="card"><div className="row between"><h3><T ar="الخطوات" en="Steps" /></h3><LawTag ids={steps.flatMap((x) => BY_STEP[x.verb] ?? [])} /></div>
       <ol className="flow-steps">{steps.map((x, i) => <li key={i} className="flow-step">
         <N>{i + 1}</N>
         <select aria-label={t(l('الجهة', 'Who'))} disabled={!canEdit} value={x.role} onChange={(e) => change((y) => { y[i].role = e.target.value as Role; return y })}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select>

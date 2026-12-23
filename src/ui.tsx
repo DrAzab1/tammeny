@@ -75,7 +75,7 @@ export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { da
 export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 
 /** The page above each screen, for someone who did not come in through a role. */
-const ABOUT: Screen[] = ['built', 'connect', 'before', 'security', 'pilot', 'questions', 'svc-claims', 'svc-supply']
+const ABOUT: Screen[] = ['built', 'connect', 'before', 'security', 'pilot', 'questions', 'legal', 'svc-claims', 'svc-supply']
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', services: 'home', about: 'home', stories: 'services', finale: 'stories', verify: 'visits', reading: 'visits', log: 'controls',
   ...Object.fromEntries(ABOUT.map((x) => [x, 'about'])),
@@ -85,5 +85,6 @@ export function backOf(s: State): Screen | null {
   if (s.screen === 'home') return null
   if (s.screen === 'file') return s.fileFrom
   if (s.screen === 'log' && s.via === 'roles' && s.job && jobOf(s.job)!.menu.team?.some((x) => x.to === 'log')) return 'roles'
+  if (s.screen === 'legal' && inRole(s)) return 'roles'
   return BACK[s.screen] ?? (inRole(s) ? 'roles' : 'services')
 }
