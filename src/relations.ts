@@ -25,7 +25,7 @@ export const REL_TYPES: Record<RelType, { name: L; i: IconName }> = { technical:
 export type Flow = 'requests' | 'reports' | 'data' | 'money' | 'orders'
 export const FLOWS: Record<Flow, L> = { requests: l('طلبات', 'Requests'), reports: l('تقارير', 'Reports'), data: l('بيانات', 'Data'), money: l('أموال', 'Money'), orders: l('توجيهات', 'Directives') }
 /** `a` supervises, funds or supplies `b`. `basis` is the legal reference: empty until the owner fills it. */
-export interface Rel { id: string; a: string; b: string; type: RelType; from: number; to?: number; basis: string; flows: Flow[]; days: number }
+export interface Rel { id: string; a: string; b: string; type: RelType; from: number; to?: number; basis: string; flows: Flow[]; days: number; purpose?: string; arbiter?: string }
 
 export type RowSt = 'new' | 'ack' | 'given' | 'done' | 'ok'
 export const ROW_ST: Record<RowSt, [string, L]> = { new: ['yellow', l('لم يؤكد الاستلام', 'Not acknowledged')], ack: ['blue', l('تم الاستلام', 'Acknowledged')], given: ['blue', l('كُلّف به', 'Assigned')], done: ['yellow', l('ينتظر التحقق', 'To be verified')], ok: ['green', l('تم التحقق', 'Verified')] }
@@ -35,11 +35,13 @@ export interface Order { id: string; no: string; from: string; text: L; ts: numb
 type By<T> = Record<string, T>
 export interface Roll { id: string; def: string; ends: number; only: string[]; vals: By<By<number>>; last: By<By<number>>; sent: By<number>; ok: By<number>; back: By<string>; why: By<string>; files: By<Attach[]>; flags: By<{ said: number; sum: number }> }
 export type ReqKind = 'transfer' | 'loan' | 'share' | 'short' | 'supply' | 'visit' | 'plan' | 'money' | 'lend'
-export interface Req { id: string; no: string; kind: ReqKind; from: string; to: string; text: string; ts: number; due: number; hold: string; since: number; st: 'open' | 'done' | 'refused'; trail: { ts: number; who: L; what: L }[] }
+export interface Req { id: string; no: string; kind: ReqKind; from: string; to: string; text: string; ts: number; due: number; hold: string; since: number; st: 'open' | 'done' | 'refused'; trail: { ts: number; who: L; what: L; arb?: boolean }[]
+  /** Set when the time passed: who settles it, and since when. */
+  arb?: { body: string; ts: number } }
 export interface Find { id: string; text: string; ts: number; plan?: { act: string; owner: string; due: number }; proof?: string; st: 'open' | 'plan' | 'fixed' | 'closed' }
 export const FIND_ST: Record<Find['st'], [string, L]> = { open: ['red', l('تنتظر خطة تصحيح', 'Needs a plan')], plan: ['yellow', l('خطة قيد التنفيذ', 'Plan under way')], fixed: ['blue', l('تنتظر التحقق', 'To be verified')], closed: ['green', l('مغلقة', 'Closed')] }
 export interface Review { id: string; no: string; by: string; dept: string; title: L; ts: number; docs: { id: string; name: string; due: number; given?: string }[]; finds: Find[] }
-export type NetTab = 'map' | 'orders' | 'reports' | 'reqs' | 'reviews' | 'edit'
+export type NetTab = 'map' | 'orders' | 'reports' | 'reqs' | 'reviews' | 'edit' | 'cards' | 'shared'
 export interface NetState { ext: Body[]; rels: Rel[]; orders: Order[]; rolls: Roll[]; reqs: Req[]; reviews: Review[]; net: { tab: NetTab; body: string; rel: string | null; sel: string | null } }
 export type NetAction = { t: 'net'; tab?: NetTab; body?: string; rel?: string | null; sel?: string | null }
   | { t: 'ordNew'; from: string; text: string; to: string[] } | { t: 'ordOp'; id: string; body: string; op: 'ack' | 'give' | 'done' | 'ok' | 'back'; as: string; proof?: string }
@@ -202,6 +204,10 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       if (!q || q.st !== 'open') return s
       const step = (p: Partial<Req>, ar: string, en: string) => did(s, now, who, `${q.no}: ${ar}`, `${q.no}: ${en}`, { reqs: swap(s.reqs, q.id, { ...p, trail: [...q.trail, { ts: now, who, what: l(ar, en) }] }) })
       if (x.as !== q.hold) return stopped(x.as === q.from ? no('sod', `من طلب لا يرد على طلبه. الطلب لدى ${name(q.hold).ar}.`, `Whoever asked does not answer. ${name(q.hold).en} has the request.`) : no('access', `الطلب لدى ${name(q.hold).ar}`, `${name(q.hold).en} has the request`), who)
+      if (q.arb) {
+        if (!text) return stopped(no('reason', 'اكتب القرار وسببه في سطر واحد', 'Write the decision and its reason in one line'), who)
+        return x.op === 'done' || x.op === 'refuse' ? step({ st: x.op === 'done' ? 'done' : 'refused' }, `قرار الجهة الفاصلة: ${text}`, `The arbiter decided: ${say(text).en}`) : s
+      }
       if (x.op === 'done' && x.as === q.to) return step({ st: 'done' }, text ? `تمت الموافقة: ${text}` : 'تمت الموافقة', text ? `Agreed: ${say(text).en}` : 'Agreed')
       if (!text) return stopped(no('reason', 'اكتب السبب أو الرد في سطر واحد', 'Write the reason or the answer in one line'), who)
       if (x.op === 'reply' && x.as === q.from) return step({ hold: q.to, since: now }, `رد: ${text}`, `Answered: ${say(text).en}`)
@@ -237,7 +243,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
 
 // ---- Editing, always through master data: one enters, another approves ----
 export interface NewBody { type: BodyType; ar: string; en: string }
-export interface NewLink { a: string; b: string; type: RelType; flows: Flow[]; days: number; basis: string }
+export interface NewLink { a: string; b: string; type: RelType; flows: Flow[]; days: number; basis: string; purpose?: string; arbiter?: string }
 export function linkProblem(s: State, p: NewLink, now: number): Stop | null {
   if (!p.a || !p.b || p.a === p.b) return no('reason', 'اختر جهتين مختلفتين', 'Choose two different bodies')
   if (!p.flows.length) return no('reason', 'اختر ما ينتقل بين الجهتين', 'Choose what flows between them')
@@ -247,7 +253,7 @@ export function linkProblem(s: State, p: NewLink, now: number): Stop | null {
 /** A directorate has one administrative parent at a time. The new one closes the old line and never erases it. */
 export function addLink(s: State, p: NewLink, id: string, now: number): Rel[] {
   const one = p.type === 'admin' && bodyOf(s, p.b).type === 'directorate'
-  return [...s.rels.map((r) => (one && r.type === 'admin' && r.b === p.b && live(r, now) ? { ...r, to: now } : r)), { id, a: p.a, b: p.b, type: p.type, from: now, basis: p.basis.trim(), flows: p.flows, days: p.days }]
+  return [...s.rels.map((r) => (one && r.type === 'admin' && r.b === p.b && live(r, now) ? { ...r, to: now } : r)), { id, a: p.a, b: p.b, type: p.type, from: now, basis: p.basis.trim(), flows: p.flows, days: p.days, purpose: p.purpose?.trim() || undefined, arbiter: p.arbiter || undefined }]
 }
 
 export function seedNet(now: number): NetState {
@@ -281,7 +287,7 @@ export function seedNet(now: number): NetState {
       roll('rl4', 'safety', 0, ['adm', 'inf', 'inc'], { mal: [760, 5, 4], dei: [310, 2, 1], min: [980, 6, 3], pss: [640, 4, 3], a: [820, 5, 3], b: [430, 3, 1], ax1: [320, 2, 1] }, { last: { 'dr-dma': { inf: 12, inc: 9 }, 'dr-dmb': { inf: 14, inc: 8 } } }),
       roll('rl5', 'risk', 6, ['risks', 'plan', 'late'], { mal: [6, 5, 1], tun: [2, 2, 0], ash: [2, 2, 0], mlo: [1, 1, 0], del: [2, 1, 1], dei: [4, 3, 0], min: [9, 6, 2], pss: [5, 4, 0], a: [6, 6, 1], b: [4, 3, 1], psu: [2, 2, 0], c: [2, 2, 0], ax1: [4, 3, 0] }, { last: { 'dr-dma': { plan: 20, late: 4 } } }),
     ],
-    reqs: [q(105, 'transfer', 'dr-dma', 'dr-dmb', 'حالة قلب تحتاج إلى قسطرة', 0), q(104, 'loan', 'dr-dmb', 'dr-dma', 'فريق تمريض رعاية مركزة لمدة أسبوعين', 2), q(103, 'short', N(55), 'x-drug', 'نقص ميتفورمين في 3 منشآت', 4), q(102, 'visit', N(52), 'x-acc', 'زيارة اعتماد لمستشفى الشفاء التوضيحي', 6, { hold: N(52), since: ago(1) }), q(101, 'supply', N(101), 'x-proc', 'مستلزمات تعقيم', 12, { st: 'done' })],
+    reqs: [q(105, 'transfer', 'dr-dma', 'dr-dmb', 'حالة قلب تحتاج إلى قسطرة', 0), q(104, 'loan', 'dr-dmb', 'dr-dma', 'فريق تمريض رعاية مركزة لمدة أسبوعين', 2), q(103, 'short', N(55), 'x-drug', 'نقص ميتفورمين في 3 منشآت', 4, { hold: N(6), since: ago(1), due: now + 4 * DAY, arb: { body: N(6), ts: ago(1) }, trail: [{ ts: ago(4), who: l('مقدم الطلب', 'Requester'), what: l('أرسل الطلب', 'Sent the request') }, { ts: ago(1), who: l('النظام', 'System'), what: l('فات الموعد. انتقل إلى الجهة الفاصلة ومعه سجل الطرفين', 'The time passed. It went to the arbiter with both sides’ record'), arb: true }] }), q(102, 'visit', N(52), 'x-acc', 'زيارة اعتماد لمستشفى الشفاء التوضيحي', 6, { hold: N(52), since: ago(1) }), q(101, 'supply', N(101), 'x-proc', 'مستلزمات تعقيم', 12, { st: 'done' })],
     reviews: [
       { id: 'rvs1', no: 'A-11', by: 'x-aud', dept: N(100), title: l('صرف مستحقات الموردين', 'Supplier payments'), ts: ago(12), docs: [{ id: 'dcs1', name: 'كشف المدفوعات', due: ago(6), given: 'كشف 214' }, { id: 'dcs2', name: 'محاضر الاستلام', due: ago(1) }], finds: [{ id: 'fds1', text: 'فاتورتان دون محضر استلام', ts: ago(4), st: 'open' }, { id: 'fds2', text: 'تأخر تسجيل ثلاث دفعات', ts: ago(4), plan: { act: 'تسجيل الدفعة في يومها', owner: 'مدير الحسابات', due: now + 9 * DAY }, st: 'plan' }] },
       { id: 'rvs2', no: 'A-12', by: 'x-adm', dept: N(101), title: l('إجراءات الشراء المباشر', 'Direct purchase steps'), ts: ago(7), docs: [{ id: 'dcs3', name: 'سجل عروض الأسعار', due: now + 2 * DAY }], finds: [{ id: 'fds3', text: 'عرض سعر واحد في عملية شراء', ts: ago(2), plan: { act: 'ثلاثة عروض على الأقل', owner: 'مدير التعاقدات', due: now + 5 * DAY }, proof: 'نموذج معدل رقم 7', st: 'fixed' }] },

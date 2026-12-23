@@ -46,6 +46,7 @@ export const LEGAL: LegalRule[] = [
   R('new', 'council', 'مجلس لحوكمة البيانات الصحية', 'A council for health data governance', [], ['13']),
   R('new', 'once', 'لا يُطلب مستند موجود لدى الدولة', 'No request for a document the state already holds', [], ['17']),
   R('new', 'deadline', 'لكل طلب مدة ومسئول وتصعيد', 'Every request has a time limit, an owner and an escalation', [], ['18']),
+  R('new', 'agreement', 'لكل علاقة بين جهتين اتفاق معلن', 'Every relation between two bodies has a published agreement', [], ['21']),
   R('new', 'paperless', 'الوثيقة الإلكترونية تكفي وحدها', 'The electronic document is enough on its own', [], ['19']),
 ]
 export const legalOf = (id: string): LegalRule => LEGAL.find((x) => x.id === id)!
@@ -55,7 +56,7 @@ export const BY_SCREEN: Record<string, string[]> = {
   me: ['whoOpened', 'secrecy', 'once'], hospital: ['record', 'secrecy', 'emergencyCare', 'sharing', 'careData'], visits: ['record', 'remote'], doctor: ['remote'], family: ['remote'], physio: ['remote'],
   rx: ['record'], refer: ['referral', 'sharing'], samples: ['record'], cover: ['falseClaim', 'claimTime'], claims: ['falseClaim', 'claimTime'],
   staff: ['placement'], hub: ['deadline'], flows: ['posts', 'deadline'], tree: ['posts'], log: ['correction', 'retention', 'whoOpened'], audit: ['glass'], checkdoc: ['esign', 'marriage', 'paperless'],
-  healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
+  between: ['agreement'], healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
 }
 export const BY_TYPE: Record<string, string[]> = {
   bed: ['emergencyCare'], tele: ['remote'], refer: ['referral', 'sharing'], second: ['sharing'], mental: ['secrecy'], addiction: ['secrecy'], delegate: ['secrecy'], fix: ['correction'], report: ['record', 'esign'], copy: ['record'],

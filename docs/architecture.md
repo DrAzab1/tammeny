@@ -172,3 +172,12 @@ Assumed values to replace: the purchase plan, prices, opening stock, and the amo
 - Three complaints about one service in one place within 90 days open a review by themselves.
 
 Assumed values to replace: accountable posts, fees shown as free, the 90-day window and the count of three.
+
+## Relation agreements
+
+- `src/agree.ts` gives each relation a purpose, what moves, a responsible post on each side, a time to answer, an arbiter, what happens when the link stops and a yearly review date. The legal basis stays empty until its owner fills it, and the screen says so.
+- A request between two bodies that passes its time goes to the arbiter with the days each side held it. Only the arbiter can then close it, with a written reason.
+- Data moves only in the fields the agreement names. Each exchange is logged on both sides.
+- Three shared services show one lead, one named part for every other body and one timeline.
+
+Assumed values to replace: purposes, arbiters, the five days to settle, the data fields and the worked timelines.

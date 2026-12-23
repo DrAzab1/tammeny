@@ -9,7 +9,7 @@ const MAPS = [BY_SCREEN, BY_TYPE, BY_STEP, BY_CONTROL, BY_CUT]
 describe('legal basis', () => {
   it('gives every rule a known state, once, and leaves it unconfirmed', () => {
     expect(new Set(LEGAL.map((x) => x.id)).size).toBe(LEGAL.length)
-    expect((['existing', 'amend', 'new'] as const).map((k) => LEGAL.filter((x) => x.state === k).length)).toEqual([12, 8, 9])
+    expect((['existing', 'amend', 'new'] as const).map((k) => LEGAL.filter((x) => x.state === k).length)).toEqual([12, 8, 10])
     for (const x of LEGAL) { expect(STATES[x.state], x.id).toBeDefined(); expect(x.checked, x.id).toBe(false) }
   })
   it('names a proposed article for what is proposed and a source for what is in force', () => {

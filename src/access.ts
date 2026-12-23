@@ -46,7 +46,7 @@ export const ACTS: Record<Action['t'], Who> = {
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
   letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
-  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
+  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
   rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],
@@ -101,7 +101,7 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
     case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return !!r?.order && heads(c.id, c.place) && (mine(c, x.from) || (!!p && within(p, c.place))) }
-    case 'ordOp': case 'reqOp': case 'rollRule': return mine(c, x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': return mine(c, x.as)
     case 'rollSet': case 'rollSend': return mine(c, x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return mine(c, `n${x.as as number}`)
     default: return true
@@ -121,7 +121,7 @@ function named(s: State, a: Action): string | null {
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
     case 'ordNew': return lead(x.from)
-    case 'ordOp': case 'reqOp': case 'rollRule': return lead(x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': return lead(x.as)
     case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
     case 'lineMove': return 'head@n100'
