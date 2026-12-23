@@ -32,6 +32,7 @@ export const NOUNS = {
   village: noun('قرية واحدة | قريتان | قريتين | قرى | قرية | قرية | village | villages'),
   month: noun('شهر واحد | شهران | شهرين | أشهر | شهرًا | شهر | month | months'),
   year: noun('سنة واحدة | سنتان | سنتين | سنوات | سنة | سنة | year | years'),
+  time: noun('مرة واحدة | مرتان | مرتين | مرات | مرة | مرة | time | times'),
   pound: noun('جنيه واحد | جنيهان | جنيهين | جنيهات | جنيهًا | جنيه | pound | pounds'),
 } satisfies Record<string, Noun>
 export type NounId = keyof typeof NOUNS

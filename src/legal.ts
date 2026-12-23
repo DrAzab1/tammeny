@@ -24,6 +24,8 @@ export const LEGAL: LegalRule[] = [
   R('existing', 'referral', 'الإحالة بالتدرج إلا في الطوارئ', 'Referral goes level by level, except in emergencies', [RULE2(2, 2018, '2')]),
   R('existing', 'falseClaim', 'لا دفع لخدمة لم تُقدَّم', 'No payment for a service that was not provided', [LAW(2, 2018, '64')]),
   R('existing', 'buying', 'خطة شراء سنوية، ولا تجزئة، والأسباب منشورة', 'A yearly purchase plan, no splitting, and published reasons', [LAW(182, 2018, '9', '10', '39', '84')]),
+  R('existing', 'commit', 'لا ارتباط قبل التأكد من البند', 'No commitment before the line is checked', [LAW(6, 2022, '35')]),
+  R('existing', 'chapter', 'لا تجاوز لاعتمادات الباب', 'No spending above the chapter’s allocation', [LAW(6, 2022, '36')]),
   R('existing', 'marriage', 'شهادة فحص الزواج برمز تحقق', 'A premarital certificate with a check code', [LAW(143, 1994, '31 مكررًا')]),
   R('existing', 'posts', 'الصلاحية بحسب المنصب', 'Authority follows the post', [LAW(81, 2016, '2')]),
 
@@ -53,7 +55,7 @@ export const BY_SCREEN: Record<string, string[]> = {
   me: ['whoOpened', 'secrecy', 'once'], hospital: ['record', 'secrecy', 'emergencyCare', 'sharing', 'careData'], visits: ['record', 'remote'], doctor: ['remote'], family: ['remote'], physio: ['remote'],
   rx: ['record'], refer: ['referral', 'sharing'], samples: ['record'], cover: ['falseClaim', 'claimTime'], claims: ['falseClaim', 'claimTime'],
   staff: ['placement'], hub: ['deadline'], flows: ['posts', 'deadline'], tree: ['posts'], log: ['correction', 'retention', 'whoOpened'], audit: ['glass'], checkdoc: ['esign', 'marriage', 'paperless'],
-  healthmap: ['research'], kpis: ['research'], security: ['breach', 'council', 'retention'],
+  healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
 }
 export const BY_TYPE: Record<string, string[]> = {
   bed: ['emergencyCare'], tele: ['remote'], refer: ['referral', 'sharing'], second: ['sharing'], mental: ['secrecy'], addiction: ['secrecy'], delegate: ['secrecy'], fix: ['correction'], report: ['record', 'esign'], copy: ['record'],
@@ -62,7 +64,7 @@ export const BY_TYPE: Record<string, string[]> = {
 /** By the kind of step: approving follows the post, paying needs a service that took place. */
 export const BY_STEP: Record<string, string[]> = { approve: ['posts'], pay: ['falseClaim'] }
 export const BY_CONTROL: Record<string, string[]> = {
-  access: ['posts', 'secrecy'], limit: ['posts'], split: ['buying'], dup: ['oneId'], invoice: ['falseClaim'], deadline: ['deadline'], repeat: ['oneRecord'], consent: ['emergencyCare'], glass: ['glass'], derived: ['paperless'], fair: ['placement'], preauth: ['claimTime'], log: ['correction'],
+  access: ['posts', 'secrecy'], limit: ['posts'], budget: ['commit', 'chapter'], inplan: ['buying'], split: ['buying'], dup: ['oneId'], invoice: ['falseClaim'], deadline: ['deadline'], repeat: ['oneRecord'], consent: ['emergencyCare'], glass: ['glass'], derived: ['paperless'], fair: ['placement'], preauth: ['claimTime'], log: ['correction'],
 }
 export const BY_CUT: Record<string, string[]> = { id: ['once'], retype: ['once'], stamp: ['paperless'], carry: ['oneRecord'] }
 

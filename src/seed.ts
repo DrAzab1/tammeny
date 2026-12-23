@@ -2,8 +2,10 @@ import { typeOf } from './catalog'
 import { isStop } from './controls'
 import { act, holder, start, type Role, type StartInput, type Tx } from './flow'
 import { seedCharts } from './hospital'
+import { seedBuys } from './money'
 import { seedMaster, type MasterState } from './master'
 import { affiliationAt, facOf, nearest, seedPlaces, type Places } from './places'
+import { seedPlan } from './plan'
 import type { Platform } from './platform'
 import { freshWorkforce } from './workforce'
 
@@ -18,21 +20,21 @@ export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
   return y
 }
 export function seedPlatform(now: number): Platform & Places & MasterState {
-  const tx: Tx[] = [], places = seedPlaces(now)
+  const tx: Tx[] = [], places = seedPlaces(now), fund = { ...seedPlan(now), buys: seedBuys() }
   const mk = (type: string, by: Role, p: StartInput, steps: number, ago: number) => {
-    const at = now - ago * 86_400_000, r = start(typeOf(type), by, p, tx, `s${tx.length}`, `M-2026/${String(101 + tx.length).padStart(4, '0')}`, at)
+    const at = now - ago * 86_400_000, r = start(typeOf(type), by, p, tx, `s${tx.length}`, `M-2026/${String(101 + tx.length).padStart(4, '0')}`, at, fund)
     if (isStop(r)) throw new Error(r.msg.en)
     const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu', h5: 'tun', h7: 'tun' }[p.pid], typeOf(type))! : facOf(places, 'mal')!
     tx.unshift({ ...advance(r, steps, tx, at), fac: f.id, body: affiliationAt(f, at).body })
   }
-  mk('purchase', 'emp', { title: 'أجهزة ضغط للعيادات الخارجية', amount: 85_000, vendor: 'المورد أ' }, 99, 20)
+  mk('purchase', 'emp', { title: 'أجهزة ضغط للعيادات الخارجية', amount: 85_000, vendor: 'المورد أ', line: 'ln17', buy: 'b6', qty: 50 }, 99, 20)
   mk('facility', 'emp', { title: 'ترخيص مركز أشعة خاص' }, 1, 4)
   tx[0].unit = 'n42'
   mk('state', 'citizen', { title: 'علاج كلى', pid: 'p1' }, 1, 2)
   mk('incident', 'emp', { title: 'سقوط مريض في القسم الداخلي' }, 1, 1)
   mk('leave', 'emp', { title: 'إجازة 5 أيام' }, 0, 3)
   tx[0].owner = 'desk@f:mal'
-  mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب' }, 1, 1)
+  mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب', line: 'ln17', buy: 'b7', qty: 2 }, 1, 1)
   mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة', pid: 'h5' }, 0, 0)
   // One request for each post that handles requests, so every desk opens on its own work. They follow the first ones.
   const own = (type: string, by: Role, p: StartInput, steps: number, ago: number, at: { fac?: string; unit?: string }) => { const n = tx.length; mk(type, by, p, steps, ago); const x = tx.shift()!; tx.push({ ...x, id: `s${n}`, fac: at.fac, unit: at.unit, body: at.fac ? affiliationAt(facOf(places, at.fac)!, now).body : undefined }) }

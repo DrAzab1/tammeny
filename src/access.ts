@@ -24,7 +24,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
   openings: ['office', ...LEAD],
-  healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
+  money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
 export const ACTS: Record<Action['t'], Who> = {
@@ -49,6 +49,7 @@ export const ACTS: Record<Action['t'], Who> = {
   ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
   rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
+  mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],
   flowSave: NET, flowSubmit: NET, flowReview: NET, flowPublish: NET,
   // Structure, master data and audit
   mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'],
@@ -95,6 +96,8 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'lineMove': return mine(c, 'n100')
+    case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return !at || c.place === `f:${at}` }
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
     case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return !!r?.order && heads(c.id, c.place) && (mine(c, x.from) || (!!p && within(p, c.place))) }
@@ -121,6 +124,8 @@ function named(s: State, a: Action): string | null {
     case 'ordOp': case 'reqOp': case 'rollRule': return lead(x.as)
     case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
+    case 'lineMove': return 'head@n100'
+    case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return at ? make(x.t === 'stockUse' && !at.startsWith('mal') ? 'pharm' : 'store', `f:${at}`) : null }
     case 'preAsk': case 'billSend': case 'billFix': return 'accounts@f:mal'
     default: return null
   }
@@ -131,7 +136,7 @@ export function userFor(s: State, a: Action): string | null {
 }
 export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
 /** Who to sign in as for a screen this account cannot open. */
-const HOSTS: Partial<Record<Screen, string>> = { me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
+const HOSTS: Partial<Record<Screen, string>> = { me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', stock: 'store@f:mal', 'svc-supply': 'store@f:mal', money: 'spec@n100', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
 
 /** Before every action. A story changes to the right user by itself. Anyone else is stopped, and told who can do it. */

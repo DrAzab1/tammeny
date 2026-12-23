@@ -13,7 +13,7 @@ import { l, reasonFor, type Gps, type L, type Level, type Method, type Stamps, t
 
 export type Screen =
   | 'home' | 'openings' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree' | 'legal'
-  | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
+  | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'stock' | 'money' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
 export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level; repeat: 'down' | 'still'; online: boolean; camera: boolean }
@@ -34,7 +34,7 @@ export interface State extends Platform, Places, MasterState, Modules {
   patients: Patient[]; todo: string[]; done: string[]; postponed: Record<string, L>
   active: Active | null; readings: Reading[]; queue: string[]
   sessions: PhysioSession[]; claims: Claim[]; cases: Case[]; alerts: Alert[]; msgs: Msg[]; missedCalls: number
-  packs: Pack[]; strips: { who: L; fac: string; n: number; ordered: boolean }[]
+  packs: Pack[]
   log: { ts: number; who: L; what: L }[]; supervisor: L[]; /** Priorities already turned into a letter. */ recs: string[]
   filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number; as?: L; why?: string }[]; big: boolean
   org: string; rank: Rank; letterId: string | null
@@ -53,7 +53,7 @@ export type Action =
   | { t: 'docContact'; aid: string; how: 'video' | 'phone' | 'videoFailed' } | { t: 'docDose'; aid: string; drug: L } | { t: 'docRefer'; aid: string; slot: string }
   | { t: 'docAmbulance'; aid: string } | { t: 'docClose'; aid: string } | { t: 'docLate'; aid: string }
   | { t: 'voice'; pid: string } | { t: 'reminder'; pid: string } | { t: 'reply'; pid: string } | { t: 'noReply'; pid: string } | { t: 'sevenDays'; pid: string }
-  | { t: 'pack'; id: string } | { t: 'short'; id: string } | { t: 'alternative'; id: string } | { t: 'reorder'; i: number }
+  | { t: 'pack'; id: string } | { t: 'short'; id: string } | { t: 'alternative'; id: string } | { t: 'reorder'; id: string }
   | { t: 'tryPay'; id: string } | { t: 'ask'; id: string; q: string } | { t: 'answer'; id: string; ok: boolean } | { t: 'examine'; id: string } | { t: 'examined'; id: string; outcome: 'pay' | 'refuse' | 'suspect' }
   | ({ t: 'physioSave' } & Omit<PhysioSession, 'ts'>) | { t: 'noSymptoms' } | { t: 'meds'; v: 'yes' | 'missed' | 'out' } | { t: 'openFile'; pid: string; who: L } | { t: 'consent'; pid: string; on: boolean } | { t: 'big'; on: boolean }
   | { t: 'drawSample' } | { t: 'tip' } | { t: 'caseResult'; id: string; confirmed: boolean }
@@ -104,7 +104,6 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     ],
     msgs: [], missedCalls: 0,
     packs: [{ id: 'k1', pid: 'p5', drug: l('ميتفورمين 500 مجم', 'Metformin 500 mg'), by: WHO.amal, status: 'topack' }],
-    strips: [{ who: WHO.soad, fac: 'tun', n: 120, ordered: false }, { who: WHO.amal, fac: 'ash', n: 35, ordered: false }, { who: WHO.nadia, fac: 'tun', n: 18, ordered: false }],
     log: [], supervisor: [],
     recs: [],
     ...seeded, ...seedModules(now), charts: withRx(seeded.charts, now),

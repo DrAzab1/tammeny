@@ -152,6 +152,19 @@ STORIES.push(
     ],
   },
   {
+    id: 'money', title: l('من البند إلى المريض', 'From the budget line to the patient'), sub: l('شراء دواء ناقص حتى صرفه', 'A missing medicine, from purchase to patient'),
+    steps: [
+      { cap: l('حضرت فاطمة لصرف علاج السكر، والدواء غير متوفر في الوحدة.', 'Fatma comes for her diabetes medicine. The unit has run out.'), run: [{ t: 'rxGive', pid: 'p2', id: 'rxs4' }, { t: 'nav', to: 'rx' }] },
+      { cap: l('طلب الصيدلي شراءه دون بند، فتوقف الطلب.', 'The pharmacist asks to buy it with no budget line. The request stops.'), run: [{ t: 'hub', role: 'emp', tab: 'new', sel: null }, { t: 'txStart', type: 'purchase', p: { title: 'ميتفورمين للوحدة', amount: 8000, vendor: 'المورد ج', qty: 200, fac: 'tun' } }, { t: 'nav', to: 'hub' }] },
+      { cap: l('حدّد البند والصنف من خطة الشراء. اعتمده مدير الوحدة.', 'It now names the line and the planned item. The unit manager approves.'), run: [{ t: 'txStart', type: 'purchase', p: { title: 'ميتفورمين للوحدة', amount: 8000, vendor: 'المورد ج', line: 'ln15', buy: 'b1', qty: 200, fac: 'tun' } }, { t: 'hub', role: 'head' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'mo', k: 'line', id: 'ln15' }, { t: 'nav', to: 'money' }] },
+      { cap: l('راجعت الموازنة، ووافقت اللجنة، ثم صدر أمر الشراء.', 'Budget checks it, the committee agrees, and the order goes out.'), run: [{ t: 'hub', role: 'budget' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'hub', role: 'tech' }, { t: 'txAct', id: '@', op: 'ok', p: { coi: 'none' } }, { t: 'hub', role: 'buy' }, { t: 'txAct', id: '@', op: 'ok', p: {} }] },
+      { cap: l('استُلمت 200 عبوة بتشغيلتها وصلاحيتها، ودخلت رصيد الوحدة.', '200 packs arrive with a batch and expiry, into the unit’s stock.'), run: [{ t: 'hub', role: 'store' }, { t: 'txAct', id: '@', op: 'ok', p: { file: { name: 'محضر استلام', hash: 'story-money' }, qty: 200, batch: 'L-501', expiry: Date.now() + 365 * 86_400_000 } }, { t: 'hub', role: 'pay' }, { t: 'txAct', id: '@', op: 'ok', p: { invoice: 'F-7781', invoiceAmount: 8000 } }, { t: 'nav', to: 'stock' }] },
+      { cap: l('صُرف الدواء لفاطمة من هذه التشغيلة.', 'Fatma’s medicine is dispensed from this batch.'), run: [{ t: 'rxGive', pid: 'p2', id: 'rxs4' }, { t: 'nav', to: 'rx' }] },
+      { cap: l('السلسلة مكتملة، والمؤشر تحرك من تلقاء نفسه.', 'The chain is complete, and the indicator moved by itself.'), run: [{ t: 'mo', k: 'line', id: 'ln15' }, { t: 'nav', to: 'money' }] },
+      END,
+    ],
+  },
+  {
     id: 'plan', title: l('من الخطة إلى التمويل', 'From plan to funding'), sub: l('من فجوة التمويل إلى مؤشر يتحرك', 'From a funding gap to an indicator that moves'),
     steps: [
       { cap: l('نشاط في الهدف الأول ينقصه تمويل.', 'An activity under the first goal is short of funds.'), run: [{ t: 'pl', tab: 'gap' }, { t: 'nav', to: 'plan' }] },

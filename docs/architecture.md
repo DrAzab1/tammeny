@@ -150,3 +150,16 @@ stateDiagram-v2
 9. Legal approval of access rules, retention, confidentiality and e-signature.
 10. Approval of posts, limits and rights by the responsible departments.
 11. Integration with laboratory, imaging, pharmacy and insurance systems.
+
+## The money thread
+
+`goal → activity → budget line → commitment → purchase or claim → receipt → stock or asset → service given → indicator`
+
+- Each link is an id on the record itself (`src/money.ts`), so `chain()` walks it from a line, a purchase, an item or a device. A link with no record names the post that owes it.
+- A line shows approved, committed, paid and left. All four are computed. The last approval commits the money, and the line is read again at that moment.
+- A purchase names an item in the yearly purchase plan. An item outside it needs a written reason and one more level of approval.
+- Receiving adds a batch (item, batch number, expiry, place, quantity) or a device (place, custodian, state). Dispensing takes from the batch that expires first.
+- Cost per service appears only when both the money used and the services exist.
+- Money moves between two lines of one chapter by the Finance step, with a reason, and both sides are recorded.
+
+Assumed values to replace: the purchase plan, prices, opening stock, and the amounts and owners of activities `ac11` to `ac13`.

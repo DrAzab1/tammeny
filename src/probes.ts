@@ -11,13 +11,16 @@ import { platform } from './platform'
 import { l, type L } from './rules'
 import { advance } from './seed'
 import { reduce } from './engine'
+import { seedBuys } from './money'
+import { seedPlan } from './plan'
 import { initial, type Action } from './state'
 
 const T0 = 1_800_000_000_000
 /** `trust` unwraps a result that must be valid; the attempt after it is the one under test. */
 const trust = <X extends object>(x: X): Exclude<X, { control: string }> => { if (isStop(x)) throw new Error(x.msg.en); return x as Exclude<X, { control: string }> }
 const said = (x: object): L | null => (isStop(x) ? x.msg : null)
-const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v' }, all, `t${title}`, `N-${title}`, T0)
+const FUND = { ...seedPlan(T0), buys: seedBuys() }
+const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1 }, all, `t${title}`, `N-${title}`, T0, FUND)
 const chart = (id: string): Chart => ({ ...seedCharts(T0)[id], ...(id === 'p1' ? { at: 'er' } : {}) }) // p1 is tried as an emergency patient
 const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', false, 'z', T0))
 

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { CUTS, GROUPS, TYPES, typeOf } from './catalog'
 import { CONTROLS, isStop } from './controls'
 import { reduce } from './engine'
-import { act, hands, holder, INVOICED, LIMITS, ROLES, start, type Role, type Tx } from './flow'
+import { amounts, isCommitted, seedBuys } from './money'
+import { seedPlan } from './plan'
+import { act, hands, holder, INVOICED, ROLES, start, type Role, type Tx } from './flow'
 import { access, activeMeds, DEPTS, ITEMS, orderOps, orderStep, place, seedCharts } from './hospital'
 import { DOCS, docStatus, dueList, REMINDERS, requestType, selfRequest } from './care'
 import { allocate, CANDIDATES, FACILITIES, fit, freshWorkforce, moves, need, SPECS, vacancies } from './workforce'
@@ -19,6 +21,7 @@ const fresh = () => initial('both', NOW)
 /** Most hospital tests start with p1 already in emergency. */
 const inEr = () => run(fresh(), { t: 'arriveHosp', pid: 'p1', to: 'er' })
 
+const FUND = { ...seedPlan(NOW), buys: seedBuys() }
 describe('catalogue', () => {
   it('has unique ids, known groups and known removed steps', () => {
     expect(new Set(TYPES.map((x) => x.id)).size).toBe(TYPES.length)
@@ -26,7 +29,7 @@ describe('catalogue', () => {
   })
   it('every service finishes, whoever starts it, and nobody decides twice', () => {
     for (const type of TYPES) for (const by of (type.side === 'patient' ? ['citizen'] : Object.keys(ROLES).filter((r) => r !== 'citizen')) as Role[]) {
-      const x = start(type, by, { title: 'x', amount: 2_000_000, vendor: 'v' }, [], 't', 'n', NOW)
+      const x = start(type, by, { title: 'x', amount: 2_000_000, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1 }, [], 't', 'n', NOW, FUND)
       expect(isStop(x), type.id).toBe(false)
       const y = advance(x as Tx, 30, [], NOW)
       expect(y.status, `${type.id} by ${by}`).toBe('done')
@@ -36,7 +39,7 @@ describe('catalogue', () => {
   })
   it('an ordinary request goes to exactly the roles written in the catalogue', () => {
     for (const type of TYPES) {
-      let x = start(type, type.side === 'patient' ? 'citizen' : 'emp', { title: 'x', amount: 500, vendor: 'v' }, [], 't', 'n', NOW) as Tx
+      let x = start(type, type.side === 'patient' ? 'citizen' : 'emp', { title: 'x', amount: 500, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1 }, [], 't', 'n', NOW, FUND) as Tx
       while (holder(x)) { expect(holder(x), type.id).toBe(x.steps[x.at].role); x = advance(x, 1, [], NOW) }
     }
   })
@@ -50,7 +53,7 @@ describe('catalogue', () => {
 })
 
 describe('requests', () => {
-  const buy = (p: object = {}, all: Tx[] = [], by: Role = 'emp') => start(typeOf('purchase'), by, { title: 'x', amount: 5000, vendor: 'v', ...p }, all, 't1', 'n', NOW)
+  const buy = (p: object = {}, all: Tx[] = [], by: Role = 'emp') => start(typeOf('purchase'), by, { title: 'x', amount: 5000, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1, ...p }, all, 't1', 'n', NOW, FUND)
   it('a returned request goes back to its owner and then continues where it stopped', () => {
     const x = act(buy() as Tx, 'head', 'return', { note: 'ناقص' }, [], NOW) as Tx
     expect(holder(x)).toBe('emp')
@@ -61,10 +64,10 @@ describe('requests', () => {
     const x = act(advance(buy() as Tx, 2, [], NOW), 'tech', 'ok', { coi: 'conflict' }, [], NOW) as Tx
     expect([holder(x), hands(x).includes('tech')]).toEqual(['gov', false])
   })
-  it('refused money returns to the budget', () => {
-    const a = buy({ amount: LIMITS.budget }) as Tx
-    expect(isStop(buy({ title: 'y' }, [a]))).toBe(true)
-    expect(isStop(buy({ title: 'y' }, [act(a, 'head', 'refuse', { note: 'لا' }, [], NOW) as Tx]))).toBe(false)
+  it('an approval commits the money to its line, and a refusal gives it back', () => {
+    const left = amounts(FUND, FUND.lines.find((y) => y.id === 'ln17')!, []).left, a = advance(buy({ amount: left }) as Tx, 4, [], NOW)
+    expect(isCommitted(a)).toBe(true); expect(isStop(buy({ title: 'y' }, [a]))).toBe(true)
+    expect(isStop(buy({ title: 'y' }, [{ ...a, status: 'refused' }]))).toBe(false)
   })
   it('rejects bad amounts and an invoice above the approved amount', () => {
     for (const amount of [0, -5, NaN, undefined]) expect(isStop(buy({ amount })), String(amount)).toBe(true)

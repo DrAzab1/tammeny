@@ -1,4 +1,5 @@
 import { count } from './count'
+import { carried } from './money'
 import { partyOf } from './letters'
 import { districtName, DISTRICTS, govName, SAMPLE_GOVS } from './places'
 import { l, type L } from './rules'
@@ -49,7 +50,7 @@ export const control = (s: State, w: In = {}) => pct(areaSum(s, 'ok', w), areaSu
 export const unvisited = (s: State, now: number, w: In = {}) => areasIn(s, w).reduce((n, x) => n + x.villages.filter((t) => t < now - OVERDUE * DAY).length, 0)
 export const tooFew = (x: AreaRec) => x.reg < SMALL
 /** Units whose visitors are short of glucose strips and have not reordered. */
-export const shortUnits = (s: State) => [...new Set(s.strips.filter((x) => x.n < LOW_STRIPS && !x.ordered).map((x) => x.fac))]
+export const shortUnits = (s: State) => [...new Set(carried(s).filter((x) => x.qty < LOW_STRIPS && !x.ordered).map((x) => x.place))]
 /** Pounds spent on home visits for each patient on target, or null where no spending is recorded. */
 export function costPer(s: State, x: AreaRec): number | null {
   const spent = s.lines.filter((y) => y.act === 'ac1').reduce((n, y) => n + y.spent, 0) * 1_000_000, all = s.areas.reduce((n, y) => n + y.share, 0)

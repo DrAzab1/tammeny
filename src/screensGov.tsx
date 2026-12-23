@@ -3,6 +3,7 @@ import qr from './assets/qr.svg'
 import { APP } from './config'
 import { claimsIn, facClaims, homeClaims, PAID, TURNED, WAITING, type ClaimStatus, type HomeClaim } from './claims'
 import { patientOf } from './engine'
+import { carried } from './money'
 import { areaSum, control, pct, priorities, shortUnits, unvisited } from './areas'
 import { DISTRICTS, districtName } from './places'
 import { l, type L, type Stamps } from './rules'
@@ -22,7 +23,7 @@ export const SERVICES: Svc[] = [
   { id: 'refer', to: 'refer', live: true, name: l('الإحالات', 'Referrals'), sub: l('تبقى مفتوحة حتى يصل المريض', 'Open until the patient is seen') },
   { id: 'samples', to: 'samples', live: true, name: l('العينات', 'Samples'), sub: l('العينة تنتقل، والمريض في مكانه', 'The sample travels, the patient stays') },
   { id: 'claims', to: 'svc-claims', name: l('مطالبات التأمين', 'Insurance claims'), sub: l('الدفع للرعاية الموثّقة', 'Pay for verified care'), see: [{ to: 'claims', t: l('مراجعة بالأختام الأربعة', 'Review with four stamps') }] },
-  { id: 'supply', to: 'svc-supply', name: l('الإمداد والتموين', 'Supply chain'), sub: l('من المخزن حتى المريض', 'From warehouse to patient'), see: [{ to: 'unit', t: l('شرائط السكر والأدوية الناقصة', 'Strips and missing medicines') }] },
+  { id: 'supply', to: 'stock', live: true, name: l('الإمداد والتموين', 'Supply chain'), sub: l('من المخزن حتى المريض', 'From warehouse to patient'), see: [{ to: 'unit', t: l('شرائط السكر والأدوية الناقصة', 'Strips and missing medicines') }] },
   { id: 'map', to: 'healthmap', live: true, name: l('الخريطة الصحية', 'Health map'), sub: l('بيانات لصانع القرار', 'Data for decision makers'), see: [{ to: 'ministry', t: l('لوحة الوزارة', 'The Ministry dashboard') }] },
 ]
 
@@ -40,26 +41,21 @@ export function Share() {
   return <div className="card center"><h2><T ar="افتحه على هاتفك" en="Open it on your phone" /></h2><img src={qr} width="180" height="180" alt={LINK} /><p className="small ltr" style={{ userSelect: 'all' }}>{LINK}</p>
     <div className="row" style={{ justifyContent: 'center' }}>{([[LINK, l('انسخ الرابط', 'Copy link')], [TOUR_LINK, l('انسخ رابط الجولة بالعربية', 'Copy the Arabic tour link')]] as [string, L][]).map(([x, n]) => <Btn key={x} kind="sm" x={copied === x ? l('تم النسخ ✓', 'Copied ✓') : n} go={copy(x)} />)}</div></div>
 }
-const CHAIN: [L, L][] = [
-  [l('المخازن', 'Warehouses'), l('العقود والتوريد من هيئة الشراء الموحد', 'Contracts and supply from the Unified Procurement Authority')], [l('المديريات والمستشفيات', 'Directorates and hospitals'), l('طلب قبل النفاد', 'Reorder before running out')],
-  [l('الصيدلية', 'Pharmacy'), l('صرف مرتبط ببيانات هيئة الدواء (ربط مقترح)', 'Dispensing linked to Drug Authority data (proposed link)')], [l('المريض', 'Patient'), l('الإضافة المقترحة: هل استلم الدواء؟ هل يتناوله؟ هل قارب على النفاد؟', 'Proposed addition: received, taken, running out?')],
-]
 export function Service() {
   const { s, d } = useApp(), x = SERVICES.find((y) => y.to === s.screen)!
   return <div className="card"><Pill tone="yellow" x={l('مرحلة قادمة', 'Coming phase')} /><h1><T x={x.name} /></h1><p><T x={x.sub} /></p>
-    {x.id === 'supply' ? <div className="grid">{CHAIN.map(([a, b], i) => <div key={i} className={`card ${i === 3 ? 'green' : ''}`}><span className="badge-n">{i + 1}</span><h3><T x={a} /></h3><p className="small"><T x={b} /></p></div>)}</div> : null}
     <h2><T ar="شاهد بدايتها في طمّني" en="See where it starts in Tammeny" /></h2><div className="row">{x.see!.map((y) => <Btn key={y.to} kind="fill" x={y.t} go={() => d({ t: 'nav', to: y.to })} />)}</div></div>
 }
 
 export function Unit() {
   const { s, d } = useApp(), t = useT(), refs = s.refs.filter((r) => r.spec === 'bpvisit')
   return <>
-    <div className="grid"><Kpi x={l('إحالات إلى الوحدة', 'Referrals to the unit')} v={refs.length} /><Kpi x={l('وصلوا', 'Arrived')} v={refs.filter((r) => r.status === 'arrived').length} /><Kpi x={l('رائدات مخزونهن قليل', 'Visitors low on strips')} v={s.strips.filter((x) => x.n < 50 && !x.ordered).length} tone="yellow" /></div>
+    <div className="grid"><Kpi x={l('إحالات إلى الوحدة', 'Referrals to the unit')} v={refs.length} /><Kpi x={l('وصلوا', 'Arrived')} v={refs.filter((r) => r.status === 'arrived').length} /><Kpi x={l('رائدات مخزونهن قليل', 'Visitors low on strips')} v={carried(s).filter((x) => x.qty < 50 && !x.ordered).length} tone="yellow" /></div>
     <div className="cols main">
       <div className="card"><h2><T ar="الإحالات: الملف يصل قبل المريض" en="Referrals: the file arrives first" /></h2>{refs.map((r) => <div key={r.id} className="line" style={{ flexWrap: 'wrap' }}><div className="grow"><b><T x={patientOf(s, r.pid).name} /></b><p className="small muted"><N>{clock(r.at)}</N> · {r.info ? t(r.info) : null} · {r.by ? t(r.by) : null}</p></div><Pill tone={REF_ST[r.status][0]} x={REF_ST[r.status][1]} /><Btn kind="sm" ar="الملف" en="File" go={() => d({ t: 'openFile', pid: r.pid, who: WHO.unit })} />{r.status === 'booked' ? <div className="row"><Btn kind="sm fill" ar="وصل" en="Arrived" go={() => d({ t: 'refArrive', id: r.id })} /><Btn kind="sm red" ar="لم يحضر" en="No-show" go={() => d({ t: 'refPass', id: r.id })} /></div> : null}</div>)}</div>
       <div className="stack">
         <div className="card"><h2><T ar="الصيدلية" en="Pharmacy" /></h2>{s.packs.map((p) => <div key={p.id} className="card"><b>{t(patientOf(s, p.pid).name)}</b><span>{t(p.drug)}</span><span className="small muted">{t(p.by)}</span>{p.status === 'topack' ? <div className="row"><Btn kind="sm fill" ar="تم التجهيز" en="Mark packed" go={() => d({ t: 'pack', id: p.id })} /><Btn kind="sm red" ar="ناقص" en="Out of stock" go={() => d({ t: 'short', id: p.id })} /></div> : <Pill tone={p.status === 'packed' ? 'green' : 'yellow'} x={p.status === 'packed' ? l('جاهز مع الرائدة', 'Packed for the visitor') : l('في انتظار بديل من الطبيب', 'Waiting for the doctor')} />}</div>)}</div>
-        <div className="card"><h2><T ar="شرائط السكر" en="Glucose strips" /></h2>{s.strips.map((x, i) => <div key={i} className="line"><T x={x.who} /><span className="row"><b>{x.n}</b>{x.ordered ? <Pill tone="green" x={l('طُلب', 'Ordered')} /> : x.n < 50 ? <Btn kind="sm" ar="اطلب" en="Reorder" go={() => d({ t: 'reorder', i })} /> : null}</span></div>)}</div>
+        <div className="card"><h2><T ar="شرائط السكر" en="Glucose strips" /></h2>{carried(s).map((x) => <div key={x.id} className="line"><T x={x.who!} /><span className="row"><b>{x.qty}</b>{x.ordered ? <Pill tone="green" x={l('طُلب', 'Ordered')} /> : x.qty < 50 ? <Btn kind="sm" ar="اطلب" en="Reorder" go={() => d({ t: 'reorder', id: x.id })} /> : null}</span></div>)}</div>
       </div>
     </div>
   </>

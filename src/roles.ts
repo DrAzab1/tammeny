@@ -32,6 +32,7 @@ const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee f
 const letters = go('letters', 'البريد', 'Mail', 'letters')
 const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
+const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and devices', 'stock'), money = go('money', 'أين ذهب المال؟', 'Where did the money go?', 'money')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
@@ -54,7 +55,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('hospital', 'مرضى القسم', 'Ward patients', 'hospital', hosp('obgyn', 'p3', 'sum'))], patients: [samples, refer], requests: [letters], file: mine('W-02') } },
     { id: 'pharm', i: 'pharm', name: l('صيدلي', 'Pharmacist'), stories: ['rescue'],
       start: [step('افتح الروشتات المنتظرة', 'Open waiting prescriptions', 'rx'), step('اصرف روشتة', 'Dispense a prescription', 'rx', [], { by: does('rxGive') }), step('راجع دواءً ناقصًا', 'Review a missing medicine', 'unit')],
-      menu: { today: [go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm'))], requests: [letters], file: mine('W-05') } },
+      menu: { today: [go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm')), stock], requests: [letters], file: mine('W-05') } },
     { id: 'lab', i: 'lab', name: l('معمل', 'Laboratory'), stories: ['chest'],
       start: [step('استلم عينة', 'Receive a sample', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'received' }), step('سجّل النتيجة', 'Record the result', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'result' }), step('راجع عينة بها خطوة ناقصة', 'Review a sample with a missing step', 'samples', [], { see: 'S-0997' })],
       menu: { today: [samples], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('lab'))], requests: [letters], file: mine('W-11') } },
@@ -82,12 +83,12 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
       start: [step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
-      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, legal], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
+      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, money], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
       start: [step('افتح البلاغات', 'Open the reports', 'audit'), step('راجع حالة فتح طارئ لملف', 'Review an emergency record opening', 'audit', [], { prep: opened }), test],
-      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls, legal], requests: [letters], file: mine('W-12') } },
+      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls, legal, money], requests: [letters], file: mine('W-12') } },
     { id: 'privacy', i: 'lock', name: l('خصوصية البيانات', 'Data privacy'), stories: ['transfer'],
       start: [step('افتح مراجعات الفتح الطارئ', 'Open the emergency openings', 'openings'), step('سجّل نتيجة المراجعة', 'Record the outcome', 'openings', [], { by: does('endRule') }), test],
       menu: { today: [openings], team: [controls, legal], requests: [letters] } },
@@ -120,7 +121,7 @@ const START: Record<string, [Step, Step, Step]> = {
   hhead: [approve, answer('تابع الردود المطلوبة من الأقسام', 'Follow the answers due from departments'), circular],
   uhead: [approve, answer('اعتمد خطابات الوحدة', 'Sign the unit’s letters'), circular],
   dhr: [approve, staffing, team], matron: [readMail, staffing, team], depcare: [approve, staffing, indicators], depprev: [approve, indicators, readMail], dprim: [approve, monthly, indicators], dnurse: [approve, staffing, team], dpharm: [approve, readMail, indicators], hdep: [approve, indicators, readMail],
-  'spec@n100': [work('راجع توفر البند', 'Check the budget line'), step('افتح بنود الخطة', 'Open the plan’s lines', 'plan', [{ t: 'pl', tab: 'tree' }]), answer('رد على طلب تأكيد الرصيد', 'Answer the balance request')],
+  'spec@n100': [work('راجع توفر البند', 'Check the budget line'), step('تتبّع المال من البند', 'Follow the money from its line', 'money', [{ t: 'mo', k: 'line', id: 'ln17' }]), answer('رد على طلب تأكيد الرصيد', 'Answer the balance request')],
   'spec@n109': [act('راجع طلب نقل', 'Review a transfer request'), step('راجع العجز والتكليف', 'Review shortage and placement', 'staff'), answer('أعد رد المستحقات', 'Draft the entitlements reply')],
   spec: [work('افتح معاملاتك', 'Open your requests'), readMail, step('جهّز خطابًا للاعتماد', 'Prepare a letter for signature', 'letters', [], { by: does('letterNew') })],
   gspec: [answer('سجّل الوارد', 'Register incoming letters'), step('جهّز خطابًا للاعتماد', 'Prepare a letter for signature', 'letters', [], { by: does('letterNew') }), work('تابع طلبات المديرية', 'Follow the directorate’s requests')],
@@ -139,15 +140,15 @@ const START: Record<string, [Step, Step, Step]> = {
   accounts: [step('جهّز مطالبة', 'Prepare a claim', 'cover', [], { by: does('billFix', 'billSend') }), act('احسب تكلفة خدمة', 'Work out the cost of a service'), answer('رد على هيئة التأمين', 'Answer the insurer')],
   records: [act('أجب طلب نسخة من ملف', 'Answer a request for a copy'), readMail, step('تحقق من وثيقة', 'Check a document', 'checkdoc')],
   quality: [act('حلّل حادثة سلامة', 'Analyse a safety incident'), readMail, step('تحقق من وثيقة', 'Check a document', 'checkdoc')],
-  store: [work('افتح طلبات المخزن', 'Open the store requests'), step('راجع الأرصدة', 'Review the stock', 'unit'), readMail], engineer: [work('افتح طلبات الصيانة', 'Open the repair requests'), readMail, step('راجع الأرصدة', 'Review the stock', 'unit')],
+  store: [work('افتح طلبات المخزن', 'Open the store requests'), step('راجع الأرصدة', 'Review the stock', 'stock'), readMail], engineer: [work('افتح طلبات الصيانة', 'Open the repair requests'), readMail, step('راجع الأجهزة', 'Review the devices', 'stock')],
   ...Object.fromEntries((['physio', 'diet', 'infect', 'social', 'blood'] as const).map((k) => [k, [step('افتح الطلبات المحوّلة إليك', 'Open the orders sent to you', 'hospital', [at(k)]), step('سجّل النتيجة', 'Record the result', 'hospital', [at(k)], { by: does('orderOp') }), readMail] as [Step, Step, Step]])),
 }
 /** The names and buttons of a menu change with the post: a ward doctor has no unit patients, and a dentist no heart readings. */
 const HIDE: Record<string, Screen[]> = { dentist: ['doctor', 'samples', 'cover'], ward: ['doctor'], consult: ['doctor', 'cover'], doctor: ['doctor', 'cover'], resident: ['doctor', 'cover'], radtech: ['cover'], desk: ['checkdoc'], blood: ['samples'], infect: ['refer'], diet: ['refer', 'samples'], physio: ['samples'] }
 const PATIENTS: Record<string, L> = { dentist: l('مرضى عيادة الأسنان', 'Dental patients'), ward: l('مرضى القسم', 'Ward patients'), consult: l('مرضى القسم', 'Ward patients'), doctor: l('مرضى القسم', 'Ward patients'), resident: l('مرضى القسم', 'Ward patients'), unurse: l('مرضى الوحدة', 'Unit patients'), physio: l('طلبات العلاج الطبيعي', 'Physiotherapy orders'), diet: l('طلبات التغذية', 'Nutrition orders'), infect: l('حالات العزل', 'Isolation cases') }
 const MORE: Record<string, Entry[]> = {
-  desk: [refer], accounts: [cover], stat: [go('kpis', 'التقارير الدورية', 'Periodic reports', 'between', { t: 'net', tab: 'reports' })], structure: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')], 'spec@n100': [plan], 'spec@n109': [go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff')],
-  'head@n36': [plan], 'head@n5': [plan], under: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], 'head@n1': [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], store: [go('unit', 'أرصدة المخزن', 'Stock', 'unit')],
+  desk: [refer], accounts: [cover], stat: [go('kpis', 'التقارير الدورية', 'Periodic reports', 'between', { t: 'net', tab: 'reports' })], structure: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')], 'spec@n100': [plan, money], 'spec@n109': [go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff')],
+  'head@n36': [plan], 'head@n5': [plan, money], hhead: [stock], uhead: [stock], under: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], 'head@n1': [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], store: [stock], engineer: [stock],
 }
 /** Everything this person can reach from their page, in the order of the headings. */
 export function menuOf(s: State): Entry[] {
@@ -157,13 +158,13 @@ export function menuOf(s: State): Entry[] {
   return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
-const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
+const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['money', 'plan'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
 export const examplesOf = (s: State): string[] => { const c = capNow(s); return (c && !c.pid && (EXAMPLE[c.id] ?? EXAMPLE[parse(c.id).post.id])) || (jobOf(s.job)?.stories ?? []) }
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree'], lead: ['letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

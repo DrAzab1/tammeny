@@ -1,5 +1,6 @@
 import { count } from './count'
-import type { Stop } from './controls'
+import { isStop, type Stop } from './controls'
+import { amountsOf, funded, type Fund, type Goods, type Wanted } from './money'
 import { dep, sectorName } from './org'
 import { l, type L } from './rules'
 
@@ -22,7 +23,7 @@ export type Verb = keyof typeof VERBS
 /** These must never be done by someone who already had a hand in the same request. */
 const INDEPENDENT: Verb[] = ['approve', 'decide', 'pay', 'receive']
 const EVIDENCE: Verb[] = ['visit', 'receive']
-export const LIMITS = { head: 100_000, sector: 1_000_000, budget: 5_000_000 }
+export const LIMITS = { head: 100_000, sector: 1_000_000 }
 
 export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
 export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean
@@ -40,10 +41,14 @@ export interface Tx {
   /** The account of the member of staff who asked. */
   owner?: string
   /** Asked for while staying away from home: the reason, and the unit where the person is registered. */
+  /** The approved budget line it draws on, what it buys, and the item in the yearly plan. `why` is written when the item is outside the plan. */
+  line?: string; goods?: Goods; buy?: string; why?: string
+  /** Pounds paid. Until then an approved request is a commitment on its line. */
+  paid?: number
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string }
-export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict' }
+export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string }
+export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
 const UP: Role[] = ['head', 'sector', 'minister', 'gov']
@@ -63,32 +68,34 @@ export function holder(x: Tx): Role | null {
   return INDEPENDENT.includes(st.verb) && used.includes(st.role) ? (UP.find((r) => !used.includes(r)) ?? 'gov') : st.role
 }
 export const isLateTx = (x: Tx, now: number) => holder(x) !== null && now > x.due
-const committed = (all: Tx[]) => all.filter((x) => x.status !== 'refused').reduce((n, x) => n + (x.amount ?? 0), 0)
-export const budgetLeft = (all: Tx[]) => LIMITS.budget - committed(all)
 
-export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: string, no: string, now: number): Tx | Stop {
+export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: string, no: string, now: number, fund: Fund): Tx | Stop {
   const title = p.title.trim(), vendor = p.vendor?.trim()
   if (!title) return stop('reason', 'اكتب المطلوب باختصار', 'Say briefly what is needed')
   if ((by === 'citizen') !== (type.side === 'patient')) return stop('access', 'هذا النوع ليس من صلاحيتك', 'You cannot start this type')
   if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && holder(x))) return stop('dup', 'الطلب نفسه مفتوح بالفعل', 'The same request is already open')
-  let steps = type.steps, split = false
+  let steps = type.steps, split = false, from: { line?: string; buy?: string; why?: string; goods?: Goods } = {}
   const amount = type.money ? p.amount : undefined
   if (type.money) {
     if (!amount || !Number.isFinite(amount) || amount <= 0) return stop('limit', 'اكتب المبلغ', 'Enter the amount')
-    if (amount > budgetLeft(all)) return stop('budget', `الرصيد المتاح ${count(budgetLeft(all), 'pound').ar} فقط`, `Only EGP ${budgetLeft(all).toLocaleString('en')} is available`)
+    const got = funded(fund, type.id, p, title, all)
+    if (isStop(got)) return got
+    from = got
     const near = vendor ? all.filter((x) => x.vendor === vendor && x.status !== 'refused' && now - x.ts < 30 * DAY).reduce((n, x) => n + x.amount!, 0) : 0
     split = amount <= LIMITS.head && near > 0 && near + amount > LIMITS.head
-    steps = steps.filter((x) => !x.over || (split ? near + amount : amount) > x.over)
+    // An item outside the yearly plan is approved one level higher than its amount asks for.
+    const size = split ? near + amount : amount, rank = got.why ? (size <= LIMITS.head ? LIMITS.head + 1 : LIMITS.sector + 1) : size
+    steps = steps.filter((x) => !x.over || rank > x.over)
     if (split) steps = [{ role: 'gov', verb: 'check', days: 2 }, ...steps]
   }
   return {
-    id, no, type: type.id, by, pid: p.pid, item: p.item, title, amount, vendor, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
-    trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه في تجزئة شراء، فأُضيفت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
+    id, no, type: type.id, by, pid: p.pid, item: p.item, title, amount, vendor, ...from, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
+    trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(from.why ? [{ ts: now, role: by, what: l(`خارج خطة الشراء: ${from.why}`, `Outside the purchase plan: ${from.why}`) }] : []), ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه في تجزئة شراء، فأُضيفت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
   }
 }
 
 export type TxOp = 'ok' | 'return' | 'refuse'
-export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: number): Tx | Stop {
+export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: number, fund?: Fund): Tx | Stop {
   const h = holder(x), say = p.note?.trim()
   if (!h) return stop('access', 'هذه المعاملة مغلقة', 'This request is closed')
   const st = x.steps[x.at]
@@ -98,6 +105,11 @@ export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: nu
   if (op !== 'ok') {
     if (!say) return stop('reason', 'اكتب السبب، فالرفض والإرجاع دون سبب غير مسموح', 'Write the reason. Refusing or returning without one is not allowed')
     return op === 'return' ? mark({ status: 'returned', due: now + 3 * DAY, escalated: false }, l('إرجاع للاستكمال', 'Returned for completion')) : mark({ status: 'refused' }, l('رفض', 'Refused'), st.verb)
+  }
+  // The money is committed by the last approval, so the line is read again at that moment.
+  if (fund && x.line && st.verb === 'approve' && !x.steps.slice(x.at + 1).some((y) => y.verb === 'approve')) {
+    const { left } = amountsOf({ ...fund, tx: all }, x.line)
+    if (x.amount! > left) return stop('budget', `المتاح في البند ${count(Math.max(0, left), 'pound').ar} فقط`, `Only ${count(Math.max(0, left), 'pound').en} is left on the line`)
   }
   if (st.coi && p.coi === 'conflict') return mark({ steps: x.steps.map((y, i) => (i === x.at ? { role: 'gov', verb: 'decide', days: y.days } : y)) }, l('تنحّى لتعارض المصالح، وانتقل القرار إلى الحوكمة', 'Stepped aside for a conflict of interest. Governance will decide'))
   if (st.coi && p.coi !== 'none') return stop('coi', 'يلزم إقرار عدم تعارض المصالح أولًا', 'Declare any conflict of interest first')
@@ -114,7 +126,7 @@ export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: nu
     if (p.invoiceAmount !== undefined && p.invoiceAmount > x.amount!) return stop('invoice', `الفاتورة أكبر من المعتمد (${x.amount!.toLocaleString('en')})`, `The invoice is above the approved amount (${x.amount!.toLocaleString('en')})`)
   }
   const last = x.at === x.steps.length - 1, verb = VERBS[st.verb]
-  return mark({ at: last ? x.at : x.at + 1, status: last ? 'done' : 'open', due: last ? x.due : now + x.steps[x.at + 1].days * DAY, escalated: false, files: p.file ? [...x.files, p.file] : x.files, invoice: invoice || x.invoice }, l(`تم: ${verb.ar}`, `Done: ${verb.en}`), st.verb)
+  return mark({ at: last ? x.at : x.at + 1, status: last ? 'done' : 'open', due: last ? x.due : now + x.steps[x.at + 1].days * DAY, escalated: false, files: p.file ? [...x.files, p.file] : x.files, invoice: invoice || x.invoice, paid: st.verb === 'pay' && x.amount ? (p.invoiceAmount ?? x.amount) : x.paid }, l(`تم: ${verb.ar}`, `Done: ${verb.en}`), st.verb)
 }
 /** Filled by the catalogue, so paying rules stay in one place. */
 export const INVOICED = new Set<string>()

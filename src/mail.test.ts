@@ -133,7 +133,7 @@ describe('each level has its own authority', () => {
     expect(['head@n1', 'under@gov:dma', 'dhead@ds:a1', 'hhead@f:mal', 'advisor@top'].map(send)).toEqual([true, true, true, false, false])
   })
   it('stops a final approval above the limit of the post, and names who can give it', () => {
-    let s = as('spec@n100'); s = { ...s, role: 'emp' }; s = run(s, { t: 'txStart', type: 'purchase', p: { title: 'أجهزة توضيحية', amount: 60_000, vendor: 'v' } } as Action); const t = s.tx.find((x) => x.title === 'أجهزة توضيحية')!
+    let s = as('spec@n100'); s = { ...s, role: 'emp' }; s = run(s, { t: 'txStart', type: 'purchase', p: { title: 'أجهزة توضيحية', amount: 60_000, vendor: 'v', line: 'ln17', buy: 'b6', qty: 5 } } as Action); const t = s.tx.find((x) => x.title === 'أجهزة توضيحية')!
     expect(t.steps[0].verb).toBe('approve')
     const low = run(as('uhead@f:tun', s), { t: 'txAct', id: t.id, op: 'ok', p: {} } as Action); expect([low.stop?.control, low.tx.find((x) => x.id === t.id)!.at]).toEqual(['limit', 0])
     const up = as(low.pass!, low); expect(overLimit(up, capNow(up)!, { t: 'txAct', id: t.id, op: 'ok', p: {} } as Action)).toBeNull()

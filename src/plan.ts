@@ -4,6 +4,7 @@ import { DAY, did, halt, no, swap } from './kit'
 import { nodeOf } from './org'
 import { govName } from './places'
 import { bodyOf, newReq } from './relations'
+import { amounts } from './money'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -16,7 +17,7 @@ export const TOOLS: Record<Tool, L> = { grant: l('منحة', 'Grant'), loan: l('
 export interface Goal { id: string; rank: number; name: L }
 export interface Sub { id: string; goal: string; name: L; area: string }
 export type ActSt = 'proposed' | 'linked' | 'costed' | 'lined' | 'approved'
-export interface Act { id: string; sub: string; name: L; owner: number; govs: string[]; ind: { name: L; base: number; target: number; at: number }; from: number; to: number; cost: number; capital: boolean; st: ActSt }
+export interface Act { id: string; sub: string; name: L; owner: number; govs: string[]; ind: { name: L; base: number; target: number; at: number }; from: number; to: number; cost: number; capital: boolean; st: ActSt; /** The indicator is counted from the records, so nobody types it. */ auto?: boolean }
 /** Every line carries both classifications: the program, and the chapter and item. */
 export interface Line { id: string; act: string; year: number; amount: number; program: L; chapter: L; source: Source; deal?: string; spent: number }
 export interface Donor { id: string; areas: string[]; tools: Tool[]; cycle: L }
@@ -165,7 +166,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
       const y = s.lines.find((z) => z.id === x.line || (x.line === '@' && z === s.lines.at(-1))), who = nm(OWN.budget)
       if (!y) return s
       if (x.act && x.act !== y.act) return stopped(no('purpose', 'البند لنشاط آخر. اطلب تعديلًا معتمدًا.', 'This line is for another activity. Get an approved change.'), who)
-      const left = sum([y.deal ? s.deals.find((d) => d.id === y.deal)!.got : y.amount, -y.spent])
+      const left = sum([amounts(s, y, s.tx).left / 1_000_000])
       if (!good(x.amount) || x.amount > left + 0.001) return stopped(no('budget', `المتاح للصرف من البند ${left} مليون`, `EGP ${left} million can be spent from this line`), who)
       return did(s, now, who, `صرف ${x.amount} مليون جنيه من بند النشاط`, `EGP ${x.amount} million spent from the activity’s line`, { lines: swap(s.lines, y.id, { spent: sum([y.spent, x.amount]) }) })
     }
@@ -174,6 +175,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
       if (!t) return s
       const w = only(OWN.follow, x.as)
       if (w) return w
+      if (t.auto) return stopped(no('derived', 'هذا المؤشر يُحسب من السجلات، فلا يُكتب', 'This indicator is counted from the records, not typed'), nm(OWN.follow))
       if (!Number.isFinite(x.v) || x.v < 0) return stopped(no('report', 'المؤشر رقم لا يقل عن صفر', 'The indicator is a number, zero or more'), nm(OWN.follow))
       return did(s, now, nm(OWN.follow), `${t.ind.name.ar}: ${x.v}`, `${t.ind.name.en}: ${x.v}`, { acts: swap(s.acts, t.id, { ind: { ...t.ind, at: x.v } }) })
     }
@@ -184,7 +186,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
 export function seedPlan(now: number): PlanState {
   const y = new Date(now).getFullYear(), g = (id: string, rank: number, ar: string, en: string): Goal => ({ id, rank, name: l(ar, en) }), u = (id: string, goal: string, area: string, ar: string, en: string): Sub => ({ id, goal, area, name: l(ar, en) })
   const a = (id: string, sub: string, ar: string, en: string, owner: number, govs: string[], iar: string, ien: string, base: number, target: number, at: number, cost: number, capital = false, st: ActSt = 'approved'): Act => ({ id, sub, name: l(ar, en), owner, govs, ind: { name: l(iar, ien), base, target, at }, from: y, to: y + 4, cost, capital, st })
-  const f = (id: string, act: string, amount: number, source: Source, spent: number, deal?: string): Line => ({ id, act, year: y, amount, program: PROGRAM, chapter: ['ac3', 'ac5', 'ac8'].includes(act) ? CAPITAL : RUN, source, deal, spent })
+  const f = (id: string, act: string, amount: number, source: Source, spent: number, deal?: string): Line => ({ id, act, year: y, amount, program: PROGRAM, chapter: ['ac3', 'ac5', 'ac8'].includes(act) || id === 'ln17' ? CAPITAL : RUN, source, deal, spent })
   const d = (id: string, no: string, donor: string, act: string, tool: Tool, amount: number, stage: Stage, days: number, p: Partial<Deal> = {}): Deal => ({ id, no, donor, act, tool, amount, stage, due: now + days * DAY, ext: tool === 'loan' ? { 'x-plan': true, 'x-fin': false } : {}, repay: tool === 'loan' ? [1, 2, 3, 4, 5].map((i) => ({ year: y + 4 + i, amount: amount / 5 })) : [], got: 0, trail: STAGES.slice(0, STAGES.findIndex((z) => z.id === stage) + 1).map((z, i) => ({ ts: now - (200 - i * 20) * DAY, stage: z.id, by: z.by })), ...p })
   return {
     plan: { name: l(`خطة توضيحية ${y} – ${y + 4}`, `Sample plan ${y} – ${y + 4}`), from: y, to: y + 4, sent: false },
@@ -196,8 +198,10 @@ export function seedPlan(now: number): PlanState {
       a('ac5', 's21', 'وحدات أشعة ثدي متنقلة', 'Mobile mammography units', 58, ['dma', 'dmb'], 'وحدات عاملة', 'Units working', 2, 10, 2, 90, true), a('ac6', 's22', 'سلسلة تبريد التطعيمات', 'Vaccine cold chain', 81, ['dmb'], 'ثلاجات مراقبة إلكترونيًا', 'Fridges monitored', 100, 600, 350, 25),
       a('ac7', 's31', 'تشغيل غرف عمليات مسائية', 'Evening operating lists', 60, ['dma'], 'أيام الانتظار', 'Waiting days', 90, 30, 72, 50), a('ac8', 's31', 'تجهيز غرف عمليات', 'Operating room equipment', 106, ['dmb'], 'غرف مجهزة', 'Rooms equipped', 4, 16, 6, 120, true),
       a('ac9', 's32', 'تدريب محاكاة للطوارئ', 'Emergency simulation training', 67, [], 'متدربون', 'People trained', 300, 2400, 700, 18), a('ac10', '', 'عيادة أسنان مدرسية متنقلة', 'Mobile school dental clinic', 84, ['dma'], 'مدارس مشمولة', 'Schools covered', 0, 120, 0, 0, false, 'proposed'),
+      { ...a('ac11', 's11', 'أدوية الضغط والسكر في الوحدات', 'Blood pressure and diabetes medicines in units', 87, [], 'روشتات صُرفت من هذا النشاط', 'Prescriptions dispensed under this activity', 0, 120_000, 0, 12), auto: true },
+      a('ac12', 's31', 'تشغيل وصيانة المنشآت', 'Running and maintaining facilities', 106, [], 'أيام توقف الأجهزة', 'Days devices are down', 20, 5, 14, 40), a('ac13', 's31', 'استرداد مصروفات العلاج', 'Refund of treatment expenses', 57, [], 'أيام الرد على الطلب', 'Days to answer a request', 40, 15, 26, 10),
     ],
-    lines: [f('ln1', 'ac1', 16, 'state', 6), f('ln2', 'ac2', 9, 'state', 5), f('ln3', 'ac2', 3, 'grant', 2, 'dls1'), f('ln4', 'ac3', 25, 'state', 8), f('ln5', 'ac4', 45, 'state', 20), f('ln6', 'ac4', 5, 'own', 3), f('ln7', 'ac5', 20, 'state', 0), f('ln8', 'ac6', 20, 'state', 12), f('ln9', 'ac6', 5, 'own', 2), f('ln10', 'ac7', 30, 'state', 9), f('ln11', 'ac7', 8, 'own', 4), f('ln12', 'ac8', 40, 'state', 10), f('ln13', 'ac8', 50, 'loan', 15, 'dls2'), f('ln14', 'ac9', 10, 'state', 4)],
+    lines: [f('ln15', 'ac11', 12, 'state', 0), f('ln16', 'ac12', 30, 'state', 11), f('ln17', 'ac12', 10, 'state', 2), f('ln18', 'ac13', 10, 'state', 3), f('ln1', 'ac1', 16, 'state', 6), f('ln2', 'ac2', 9, 'state', 5), f('ln3', 'ac2', 3, 'grant', 2, 'dls1'), f('ln4', 'ac3', 25, 'state', 8), f('ln5', 'ac4', 45, 'state', 20), f('ln6', 'ac4', 5, 'own', 3), f('ln7', 'ac5', 20, 'state', 0), f('ln8', 'ac6', 20, 'state', 12), f('ln9', 'ac6', 5, 'own', 2), f('ln10', 'ac7', 30, 'state', 9), f('ln11', 'ac7', 8, 'own', 4), f('ln12', 'ac8', 40, 'state', 10), f('ln13', 'ac8', 50, 'loan', 15, 'dls2'), f('ln14', 'ac9', 10, 'state', 4)],
     donors: [{ id: 'x-d1', areas: ['primary', 'prevention'], tools: ['grant'], cycle: l('كل يناير ويوليو', 'Every January and July') }, { id: 'x-d2', areas: ['hospital', 'prevention'], tools: ['loan'], cycle: l('كل أكتوبر', 'Every October') }, { id: 'x-d3', areas: ['training'], tools: ['support'], cycle: l('طوال العام', 'All year') }],
     deals: [d('dls3', 'G-33', 'x-d2', 'ac5', 'loan', 50, 'approvals', 12), d('dls4', 'G-34', 'x-d3', 'ac9', 'support', 0, 'legal', 5), d('dls2', 'G-32', 'x-d2', 'ac8', 'loan', 50, 'disbursing', 200, { got: 25, ext: { 'x-plan': true, 'x-fin': true } }), d('dls1', 'G-31', 'x-d1', 'ac2', 'grant', 3, 'disbursing', 90, { got: 3 })],
     pl: { tab: 'tree', sel: null, donor: 'x-d1' },

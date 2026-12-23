@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { carried } from './money'
 import { claimsIn, PAID, WAITING } from './claims'
 import { areaSum, control, costPer, priorities, seedAreas, unvisited } from './areas'
 import { reduce } from './engine'
@@ -19,7 +20,7 @@ describe('one record behind every screen', () => {
     expect(unvisited(y, T0)).toBe(2); expect(priorities(y, T0)[0].text.en).toContain('2 villages')
   })
   it('counts a new patient once, and drops a priority when its cause is gone', () => {
-    const s = fresh(), y = reduce(s, { t: 'reorder', i: 1 }, T0), z = reduce(y, { t: 'reorder', i: 2 }, T0)
+    const s = fresh(), [a, b] = carried(s).slice(1), y = reduce(s, { t: 'reorder', id: a.id }, T0), z = reduce(y, { t: 'reorder', id: b.id }, T0)
     expect(priorities(s, T0).map((x) => x.id)).toEqual(['visitors', 'strips', 'nudges']); expect(priorities(z, T0).map((x) => x.id)).toEqual(['visitors', 'nudges'])
     expect(costPer(s, s.areas[8])).toBeNull(); expect(seedAreas(T0).reduce((n, x) => n + x.reg, 0)).toBe(16480)
   })

@@ -273,7 +273,7 @@ function base(s0: State, a: Action, now: number): State {
     case 'pack': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'packed' })) }); log(WHO.unit, 'تجهيز علاج لخط سير الرائدة', "Medicine packed for the visitor's route"); touch('supply'); break
     case 'short': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'short' })) }); toast('yellow', 'وصل الطبيبَ طلبٌ لاختيار بديل', 'The doctor was asked for an alternative'); touch('supply'); break
     case 'alternative': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'topack', drug: l(`بديل معتمد لـ ${p.drug.ar}`, `Approved alternative to ${p.drug.en}`) })) }); log(WHO.mona, 'اعتماد بديل لدواء ناقص', 'Alternative approved for a missing medicine'); break
-    case 'reorder': set({ strips: s.strips.map((x, i) => (i === a.i ? { ...x, ordered: true } : x)) }); log(WHO.system, 'طلب توريد شرائط', 'Strip reorder sent'); touch('supply'); break
+    case 'reorder': set({ ledger: s.ledger.map((x) => (x.id === a.id ? { ...x, ordered: true } : x)) }); log(WHO.system, 'طلب توريد شرائط', 'Strip reorder sent'); touch('supply'); break
 
     case 'tryPay': { const c = getClaim(a.id); log(WHO.insurer, `محاولة دفع ${a.id}: مرفوضة`, `Tried to pay ${a.id}: refused`); toast('red', `لا تحقق، لا دفع. ${c.reason?.ar ?? ''}`, `No verification, no payment. ${c.reason?.en ?? ''}`); break }
     case 'ask': if (getClaim(a.id).status === 'hold') { claim(a.id, { status: 'asked', question: a.q })

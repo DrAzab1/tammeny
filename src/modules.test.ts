@@ -130,7 +130,7 @@ describe('prescriptions', () => {
   it('one button takes it from the doctor to the patient, and never twice', () => {
     const s = run(fresh(), { t: 'rxGive', pid: 'g1', id: '@' })
     expect(s.charts.g1.meds.some((m) => m.id === 'para')).toBe(true)
-    expect(run(s, { t: 'rxGive', pid: 'g1', id: 'rxs5' }).stock).toEqual(s.stock)
+    expect(run(s, { t: 'rxGive', pid: 'g1', id: 'rxs5' }).ledger).toEqual(s.ledger)
   })
 })
 

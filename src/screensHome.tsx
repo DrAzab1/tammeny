@@ -49,6 +49,8 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين القطاعات والمديريات', 'Letters between sectors and directorates') },
     { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
     { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
+    { to: 'money', i: 'money', name: l('أين ذهب المال؟', 'Where did the money go?'), sub: l('من البند إلى الخدمة، وبالعكس', 'From the line to the service, and back') },
+    { to: 'stock', i: 'stock', name: l('رصيد المخازن والأجهزة', 'Stock and devices'), sub: l('الصنف والتشغيلة والصلاحية والمكان', 'Item, batch, expiry and place') },
     { to: 'openings', i: 'lock', name: l('الفتح الطارئ للملفات', 'Emergency openings'), sub: l('مراجعة من فتح ملفًا ولماذا', 'Who opened a record, and why') },
     { to: 'flows', i: 'flows', name: l('سير العمل لكل إدارة', 'Each department’s workflow'), sub: l('خطوات المعاملة ومراجعتها واعتمادها', 'Request steps, their review and approval') },
     { to: 'tree', i: 'tree', name: l('هيكل الوزارة', 'Ministry structure'), sub: l('الإدارات والمنشآت والوظائف والتفويض', 'Departments, facilities, posts and delegation') },
