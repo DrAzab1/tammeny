@@ -1,22 +1,18 @@
-import { ActingCard } from './picks'
 import { useState } from 'react'
 import qr from './assets/qr.svg'
 import { APP } from './config'
 import { PAID, patientOf } from './engine'
-import { canSee, isLate, isOpen, letterOps, ORGS, type LetterOp, type LetterStatus } from './letters'
-import { partiesOf } from './master'
-import { affiliationAt, facOf } from './places'
 import { reachedTarget } from './record'
 import { l, type L, type Stamps } from './rules'
 import { Where } from './screensPlace'
 import { WHO, type Claim, type ClaimStatus, type Screen } from './state'
 import { hex } from './screensMap'
-import { Btn, clock, day, Kpi, LogList, N, Pill, Sample, T, useApp, useT } from './ui'
+import { Btn, clock, Kpi, LogList, N, Pill, Sample, T, useApp, useT } from './ui'
 
 type Svc = { id: string; to: Screen; name: L; sub: L; live?: boolean; see?: { to: Screen; t: L }[] }
 export const SERVICES: Svc[] = [
   { id: 'id', to: 'roles', live: true, name: APP.service, sub: APP.tagline },
-  { id: 'letters', to: 'letters', live: true, name: l('المخاطبات', 'Correspondence'), sub: l('خطابات الوزارة دون ورق', 'Ministry letters with no paper') },
+  { id: 'letters', to: 'letters', live: true, name: l('البريد', 'Mail'), sub: l('خطابات الوزارة دون ورق', 'Ministry letters with no paper') },
   { id: 'physio', to: 'physio', live: true, name: l('العلاج الطبيعي', 'Physiotherapy'), sub: l('الكاميرا تتابع حركة المفاصل في التمارين', 'The camera follows joint movement in exercises') },
   { id: 'hospital', to: 'hospital', live: true, name: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), sub: l('ملف واحد يرافق المريض في كل الأقسام', 'One record follows the patient through every department') },
   { id: 'rx', to: 'rx', live: true, name: l('الروشتة الإلكترونية', 'e-Prescription'), sub: l('من الطبيب إلى الصيدلية', 'From doctor to pharmacy'), see: [{ to: 'doctor', t: l('الطبيب يعدّل العلاج', 'The doctor changes a medicine') }, { to: 'unit', t: l('الصيدلية تجهّزه', 'The pharmacy packs it') }] },
@@ -162,49 +158,6 @@ export function Ministry() {
   </>
 }
 
-const LS: Record<LetterStatus, [string, L]> = {
-  approval: ['yellow', l('في انتظار الاعتماد', 'Waiting for approval')], returned: ['red', l('أُعيد للتعديل', 'Returned')], sent: ['blue', l('أُرسل', 'Sent')], received: ['blue', l('تم الاستلام', 'Received')],
-  assigned: ['blue', l('مع الموظف', 'With staff')], replied: ['green', l('تم الرد', 'Replied')], closed: ['green', l('مغلق', 'Closed')],
-}
-const OPS: Record<LetterOp, L> = { approve: l('اعتماد وإرسال', 'Approve and send'), return: l('إرجاع للتعديل', 'Return'), resubmit: l('تقديم للاعتماد مرة أخرى', 'Submit again'), receive: l('تأكيد الاستلام', 'Confirm receipt'), assign: l('تكليف موظف', 'Assign to staff'), reply: l('إرسال الرد', 'Send reply'), close: l('إغلاق الموضوع', 'Close'), reopen: l('الرد غير كافٍ', 'Answer not enough') }
-export function Letters() {
-  const { s, d } = useApp(), t = useT(), now = Date.now(), [tab, setTab] = useState<'in' | 'out' | 'cc'>('in'), [sel, setSel] = useState<string | null>(null), [writing, setWriting] = useState(false), [text, setText] = useState('')
-  const [to, setTo] = useState('primary'), [subject, setSubject] = useState(''), [body, setBody] = useState(''), [urgent, setUrgent] = useState(false), [about, setAbout] = useState('')
-  const mine = s.letters.filter((x) => canSee(x, s.org)), tabs = { in: mine.filter((x) => x.to === s.org), out: mine.filter((x) => x.from === s.org), cc: mine.filter((x) => x.to !== s.org && x.from !== s.org) }
-  const x = (s.story ? (s.letters.find((y) => y.id === s.letterId) ?? s.letters[0]) : mine.find((y) => y.id === sel)) ?? null, ops = x ? letterOps(x, s.org, s.rank) : []
-  const org = (id: string) => (s.lang === 'en' ? ORGS[id].name.en : ORGS[id].name.ar), others = partiesOf(s).filter((o) => o !== s.org), dest = to === s.org ? others[0] : to
-  return <>
-    <h1><T ar="خطابات القطاعات والمديريات" en="Letters between sectors and directorates" /></h1>
-    {s.story ? null : <><ActingCard /><p className="small"><b><T x={ORGS[s.org].name} /></b> · {s.rank === 'manager' ? <T ar="مدير" en="Manager" /> : <T ar="موظف" en="Staff" />}</p>
-    <div className="grid"><Kpi x={l('وارد مفتوح', 'Open incoming')} v={tabs.in.filter(isOpen).length} /><Kpi x={l('متأخر', 'Overdue')} v={mine.filter((y) => isLate(y, now)).length} tone="red" /><Kpi x={l('ينتظر اعتمادي', 'Waiting for approval')} v={tabs.out.filter((y) => y.status === 'approval').length} tone="yellow" /></div></>}
-    <div className={s.story ? 'cols' : 'cols side'}>
-      {s.story ? null : <div className="stack">
-        <div className="row">{([['in', l('وارد', 'Incoming')], ['out', l('صادر', 'Outgoing')], ['cc', l('للعلم', 'Copies')]] as const).map(([k, n]) => <Btn key={k} kind="sm" x={l(`${n.ar} (${tabs[k].length})`, `${n.en} (${tabs[k].length})`)} pressed={tab === k} go={() => setTab(k)} />)}<Btn kind="sm fill" ar="خطاب جديد" en="New letter" go={() => { setWriting(true); setSel(null) }} /></div>
-        {tabs[tab].length ? tabs[tab].map((y) => <button type="button" key={y.id} className={`card pick ${isLate(y, now) ? 'edge-red' : ''}`} aria-pressed={x?.id === y.id} onClick={() => { setSel(y.id); setWriting(false); setText('') }}><div className="row between"><Pill tone={LS[y.status][0]} x={LS[y.status][1]} />{y.urgent ? <Pill tone="red" x={l('عاجل', 'Urgent')} /> : null}</div><b><T x={y.subject} /></b><span className="small muted">{org(y.from)} ← {org(y.to)}</span></button>) : <div className="card center muted"><T ar="لا توجد خطابات هنا" en="No letters here" /></div>}
-      </div>}
-      <div className="stack">
-        {writing && !s.story ? <form className="card" onSubmit={(e) => { e.preventDefault(); d({ t: 'letterNew', to: dest, subject: subject.trim(), body: body.trim(), urgent, fac: about || undefined }); setAbout(''); setWriting(false); setTab('out'); setSubject(''); setBody(''); setUrgent(false) }}><h2><T ar="خطاب جديد" en="New letter" /></h2>
-          <label className="field"><T ar="إلى" en="To" /><select value={dest} onChange={(e) => setTo(e.target.value)}>{others.map((o) => <option key={o} value={o}>{org(o)}</option>)}</select></label>
-          <label className="field"><T ar="بشأن منشأة (اختياري)" en="About a facility (optional)" /><select value={about} onChange={(e) => { const f = facOf(s, e.target.value); setAbout(e.target.value); if (f) { const b = affiliationAt(f, Date.now()).body; if (others.includes(b)) setTo(b) } }}><option value="">-</option>{s.facs.map((f) => <option key={f.id} value={f.id}>{s.lang === 'en' ? f.name.en : f.name.ar}</option>)}</select></label>{about ? <><Where fac={about} /><p className="small muted"><T ar="تُختار الجهة من تبعية المنشأة اليوم." en="The addressee follows the facility’s affiliation today." /></p></> : null}
-          <label className="field"><T ar="الموضوع" en="Subject" /><input value={subject} onChange={(e) => setSubject(e.target.value)} /></label><label className="field"><T ar="النص" en="Text" /><textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></label>
-          <label className="row"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} style={{ width: 24, height: 24 }} /><T ar="عاجل (الرد خلال يومين)" en="Urgent (reply within 2 days)" /></label>
-          <button className="btn fill" disabled={!subject.trim() || !body.trim()}><T ar="تقديم للاعتماد" en="Submit for approval" /></button></form> : null}
-        {x && !(writing && !s.story) ? <div className="card" data-focus>
-          <div className="row between"><span className="small muted">{x.no ? <N>{x.no}</N> : t(l('مسودة دون رقم', 'Draft, no number'))}</span><Pill tone={LS[x.status][0]} x={LS[x.status][1]} /></div>
-          <h1><T x={x.subject} /></h1><p><T x={x.body} /></p><Where fac={x.fac} ts={isOpen(x) ? undefined : x.trail[0].ts} body={x.fac && s.bodies.some((b) => b.id === x.to) ? x.to : undefined} />
-          <div className="line"><T ar="من" en="From" /><b>{org(x.from)}</b></div><div className="line"><T ar="إلى" en="To" /><b>{org(x.to)}</b></div>{x.cc.length ? <div className="line"><T ar="نسخة تلقائية" en="Automatic copy" /><b>{x.cc.map(org).join('، ')}</b></div> : null}
-          {x.due ? <div className="line"><T ar="آخر موعد للرد" en="Reply by" /><b><N>{day(x.due)}</N></b></div> : null}
-          {x.escalated ? <p className="pill red"><T ar="صُعّد إلى المستوى الأعلى" en="Escalated one level up" /></p> : null}{x.reply ? <div className="card green"><b><T ar="الرد" en="Reply" /></b><p>{x.reply}</p></div> : null}
-          {ops.includes('reply') ? <label className="field"><T ar="نص الرد" en="Reply text" /><textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} /></label> : null}
-          {ops.length ? <div className="row">{ops.map((o) => <Btn key={o} kind={o === 'return' || o === 'reopen' ? 'sm red' : 'sm fill'} x={OPS[o]} disabled={o === 'reply' && !text.trim()} go={() => { d({ t: 'letterOp', id: x.id, op: o, text: o === 'reply' ? text.trim() : undefined }); setText('') }} />)}</div> : <p className="small muted"><T ar="لا يوجد إجراء متاح لك الآن" en="No action is open to you right now" /></p>}
-          {isOpen(x) && !x.escalated ? <Btn kind="sm" ar="محاكاة: انقضت المهلة" en="Simulate: deadline passed" go={() => d({ t: 'letterLate', id: x.id })} /> : null}
-          <h3><T ar="خط سير الخطاب" en="Letter history" /></h3>{x.trail.map((e, i) => <div key={i} className="line small"><span>{t(e.who)}: {t(e.what)}</span><N>{day(e.ts)} {clock(e.ts)}</N></div>)}
-        </div> : null}
-        {!x && !writing ? <div className="card center muted"><T ar="اختر خطابًا أو اكتب خطابًا جديدًا" en="Choose a letter or write a new one" /></div> : null}
-      </div>
-    </div>
-  </>
-}
 
 export function Finale() {
   const { s } = useApp(), t = useT(), n = SERVICES.length - 1, on = (id: string) => s.touched.includes(id)

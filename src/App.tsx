@@ -21,7 +21,9 @@ import { Acting, hasPeople, hasSim, VISIT } from './picks'
 import { inRole } from './roles'
 import { Icon } from './Icon'
 import { Controls, Hub, Staff, Views } from './screensHub'
-import { Audit, Claims, Finale, Letters, Ministry, Questions, Service, Unit } from './screensGov'
+import { Audit, Claims, Finale, Ministry, Questions, Service, Unit } from './screensGov'
+import { clearFiles } from './files'
+import { Letters } from './screensMail'
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { load, save } from './storage'
 import { resolve, STORIES } from './stories'
@@ -41,7 +43,7 @@ import { BACK, backOf, Btn, Ctx, Pulse, T, useApp } from './ui'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
-  family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(28), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('المخاطبات', 'Correspondence'),
+  family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(28), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
   hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
 }
 Object.assign(TITLE, { cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: dep(27), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), services: l('كل الخدمات', 'All services'), stories: l('القصص', 'Stories'), tree: l('هيكل الوزارة', 'Ministry structure'), 'svc-claims': l('مطالبات التأمين', 'Insurance claims'), legal: l('الأساس القانوني', 'Legal basis'), 'svc-supply': l('الإمداد والتموين', 'Supply chain') } satisfies Partial<Record<Screen, L>>)
@@ -58,7 +60,7 @@ function Settings({ close }: { close: () => void }) {
   return <Sheet title={l('القائمة', 'Menu')} close={close}>
     <div className="stack"><b><T ar="اللغة" en="Language" /></b><div className="row" role="group" aria-label="Language">{([['ar', 'العربية'], ['en', 'English'], ['both', 'العربية + English']] as [Lang, string][]).map(([k, n]) => <Btn key={k} kind="sm" x={l(n, n)} pressed={s.lang === k} go={() => d({ t: 'lang', lang: k })} />)}</div></div>
     <div className="stack"><b><T ar="حجم الخط" en="Text size" /></b><div className="row"><Btn kind="sm" ar="عادي" en="Normal" pressed={!s.big} go={() => d({ t: 'big', on: false })} /><Btn kind="sm" ar="كبير" en="Large" pressed={!!s.big} go={() => d({ t: 'big', on: true })} /></div></div>
-    <div className="stack"><b><T ar="بيانات التجربة" en="Demo data" /></b><div><Btn kind="sm red" ar="امسحها وابدأ من جديد" en="Clear it and start over" go={() => { d({ t: 'reset' }); close() }} /></div></div>
+    <div className="stack"><b><T ar="بيانات التجربة" en="Demo data" /></b><div><Btn kind="sm red" ar="امسحها وابدأ من جديد" en="Clear it and start over" go={() => { void clearFiles(); d({ t: 'reset' }); close() }} /></div></div>
   </Sheet>
 }
 function Sheet({ title, close, children }: { title: L; close: () => void; children: ReactNode }) {

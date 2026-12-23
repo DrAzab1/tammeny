@@ -46,7 +46,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
   ] },
   { name: l('الإدارة والتخطيط', 'Administration and planning'), xs: [
     { to: 'hub', i: 'hub', name: l('المعاملات', 'Requests'), sub: l('معاملات وتقارير وتوجيهات بمواعيدها', 'Requests, reports and directives with due dates') },
-    { to: 'letters', i: 'letters', name: l('المخاطبات', 'Correspondence'), sub: l('خطابات بين القطاعات والمديريات', 'Letters between sectors and directorates') },
+    { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين القطاعات والمديريات', 'Letters between sectors and directorates') },
     { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
     { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
     { to: 'flows', i: 'flows', name: l('سير العمل لكل إدارة', 'Each department’s workflow'), sub: l('خطوات المعاملة ومراجعتها واعتمادها', 'Request steps, their review and approval') },

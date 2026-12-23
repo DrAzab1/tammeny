@@ -7,7 +7,7 @@ import { deskOf } from './suggest'
 import { Btn, day, N, Pill, T, useApp } from './ui'
 
 const BASE: [IconName, L][] = [['card', l('هوية واحدة للمريض', 'One patient identity')], ['master', l('نموذج بيانات واحد', 'One data model')], ['plug', l('معيار تبادل واحد', 'One exchange standard')], ['log', l('سجل مختوم واحد', 'One sealed log')], ['gov', l('قواعد حوكمة واحدة', 'One set of governance rules')]]
-const PARTS: [IconName, L, Screen][] = [['visits', l('المتابعة المنزلية', 'Home follow-up'), 'doctor'], ['hospital', l('المستشفى والوحدة', 'Hospital and unit'), 'hospital'], ['rx', l('الروشتات', 'Prescriptions'), 'rx'], ['refer', l('الإحالات', 'Referrals'), 'refer'], ['samples', l('العينات', 'Samples'), 'samples'], ['cover', l('المطالبات', 'Claims'), 'cover'], ['letters', l('المخاطبات', 'Correspondence'), 'letters'], ['staff', l('القوى العاملة', 'Workforce'), 'hr'], ['supply', l('الإمداد', 'Supply'), 'svc-supply']]
+const PARTS: [IconName, L, Screen][] = [['visits', l('المتابعة المنزلية', 'Home follow-up'), 'doctor'], ['hospital', l('المستشفى والوحدة', 'Hospital and unit'), 'hospital'], ['rx', l('الروشتات', 'Prescriptions'), 'rx'], ['refer', l('الإحالات', 'Referrals'), 'refer'], ['samples', l('العينات', 'Samples'), 'samples'], ['cover', l('المطالبات', 'Claims'), 'cover'], ['letters', l('البريد', 'Mail'), 'letters'], ['staff', l('القوى العاملة', 'Workforce'), 'hr'], ['supply', l('الإمداد', 'Supply'), 'svc-supply']]
 /** One foundation, with the modules plugged into it. */
 export function Built() {
   const { d } = useApp()

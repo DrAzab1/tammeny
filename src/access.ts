@@ -1,7 +1,10 @@
 import { capNow, capOf, colleague, DEMO_ALL, fileOwner, placeOfBody, playerOf, workerIn, writerFor, type Cap, type Kind } from './accounts'
 import { holder, type Role } from './flow'
 import { halt, no } from './kit'
-import { leadOf, make, nameOfPerson } from './people'
+import { heldBy, partyOf, placeOfParty, type Letter } from './letters'
+import { count } from './count'
+import { leadOf, limitOf, make, nameOfPerson } from './people'
+import { heads, rightsOf } from './powers'
 import { l } from './rules'
 import { grantFor, within } from './seats'
 import type { Action, Screen, State } from './state'
@@ -36,9 +39,9 @@ export const ACTS: Record<Action['t'], Who> = {
   // Insurance
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
-  letterNew: STAFF, letterOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
+  letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
   ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, reqNew: [...LEAD, 'office'], reqOp: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
-  reportSend: [...LEAD, 'office'], reportRule: LEAD, directiveNew: LEAD, directiveOp: [...LEAD, 'office'], rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
+  reportSend: [...LEAD, 'office'], reportRule: LEAD, directiveNew: ['minister'], directiveOp: [...LEAD, 'office'], rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   flowSave: NET, flowSubmit: NET, flowReview: NET, flowPublish: NET,
   // Structure, master data and audit
@@ -53,22 +56,43 @@ const mine = (c: Cap, b: unknown) => outside(b) || c.body === b
 /** Internal audit opens a record only while a case about it is open. */
 export const caseFor = (s: State, pid: string) => s.cases.some((c) => c.status === 'open' && (c.pid === pid || s.readings.some((r) => r.pid === pid && s.claims.some((k) => k.id === c.claim && k.rid === r.id))))
 
+/** The level decides too: two managers of different rank do not open or approve the same things. */
+const MAPS: Screen[] = ['healthmap', 'svc-map', 'ministry', 'overview'], PLANS = ['actNew', 'actLink', 'actCost', 'actLine', 'planSend', 'dealNew', 'dealOffer', 'dealAmend', 'dealExt', 'dealStep', 'dealPay', 'dealShift', 'spend', 'indSet'], PLACING = ['seatNew', 'seatHere', 'seatScore']
+const ranked = (c: Cap) => c.lead || c.kind === 'aide'
+const letterOf = (s: State, id: unknown): Letter | undefined => (id === '@' ? s.letters[0] : s.letters.find((y) => y.id === id))
+/** Units whose mail this account may handle: its own, and those it holds a delegation for. */
+const inBox = (s: State, c: Cap, m: Letter) => [m.from, m.to, heldBy(m).party, ...m.cc].some((p) => p === partyOf(c.place) || (!!placeOfParty(p) && !!grantFor(s, c.id, placeOfParty(p)!, Date.now())))
+/** The last approval of an amount must come from someone whose limit covers it. */
+export function overLimit(s: State, c: Cap, a: Action): number | null {
+  if (a.t !== 'txAct' || a.op !== 'ok') return null
+  const t = txOf(s, a.id), st = t?.steps[t.at]
+  if (!t?.amount || st?.verb !== 'approve' || t.steps.slice(t.at + 1).some((x) => x.verb === 'approve')) return null
+  const limit = Math.max(limitOf(c.id), ...s.grants.filter((g) => g.to === c.id && g.start <= Date.now() && g.end > Date.now()).map((g) => limitOf(g.from)))
+  return t.amount > limit ? limit : null
+}
+
 /** Whether this account may do this now. The unit and the capacity count, not only the post. */
 export function may(s: State, c: Cap, a: Action): boolean {
   const x = a as unknown as Any, who = ACTS[a.t]
   if (who !== 'all' && !who.includes(c.kind)) return false
+  const r = ranked(c) ? rightsOf(c.id) : null
+  if (r && PLANS.includes(x.t) && r.plan !== 'do' && r.plan !== 'ok') return false
+  if (r && PLACING.includes(x.t) && r.people !== 'ok') return false
   switch (x.t) {
+    case 'rec': return !!r?.map && r.order
+    case 'wfApprove': return !!r?.sign
     case 'hub': return !x.role || c.roles.includes(x.role as Role)
     case 'seat': return (!x.org || x.org === c.org) && (!x.rank || x.rank === c.rank || c.rank === 'manager')
     case 'hosp': return (!x.dept || x.dept === c.dept) && (!x.person || c.id === colleague(c.id, x.person as number))
     case 'hr': return !x.me || x.me === c.emp
     case 'me': return !x.pid || x.pid === c.pid
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return !h || c.roles.includes(h) }
-    case 'letterOp': { const m = x.id === '@' ? s.letters[0] : s.letters.find((y) => y.id === x.id); return !m || m.from === c.org || m.to === c.org }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h)) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
+    case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
     case 'directiveOp': return x.op === 'ok' || x.op === 'back' ? c.org === 'minister' : x.org === c.org
     case 'directiveNew': return c.org === 'minister'
-    case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return mine(c, x.from) || (!!p && c.lead && within(p, c.place)) }
+    case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return !!r?.order && heads(c.id, c.place) && (mine(c, x.from) || (!!p && within(p, c.place))) }
     case 'ordOp': case 'reqOp': return mine(c, x.as)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return mine(c, `n${x.as as number}`)
     default: return true
@@ -84,7 +108,8 @@ function named(s: State, a: Action): string | null {
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? playerOf(h) : null }
-    case 'letterOp': { const m = x.id === '@' ? s.letters[0] : s.letters.find((y) => y.id === x.id); return m ? writerFor(['sent', 'received', 'assigned'].includes(m.status) ? m.to : m.from, 'manager') : null }
+    case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
+    case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
     case 'directiveOp': return writerFor(x.op === 'ok' || x.op === 'back' ? 'minister' : (x.org as string), 'manager')
     case 'directiveNew': return 'minister@top'
     case 'ordNew': return lead(x.from)
@@ -98,7 +123,7 @@ export function userFor(s: State, a: Action): string | null {
   const first = named(s, a)
   return [first, ...DEMO_ALL].find((id) => id && may(s, capOf(s, id), a)) ?? null
 }
-export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind))
+export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
 /** Who to sign in as for a screen this account cannot open. */
 const HOSTS: Partial<Record<Screen, string>> = { me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
@@ -114,6 +139,8 @@ export function gate(s: State, a: Action, now: number): { s: State; end: boolean
   }
   if (!c || a.t === 'sign') return open
   if (may(s, c, a)) {
+    const cap = overLimit(s, c, a)
+    if (cap !== null) { const t = txOf(s, (a as unknown as Any).id)!, up = DEMO_ALL.find((id) => { const y = capOf(s, id); return y.roles.includes(holder(t)!) && y.lead && limitOf(id) >= t.amount! }) ?? null; return { s: { ...halt(s, now, nameOfPerson(c.id), no('limit', `المبلغ أكبر من حدّك: ${count(cap, 'pound').ar}`, `Above your limit: ${count(cap, 'pound').en}`)), pass: up }, end: true } }
     const h = a.t === 'txAct' ? holder(txOf(s, a.id)!) : null, part = h ?? (['preAsk', 'billSend', 'billFix'].includes(a.t) ? 'hospital' : null)
     return part && part !== s.role && c.roles.includes(part) ? { s: { ...s, role: part }, end: false } : open
   }

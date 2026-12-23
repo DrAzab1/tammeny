@@ -70,7 +70,10 @@ export function LogList({ filter }: { filter?: (who: L) => boolean }) {
 export const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 /** When the app was opened. Enough for validity and due dates, and stable while rendering. */
 export const NOW = Date.now()
-export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
+export const day = (ts: number) => {
+  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar', d = new Date(ts).toLocaleDateString(ar ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: ar ? 'long' : 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
+  return ar ? `\u2067${d}\u2069` : d
+}
 /** Points the way the text is read. */
 export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 

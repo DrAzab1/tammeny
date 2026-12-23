@@ -9,7 +9,8 @@ import { CONTROLS, type Control } from './controls'
 import { count } from './count'
 import { budgetLeft, holder, isLateTx, ROLES, VERBS, type Role, type Tx } from './flow'
 import { ITEMS } from './hospital'
-import { ORGS } from './letters'
+import { ORGS, type Attach } from './letters'
+import { FileField, FileList } from './screensMail'
 import { partiesOf } from './master'
 import { LEVELS, nodeOf, NODES, OWNER, SEAT, SHIFT } from './org'
 import { chartOf, type HubTab } from './platform'
@@ -67,12 +68,13 @@ function NewTx() {
 
 const R_ST: Record<Report['status'], [string, L]> = { due: ['yellow', l('مطلوب', 'Due')], sent: ['blue', l('تحت المراجعة', 'In review')], ok: ['green', l('مقبول', 'Accepted')], back: ['red', l('مُعاد', 'Returned')] }
 function ReportCard({ r }: { r: Report }) {
-  const { s, d } = useApp(), def = REPORTS.find((x) => x.id === r.def)!, [v, setV] = useState<Record<string, string>>(Object.fromEntries(Object.entries(r.values).map(([k, n]) => [k, String(n)]))), [why, setWhy] = useState(''), fill = r.org === s.org && ['due', 'back'].includes(r.status), rule = def.to === s.org && r.status === 'sent', nums = Object.fromEntries(def.fields.map((f) => [f.id, v[f.id] ? +v[f.id] : NaN])), typed = def.fields.every((f) => v[f.id]), bad = fill && typed ? reportProblems(r, nums, why) : []
+  const { s, d } = useApp(), def = REPORTS.find((x) => x.id === r.def)!, [v, setV] = useState<Record<string, string>>(Object.fromEntries(Object.entries(r.values).map(([k, n]) => [k, String(n)]))), [why, setWhy] = useState(''), [files, setFiles] = useState<Attach[]>([]), fill = r.org === s.org && ['due', 'back'].includes(r.status), rule = def.to === s.org && r.status === 'sent', nums = Object.fromEntries(def.fields.map((f) => [f.id, v[f.id] ? +v[f.id] : NaN])), typed = def.fields.every((f) => v[f.id]), bad = fill && typed ? reportProblems(r, nums, why) : []
   return <div className="card"><div className="row between"><h3><T x={def.name} /></h3><Pill tone={R_ST[r.status][0]} x={R_ST[r.status][1]} /></div><p className="small muted"><T x={ORGS[r.org].name} /><To /><T x={ORGS[def.to].name} /> · <T x={def.every} /> · <N>{day(r.due)}</N></p>{r.note ? <p className="small"><b>{r.note}</b></p> : null}
     {def.fields.map((f) => fill && !f.auto ? <label key={f.id} className="field"><T ar={`${f.name.ar} (المرة السابقة ${r.last[f.id] ?? '-'})`} en={`${f.name.en} (last time ${r.last[f.id] ?? '-'})`} /><input inputMode="numeric" value={v[f.id] ?? ''} onChange={(e) => setV({ ...v, [f.id]: e.target.value.replace(/\D/g, '') })} /></label> : <div key={f.id} className="line small"><span><T x={f.name} />{f.auto ? <> <Pill x={l('من الخدمة مباشرة', 'Straight from the service')} /></> : null}</span><b><N>{r.values[f.id] ?? '-'}</N></b></div>)}
     {bad.map((b, i) => <p key={i} className="small"><Icon n="warn" size={16} /> <T x={b} /></p>)}
     {fill || rule ? <label className="field"><T x={fill ? l('شرح أي فرق كبير', 'Explain any big change') : l('سبب الإرجاع إن أرجعته', 'Reason, if returning')} /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
-    {fill ? <Btn kind="sm fill" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'reportSend', id: r.id, values: nums, why })} /> : null}
+    {fill ? <FileField xs={files} set={setFiles} to={def.to} /> : <FileList xs={r.files ?? []} />}
+    {fill ? <Btn kind="sm fill" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'reportSend', id: r.id, values: nums, why, files })} /> : null}
     {rule ? <div className="row"><Btn kind="sm fill" ar="اقبل" en="Accept" go={() => d({ t: 'reportRule', id: r.id, ok: true, note: '' })} /><Btn kind="sm red" ar="أرجعه" en="Return" go={() => d({ t: 'reportRule', id: r.id, ok: false, note: why })} /></div> : null}</div>
 }
 function Reports() {

@@ -88,7 +88,7 @@ export const DEMO: Record<Door, string[]> = {
   ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
   give: ['famdoc@f:tun', 'dentist@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
   work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107'],
-  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
+  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
 }
 /** The entry each person belongs to: those who treat patients, those who hold a leading post, and everyone else by place. */
 export function doorOf(id: string): Door {
@@ -108,7 +108,7 @@ const DEPT_POST: Record<string, string> = { unit: 'famdoc@f:tun', dental: 'denti
 export const workerIn = (dept: string) => DEPT_POST[dept] ?? make('doctor', 'f:mal', dept)
 const ORG_LEAD: Record<string, string> = { minister: 'head@n6', primary: 'head@n3', curative: 'head@n1', preventive: 'head@n2', audit: 'head@n28', digital: 'head@n24', smc: 'head@n9', mental: 'head@n10', dirA: 'under@gov:dma', dirB: 'under@gov:dmb', disA1: 'dhead@ds:a1', disA2: 'dhead@ds:a2' }
 const ORG_STAFF: Record<string, string> = { minister: 'spec@n6', primary: 'spec@n3', curative: 'spec@n1', preventive: 'spec@n2', audit: 'auditor@n28', digital: 'spec@n24', smc: 'spec@n9', mental: 'spec@n10', dirA: 'gspec@gov:dma', dirB: 'gspec@gov:dmb', disA1: 'stat@ds:a1', disA2: 'stat@ds:a2', uhia: 'reviewer@b:uhia' }
-export const writerFor = (org: string, rank: Rank): string | null => (rank === 'staff' && ORG_STAFF[org]) || ORG_LEAD[org] || (['uhia', 'hio', 'gothi', 'cco', 'eha'].includes(org) ? leadOf(`b:${org}`) : null)
+export const writerFor = (org: string, rank: Rank): string | null => (rank === 'staff' && ORG_STAFF[org]) || ORG_LEAD[org] || (/^(n\d|gov:|ds:|f:|b:)/.test(org) ? leadOf(org) : null) || (['uhia', 'hio', 'gothi', 'cco', 'eha'].includes(org) ? leadOf(`b:${org}`) : null)
 export const fileOwner = (emp: string) => Object.keys(FILES).find((k) => FILES[k] === emp) ?? null
 
 /** Signing in sets every screen for this person: their part, their body, their department and their own file. */

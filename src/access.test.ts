@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { capNow, capOf, DEMO, DEMO_ALL, doorOf, face, SAME, type Kind } from './accounts'
 import { ACTS, caseFor, may, opens, SCREENS, userFor } from './access'
 import { reduce } from './engine'
+import { partyOf } from './letters'
 import { teamOf } from './people'
 import { loadRef } from './ref'
 import { JOB_GROUPS } from './roles'
@@ -44,9 +45,9 @@ describe('demo users', () => {
   })
   it('lets each person finish one piece of work of their own', () => {
     for (const id of DEMO_ALL) {
-      const s = as(id), c = capNow(s)!, a: Action = c.pid ? { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: c.pid } } : { t: 'letterNew', to: c.org === 'audit' ? 'curative' : 'audit', subject: 'طلب بيان', body: 'نص توضيحي', urgent: false }, y = reduce(s, a, T0)
+      const s = as(id), c = capNow(s)!, a: Action = c.pid ? { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: c.pid } } : { t: 'letterNew', to: partyOf(c.place) === 'audit' ? 'curative' : 'audit', subject: 'طلب بيان', body: 'نص توضيحي', urgent: false }, y = reduce(s, a, T0)
       expect(y.stop, id).toBeNull(); expect(c.pid ? y.tx.length - s.tx.length : y.letters.length - s.letters.length, id).toBe(1)
-      if (!c.pid) expect(y.letters.find((x) => !s.letters.some((k) => k.id === x.id))!.from, id).toBe(c.org)
+      if (!c.pid) expect(y.letters.find((x) => !s.letters.some((k) => k.id === x.id))!.from, id).toBe(partyOf(c.place))
     }
   })
   it('keeps one person under one name in both capacities', () => {

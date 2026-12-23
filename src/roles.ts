@@ -1,6 +1,7 @@
 import { capNow } from './accounts'
 import type { IconName } from './Icon'
 import { ITEMS } from './hospital'
+import { rightsOf } from './powers'
 import { below } from './relations'
 import { l, type L } from './rules'
 import type { Action, Screen, State } from './state'
@@ -26,10 +27,11 @@ const step = (ar: string, en: string, to: Screen, run: Action[] = [], more: Pick
 const does = (...ts: string[]): Step['by'] => (a) => ts.includes(a.t)
 const hosp = (dept: string, pid: string, tab: 'sum' | 'ask'): Action => ({ t: 'hosp', dept, pid, tab }), at = (dept: string): Action => ({ t: 'hosp', dept, tab: 'ask' }), hub = (role: State['role'], tab: State['tab'] = 'mine', sel: string | null = null): Action => ({ t: 'hub', role, tab, sel })
 const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee file', 'hr', { t: 'hr', me, view: 'me' })]
-const mail = (org: string, rank: 'manager' | 'staff') => go('letters', 'المخاطبات', 'Correspondence', 'letters', { t: 'seat', org, rank })
-const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples'), letters = mail('dirA', 'staff')
+const letters = go('letters', 'البريد', 'Mail', 'letters')
+const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
+const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 /** An emergency opening for the auditor to look at, made only when there is none yet. */
 const opened = (s: State): Action[] => (s.cases.some((c) => c.kind === 'tip' && c.text.en.startsWith('Review emergency access')) ? [] : [...(s.acct ? [{ t: 'sign', id: 'doctor@f:mal/er', quiet: true } as Action] : []), hosp('er', 'p4', 'sum'), { t: 'glass', why: 'مريض فاقد الوعي (مثال)' }, ...(s.acct ? [{ t: 'sign', id: s.acct, quiet: true } as Action] : [])])
@@ -66,18 +68,18 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('hub', 'معاملاتي', 'My requests to handle', 'hub', hub('budget'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')], file: mine('W-08') } },
     { id: 'insurer', i: 'insurer', name: l('مراجع التأمين', 'Insurance reviewer'), stories: ['fraud'],
       start: [step('افتح المطالبات', 'Open the claims', 'claims'), step('راجع الأختام', 'Review the stamps', 'claims', [], { see: 'C-104234' }), step('اتخذ القرار', 'Make the decision', 'claims', [], { see: 'C-104234', by: does('examined', 'answer') })],
-      menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [mail('uhia', 'manager')] } },
+      menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [letters] } },
   ] },
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],
       start: [step('راجع ما ينتظر اعتمادك', 'Review what awaits your approval', 'hub', [hub('head')]), step('افتح المؤشرات', 'Open the indicators', 'kpis'), orders],
-      menu: { today: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('head')), mail('dirA', 'manager')], team: [go('hr', 'فريقي', 'My team', 'hr', { t: 'hr', me: 'W-10', view: 'board' }), go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff'), between, go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis')], requests: [flows], file: mine('W-10') } },
+      menu: { today: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('head')), letters], team: [go('hr', 'فريقي', 'My team', 'hr', { t: 'hr', me: 'W-10', view: 'board' }), go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff'), between, go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis')], requests: [flows], file: mine('W-10') } },
     { id: 'aide', i: 'manager', name: l('معاون الوزير', 'Aide to the Minister'), stories: ['plan'],
-      start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters', [{ t: 'seat', org: 'minister', rank: 'manager' }]), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
-      menu: { today: [mail('minister', 'manager'), go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
+      start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
+      menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
       start: [step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
-      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, legal], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), mail('minister', 'manager')] } },
+      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, legal], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
@@ -98,7 +100,9 @@ export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 
 /** The three steps for the person signed in. Whoever has no unit below starts with the team instead of a directive. */
 export function stepsOf(s: State): Step[] {
   const xs = jobOf(s.job)?.start ?? [], c = capNow(s)
-  return c && s.job === 'manager' ? xs.map((x) => (x === orders && !below(s, c.body, Date.now()).length ? team : x)) : xs
+  if (!c || s.job !== 'manager') return xs
+  const r = rightsOf(c.id)
+  return xs.map((x) => (x !== orders || (r.order && below(s, c.body, Date.now()).length) ? x : r.circ ? circular : team))
 }
 /** The person came in through their role, so the screen is already set for them. */
 export const inRole = (s: State) => !!s.job && s.via === 'roles'

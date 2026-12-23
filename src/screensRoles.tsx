@@ -3,7 +3,8 @@ import { hostOf, NO_ACCESS, opens } from './access'
 import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from './accounts'
 import { holder } from './flow'
 import { Icon, type IconName } from './Icon'
-import { letterOps } from './letters'
+import { actorOf, owes, waiting } from './mail'
+import { MyPowers } from './screensPowers'
 import { NODES } from './org'
 import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
 import { DISTRICTS, SAMPLE_GOVS } from './places'
@@ -77,7 +78,7 @@ export function blocks(s: State, c: Cap): Block[] {
     const ch = s.charts[c.pid], file = (tab: 'services' | 'home' | 'record' | 'privacy'): Entry['run'] => [{ t: 'whom', whom: 'self' }, { t: 'me', tab }]
     return [{ i: 'me', name: l('احجز خدمة', 'Book a service'), n: null, go: { to: 'me', run: file('services') } }, { i: 'papers', name: l('مواعيدي ووثائقي', 'Dates and documents'), n: null, go: { to: 'me', run: file('home') } }, { i: 'heart', name: l('ملفي', 'My record'), n: null, go: { to: 'me', run: file('record') } }, { i: 'sms', name: l('رسائلي', 'My messages'), n: s.msgs.filter((m) => m.pid === c.pid).length, go: { to: 'sms' } }, { i: 'privacy', name: l('من فتح ملفي', 'Who opened my record'), n: s.views.filter((v) => v.pid === c.pid).length || (ch ? null : 0), go: { to: 'me', run: file('privacy') } }]
   }
-  const wait = s.tx.filter((x) => { const h = holder(x); return h && c.roles.includes(h) }).length, mail = s.letters.filter((x) => letterOps(x, c.org, c.rank).length).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
+  const wait = s.tx.filter((x) => { const h = holder(x); return h && c.roles.includes(h) }).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [
     c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: s.claims.filter((x) => ['hold', 'asked', 'review'].includes(x.status)).length, go: { to: 'claims' }, hot: true } : { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
     { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
@@ -96,6 +97,7 @@ function Desk({ c }: { c: Cap }) {
     <div className="desk">{tiles.map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>
     {at === null ? null : <p className="small muted"><T ar="المرضى بالمستشفى الآن:" en="Patients in the hospital now:" /> {((n) => typeof n === 'number' ? <N>{n}</N> : <T x={n} />)(hide(at))}. <T ar="دون أسماء." en="Without names." /></p>}
     <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>
+    {c.pid ? null : <MyPowers id={c.id} />}
     {xs.length ? <section className="stack"><h2><T ar="خدمات أخرى" en="Other services" /></h2><Menu xs={xs} /></section> : null}
     <section className="stack"><h2><T ar="شاهد مثالًا" en="See an example" /></h2><StoryList ids={job.stories} /></section>
   </>

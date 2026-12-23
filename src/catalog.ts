@@ -1,3 +1,4 @@
+import type { Attach } from './letters'
 import { INVOICED, parseStep, type TxType } from './flow'
 import { OWNER } from './org'
 import { l, type L } from './rules'
@@ -162,7 +163,7 @@ export const REPORTS: ReportDef[] = [
   { id: 'safety', name: l('سلامة المرضى والعدوى', 'Patient safety and infection'), to: 'curative', every: MONTH, fields: [F('adm', 'دخول المستشفى', 'Admissions', { auto: true }), F('inf', 'عدوى مكتسبة', 'Hospital infections', { within: 'adm' }), F('inc', 'حوادث سلامة', 'Safety incidents', { within: 'adm' })] },
   { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'audit', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
 ]
-export interface Report { id: string; def: string; org: string; due: number; status: 'due' | 'sent' | 'ok' | 'back'; last: Record<string, number>; values: Record<string, number>; why?: string; note?: string }
+export interface Report { id: string; def: string; org: string; due: number; status: 'due' | 'sent' | 'ok' | 'back'; last: Record<string, number>; values: Record<string, number>; why?: string; note?: string; files?: Attach[] }
 
 /** Numbers are checked before anyone reads them: complete, possible, and explained when they jump. */
 export function reportProblems(x: Report, values: Record<string, number>, why: string): L[] {

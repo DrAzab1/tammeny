@@ -90,7 +90,7 @@ export function settle(s: State, now: number): State {
     const lines: L[] = [], to = d.p.to, name = bodyName(st, to), said = (from: string) => l(`نُقل من ${bodyName(st, from).ar} إلى ${name.ar} بالقرار ${d.p.no}`, `Moved from ${bodyName(st, from).en} to ${name.en}, decision ${d.p.no}`)
     const old = (id: string) => { const f = facOf(st, id)!; return f.aff[f.aff.findIndex((a) => a.no === d.p.no && a.body === to) - 1]?.body ?? f.aff[0].body }
     const letters = st.letters.map((x): Letter => {
-      if (!x.fac || !d.p.facs.includes(x.fac) || !['approval', 'returned', 'sent', 'received', 'assigned'].includes(x.status)) return x
+      if (!x.fac || !d.p.facs.includes(x.fac) || !['draft', 'approval', 'returned', 'sent', 'received', 'assigned', 'answer', 'asked'].includes(x.status)) return x
       const was = old(x.fac), side = x.to === was ? 'to' : x.from === was ? 'from' : null
       if (!side) return x
       const what = said(was), other = side === 'to' ? x.from : x.to
@@ -98,7 +98,7 @@ export function settle(s: State, now: number): State {
       const trail = [...x.trail, { ts: now, who: l('النظام', 'System'), what }]
       if (other === to) return { ...x, status: 'closed', due: null, trail: [...trail, { ts: now, who: l('النظام', 'System'), what: l('إغلاق: صار الطرفان جهة واحدة', 'Closed: both parties are now one body') }] }
       const y = { ...x, [side]: to }
-      return { ...y, cc: ccFor(y.from, y.to), status: side === 'to' && ['received', 'assigned'].includes(x.status) ? 'sent' : x.status, trail }
+      return { ...y, cc: ccFor(y.from, y.to), status: side === 'to' && ['received', 'assigned', 'answer', 'asked'].includes(x.status) ? 'sent' : x.status, trail, ...(side === 'to' ? { pend: undefined, hold: x.no ? [{ party: to, since: now, due: x.due }] : [] } : {}) }
     })
     const tx = st.tx.map((x) => {
       if (!x.fac || !d.p.facs.includes(x.fac) || !holder(x)) return x

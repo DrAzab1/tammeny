@@ -10,7 +10,7 @@ import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
 import { addAllergy, arrive, breakGlass, confirmOld, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
-import { ORGS } from './letters'
+import { badFiles, ORGS, type Attach } from './letters'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -27,7 +27,7 @@ export type PlatformAction =
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null }
   | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string }
-  | { t: 'reportSend'; id: string; values: Record<string, number>; why: string } | { t: 'reportRule'; id: string; ok: boolean; note: string }
+  | { t: 'reportSend'; id: string; values: Record<string, number>; why: string; files?: Attach[] } | { t: 'reportRule'; id: string; ok: boolean; note: string }
   | { t: 'directiveNew'; text: string; to: string[] } | { t: 'directiveOp'; id: string; org: string; op: 'ack' | 'done' | 'ok' | 'back'; proof?: string }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
@@ -220,8 +220,9 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (r.org !== s.org) return stopped(refuse('access', `هذا التقرير مسئولية ${ORGS[r.org].name.ar}`, `This report belongs to: ${ORGS[r.org].name.en}`), who)
       const bad = reportProblems(r, x.values, x.why)
       if (bad.length) return stopped(refuse('report', bad.map((b) => b.ar).join('. '), bad.map((b) => b.en).join('. ')), who)
-      const def = REPORTS.find((d) => d.id === r.def)!
-      return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: 'sent', values: x.values, why: x.why.trim() || undefined } : y)) }, who, l(`رفع تقرير: ${def.name.ar}`, `Report sent: ${def.name.en}`))
+      const def = REPORTS.find((d) => d.id === r.def)!, file = badFiles(x.files ?? [], false, def.to)
+      if (file) return stopped(file, who)
+      return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: 'sent', values: x.values, why: x.why.trim() || undefined, files: x.files } : y)) }, who, l(`رفع تقرير: ${def.name.ar}`, `Report sent: ${def.name.en}`))
     }
     case 'reportRule': {
       const r = s.reports.find((y) => y.id === x.id), def = REPORTS.find((d) => d.id === r?.def), who = ORGS[s.org].name

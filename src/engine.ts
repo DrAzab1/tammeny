@@ -1,7 +1,9 @@
 import { gate, shown } from './access'
 import { FOLLOW_UP, RULES } from './config'
 import { count } from './count'
-import { escalate, newLetter, ORGS, step } from './letters'
+import { ORGS } from './letters'
+import { post, settleLetters } from './mail'
+import { syncSites } from './people'
 import { note, type Chart } from './hospital'
 import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
@@ -44,7 +46,6 @@ function base(s0: State, a: Action, now: number): State {
   const toChart = (pid: string, f: (c: Chart) => Chart) => set({ charts: { ...s.charts, [pid]: f(chartOf(s, pid)) } })
   const uid = (p: string) => { set({ seq: s.seq + 1 }); return `${p}${s.seq}` }
   const openCase = (kind: Case['kind'], by: string, text: L, c?: string) => { const id = uid('q'); set({ cases: [{ id, kind, by, text, claim: c, status: 'open' }, ...s.cases] }) }
-  const letterNo = () => `2026/${1091 + s.seq}`
 
   /** Send a reading to everyone who needs it. Safe to call again as the reading changes. */
   const publish = (rid: string) => {
@@ -103,7 +104,7 @@ function base(s0: State, a: Action, now: number): State {
     }
     case 'lang': set({ lang: a.lang }); break
     case 'toast': set({ toast: a.toast ? { ...a.toast, id: s.seq + 1 } : null, seq: s.seq + 1 }); break
-    case 'reset': { const i = initial(s.lang, now); return { ...i, sim: { ...i.sim, camera: s.sim.camera }, big: s.big, seq: s.seq + 1 } }
+    case 'reset': { const i = initial(s.lang, now); syncSites(i.facs); return { ...i, sim: { ...i.sim, camera: s.sim.camera }, big: s.big, seq: s.seq + 1 } }
     case 'sim': {
       const wasOffline = !s.sim.online
       set({ sim: { ...s.sim, ...a.patch } })
@@ -277,11 +278,10 @@ function base(s0: State, a: Action, now: number): State {
 
     case 'tryPay': { const c = getClaim(a.id); log(WHO.insurer, `محاولة دفع ${a.id}: مرفوضة`, `Tried to pay ${a.id}: refused`); toast('red', `لا تحقق، لا دفع. ${c.reason?.ar ?? ''}`, `No verification, no payment. ${c.reason?.en ?? ''}`); break }
     case 'ask': if (getClaim(a.id).status === 'hold') { claim(a.id, { status: 'asked', question: a.q })
-      const x = newLetter(uid('m'), { from: 'uhia', to: getClaim(a.id).site.en === PLACE.ps.en ? 'dirB' : 'disA1', subject: l(`طلب توضيح على المطالبة ${a.id}`, `Question about claim ${a.id}`), body: l(a.q, a.q), urgent: true, link: `claim:${a.id}` }, now)
-      set({ letters: [step(x, 'approve', 'uhia', 'manager', letterNo(), now)!, ...s.letters] }); touch('letters')
+      s = post(s, { from: 'uhia', to: getClaim(a.id).site.en === PLACE.ps.en ? 'dirB' : 'disA1', subject: l(`طلب توضيح على المطالبة ${a.id}`, `Question about claim ${a.id}`), body: l(a.q, a.q), urgent: true, link: `claim:${a.id}` }, now)
       log(WHO.insurer, `طلب توضيح على ${a.id}`, `Evidence requested on ${a.id}`) } break
     case 'answer': if (getClaim(a.id).status === 'asked') {
-      set({ letters: s.letters.map((x) => (x.link === `claim:${a.id}` ? (step(x, 'close', 'uhia', 'manager', '', now) ?? x) : x)) })
+      s = settleLetters(s, `claim:${a.id}`, now)
       claim(a.id, { status: a.ok ? 'paidAfter' : 'review' }); log(WHO.insurer, a.ok ? `قبول رد الإدارة ودفع ${a.id}` : `رفض رد الإدارة وفتح فحص تفصيلي لـ ${a.id}`, a.ok ? `District answer accepted, ${a.id} paid` : `District answer rejected, full review opened for ${a.id}`) } break
     case 'examine': if (['hold', 'asked'].includes(getClaim(a.id).status)) { claim(a.id, { status: 'review' }); log(WHO.insurer, `فتح فحص تفصيلي لـ ${a.id}`, `Full review opened for ${a.id}`) } break
     case 'examined': {
@@ -344,8 +344,7 @@ function base(s0: State, a: Action, now: number): State {
       const r = s.recs.find((x) => x.id === a.id)!
       if (r.started) break
       set({ recs: at(s.recs, a.id, (x) => ({ ...x, started: true })) })
-      const x = newLetter(uid('m'), { from: 'primary', to: REC_TO[a.id], subject: r.text, body: l('بناءً على مؤشرات المنصة، برجاء التنفيذ والإفادة.', 'Based on the platform indicators, please act and report back.'), urgent: true, link: 'ministry' }, now)
-      set({ letters: [step(x, 'approve', 'primary', 'manager', letterNo(), now)!, ...s.letters] })
+      s = post(s, { from: 'primary', to: REC_TO[a.id], subject: r.text, body: l('بناءً على مؤشرات المنصة، برجاء التنفيذ والإفادة.', 'Based on the platform indicators, please act and report back.'), urgent: true, link: 'ministry' }, now)
       log(WHO.ministry, 'اعتماد توصية وإرسال خطاب بالتنفيذ', 'Recommendation approved and a letter sent')
       toast('green', `صدر خطاب رسمي إلى ${ORGS[REC_TO[a.id]].name.ar}`, `An official letter went to ${ORGS[REC_TO[a.id]].name.en}`); touch('letters'); break
     }
@@ -362,19 +361,6 @@ function base(s0: State, a: Action, now: number): State {
     case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null, toast: null }); break
 
     case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank, letterId: a.letter ?? null }); break
-    case 'letterNew': {
-      if (a.to === s.org || !ORGS[a.to] || !a.subject.trim() || !a.body.trim()) { toast('red', 'اختر جهة أخرى واكتب الموضوع والنص', 'Choose another party and fill in subject and text'); break }
-      set({ letters: [newLetter(uid('m'), { from: s.org, to: a.to, subject: l(a.subject, a.subject), body: l(a.body, a.body), urgent: a.urgent, fac: a.fac }, now), ...s.letters] })
-      toast('info', 'كُتب، وينتظر اعتماد المدير', 'Written, waiting for the manager’s approval'); break
-    }
-    case 'letterOp': {
-      const x = s.letters.find((y) => y.id === a.id), next = x && step(x, a.op, s.org, s.rank, letterNo(), now, a.text)
-      if (!next) { toast('red', a.op === 'reply' ? 'اكتب الرد أولًا' : 'هذا الإجراء ليس من صلاحيتك', a.op === 'reply' ? 'Write the reply first' : 'You are not allowed to do this'); break }
-      set({ letters: at(s.letters, a.id, () => next), seq: s.seq + 1 }); touch('letters')
-      const did = next.trail.at(-1)!.what
-      log(ORGS[s.org].name, `${did.ar} · ${next.no ?? 'مسودة'}`, `${did.en} · ${next.no ?? 'draft'}`); break
-    }
-    case 'letterLate': set({ letters: at(s.letters, a.id, (x) => escalate({ ...x, due: x.due === null ? null : now - 1 }, now)) }); break
   }
   return s
 }

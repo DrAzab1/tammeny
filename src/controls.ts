@@ -45,6 +45,11 @@ export const CONTROLS: Control[] = [
   C('onefund', 'admin', 'prevent', 'النشاط لا يُموَّل مرتين', 'An activity is not funded twice', 'مصدران يدفعان التكلفة نفسها', 'Two sources pay the same cost', 100),
   C('purpose', 'admin', 'prevent', 'المال لغرضه فقط', 'Money stays with its purpose', 'صرف تمويل نشاط على نشاط آخر', 'Money for one activity spent on another', 100),
   C('extok', 'admin', 'prevent', 'موافقات القرض قبل التوقيع', 'Loan approvals before signing', 'توقيع قرض لم توافق عليه الجهات المختصة', 'Signing a loan the responsible bodies never approved', 36),
+  C('circ', 'admin', 'prevent', 'التعميم في حدود النطاق', 'Circulars stay in scope', 'تعميم على جهات لا تتبع من أصدره', 'A circular to units the issuer does not head', 6),
+  C('sentlock', 'admin', 'prevent', 'الخطاب المُرسل لا يُعدّل', 'A sent letter is locked', 'تغيير نص خطاب بعد إرساله', 'Changing a letter after it was sent', 28),
+  C('answered', 'admin', 'prevent', 'لا إغلاق قبل الرد', 'No closing before a reply', 'إغلاق خطاب لم يرد عليه أحد', 'Closing a letter nobody answered', 28),
+  C('adviser', 'admin', 'prevent', 'لا اعتماد دون تفويض', 'No approval without delegation', 'معاون أو مستشار يعتمد دون تفويض مكتوب', 'An aide or adviser approving with no written delegation', 6),
+  C('file', 'both', 'prevent', 'مرفقات آمنة', 'Safe attachments', 'ملف مريض يُرسل لمن لا يحق له', 'A patient file sent to someone not allowed to see it', 97),
   C('log', 'both', 'detect', 'سجل لا يمكن تعديله', 'A log that shows tampering', 'أن يمحو أحد أثر قراره', 'Someone erases their own trace', 28),
 ]
 export const controlOf = (id: string) => CONTROLS.find((c) => c.id === id)!

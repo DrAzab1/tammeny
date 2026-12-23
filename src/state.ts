@@ -1,4 +1,4 @@
-import { seedLetters, type Letter, type LetterOp, type Rank } from './letters'
+import type { Rank } from './letters'
 import { seedModules, withRx, type ModuleAction, type Modules } from './modules'
 import type { MasterAction, MasterState } from './master'
 import { dep } from './org'
@@ -36,7 +36,7 @@ export interface State extends Platform, Places, MasterState, Modules {
   referrals: Referral[]; packs: Pack[]; strips: { who: L; n: number; ordered: boolean }[]
   log: { ts: number; who: L; what: L }[]; supervisor: L[]; recs: { id: string; text: L; started: boolean }[]
   filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number }[]; big: boolean
-  letters: Letter[]; org: string; rank: Rank; letterId: string | null
+  org: string; rank: Rank; letterId: string | null
   touched: string[]; toast: Toast | null; story: { id: string; step: number } | null; seq: number
 }
 
@@ -56,7 +56,7 @@ export type Action =
   | ({ t: 'physioSave' } & Omit<PhysioSession, 'ts'>) | { t: 'noSymptoms' } | { t: 'meds'; v: 'yes' | 'missed' | 'out' } | { t: 'openFile'; pid: string; who: L } | { t: 'consent'; pid: string; on: boolean } | { t: 'big'; on: boolean }
   | { t: 'drawSample' } | { t: 'tip' } | { t: 'caseResult'; id: string; confirmed: boolean }
   | { t: 'fraudBatch' } | { t: 'rec'; id: string } | { t: 'story'; id: string | null; step?: number }
-  | { t: 'seat'; org?: string; rank?: Rank; letter?: string } | { t: 'letterNew'; to: string; subject: string; body: string; urgent: boolean; fac?: string } | { t: 'letterOp'; id: string; op: LetterOp; text?: string } | { t: 'letterLate'; id: string }
+  | { t: 'seat'; org?: string; rank?: Rank; letter?: string }
 
 export const WHO = {
   soad: l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud'), amal: l('الرائدة أمل', 'Visitor Amal R.'), nadia: l('الرائدة نادية', 'Visitor Nadia S.'),
@@ -114,7 +114,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
       { id: 'nudges', text: l('محافظة توضيحية: 19% من الأسر فاتها قياس أسبوعي. رسائل تذكير', 'Sample governorate: 19% of families missed a weekly reading. Add SMS nudges'), started: false },
     ],
     ...seeded, ...seedModules(now), charts: withRx(seeded.charts, now),
-    letters: seedLetters(now), org: 'dirA', rank: 'manager', letterId: null,
+    org: 'dirA', rank: 'manager', letterId: null,
   }
 }
 export const REC_TO: Record<string, string> = { visitors: 'disA2', strips: 'disA1', nudges: 'dirB' }

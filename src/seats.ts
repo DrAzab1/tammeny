@@ -10,7 +10,7 @@ export type HoldKind = 'holder' | 'acting' | 'leave'
 export interface Hold { seat: string; who: L; kind: HoldKind; from: number; to: number | null; no: string }
 /** Written: who gives, who receives, the units it covers, and both dates. */
 export interface Grant { id: string; from: string; to: string; scope: string; start: number; end: number; no: string }
-export interface SeatState { ladder: Record<string, { tier: Tier; cls: Cls }>; holds: Hold[]; vacant: string[]; grants: Grant[]; tree: { tab: 'tree' | 'places' | 'posts'; at: string } }
+export interface SeatState { ladder: Record<string, { tier: Tier; cls: Cls }>; holds: Hold[]; vacant: string[]; grants: Grant[]; tree: { tab: 'tree' | 'places' | 'posts' | 'levels'; at: string } }
 export type SeatAction =
   | { t: 'tree'; tab?: SeatState['tree']['tab']; at?: string }
   | { t: 'rung'; id: string; tier: Tier; cls: Cls }
@@ -77,7 +77,7 @@ export function seats(s: State, a: { t: string }, now: number): State | null {
   return g ? did(s, now, WHO, `انتهى التفويض رقم ${g.no}`, `Delegation ${g.no} ended`, { grants: s.grants.map((y) => (y.id === g.id ? { ...y, end: now } : y)) }) : s
 }
 export const seedSeats = (now: number): SeatState => ({
-  ladder: {}, vacant: ['head@n112', 'dhead@ds:a3'], tree: { tab: 'tree', at: 'top' },
+  ladder: {}, vacant: ['head@n111', 'dhead@ds:a3'], tree: { tab: 'tree', at: 'top' },
   holds: [{ seat: 'dhead@ds:a3', who: nameOfPerson('dhead@ds:a1'), kind: 'acting', from: now - 40 * DAY, to: null, no: '31/2026' }, { seat: 'hhead@f:min', who: nameOfPerson('hdep@f:min'), kind: 'leave', from: now - 2 * DAY, to: now + 5 * DAY, no: '58/2026' }],
   grants: [{ id: 'g1', from: 'minister@top', to: 'vice@top', scope: 'n1', start: now - 30 * DAY, end: now + 60 * DAY, no: '12/2026' }],
 })

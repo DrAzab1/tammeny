@@ -8,17 +8,18 @@ import { CLASSES, TIERS, type Cls, type Tier } from './posts'
 import { useRef27 } from './ref'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
+import { Levels } from './screensPowers'
 import { ACTING, FOLLOWS, holderOf } from './seats'
 import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
 
-const TABS: ['tree' | 'places' | 'posts', L][] = [['tree', l('الهيكل', 'Structure')], ['places', l('المنشآت', 'Facilities')], ['posts', l('الوظائف والتفويض', 'Posts and delegation')]]
+const TABS: ['tree' | 'places' | 'posts' | 'levels', L][] = [['tree', l('الهيكل', 'Structure')], ['places', l('المنشآت', 'Facilities')], ['posts', l('الوظائف والتفويض', 'Posts and delegation')], ['levels', l('صلاحيات المستويات', 'Rights by level')]]
 /** Search ignores the spellings people mix up. */
 const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ً-ْ]/g, '')
 const Loading = () => <p className="muted"><T ar="جارٍ تحميل القائمة..." en="Loading the list..." /></p>
 
 export function Tree() {
   const { s, d } = useApp()
-  return <><Tabs at={s.tree.tab} go={(tab) => d({ t: 'tree', tab: tab as 'tree' })} xs={TABS} /><StopCard />{s.tree.tab === 'tree' ? <Structure /> : s.tree.tab === 'places' ? <Places /> : <Posts />}</>
+  return <><Tabs at={s.tree.tab} go={(tab) => d({ t: 'tree', tab: tab as 'tree' })} xs={TABS} /><StopCard />{s.tree.tab === 'tree' ? <Structure /> : s.tree.tab === 'places' ? <Places /> : s.tree.tab === 'levels' ? <Levels /> : <Posts />}</>
 }
 
 function Structure() {
