@@ -4,7 +4,7 @@ import { l, type L } from './rules'
 import { IDEAS, SERVICES, Share } from './screensGov'
 import type { Screen } from './state'
 import { Triangle } from './Triangle'
-import { T, useApp } from './ui'
+import { Contact, T, useApp } from './ui'
 
 const PAGES: [IconName, L, Screen][] = [
   ['built', l('كيف بُنيت؟', 'How it is built'), 'built'], ['connect', l('من يتصل بمن؟', 'Who connects with whom?'), 'connect'], ['before', l('قبل المنصة وبعدها', 'Before and after'), 'before'],
@@ -30,7 +30,7 @@ export function About() {
     <h2><T ar="مراحل قادمة" en="Coming phases" /></h2><div className="grid wide">{SERVICES.filter((x) => !x.live).map((x) => <button type="button" key={x.id} className="card pick menu" onClick={go(x.to)}><Icon n={x.id === 'supply' ? 'supply' : 'bills'} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>)}</div>
     <h2><T ar="أفكار للمستقبل" en="Future ideas" /></h2><div className="grid wide">{IDEAS.map(([a, b]) => <div key={a.en} className="card"><h3><T x={a} /></h3><p className="small"><T x={b} /></p></div>)}</div>
     <Share />
-    <div className="card"><h2><T ar="صاحب الفكرة والتصميم والإعداد" en="Concept, design and authorship" /></h2><h3>{AUTHOR.name.ar}</h3><h3 lang="en" className="ltr">{AUTHOR.name.en}</h3><p className="small"><T x={AUTHOR.role} /></p>
+    <div className="card"><h2><T ar="صاحب الفكرة والتصميم والإعداد" en="Concept, design and authorship" /></h2><h3>{AUTHOR.name.ar}</h3><h3 lang="en" className="ltr">{AUTHOR.name.en}</h3><p className="small"><T x={AUTHOR.role} /></p><p><b><T ar="للتواصل بشأن الفكرة:" en="Contact about the idea:" /></b></p><Contact />
       <p><T ar={`© ${AUTHOR.year} ${AUTHOR.name.ar}. جميع الحقوق محفوظة. يلزم لأي نقل أو استخدام ذكرُ صاحب العمل وإذنٌ مكتوب منه.`} en={`© ${AUTHOR.year} ${AUTHOR.name.en}. All rights reserved. Any reuse must credit the author and needs written permission.`} /></p><p className="small muted"><T ar="كل نسخة مسجّلة بتاريخها في مستودع المشروع. نُفّذ بمساعدة أدوات ذكاء اصطناعي." en="Each version is dated in the project repository. Built with the help of AI tools." /></p></div>
   </>
 }

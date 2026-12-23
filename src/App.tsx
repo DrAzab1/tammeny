@@ -39,7 +39,7 @@ import { LawTag, Legal } from './screensLegal'
 import { BY_SCREEN } from './legal'
 import { Security } from './screensSecurity'
 import { Connect, Overview, Tourism } from './screensTour'
-import { BACK, backOf, Btn, Ctx, Pulse, T, useApp } from './ui'
+import { BACK, backOf, Btn, Contact, Ctx, Pulse, T, useApp } from './ui'
 
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
@@ -152,7 +152,7 @@ export default function App() {
     </header>
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
     <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<View /></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
-      <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><span className="ltr">© {AUTHOR.year}</span></footer></main>
+      <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><Contact /><span className="ltr">© {AUTHOR.year}</span></footer></main>
     <NextBar /><PassBar />
     {s.toast && !story ? <button type="button" className={`toast ${s.toast.tone}`} role="status" onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null}
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>

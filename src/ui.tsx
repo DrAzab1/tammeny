@@ -3,6 +3,7 @@ import type { Point } from './record'
 import { inRole, jobOf } from './roles'
 import { l, type L, type Level } from './rules'
 import type { Action, Screen, State } from './state'
+import { AUTHOR } from './config'
 
 export const Ctx = createContext<{ s: State; d: (a: Action) => void; play: (id: string) => void }>(null!)
 export const useApp = () => useContext(Ctx)
@@ -45,6 +46,11 @@ export function useCountdown(until: number, onEnd?: () => void) {
 
 export const Pulse = () => <svg viewBox="0 0 32 32" width="26" aria-hidden="true"><path d="M4 17h6l3-8 5 15 3-7h7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
+/** How to reach the author, by email only. It is about the idea, never a medical service. */
+const ASK = `mailto:${AUTHOR.email}?subject=${encodeURIComponent('طلب رقم واتساب · WhatsApp number request')}&body=${encodeURIComponent('الاسم · Name:\r\nالجهة · Organization:\r\nسبب التواصل · Reason:\r\n')}`
+export function Contact() {
+  return <span className="contact"><a href={`mailto:${AUTHOR.email}`} className="ltr">{AUTHOR.email}</a><a href={ASK}><T ar="اطلب رقم الواتساب بالإيميل" en="Request the WhatsApp number by email" /></a></span>
+}
 export function Trend({ values: raw, target = 140, danger = 180, min = 100, max = 200 }: { values: (number | Point)[]; target?: number; danger?: number | null; min?: number; max?: number }) {
   const t = useT(), { s } = useApp(), pts = raw.map((x): Point => (typeof x === 'number' ? { v: x } : x)), values = pts.map((x) => x.v)
   if (!values.length) return <p className="muted small">{t(l('لا توجد قراءات سابقة', 'No earlier readings'))}</p>
