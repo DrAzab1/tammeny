@@ -17,7 +17,13 @@ jobs:
       - run: npm run build && npm run build:onefile
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
+      # The uploaded files can take a few seconds to be listed, so a failed first try waits and tries once more.
       - id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 40
+      - if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
