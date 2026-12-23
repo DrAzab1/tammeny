@@ -11,6 +11,8 @@ import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
 import { addAllergy, arrive, breakGlass, confirmOld, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
+import { complaintStop, needsAction } from './cards'
+import { no } from './kit'
 import { received } from './money'
 import { l, type L } from './rules'
 import type { State } from './state'
@@ -197,13 +199,16 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = live ? { ...base, steps: live } : base, by = type.side === 'patient' ? 'citizen' : s.role
       // The place is an id from the lists: the one chosen, or the closest facility that gives the service.
       const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', f = x.p.fac ? facOf(s, x.p.fac) : (by === 'citizen' && x.p.pid ? usual(s, x.p.pid, type, now) : undefined) ?? nearest(s.facs, home, type), trip = by === 'citizen' && x.p.pid === s.me ? awayOf(s, now) : null
-      if (x.p.fac && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
+      const wrong = type.id === 'complaint' ? complaintStop(s, x.p.fac, x.p.about) : null
+      if (wrong) return stopped(wrong, ROLES[by])
+      if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const r = start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
-      return tx(isStop(r) || !f ? r : { ...r, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && x.p.unit ? x.p.unit : undefined, owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
+      return tx(isStop(r) || !f ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && x.p.unit ? x.p.unit : undefined, owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)
       if (!y) return s
+      if (needsAction(y) && x.op === 'ok' && holder(y) === s.role && !x.p.note?.trim()) return stopped(no('reason', 'اكتب الإجراء الذي تم، فالشكوى لا تُغلق دونه', 'Write the action taken. A complaint does not close without one'), ROLES[s.role])
       const r = act(y, s.role, x.op, x.p, s.tx, now, s), took = !isStop(r) && x.op === 'ok' && y.status === 'open' && y.steps[y.at].verb === 'receive' && r.steps === y.steps ? received(s, y, x.p, now) : s
       return isStop(took) ? tx(took, s.role) : took === s ? tx(r, s.role) : { ...tx(r, s.role), ledger: took.ledger, assets: took.assets, moves: took.moves }
     }

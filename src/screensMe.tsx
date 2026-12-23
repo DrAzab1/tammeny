@@ -12,6 +12,7 @@ import { nearest } from './places'
 import { chartOf, type MeTab } from './platform'
 import { l, type L } from './rules'
 import { MyRefs, MyRx } from './screensCare2'
+import { CitizenCard, ComplaintPick, Solved, useComplaint } from './screensCard'
 import { NearPick, WhereToGo } from './screensNear'
 import { RecordView, StopCard, Tabs, TX_ST } from './screensHospital'
 import { Where } from './screensPlace'
@@ -24,7 +25,7 @@ const KIN: Record<Rel, L> = { child: l('ابن أو ابنة', 'Son or daughter'
 function MyRequest({ x }: { x: Tx }) {
   const { d } = useApp(), [tone, n] = TX_ST[x.status], h = holder(x)
   return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {x.title}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar={`عند: ${ROLES[h].ar} · آخره`} en={`With: ${ROLES[h].en} · due`} /> <N>{day(x.due)}</N></> : <> · <T x={x.trail.at(-1)!.what} /></>}</span><Where fac={x.fac} ts={x.ts} body={x.body} /></span>
-    <span className="row"><Pill tone={tone} x={n} />{h ? <Btn kind="sm" ar="اعرضه من جهة الموظف" en="See the staff side" go={() => { d({ t: 'hub', role: h, tab: 'mine', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /> : null}</span></div>
+    <span className="row"><Pill tone={tone} x={n} /><Solved x={x} />{h ? <Btn kind="sm" ar="اعرضه من جهة الموظف" en="See the staff side" go={() => { d({ t: 'hub', role: h, tab: 'mine', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /> : null}</span></div>
 }
 function MyHome() {
   const { s, d } = useApp(), t = useT(), p = s.patients.find((x) => x.id === s.me)!, c = chartOf(s, p.id), due = dueList(c, p.age, NOW).filter((x) => x.state !== 'ok'), planned = c.orders.filter((o) => isOpenOrder(o) && o.due), mine = s.tx.filter((x) => x.pid === p.id), asked = (item: string) => mine.some((x) => x.item === item && holder(x))
@@ -74,16 +75,16 @@ function Care() {
   return <><h1><T ar="ما نوع الرعاية؟" en="What kind of care?" /></h1><div className="grid wide choice"><button type="button" className="card pick menu red" onClick={() => d({ t: 'whom', whom: 'street' })}><Icon n="sos" size={34} /><b><T ar="طوارئ" en="Emergency" /></b></button>{([['prevent', 'prevent', l('وقاية', 'Prevention')], ['treat', 'treat', l('علاج', 'Treatment')]] as [Need, IconName, L][]).map(([k, i, n]) => <button type="button" key={k} className="card pick menu" onClick={() => d({ t: 'need', need: k })}><Icon n={i} size={34} /><b><T x={n} /></b></button>)}</div></>
 }
 function MyServices() {
-  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [pick, setPick] = useState<string | null>(null), [text, setText] = useState(''), [amount, setAmount] = useState(''), c = chartOf(s, s.me), [fac, setFac] = useState(''), open = mayOpen(s, s.user, s.me)
+  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [pick, setPick] = useState<string | null>(null), [text, setText] = useState(''), [amount, setAmount] = useState(''), c = chartOf(s, s.me), [fac, setFac] = useState(''), open = mayOpen(s, s.user, s.me), cmp = useComplaint(), isCmp = pick === 'complaint'
   const hit = (n: L) => !q.trim() || n.ar.includes(q.trim()) || n.en.toLowerCase().includes(q.trim().toLowerCase()), items = Object.entries(ITEMS).filter(([, x]) => hit(x.name)), types = typesOf(s).filter((x) => x.side === 'patient' && hit(x.name)), total = Object.keys(ITEMS).length + typesOf(s).filter((x) => x.side === 'patient').length
-  const start = () => { d({ t: 'txStart', type: pick!, p: { title: text || t(typeOf(pick!).name), pid: s.me, amount: amount ? +amount : undefined, fac } }); setPick(null); setText(''); setAmount('') }
+  const start = () => { d({ t: 'txStart', type: pick!, p: { title: isCmp ? [cmp.title, text].filter(Boolean).join(': ') : text || t(typeOf(pick!).name), pid: s.me, amount: amount ? +amount : undefined, ...(isCmp ? { fac: cmp.fac, about: cmp.about } : { fac }) } }); setPick(null); setText(''); setAmount('') }
   if (s.whom === 'street') return <Sos />
   if (!s.whom) return <Whom />
   if (!s.need) return <Care />
   return <>{open ? null : <Shut />}<div className="card"><h2><T ar={`${count(total, 'service').ar} في مكان واحد`} en={`${count(total, 'service').en} in one place`} /></h2><label className="field"><T ar="ماذا تحتاج؟" en="What do you need?" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: نظر، أشعة، تأمين', 'e.g. eye, scan, insurance'))} /></label></div>
-    {pick ? <div className="card green" data-focus><h3><T x={typeOf(pick).name} /></h3><label className="field"><T ar="تفاصيل (اختياري)" en="Details (optional)" /><input value={text} onChange={(e) => setText(e.target.value)} /></label>{typeOf(pick).money ? <label className="field"><T ar="المبلغ" en="Amount" /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></label> : null}
-      <NearPick key={pick} v={fac} set={setFac} type={typeOf(pick)} />
-      <div className="row"><Btn kind="fill" ar="أرسل الطلب" en="Send request" disabled={!fac} go={start} /><Btn ar="إلغاء" en="Cancel" go={() => setPick(null)} /></div></div> : null}
+    {pick ? <div className="card green" data-focus><h3><T x={typeOf(pick).name} /></h3><CitizenCard id={pick} />{isCmp ? <ComplaintPick {...cmp} /> : null}<label className="field"><T ar="تفاصيل (اختياري)" en="Details (optional)" /><input value={text} onChange={(e) => setText(e.target.value)} /></label>{typeOf(pick).money ? <label className="field"><T ar="المبلغ" en="Amount" /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></label> : null}
+      {isCmp ? null : <NearPick key={pick} v={fac} set={setFac} type={typeOf(pick)} />}
+      <div className="row"><Btn kind="fill" ar="أرسل الطلب" en="Send request" disabled={isCmp ? !cmp.about : !fac} go={start} /><Btn ar="إلغاء" en="Cancel" go={() => setPick(null)} /></div></div> : null}
     {q.trim() ? <>{[...new Set(types.map((x) => x.group))].map((g) => <details key={g} className="card" open={!!q}><summary><b><T x={GROUPS[g]} /></b> <span className="muted small">({types.filter((x) => x.group === g).length})</span></summary><div className="row">{types.filter((x) => x.group === g).map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={pick === x.id} go={() => { setPick(x.id); setFac((usual(s, s.me, x, NOW) ?? nearest(s.facs, s.patients.find((y) => y.id === s.me)?.fac, x))?.id ?? '') }} />)}</div></details>)}
     {[...new Set(items.map(([, x]) => x.group))].map((g) => { const xs = items.filter(([, x]) => x.group === g); return <details key={g.en} className="card" open={!!q}><summary><b><T x={g} /></b> <span className="muted small">({xs.length})</span></summary>{xs.map(([id, x]) => { const ok = stillValid(c, id, NOW), open = s.tx.some((y) => y.pid === s.me && y.item === id && holder(y))
       return <div key={id} className="line small"><span><b><T x={x.name} /></b><br /><span className="muted">{ok ? <T ar="موجود في ملفك وسارٍ" en="On file and valid" /> : <T ar={`السعر المعلن (مثال): ${priceOf(id)} ج`} en={`Published price (sample): EGP ${priceOf(id)}`} />}</span></span>

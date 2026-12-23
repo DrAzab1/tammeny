@@ -6,6 +6,7 @@ import { flowProblems, REVIEW_EVERY, ROLES, STEP_CONTROLS, VERBS, type FlowStatu
 import { ownerName } from './platform'
 import { l, type L } from './rules'
 import { BY_STEP, BY_TYPE } from './legal'
+import { ServiceCard } from './screensCard'
 import { LawTag } from './screensLegal'
 import { StopCard } from './screensHospital'
 import { Btn, day, N, Pill, T, useApp, useT } from './ui'
@@ -37,6 +38,7 @@ export function Flows() {
       <div className="row" role="group" aria-label={t(l('تعمل باسم', 'Acting as'))}><Btn kind="sm" x={l(`باسم ${dept.ar}`, `As ${dept.en}`)} pressed={as === 'dept'} go={() => setAs('dept')} /><Btn kind="sm" x={l('باسم المراجعة الداخلية والحوكمة', 'As Internal Audit and Governance')} pressed={as === 'gov'} go={() => setAs('gov')} /></div>
     </div>
     <StopCard />
+    <ServiceCard id={id} />
     {saved?.status === 'returned' && saved.note ? <div className="card red small"><b><T ar="سبب الإرجاع: " en="Returned because: " /></b>{saved.note}</div> : null}
     <div className="card"><div className="row between"><h3><T ar="الخطوات" en="Steps" /></h3><LawTag ids={steps.flatMap((x) => BY_STEP[x.verb] ?? [])} /></div>
       <ol className="flow-steps">{steps.map((x, i) => <li key={i} className="flow-step">

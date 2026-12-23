@@ -163,3 +163,12 @@ stateDiagram-v2
 - Money moves between two lines of one chapter by the Finance step, with a reason, and both sides are recorded.
 
 Assumed values to replace: the purchase plan, prices, opening stock, and the amounts and owners of activities `ac11` to `ac13`.
+
+## Service cards and complaints
+
+- `src/cards.ts` holds one card per service: result, who may ask, what is needed and from where, fee, one accountable post, help, complaint route, what happens when systems stop, two indicators and the paying activity. The time is the sum of the published steps, never typed.
+- Twelve cards are complete. Any other service shows its owner and "Card being completed" to staff, and nothing to citizens.
+- A complaint names a sample facility and a service. It closes only with a written action, and the person then says whether it was solved. "No" opens it again with someone who had no part in it.
+- Three complaints about one service in one place within 90 days open a review by themselves.
+
+Assumed values to replace: accountable posts, fees shown as free, the 90-day window and the count of three.

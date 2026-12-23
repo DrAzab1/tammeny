@@ -7,6 +7,7 @@ import { awayOf, FIND, near, STAYS, WHY, type AwayWhy, type Near } from './near'
 import { count } from './count'
 import { DISTRICTS, districtName, facOf, govName, govOfDistrict, SAMPLE_GOVS, typeName } from './places'
 import { l } from './rules'
+import { CitizenCard } from './screensCard'
 import { Pick } from './screensHospital'
 import { PlacePick } from './screensPlace'
 import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
@@ -52,6 +53,6 @@ export function WhereToGo() {
       <div className="row">{FIND.map((x, i) => x.type === 'pregnancy' && !p.pregnant ? null : <Btn key={x.type} kind="sm" x={x.name} pressed={at === i} go={() => { setAt(i); setFac(first(i)) }} />)}</div>
       <div className="row"><Btn kind="sm" ar="كل الخدمات" en="All services" go={() => d({ t: 'me', tab: 'services' })} /></div></section>
     {f && type ? adult ? <div className="card yellow"><p>{kids ? <T ar="اختر ابنك أو ابنتك أولًا." en="Choose your child first." /> : <T ar="لا يوجد طفل في ملف أسرتك. أضِفه من الوحدة." en="No child is on your family file. Your unit can add one." />}</p></div>
-      : <section className="card" data-focus><h2><T x={f.name} /></h2><NearPick key={`${at}${s.away[s.user]?.district ?? ''}`} type={type} v={fac} set={setFac} />{fac ? <Btn kind="fill" x={l(`احجز في ${facOf(s, fac)!.name.ar}`, `Book at ${facOf(s, fac)!.name.en}`)} go={() => { d({ t: 'txStart', type: f.type, p: { title: t(f.name), pid: s.me, fac } }); setAt(null); setSent(s.tx.length) }} /> : null}</section> : null}
+      : <section className="card" data-focus><h2><T x={f.name} /></h2><CitizenCard id={type.id} /><NearPick key={`${at}${s.away[s.user]?.district ?? ''}`} type={type} v={fac} set={setFac} />{fac ? <Btn kind="fill" x={l(`احجز في ${facOf(s, fac)!.name.ar}`, `Book at ${facOf(s, fac)!.name.en}`)} go={() => { d({ t: 'txStart', type: f.type, p: { title: t(f.name), pid: s.me, fac } }); setAt(null); setSent(s.tx.length) }} /> : null}</section> : null}
   </>
 }

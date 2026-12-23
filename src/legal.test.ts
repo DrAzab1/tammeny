@@ -26,7 +26,7 @@ describe('legal basis', () => {
   it('never lets a legal state decide what is allowed', () => {
     const src = import.meta.glob('./*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     const users = Object.keys(src).filter((f) => !f.includes('.test.') && /from '\.\/legal'/.test(src[f])).sort()
-    expect(users).toEqual(['./App.tsx', './screensExtra.tsx', './screensFlows.tsx', './screensHub.tsx', './screensLegal.tsx'])
+    expect(users).toEqual(['./App.tsx', './screensCard.tsx', './screensExtra.tsx', './screensFlows.tsx', './screensHub.tsx', './screensLegal.tsx'])
     for (const f of ['./legal.ts', './screensLegal.tsx']) expect(src[f]).not.toMatch(/عوار|خلل|قصور/)
   })
 })

@@ -45,9 +45,11 @@ export interface Tx {
   line?: string; goods?: Goods; buy?: string; why?: string
   /** Pounds paid. Until then an approved request is a commitment on its line. */
   paid?: number
+  /** For a complaint or the review it opens: the service it is about, and what the person said after the answer. */
+  about?: string; solved?: boolean
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string }
+export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })

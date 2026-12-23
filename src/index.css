@@ -322,3 +322,4 @@ td .btn { white-space: nowrap; }
 .walk li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 10px; top: 12px; bottom: -8px; width: 2px; background: var(--line); }
 .walk .link-btn { text-align: start; }
 .btn.keep { white-space: nowrap; }
+.svc-card .need { display: block; } .svc-card .line { align-items: flex-start; } .svc-card .line > b { flex: 0 0 34%; } .svc-card .line > span { flex: 1; min-width: 0; } .svc-card .svc-card { border-top: 1px solid var(--line); }
