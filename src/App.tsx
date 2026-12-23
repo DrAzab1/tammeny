@@ -12,11 +12,13 @@ import { Me } from './screensMe'
 import { Between } from './screensNet'
 import { Plan } from './screensPlan'
 import { Built, Suggest } from './screensBuilt'
-import { NextBar, Roles } from './screensRoles'
+import { Closed, DOORS, NextBar, PassBar, Roles } from './screensRoles'
+import { opens } from './access'
+import { capNow, face } from './accounts'
 import { About } from './screensAbout'
 import { Home, Services, Stories } from './screensHome'
 import { Acting, hasPeople, hasSim, VISIT } from './picks'
-import { groupOf, inRole, jobOf } from './roles'
+import { inRole } from './roles'
 import { Icon } from './Icon'
 import { Controls, Hub, Staff, Views } from './screensHub'
 import { Audit, Claims, Finale, Letters, Ministry, Questions, Service, Unit } from './screensGov'
@@ -125,33 +127,32 @@ export default function App() {
   useEffect(() => { if (!s.toast) return; const i = setTimeout(() => raw({ t: 'toast', toast: null }), 5000); return () => clearTimeout(i) }, [s.toast])
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(null) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
 
-  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), job = jobOf(s.job), group = groupOf(s)
+  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = cap?.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !story && !opens(cap, s.screen)
   const View = VIEW[s.screen], back = backOf(s), dark = OFFICIAL.includes(s.screen), en = s.lang === 'en', patient = s.job === 'patient' || s.screen === 'me'
-  const title = s.screen === 'roles' ? job?.name ?? group?.name ?? l('من أنت؟', 'Who are you?') : TITLE[s.screen] ?? APP.platform
-  // On the role page itself, back returns to the choice of job, or home when there was only one.
-  const goBack = () => (s.screen === 'roles' && job && group && group.jobs.length > 1 ? d({ t: 'job', id: null, group: group.id }) : d({ t: 'nav', to: back! }))
-  const up: [L, State['screen']] | null = s.screen === 'home' || s.screen === 'roles' || !back || back === 'home' ? null : inRole(s) ? [job!.name, 'roles'] : BACK[s.screen] === 'about' ? [l('عن المنصة', 'About the platform'), 'about'] : [l('كل الخدمات', 'All services'), 'services']
-  const sos = !story && patient && s.whom !== 'street', sim = !story && hasSim(s)
+  const title = s.screen === 'roles' ? cap ? desk : DOORS.find((x) => x.id === s.door)?.name ?? l('من أنت؟', 'Who are you?') : TITLE[s.screen] ?? APP.platform
+  const goBack = () => d({ t: 'nav', to: back! })
+  const up: [L, State['screen']] | null = s.screen === 'home' || s.screen === 'roles' || !back || back === 'home' ? null : inRole(s) ? [desk, 'roles'] : BACK[s.screen] === 'about' ? [l('عن المنصة', 'About the platform'), 'about'] : [l('كل الخدمات', 'All services'), 'services']
+  const sos = !story && patient && s.whom !== 'street', sim = !story && !shut && hasSim(s)
   return <Ctx.Provider value={ctx}><div className={`app ${story ? 'has-story' : s.next ? 'has-next' : ''}`}>
     <div className="watermark" aria-hidden="true" style={{ backgroundImage: WATERMARK }} />
     <header className={`bar ${dark ? 'dark' : ''}`}>
       <div className="bar-1">{back && !story ? <button type="button" className="back" aria-label={en ? 'Back' : 'رجوع'} onClick={goBack}><Icon n="back" flip={!en} /></button> : <span className="logo" aria-hidden="true"><Pulse /></span>}
-        <h2 className="grow"><T x={title} /></h2>
+        <h2 className="grow"><T x={title} />{who && s.screen !== 'roles' ? <span className="whoami">{en ? `${who.name.en} · ${who.title.en}` : `${who.name.ar} · ${who.title.ar}`}</span> : null}</h2>
         <button type="button" className="menu-btn" aria-expanded={panel === 'menu'} onClick={() => setPanel('menu')}><Icon n="menu" size={22} /><span>{en ? 'Menu' : 'القائمة'}</span></button></div>
       {!story && (up || sos || sim) ? <div className="bar-2">{up ? <p className="crumb"><button type="button" onClick={() => d({ t: 'nav', to: up[1] })}><T x={up[0]} /></button><span aria-hidden="true">›</span><span><T x={title} /></span></p> : null}<span className="grow" />
         {sim ? <button type="button" className="btn sm with" aria-expanded={panel === 'sim'} onClick={() => setPanel('sim')}><Icon n="sim" size={18} /><T ar="المحاكاة" en="Simulation" /></button> : null}
         {sos ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}><Icon n="sos" size={20} /><T ar="طوارئ" en="Emergency" /></button> : null}</div> : null}
     </header>
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
-    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : <View />}{s.screen === 'home' ? null : <Suggest key={s.screen} />}
+    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <View />}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
       <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><span className="ltr">© {AUTHOR.year}</span></footer></main>
-    <NextBar />
+    <NextBar /><PassBar />
     {s.toast && !story ? <button type="button" className={`toast ${s.toast.tone}`} role="status" onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null}
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>
       <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
     {story ? null : <nav className={`tabs ${dark ? 'dark' : ''}`} aria-label={en ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon n="home" /><T ar="الرئيسية" en="Home" /></button>
-      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><Icon n="role" /><T ar="دوري" en="My role" /></button>
+      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><Icon n="role" /><T x={desk} /></button>
       <button type="button" aria-current={s.screen === 'services' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'services' })}><Icon n="services" /><T ar="كل الخدمات" en="All services" /></button>
     </nav>}
     {panel === 'menu' ? <Settings close={() => setPanel(null)} /> : panel === 'sim' ? <Presenter close={() => setPanel(null)} /> : null}

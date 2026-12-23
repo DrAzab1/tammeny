@@ -1,43 +1,137 @@
-import { Icon } from './Icon'
-import { FOLLOW, groupOf, HEADS, JOB_GROUPS, jobOf, type Entry, type Head } from './roles'
-import type { L } from './rules'
+import { useMemo, useState } from 'react'
+import { hostOf, NO_ACCESS, opens } from './access'
+import { capNow, capOf, capsOf, DEMO, face, type Cap, type Door } from './accounts'
+import { holder } from './flow'
+import { Icon, type IconName } from './Icon'
+import { letterOps } from './letters'
+import { NODES } from './org'
+import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
+import { DISTRICTS, SAMPLE_GOVS } from './places'
+import { TIERS, type Tier } from './posts'
+import { FOLLOW, HEADS, jobOf, stepsOf, type Entry, type Head } from './roles'
+import { l, type L } from './rules'
 import { StoryList } from './screensHome'
 import type { Action, State } from './state'
-import { Btn, T, useApp } from './ui'
+import { Btn, N, T, useApp, useT } from './ui'
 
 type D = (a: Action) => void
-export const openEntry = (s: State, d: D, x: Pick<Entry, 'to' | 'run'>) => { for (const a of x.run ?? []) d(a); d({ t: 'nav', to: x.to === 'login' && s.auth.step === 'in' ? 'visits' : x.to }) }
+/** The same button serves many people, so it opens on the part, body and department of whoever is signed in. */
+function fit(s: State, c: Cap, a: Action): Action[] {
+  if (a.t === 'seat') return []
+  if (a.t === 'hr') return [{ ...a, me: undefined }]
+  if (a.t === 'hub') { const has = (id: string | null | undefined) => { const x = s.tx.find((y) => y.id === id), h = x && holder(x); return !!h && c.roles.includes(h) }; return [{ ...a, role: a.role && c.roles.includes(a.role) ? a.role : c.roles[0], ...(a.sel && !has(a.sel) ? { sel: s.tx.find((x) => has(x.id))?.id ?? null } : {}) }] }
+  if (a.t === 'hosp' && a.dept && a.dept !== c.dept) return [{ ...a, dept: undefined, pid: s.patients.find((p) => s.charts[p.id]?.at === c.dept)?.id ?? a.pid }]
+  return [a]
+}
+export const openEntry = (s: State, d: D, x: Pick<Entry, 'to' | 'run'>) => { const c = capNow(s); for (const a of x.run ?? []) for (const b of c ? fit(s, c, a) : [a]) d(b); d({ t: 'nav', to: x.to === 'login' && s.auth.step === 'in' ? 'visits' : x.to }) }
 export const openStep = (s: State, d: D, n: number) => {
-  const x = jobOf(s.job)!.start[n]
+  const x = stepsOf(s)[n]
   for (const a of x.prep?.(s) ?? []) d(a)
   openEntry(s, d, x); d({ t: 'step', n })
 }
+/** What this person can open from their own list. */
+const fits = (c: Cap, x: Entry) => opens(c, x.to) && (x.to !== 'hr' || (x.run?.some((a) => a.t === 'hr' && a.view === 'board') ? c.lead : !!c.emp))
 
 /** Buttons under one short heading. The same order every time. */
 export function Menu({ xs }: { xs: Entry[] }) {
   const { s, d } = useApp()
   return <div className="grid wide">{xs.map((x) => <button type="button" key={x.name.en} className="card pick menu" onClick={() => openEntry(s, d, x)}><Icon n={x.i} size={28} /><b><T x={x.name} /></b></button>)}</div>
 }
-const Change = () => { const { s, d } = useApp(); return <Btn kind="sm" ar="غيّر الدور" en="Switch role" go={() => d({ t: 'job', id: null, group: groupOf(s)?.id === 'citizen' ? null : groupOf(s)?.id })} /> }
-export function Roles() {
-  const { s, d } = useApp(), job = jobOf(s.job), group = groupOf(s)
-  if (!job) return <>{JOB_GROUPS.filter((g) => !group || g === group).map((g) => <section key={g.id} className="stack">{group ? null : <h2><T x={g.name} /></h2>}<div className="grid wide">{g.jobs.map((x) => <button type="button" key={x.id} className="card pick menu" onClick={() => d({ t: 'job', id: x.id })}><Icon n={x.i} size={30} /><b><T x={x.name} /></b></button>)}</div></section>)}</>
-  const done = s.steps[job.id] ?? [], now = [0, 1, 2].find((n) => !done.includes(n))
+
+export const DOORS: { id: Door; i: IconName; name: L; line: L }[] = [
+  { id: 'ask', i: 'citizen', name: l('أطلب خدمة', 'I need a service'), line: l('مريض أو مواطن أو ولي أمر', 'Patient, citizen or parent') },
+  { id: 'give', i: 'health', name: l('أقدّم خدمة', 'I provide a service'), line: l('طبيب، تمريض، صيدلي، فني، إداري بالمنشأة', 'Doctor, nurse, pharmacist, technician, facility staff') },
+  { id: 'work', i: 'office', name: l('أعمل بالوزارة أو أقودها', 'I work at the Ministry or lead it'), line: l('موظف، مدير، قيادة، رقابة', 'Employee, manager, leadership, oversight') },
+]
+/** Everyone in headquarters and the sample governorates, so any of them can be searched for and signed in. */
+function everyone(): string[] {
+  const at = (p: string) => peopleAt(p), sites = [...new Set([...DISTRICTS.map((x) => `ds:${x.id}`)].flatMap((x) => teamOf(`dhead@${x}`)).map((x) => parse(x).place).filter((x) => x.startsWith('f:')))], hosp = ['mal', 'min', 'dei'].map((x) => `f:${x}`)
+  return [...new Set([...at('top'), ...NODES.flatMap((n) => at(`n${n.n}`)), ...Object.keys(AUTHORITIES).flatMap((b) => at(`b:${b}`)), ...SAMPLE_GOVS.flatMap((g) => at(`gov:${g.id}`)), ...DISTRICTS.flatMap((x) => at(`ds:${x.id}`)), ...sites.flatMap(at), ...hosp.flatMap((h) => [...at(h), ...(placeOf(h.slice(2)).unit ? [] : wardsOf(h.slice(2)).flatMap((w) => peopleAt(h, w)))])])]
+}
+const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+function SignIn({ door }: { door: Door }) {
+  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [at, setAt] = useState(DEMO[door][0]), all = useMemo(everyone, []), here = DOORS.find((x) => x.id === door)!
+  const hit = (id: string) => { const f = face(s, id), k = plain(q.trim()); return [f.name.ar, f.name.en, f.title.ar, f.title.en, f.unit.ar, f.unit.en, f.user].some((x) => plain(x).includes(k)) }
+  const inside = (id: string) => { const seat = parse(id).post.seat; return (door === 'give') === (seat === 'hosp' || seat === 'unit') }
+  const short = DEMO[door].filter((id) => !q.trim() || hit(id)), more = q.trim().length > 1 && door !== 'ask' ? all.filter((id) => !DEMO[door].includes(id) && inside(id) && hit(id)).slice(0, 12) : []
+  const Row = (id: string) => { const f = face(s, id); return <label key={id} className={`user ${id === at ? 'on' : ''}`}><input type="radio" name="user" checked={id === at} onChange={() => setAt(id)} /><span className="grow"><b><T x={f.name} /></b><span className="small"><T x={f.title} /> · <T x={f.unit} /></span></span><span className="code ltr">{f.user}</span></label> }
+  const tiers = door === 'work' ? (Object.keys(TIERS) as Tier[]).map((k) => [k, short.filter((id) => capOf(s, id).tier === k)] as const).filter(([, xs]) => xs.length) : null
   return <>
-    <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{job.start.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>
-    <section className="stack"><h2><T ar="خدماتك" en="Your services" /></h2><Menu xs={(Object.keys(HEADS) as Head[]).flatMap((h) => job.menu[h] ?? [])} /></section>
-    <section className="stack"><h2><T ar="شاهد مثالًا" en="See an example" /></h2><StoryList ids={job.stories} /></section>
-    <div className="row"><Change /></div>
+    <h2><T x={here.name} /></h2>
+    <label className="field"><T ar="ابحث بالاسم أو الوظيفة أو اسم المستخدم" en="Search by name, post or username" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(door === 'ask' ? l('مثلًا: كريم', 'e.g. Karim') : l('مثلًا: \u206628.gm.01\u2069', 'e.g. 28.gm.01'))} /></label>
+    <div className="card users" role="radiogroup" aria-label={t(l('المستخدمون', 'Users'))}>
+      {tiers ? tiers.map(([k, xs]) => <div key={k} className="stack"><h3><T x={TIERS[k]} /></h3>{xs.map(Row)}</div>) : short.map(Row)}
+      {more.length ? <div className="stack"><h3><T ar="مستخدمون آخرون" en="Other users" /></h3>{more.map(Row)}</div> : null}
+      {short.length || more.length ? null : <p className="muted"><T ar="لا يوجد مستخدم بهذا الاسم." en="No user by that name." /></p>}
+    </div>
+    <div className="enter"><Btn kind="fill" ar="دخول" en="Sign in" go={() => d({ t: 'sign', id: at })} /><span className="small"><T ar="دخول تجريبي" en="Demo sign-in" /> · <b><T x={face(s, at).name} /></b></span></div>
   </>
+}
+
+interface Block { i: IconName; name: L; n: L | number | null; go: Pick<Entry, 'to' | 'run'>; hot?: boolean }
+/** Groups smaller than ten are never shown as a number to management. */
+export const hide = (n: number): L | number => (n > 0 && n < 10 ? l('أقل من 10', 'Fewer than 10') : n)
+/** At most five blocks, chosen by the kind of work. */
+export function blocks(s: State, c: Cap): Block[] {
+  if (c.pid) {
+    const ch = s.charts[c.pid], file = (tab: 'services' | 'home' | 'record' | 'privacy'): Entry['run'] => [{ t: 'whom', whom: 'self' }, { t: 'me', tab }]
+    return [{ i: 'me', name: l('احجز خدمة', 'Book a service'), n: null, go: { to: 'me', run: file('services') } }, { i: 'papers', name: l('مواعيدي ووثائقي', 'Dates and documents'), n: null, go: { to: 'me', run: file('home') } }, { i: 'heart', name: l('ملفي', 'My record'), n: null, go: { to: 'me', run: file('record') } }, { i: 'sms', name: l('رسائلي', 'My messages'), n: s.msgs.filter((m) => m.pid === c.pid).length, go: { to: 'sms' } }, { i: 'privacy', name: l('من فتح ملفي', 'Who opened my record'), n: s.views.filter((v) => v.pid === c.pid).length || (ch ? null : 0), go: { to: 'me', run: file('privacy') } }]
+  }
+  const wait = s.tx.filter((x) => { const h = holder(x); return h && c.roles.includes(h) }).length, mail = s.letters.filter((x) => letterOps(x, c.org, c.rank).length).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
+  const xs: (Block | false)[] = [
+    c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: s.claims.filter((x) => ['hold', 'asked', 'review'].includes(x.status)).length, go: { to: 'claims' }, hot: true } : { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
+    { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
+    c.kind === 'visitor' ? { i: 'visits', name: l('زيارات اليوم', 'Today’s visits'), n: s.todo.length, go: { to: 'login' } } : c.kind === 'pharm' ? { i: 'rx', name: l('روشتات تنتظر الصرف', 'To dispense'), n: null, go: { to: 'rx' } } : c.kind === 'lab' ? { i: 'samples', name: l('العينات', 'Samples'), n: null, go: { to: 'samples' } } : c.dept && opens(c, 'hospital') ? { i: 'hospital', name: l('مرضى القسم الآن', 'Patients here now'), n: here, go: { to: 'hospital', run: [{ t: 'hosp', dept: c.dept }] } } : c.kind === 'auditor' ? { i: 'audit', name: l('الحالات المفتوحة', 'Open cases'), n: s.cases.filter((x) => x.status === 'open').length, go: { to: 'audit' } } : c.lead && { i: 'staff', name: l('فريقي المباشر', 'My direct team'), n: teamOf(c.id).length, go: { to: 'tree', run: [{ t: 'tree', tab: 'tree', at: c.place }] } },
+    opens(c, 'kpis') && { i: 'kpis', name: l('مؤشراتي', 'My indicators'), n: null, go: { to: 'kpis' } },
+    !!c.emp && { i: 'hr', name: l('ملفي الوظيفي', 'My employee file'), n: null, go: { to: 'hr', run: [{ t: 'hr', view: 'me' }] } },
+  ]
+  return xs.filter((x): x is Block => !!x).slice(0, 5)
+}
+function Desk({ c }: { c: Cap }) {
+  const { s, d } = useApp(), job = jobOf(c.job)!, f = face(s, c.id), boss = c.pid ? null : bossOf(c.id), steps = stepsOf(s), tiles = blocks(s, c), done = s.steps[job.id] ?? [], now = [0, 1, 2].find((n) => !done.includes(n)), other = capsOf(c.id).filter((x) => x !== c.id)
+  const xs = (Object.keys(HEADS) as Head[]).flatMap((h) => job.menu[h] ?? []).filter((x) => fits(c, x) && !tiles.some((b) => b.go.to === x.to)), at = c.kind === 'exec' && parse(c.id).post.seat === 'hosp' ? s.patients.filter((p) => { const w = s.charts[p.id]?.at; return !!w && !['unit', 'clinic', 'home'].includes(w) }).length : null
+  return <>
+    <section className="card me-card"><div className="row between"><div><h2><T x={f.name} /></h2><p><T x={f.title} /> · <T x={f.unit} /></p>{boss ? <p className="small muted"><T ar="الرئيس المباشر:" en="Reports to:" /> <T x={titleOf(boss)} /> · <T x={nameOfPerson(boss)} /></p> : null}</div><span className="code ltr">{f.user}</span></div>
+      <div className="row">{other.map((x) => <Btn key={x} kind="sm" x={{ ar: `بدّل الصفة: ${face(s, x).title.ar}`, en: `Switch to: ${face(s, x).title.en}` }} go={() => d({ t: 'sign', id: x })} />)}<Btn kind="sm" ar="خروج" en="Sign out" go={() => d({ t: 'signOut' })} /></div></section>
+    <div className="desk">{tiles.map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>
+    {at === null ? null : <p className="small muted"><T ar="المرضى بالمستشفى الآن:" en="Patients in the hospital now:" /> {((n) => typeof n === 'number' ? <N>{n}</N> : <T x={n} />)(hide(at))}. <T ar="دون أسماء." en="Without names." /></p>}
+    <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>
+    {xs.length ? <section className="stack"><h2><T ar="خدمات أخرى" en="Other services" /></h2><Menu xs={xs} /></section> : null}
+    <section className="stack"><h2><T ar="شاهد مثالًا" en="See an example" /></h2><StoryList ids={job.stories} /></section>
+  </>
+}
+export function Doors() {
+  const { d } = useApp()
+  return <div className="who">{DOORS.map((g) => <button type="button" key={g.id} className="card pick menu" onClick={() => d({ t: 'door', door: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
+}
+/** "My desk" once someone is signed in, and the sign-in page before that. */
+export function Roles() {
+  const { s } = useApp(), c = capNow(s)
+  return c ? <Desk key={c.id} c={c} /> : s.door ? <SignIn key={s.door} door={s.door} /> : <><h2><T ar="من أنت؟" en="Who are you?" /></h2><Doors /></>
+}
+
+/** Shown in place of a screen this account may not open. */
+export function Closed() {
+  const { s, d } = useApp(), id = hostOf(s, s.screen), f = face(s, id)
+  return <div className="card center closed"><Icon n="privacy" size={34} /><h2>{s.acct ? <T x={NO_ACCESS} /> : <T ar="سجّل الدخول لفتح هذه الشاشة" en="Sign in to open this screen" />}</h2>
+    <p><T ar="يفتحها مثلًا:" en="It opens for, for example:" /> <b><T x={f.name} /></b> · <T x={f.title} /></p>
+    <Btn kind="fill" ar="ادخل بهذا الحساب" en="Sign in with this account" go={() => d({ t: 'sign', id, quiet: true })} /><span className="small muted"><T ar="دخول تجريبي" en="Demo sign-in" /></span></div>
+}
+/** After a refusal: who can do it, and one button to go on as that person. */
+export function PassBar() {
+  const { s, d } = useApp()
+  if (!s.pass || s.story) return null
+  const id = s.pass, f = face(s, id)
+  return <div className="passbar no-print" role="status"><div><span><b><T ar="ليس من صلاحياتك." en="Not within your authority." /></b> <T ar="المختص:" en="It belongs to:" /> <T x={f.title} /> · <T x={f.name} /></span><span className="row"><Btn kind="sm fill" ar="ادخل بحسابه" en="Sign in as them" go={() => d({ t: 'sign', id, quiet: true })} /><Btn kind="sm" ar="إغلاق" en="Close" go={() => d({ t: 'passOff' })} /></span></div></div>
 }
 
 /** One button after a main action: the next step of the role, or the natural follow-up. */
 export function NextBar() {
-  const { s, d } = useApp(), x = s.next
-  if (!x || s.story || s.screen === 'home' || s.screen === 'roles') return null
+  const { s, d } = useApp(), x = s.next, c = capNow(s)
+  if (!x || s.pass || s.story || s.screen === 'home' || s.screen === 'roles') return null
   const bar = (name: L, go: () => void) => <div className="nextbar no-print"><button type="button" className="btn fill with" onClick={go}><T x={name} /><Icon n="next" size={20} flip={s.lang !== 'en'} /></button></div>
-  if ('step' in x) { const st = jobOf(s.job)?.start[x.step]; return st ? bar({ ar: `التالي: ${st.name.ar}`, en: `Next: ${st.name.en}` }, () => openStep(s, d, x.step)) : null }
-  if ('end' in x) return bar({ ar: 'تمت الخطوات. ارجع إلى صفحة دورك', en: 'Steps done. Back to your role page' }, () => d({ t: 'nav', to: 'roles' }))
+  if ('step' in x) { const st = stepsOf(s)[x.step]; return st ? bar({ ar: `التالي: ${st.name.ar}`, en: `Next: ${st.name.en}` }, () => openStep(s, d, x.step)) : null }
+  if ('end' in x) return bar({ ar: 'تمت الخطوات. ارجع إلى مكتبك', en: 'Steps done. Back to your desk' }, () => d({ t: 'nav', to: 'roles' }))
   const f = FOLLOW[x.key]
-  return bar({ ar: `التالي: ${f.name.ar}`, en: `Next: ${f.name.en}` }, () => openEntry(s, d, f))
+  return c && !opens(c, f.to) ? null : bar({ ar: `التالي: ${f.name.ar}`, en: `Next: ${f.name.en}` }, () => openEntry(s, d, f))
 }

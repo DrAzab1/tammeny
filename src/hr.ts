@@ -133,7 +133,7 @@ export function seedHr(now: number): HrState {
     hr: { me: 'W-02', view: 'me', dept: 109 },
     staff: [
       e('W-01', 'سامح فوزي', 'Sameh Fawzy', 'doctor', 3, 3600, [p(86, 'ash', 'طبيب أسرة', 'Family doctor', 3600, 1400), p(86, 'tun', 'مدير وحدة', 'Unit manager', 1400)], 'unit-head'),
-      e('W-02', 'نهى سالم', 'Noha Salem', 'nurse', 2, 2900, [p(95, 'dei', 'ممرضة', 'Nurse', 2900, 1100), p(95, 'mal', 'ممرضة رعاية مركزة', 'Intensive care nurse', 1100)], 'nurse-head', [{ ts: ago(90), text: l('التزام عالٍ في مكافحة العدوى', 'Strong on infection control') }]),
+      e('W-02', 'نهى سالم', 'Noha Salem', 'nurse', 2, 2900, [p(95, 'dei', 'ممرضة', 'Nurse', 2900, 1100), p(95, 'mal', 'ممرضة نساء وتوليد', 'Maternity nurse', 1100)], 'nurse-head', [{ ts: ago(90), text: l('التزام عالٍ في مكافحة العدوى', 'Strong on infection control') }]),
       e('W-03', 'رامي عادل', 'Ramy Adel', 'nurse', 3, 4100, [p(95, 'mal', 'مشرف تمريض', 'Nursing supervisor', 1500)]),
       e('W-04', 'هبة منصور', 'Heba Mansour', 'pharm', 3, 3300, [p(55, 'min', 'صيدلي أول', 'Senior pharmacist', 2000)], 'pharm-head'),
       e('W-05', 'وائل شريف', 'Wael Sherif', 'pharm', 2, 1700, [p(55, 'mal', 'صيدلي', 'Pharmacist', 1700)], 'pharm-head'),

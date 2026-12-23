@@ -1,3 +1,4 @@
+import { gate, shown } from './access'
 import { FOLLOW_UP, RULES } from './config'
 import { count } from './count'
 import { escalate, newLetter, ORGS, step } from './letters'
@@ -25,7 +26,9 @@ const front = (xs: string[], x: string) => [x, ...xs.filter((y) => y !== x)]
 
 export function reduce(prev: State, a: Action, now = Date.now()): State {
   const s0 = before(settle(prev, now), now) // transfers and appointments whose time has come
-  return refused(s0, a, now) ?? after(s0, extra(s0, a, now) ?? base(s0, a, now), a, now)
+  const g = gate(s0, a, now)
+  if (g.end) return g.s
+  return shown(refused(g.s, a, now) ?? after(g.s, extra(g.s, a, now) ?? base(g.s, a, now), a, now))
 }
 function base(s0: State, a: Action, now: number): State {
   const own = platform(s0, a, now)
@@ -41,7 +44,7 @@ function base(s0: State, a: Action, now: number): State {
   const toChart = (pid: string, f: (c: Chart) => Chart) => set({ charts: { ...s.charts, [pid]: f(chartOf(s, pid)) } })
   const uid = (p: string) => { set({ seq: s.seq + 1 }); return `${p}${s.seq}` }
   const openCase = (kind: Case['kind'], by: string, text: L, c?: string) => { const id = uid('q'); set({ cases: [{ id, kind, by, text, claim: c, status: 'open' }, ...s.cases] }) }
-  const letterNo = () => `2026/${1190 + s.seq}`
+  const letterNo = () => `2026/${1091 + s.seq}`
 
   /** Send a reading to everyone who needs it. Safe to call again as the reading changes. */
   const publish = (rid: string) => {

@@ -19,7 +19,7 @@ export interface Reading { id: string; pid: string; by: string; ts: number; firs
 export interface Claim { id: string; rid?: string; site: L; by: string; stamps: Stamps; status: ClaimStatus; reason?: L; question?: string; fac?: string; ts?: number }
 export interface PhysioSession { ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
 /** Internal Audit work: a suspicion sent by the insurer, a corruption report, or a drawn sample. */
-export interface Case { id: string; kind: 'referral' | 'tip' | 'sample'; claim?: string; by: string; text: L; status: 'open' | 'confirmed' | 'cleared' }
+export interface Case { id: string; pid?: string; kind: 'referral' | 'tip' | 'sample'; claim?: string; by: string; text: L; status: 'open' | 'confirmed' | 'cleared' }
 export interface Alert { id: string; rid?: string; pid: string; level: Level; info: L; ts: number; actions: L[]; closed: boolean; escalated: boolean; ambulance: boolean; symptoms?: boolean }
 export interface Msg { id: string; pid: string; kind: 'sms' | 'voice' | 'reply'; text: L; ts: number }
 export interface Referral { id: string; pid: string; from: L; reason: L; slot: string; status: 'booked' | 'arrived' | 'noshow' }
@@ -76,7 +76,7 @@ const A = (id: string, pid: string, level: Level, info: L, ts: number): Alert =>
 export function initial(lang: Lang = 'both', now = Date.now()): State {
   const MIN = 60_000, seeded = seedPlatform(now)
   return {
-    lang, screen: 'home', seq: 1, toast: null, story: null, touched: [],
+    lang, screen: 'home', seq: 100, toast: null, story: null, touched: [],
     sim: { face: 'match', gps: 'in', device: 'ok', reading: 'red', repeat: 'still', online: true, camera: false },
     auth: freshAuth(),
     patients: [

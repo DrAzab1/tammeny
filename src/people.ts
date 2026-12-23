@@ -38,15 +38,23 @@ const W = 'منى Mona|هبة Heba|سارة Sara|نهى Noha|أمل Amal|دين�
 const F = 'عبد الحميد Abdel Hamid|السيد Elsayed|رشدي Roshdy|فوزي Fawzy|الشناوي El Shennawy|عبد الرازق Abdel Razek|زيدان Zidan|البدري El Badry|حافظ Hafez|رضوان Radwan|شاهين Shahin|عبد العال Abdel Aal|منصور Mansour|الجمال El Gammal|عطية Attia|بدران Badran|الصاوي El Sawy|نصار Nassar|خليفة Khalifa|سليمان Soliman'.split('|')
 export const hash = (x: string) => { let h = 2166136261; for (const c of x) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return (h ^ (h >>> 13)) >>> 0 }
 const cut = (x: string): [string, string] => { const i = x.search(/ [A-Z]/); return [x.slice(0, i), x.slice(i + 1)] }
+/** Demo users who already appear in the stories and in the employee files keep the same name everywhere. */
+const KNOWN: Record<string, L> = {
+  'visitor@f:tun': l('سعاد محمود', 'Soad Mahmoud'), 'famdoc@f:tun': l('د. منى حسن', 'Dr. Mona Hassan'), 'uhead@f:tun': l('د. سامح فوزي', 'Dr. Sameh Fawzy'), 'nurse@f:mal/obgyn': l('نهى سالم', 'Noha Salem'), 'charge@f:mal/obgyn': l('رامي عادل', 'Ramy Adel'), 'pharm@f:mal': l('د. وائل شريف', 'Dr. Wael Sherif'), 'famdoc@f:del': l('د. دينا رشاد', 'Dr. Dina Rashad'),
+  'radtech@f:min': l('تامر حلمي', 'Tamer Helmy'), 'spec@n109': l('منال عبده', 'Manal Abdo'), 'spec@n38': l('حازم بدر', 'Hazem Badr'), 'charge@f:pss': l('لمياء حسن', 'Lamia Hassan'), 'chemist@f:mal': l('أيمن زكي', 'Ayman Zaki'), 'auditor@n28': l('سلوى كامل', 'Salwa Kamel'), 'spec@n100': l('كريم محمد', 'Karim Mohamed'),
+}
 const ONLY_WOMEN = ['visitor', 'visits']
 export function nameOfPerson(id: string): L {
   const p = parse(id)
   if (p.post.id === 'minister') return l('معالي الوزير', 'The Minister')
   if (!named(p.place)) return l('شاغل الوظيفة غير مسجل', 'No holder recorded')
-  const h = hash(id), her = isWoman(id), [a, b] = cut((her ? W : M)[h % (her ? W : M).length]), [c, d] = cut(M[(h >>> 5) % M.length]), [e, f] = cut(F[(h >>> 9) % F.length]), dr = p.post.family === 'doctor' || p.post.family === 'pharmacy' || ['top', 'gov', 'dist', 'hosp', 'unit', 'body'].includes(p.post.seat) && p.post.family === 'lead'
+  if (KNOWN[id]) return KNOWN[id]
+  if (id === 'consult@f:mal') return nameOfPerson('hhead@f:mal') // one person, two capacities
+  const h = hash(id), her = isWoman(id), [a, b] = cut((her ? W : M)[h % (her ? W : M).length]), second = (h >>> 5) % M.length, [c, d] = cut(M[!her && second === h % M.length ? (second + 1) % M.length : second]), [e, f] = cut(F[(h >>> 9) % F.length]), dr = p.post.family === 'doctor' || p.post.family === 'pharmacy' || ['top', 'gov', 'dist', 'hosp', 'unit', 'body'].includes(p.post.seat) && p.post.family === 'lead'
   return l(`${dr ? 'د. ' : ''}${a} ${c} ${e}`, `${dr ? 'Dr. ' : ''}${b} ${d} ${f}`)
 }
-export function isWoman(id: string): boolean { const p = parse(id), n = hash(id) >>> 3; return p.post.id !== 'minister' && (ONLY_WOMEN.includes(p.post.id) || (p.post.family === 'nursing' ? n % 4 !== 0 : n % 5 < 2)) }
+const WOMEN = ['visitor@f:tun', 'famdoc@f:tun', 'nurse@f:mal/obgyn', 'famdoc@f:del', 'spec@n109', 'charge@f:pss', 'auditor@n28']
+export function isWoman(id: string): boolean { const p = parse(id), n = hash(id) >>> 3; if (KNOWN[id]) return WOMEN.includes(id); return p.post.id !== 'minister' && (ONLY_WOMEN.includes(p.post.id) || (p.post.family === 'nursing' ? n % 4 !== 0 : n % 5 < 2)) }
 
 export const isLead = (id: string) => ['authority', 'upper', 'middle', 'exec'].includes(tierOf(id))
 const levelOf = (p: Person) => nodeOf(+p.place.slice(1)).level
@@ -92,9 +100,14 @@ export function titleOf(id: string): L {
   if (p.post.id === 'ward') return l(`رئيس قسم ${DEPTS[p.dept!].name.ar}`, `Head of ${DEPTS[p.dept!].name.en}`)
   return p.post.name
 }
-const CODE: Record<string, string> = { minister: 'minister', vice: 'vice', under: 'director', hhead: 'director', dhead: 'director', uhead: 'director' }
-/** The username is built from the place and the post, so nobody shares one. */
-export const userOf = (id: string): string => { const p = parse(id), at = p.place === 'top' ? 'moh' : p.place.replace(/^(gov|ds|f|b):/, ''); return `${at}.${CODE[p.post.id] ?? p.post.id}${p.dept && p.dept !== p.post.dept ? `.${p.dept}` : ''}${p.k > 1 ? p.k : ''}` }
+const CODE: Record<string, string> = { minister: 'min', vice: 'dep', assistant: 'asst', aide: 'aide', advisor: 'adv', under: 'dir', hhead: 'dir', dhead: 'dir', uhead: 'dir', bodyhead: 'dir', spec: 'sp', clerk: 'reg', auditor: 'aud', structure: 'str', reviewer: 'rev', famdoc: 'doctor', unurse: 'nurse', upharm: 'pharm' }
+const HEAD_CODE = { sector: 'sh', central: 'ch', general: 'gm', unit: 'dm' } as const
+const WARD_NO = Object.keys(DEPTS)
+/** The username is built from the unit, the post and a serial, so it is never typed by hand and nobody shares one. */
+export const userOf = (id: string): string => {
+  const p = parse(id), at = p.place === 'top' ? '0' : p.place.replace(/^(n|gov:|ds:|f:|b:)/, ''), code = p.post.id === 'head' ? (p.place === 'n5' ? 'pu' : HEAD_CODE[levelOf(p)]) : CODE[p.post.id] ?? p.post.id
+  return `${at}.${code}.${String((p.dept && p.dept !== p.post.dept ? (WARD_NO.indexOf(p.dept) + 1) * 4 : 0) + p.k).padStart(2, '0')}`
+}
 export const byUser = (u: string, from: string[]) => from.find((id) => userOf(id) === u.trim().toLowerCase())
 
 const TOP = 'minister@top', WARDS = ['er', 'ward', 'icu', 'obgyn', 'or', 'opd', 'nicu', 'dialysis']

@@ -1,10 +1,12 @@
+import { capNow } from './accounts'
 import type { IconName } from './Icon'
 import { ITEMS } from './hospital'
+import { below } from './relations'
 import { l, type L } from './rules'
 import type { Action, Screen, State } from './state'
 
 // Who is using the platform. Each job sees one page: three steps to start with, its own services, and an example.
-export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'audit' | 'gov'
+export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov'
 export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
@@ -27,9 +29,10 @@ const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee f
 const mail = (org: string, rank: 'manager' | 'staff') => go('letters', 'المخاطبات', 'Correspondence', 'letters', { t: 'seat', org, rank })
 const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples'), letters = mail('dirA', 'staff')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
+const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
 const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 /** An emergency opening for the auditor to look at, made only when there is none yet. */
-const opened = (s: State): Action[] => (s.cases.some((c) => c.kind === 'tip' && c.text.en.startsWith('Review emergency access')) ? [] : [hosp('er', 'p4', 'sum'), { t: 'glass', why: 'مريض فاقد الوعي (مثال)' }])
+const opened = (s: State): Action[] => (s.cases.some((c) => c.kind === 'tip' && c.text.en.startsWith('Review emergency access')) ? [] : [...(s.acct ? [{ t: 'sign', id: 'doctor@f:mal/er', quiet: true } as Action] : []), hosp('er', 'p4', 'sum'), { t: 'glass', why: 'مريض فاقد الوعي (مثال)' }, ...(s.acct ? [{ t: 'sign', id: s.acct, quiet: true } as Action] : [])])
 
 export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job[] }[] = [
   { id: 'citizen', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), line: l('احجز، وتابع ملفك، واطلب وثيقة', 'Book, follow your record, request a document'), jobs: [
@@ -54,7 +57,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       start: [step('افتح الطلبات', 'Open the orders', 'hospital', [hosp('rad', 'p3', 'ask')]), step('سجّل النتيجة', 'Record the result', 'hospital', [hosp('rad', 'p3', 'ask')], { by: (a) => a.t === 'orderOp' && (a.op === 'result' || a.op === 'critical') }), step('راجع التغطية', 'Check the cover', 'cover', [hub('hospital')])],
       menu: { today: [go('hospital', 'طلبات الأشعة', 'Imaging orders', 'hospital', at('rad'))], patients: [cover], requests: [letters], file: mine('W-07') } },
     { id: 'visitor', i: 'visitor', name: l('رائدة صحية', 'Community health visitor'), stories: ['rescue', 'offline'],
-      start: [step('سجّل الدخول', 'Sign in', 'login', [], { by: (a) => a.t === 'loginFace' && a.ok === true }), step('قِس ضغط مريض', 'Measure a patient’s blood pressure', 'visits', [], { by: does('finish') }), step('شاهد وصول القراءة إلى الطبيب', 'See the reading reach the doctor', 'doctor')],
+      start: [step('سجّل الدخول', 'Sign in', 'login', [], { by: (a) => a.t === 'loginFace' && a.ok === true }), step('قِس ضغط مريض', 'Measure a patient’s blood pressure', 'visits', [], { by: does('finish') }), step('راجع مستلزماتك', 'Check your supplies', 'unit')],
       menu: { today: [go('visits', 'زيارات اليوم', 'Today’s visits', 'login')], patients: [samples, refer], requests: [go('unit', 'مستلزماتي', 'My supplies', 'unit')], file: mine('W-06') } },
   ] },
   { id: 'office', i: 'office', name: l('موظف إداري', 'Administrative staff'), line: l('المعاملات والمطالبات والمخاطبات', 'Requests, claims and letters'), jobs: [
@@ -69,6 +72,9 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],
       start: [step('راجع ما ينتظر اعتمادك', 'Review what awaits your approval', 'hub', [hub('head')]), step('افتح المؤشرات', 'Open the indicators', 'kpis'), orders],
       menu: { today: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('head')), mail('dirA', 'manager')], team: [go('hr', 'فريقي', 'My team', 'hr', { t: 'hr', me: 'W-10', view: 'board' }), go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff'), between, go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis')], requests: [flows], file: mine('W-10') } },
+    { id: 'aide', i: 'manager', name: l('معاون الوزير', 'Aide to the Minister'), stories: ['plan'],
+      start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters', [{ t: 'seat', org: 'minister', rank: 'manager' }]), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
+      menu: { today: [mail('minister', 'manager'), go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
       start: [step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
       menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), mail('minister', 'manager')] } },
@@ -88,7 +94,12 @@ export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) 
 /** Every story once, under the people it is about. */
 export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree'], lead: ['letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
-export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision'
+export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
+/** The three steps for the person signed in. Whoever has no unit below starts with the team instead of a directive. */
+export function stepsOf(s: State): Step[] {
+  const xs = jobOf(s.job)?.start ?? [], c = capNow(s)
+  return c && s.job === 'manager' ? xs.map((x) => (x === orders && !below(s, c.body, Date.now()).length ? team : x)) : xs
+}
 /** The person came in through their role, so the screen is already set for them. */
 export const inRole = (s: State) => !!s.job && s.via === 'roles'
 
@@ -110,7 +121,7 @@ function followOf(s: State, a: { t: string } & Record<string, unknown>): string 
 export function roles(s: State, a: { t: string }): State | null {
   const x = a as RoleAction
   if (x.t === 'job') return { ...s, stop: null, job: x.id, group: x.group ?? (x.id ? groupOf({ job: x.id, group: null })!.id : null), screen: 'roles', next: null, see: null, via: null, ...(x.id === 'patient' ? { whom: null, need: null, me: s.user, meTab: 'services' as const } : {}) }
-  if (x.t === 'step') { const st = jobOf(s.job)?.start[x.n]; return st ? passed({ ...s, see: st.see ?? null, next: null }, st.by ? null : x.n) : s }
+  if (x.t === 'step') { const st = stepsOf(s)[x.n]; return st ? passed({ ...s, see: st.see ?? null, next: null }, st.by ? null : x.n) : s }
   if (x.t === 'tested') return { ...s }
   return x.t === 'leave' ? { ...s, next: null } : null
 }
@@ -124,7 +135,7 @@ function passed(s: State, n: number | null): State {
 export function journey(prev: State, next: State, a: { t: string }): State {
   if (a.t === 'nav') return { ...next, next: null, see: null, via: prev.screen === 'roles' || prev.screen === 'services' || prev.screen === 'about' ? prev.screen : next.via }
   if (next === prev || next.stop || (next.toast && next.toast !== prev.toast && next.toast.tone === 'red') || next.story || a.t === 'step' || a.t === 'job') return next
-  const x = a as { t: string } & Record<string, unknown>, n = jobOf(next.job)?.start.findIndex((y) => y.by?.(x)) ?? -1
+  const x = a as { t: string } & Record<string, unknown>, n = stepsOf(next).findIndex((y) => y.by?.(x))
   if (n >= 0 && next.via === 'roles' && !next.steps[next.job!]?.includes(n)) return passed(next, n)
   const key = followOf(next, x)
   return key ? { ...next, next: { key } } : next

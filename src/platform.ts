@@ -105,7 +105,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'glass': {
       const r = chart(breakGlass(c, s.dept, x.why, now))
-      return r.stop ? r : { ...r, cases: [{ id: `q${seq}`, kind: 'tip', by: s.dept, text: l(`مراجعة فتح طارئ لملف بمعرفة ${hospital.ar}. السبب: ${x.why.trim()}`, `Review emergency access by ${hospital.en}. Reason: ${x.why.trim()}`), status: 'open' }, ...r.cases] }
+      return r.stop ? r : { ...r, cases: [{ id: `q${seq}`, pid: s.hospPid, kind: 'tip', by: s.dept, text: l(`مراجعة فتح طارئ لملف بمعرفة ${hospital.ar}. السبب: ${x.why.trim()}`, `Review emergency access by ${hospital.en}. Reason: ${x.why.trim()}`), status: 'open' }, ...r.cases] }
     }
     case 'allergy': return chart(addAllergy(c, s.dept, x.kind, x.name, now))
     case 'stopMed': return chart(stopMed(c, s.dept, x.id, now))

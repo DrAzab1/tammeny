@@ -4,7 +4,7 @@ import { syncLadder } from './seats'
 import { initial, type Lang, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = 'tammeny-demo-v9'
+const KEY = 'tammeny-demo-v10'
 
 /** Arabic on a first visit, or English when the browser is set to another language. */
 export const firstLang = (nav: string | undefined): Lang => (!nav || nav.toLowerCase().startsWith('ar') ? 'ar' : 'en')

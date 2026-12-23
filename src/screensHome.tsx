@@ -5,6 +5,7 @@ import { JOB_GROUPS, STORY_GROUPS } from './roles'
 import { dep } from './org'
 import { l, type L } from './rules'
 import { STORIES } from './stories'
+import { Doors } from './screensRoles'
 import type { Screen } from './state'
 import { Btn, T, useApp, useT } from './ui'
 
@@ -13,7 +14,7 @@ export function Home() {
   return <>
     <div className="top"><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><span className="tag"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></span></div>
     <h2><T ar="من أنت؟" en="Who are you?" /></h2>
-    <div className="who">{JOB_GROUPS.map((g) => <button type="button" key={g.id} className="card pick menu" onClick={() => d({ t: 'job', id: g.jobs.length === 1 ? g.jobs[0].id : null, group: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
+    <Doors />
     <button type="button" className="btn with" onClick={() => play('tour')}><Icon n="play" size={20} /><T ar="شاهد جولة في 3 دقائق" en="Watch a 3-minute tour" /></button>
     <div className="quiet"><button type="button" onClick={() => d({ t: 'nav', to: 'services' })}><T ar="كل الخدمات" en="All services" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'about' })}><T ar="عن المنصة" en="About the platform" /></button></div>
   </>
