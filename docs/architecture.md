@@ -181,3 +181,14 @@ Assumed values to replace: accountable posts, fees shown as free, the 90-day win
 - Three shared services show one lead, one named part for every other body and one timeline.
 
 Assumed values to replace: purposes, arbiters, the five days to settle, the data fields and the worked timelines.
+
+## Independent oversight
+
+- Every control has three parties: the owner who runs it, the body that follows risk, and internal audit, which only tests it. Internal audit owns none.
+- `access.ts` holds the short list of what audit accounts may do. Approving, paying, publishing and editing are refused for every rank, and `assure.test.ts` checks each action.
+- A workflow is proposed by its department, checked by Legal Affairs and approved by the department head. Audit may advise, and the advice is stored as advice. Whoever advised does not audit that workflow for 12 months.
+- `src/assure.ts` keeps the risk register, the yearly audit plan ordered by risk, and read-only files for outside bodies. A failed control test raises the linked risk by one.
+- A rejected finding stays visible with the department's reason.
+- Emergency openings go to the data protection officer. Only an unjustified one becomes an audit case.
+
+Assumed values to replace: the body that follows risk (Monitoring and evaluation), risk scores, the plan, the 30-day limit for a read-only file, and who else may verify a qualification.

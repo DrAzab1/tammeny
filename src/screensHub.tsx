@@ -21,6 +21,8 @@ import { EMPLOYEES, rightsDue } from './rights'
 import { dep } from './org'
 import { BY_CONTROL, BY_TYPE } from './legal'
 import { needsAction } from './cards'
+import { AUDIT, FOLLOWS_RISK } from './assure'
+import { RiskRegister } from './screensAssure'
 import { About, ServiceCard } from './screensCard'
 import { LawTag } from './screensLegal'
 import { WHY } from './near'
@@ -133,12 +135,13 @@ export function Staff() {
 // ---- Controls ----
 const KIND: Record<Control['kind'], [string, L]> = { prevent: ['green', l('يمنع', 'Prevents')], detect: ['yellow', l('يكشف', 'Detects')], correct: ['blue', l('يصحّح', 'Corrects')] }
 export function Controls() {
-  const { s, d } = useApp(), [got, setGot] = useState<Record<string, L | null>>({}), t = useT(), [area, setArea] = useState<'all' | 'care' | 'admin'>('all'), tried = Object.keys(got).length, ok = Object.values(got).filter(Boolean).length
-  const run = async (id: string) => { const r = await PROBES[id].run(); setGot((g) => ({ ...g, [id]: r })); d({ t: 'tested' }) }
+  const { s, d } = useApp(), [got, setGot] = useState<Record<string, L | null>>({}), t = useT(), [area, setArea] = useState<'all' | 'care' | 'admin' | 'risks'>('all'), tried = Object.keys(got).length, ok = Object.values(got).filter(Boolean).length
+  const run = async (id: string) => { const r = await PROBES[id].run(); setGot((g) => ({ ...g, [id]: r })); d({ t: 'ctlTest', id, ok: !!r }); d({ t: 'tested' }) }
   return <><h1><T ar="اختبر الضوابط" en="Test the controls" /></h1><p className="muted"><T ar="اختر مخالفة، وشاهد كيف تُمنع." en="Choose a violation and see it blocked." /></p>
     <div className={`card ${tried && ok === tried ? 'green' : ''}`} role="status"><div className="row between"><h2>{tried ? <T ar={`أُوقف أو كُشف ${ok} من ${count(tried, 'attempt', true).ar}`} en={`${ok} of ${tried} attempts stopped or caught`} /> : <T ar={`يعمل الآن ${count(CONTROLS.length, 'control').ar}`} en={`${count(CONTROLS.length, 'control').en} working`} />}</h2><Btn kind="fill" ar="جرّب الكل" en="Try them all" go={() => CONTROLS.forEach((c) => void run(c.id))} /></div></div>
-    <div className="row">{([['all', l('الكل', 'All')], ['care', l('علاجية', 'Care')], ['admin', l('إدارية ومالية', 'Administrative')]] as ['all' | 'care' | 'admin', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={area === k} go={() => setArea(k)} />)}<Btn kind="sm" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /></div>
-    <div className="grid wide">{CONTROLS.filter((c) => area === 'all' || c.area === area || c.area === 'both').map((c) => <div key={c.id} className={`card ${got[c.id] ? 'green' : c.id in got ? 'red' : ''}`}><div className="row between"><h3><T x={c.name} /></h3><Pill tone={KIND[c.kind][0]} x={KIND[c.kind][1]} /></div><LawTag ids={BY_CONTROL[c.id]} /><p className="small"><T ar="الخطر:" en="Risk:" /> <T x={c.risk} /></p><p className="small muted"><T ar="صاحبه:" en="Owner:" /> <T x={c.owner} /></p>
+    <div className="row">{([['all', l('الكل', 'All')], ['care', l('علاجية', 'Care')], ['admin', l('إدارية ومالية', 'Administrative')], ['risks', l('سجل المخاطر', 'Risk register')]] as ['all' | 'care' | 'admin' | 'risks', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={area === k} go={() => setArea(k)} />)}<Btn kind="sm" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /></div>
+    {area === 'risks' ? <RiskRegister /> : null}
+    <div className="grid wide">{CONTROLS.filter((c) => area === 'all' || c.area === area || c.area === 'both').map((c) => <div key={c.id} className={`card ${got[c.id] ? 'green' : c.id in got ? 'red' : ''}`}><div className="row between"><h3><T x={c.name} /></h3><Pill tone={KIND[c.kind][0]} x={KIND[c.kind][1]} /></div><LawTag ids={BY_CONTROL[c.id]} /><p className="small"><T ar="الخطر:" en="Risk:" /> <T x={c.risk} /></p><p className="small muted"><T ar="يشغّله:" en="Run by:" /> <T x={c.owner} /><br /><T ar="يتابعه:" en="Followed by:" /> <T x={dep(FOLLOWS_RISK)} /><br /><T ar="يختبره:" en="Tested by:" /> <T x={dep(AUDIT)} /></p>
       <Btn kind="sm" x={l(`جرّب: ${PROBES[c.id].try.ar}`, `Try: ${PROBES[c.id].try.en}`)} go={() => void run(c.id)} />{c.id in got ? <p className="small"><b>{got[c.id] ? <><Icon n="stop" size={16} /> <T x={got[c.id]!} /></> : <T ar="فشل الضابط" en="The control failed" />}</b></p> : null}</div>)}</div>
     <div className="card"><h3><T ar="محاولات أُوقفت أثناء تجربتك" en="Stopped while you were using the app" /></h3>{s.blocked.length ? s.blocked.slice(-6).reverse().map((b, i) => <div key={i} className="line small"><span>{t(CONTROLS.find((c) => c.id === b.control)!.name)} · {t(b.who)}</span><N>{day(b.ts)}</N></div>) : none}</div></>
 }

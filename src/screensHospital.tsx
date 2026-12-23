@@ -79,7 +79,7 @@ export function NewOrder() {
 export function Glass() {
   const { s, d } = useApp(), [why, setWhy] = useState(''), home = !chartOf(s, s.hospPid).at && DEPTS[s.dept].kind === 'care', admin = DEPTS[s.dept].kind === 'admin'
   return <div className="card yellow"><h2><Icon n="lock" size={22} /> <T ar="هذا المريض ليس في هذا القسم" en="This patient is not with this department" /></h2>
-    <p><T ar="الملف مغلق. يمكن فتحه في الطوارئ فقط مع سبب مكتوب، ويصل ذلك إلى المراجعة الداخلية، ويرى المريض من فتح ملفه." en="The record is locked. In an emergency you can open it with a written reason. Internal Audit is told, and the patient sees who opened it." /></p>
+    <p><T ar="الملف مغلق. يمكن فتحه في الطوارئ فقط مع سبب مكتوب، ويصل ذلك إلى مسئول حماية البيانات، ويرى المريض من فتح ملفه." en="The record is locked. In an emergency you can open it with a written reason. The data protection officer is told, and the patient sees who opened it." /></p>
     {home ? <div className="row"><Btn kind="sm fill" x={l(`وصل المريض إلى ${DEPTS[s.dept].name.ar}`, `The patient arrived at ${DEPTS[s.dept].name.en}`)} go={() => d({ t: 'arriveHosp', pid: s.hospPid, to: s.dept })} /></div> : null}
     {admin ? null : <><label className="field"><T ar="السبب" en="Reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn kind="red" ar="فتح طارئ" en="Emergency access" go={() => { d({ t: 'glass', why }); setWhy('') }} /></>}</div>
 }

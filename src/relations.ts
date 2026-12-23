@@ -38,8 +38,8 @@ export type ReqKind = 'transfer' | 'loan' | 'share' | 'short' | 'supply' | 'visi
 export interface Req { id: string; no: string; kind: ReqKind; from: string; to: string; text: string; ts: number; due: number; hold: string; since: number; st: 'open' | 'done' | 'refused'; trail: { ts: number; who: L; what: L; arb?: boolean }[]
   /** Set when the time passed: who settles it, and since when. */
   arb?: { body: string; ts: number } }
-export interface Find { id: string; text: string; ts: number; plan?: { act: string; owner: string; due: number }; proof?: string; st: 'open' | 'plan' | 'fixed' | 'closed' }
-export const FIND_ST: Record<Find['st'], [string, L]> = { open: ['red', l('تنتظر خطة تصحيح', 'Needs a plan')], plan: ['yellow', l('خطة قيد التنفيذ', 'Plan under way')], fixed: ['blue', l('تنتظر التحقق', 'To be verified')], closed: ['green', l('مغلقة', 'Closed')] }
+export interface Find { id: string; text: string; ts: number; plan?: { act: string; owner: string; due: number }; proof?: string; st: 'open' | 'plan' | 'fixed' | 'closed' | 'rejected'; against?: { why: string; ts: number } }
+export const FIND_ST: Record<Find['st'], [string, L]> = { open: ['red', l('تنتظر خطة تصحيح', 'Needs a plan')], plan: ['yellow', l('خطة قيد التنفيذ', 'Plan under way')], fixed: ['blue', l('تنتظر التحقق', 'To be verified')], closed: ['green', l('مغلقة', 'Closed')], rejected: ['red', l('رفضتها الإدارة', 'Rejected by the department')] }
 export interface Review { id: string; no: string; by: string; dept: string; title: L; ts: number; docs: { id: string; name: string; due: number; given?: string }[]; finds: Find[] }
 export type NetTab = 'map' | 'orders' | 'reports' | 'reqs' | 'reviews' | 'edit' | 'cards' | 'shared'
 export interface NetState { ext: Body[]; rels: Rel[]; orders: Order[]; rolls: Roll[]; reqs: Req[]; reviews: Review[]; net: { tab: NetTab; body: string; rel: string | null; sel: string | null } }
@@ -49,7 +49,7 @@ export type NetAction = { t: 'net'; tab?: NetTab; body?: string; rel?: string | 
   | { t: 'rollRule'; id: string; body: string; ok: boolean; note: string; as: string }
   | { t: 'reqNew'; kind: ReqKind; from: string; to: string; text: string } | { t: 'reqOp'; id: string; op: 'ask' | 'reply' | 'done' | 'refuse'; as: string; text: string }
   | { t: 'revNew'; by: string; dept: string; title: string } | { t: 'revDoc'; id: string; name: string } | { t: 'revGive'; id: string; doc: string; text: string }
-  | { t: 'revFind'; id: string; text: string } | { t: 'revPlan'; id: string; find: string; act: string; owner: string; days: number } | { t: 'revFix'; id: string; find: string; proof: string } | { t: 'revClose'; id: string; find: string; as: string }
+  | { t: 'revFind'; id: string; text: string } | { t: 'revReject'; id: string; find: string; why: string } | { t: 'revPlan'; id: string; find: string; act: string; owner: string; days: number } | { t: 'revFix'; id: string; find: string; proof: string } | { t: 'revClose'; id: string; find: string; as: string }
 
 // ---- Registry ----
 export const N = (n: number) => `n${n}`
@@ -218,10 +218,10 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const t = x.title.trim(), who = name(x.by)
       if (!relations(s).some((r) => r.type === 'oversight' && r.a === x.by && r.b === x.dept && live(r, now))) return stopped(no('access', 'لا توجد علاقة رقابة مسجلة مع هذه الإدارة', 'No oversight relation is recorded with this department'), who)
       if (!t) return stopped(no('reason', 'اكتب موضوع المراجعة', 'Write what the review is about'), who)
-      const v: Review = { id: `rv${s.seq + 1}`, no: `A-${11 + s.reviews.length}`, by: x.by, dept: x.dept, title: l(t, t), ts: now, docs: [], finds: [] }
+      const v: Review = { id: `rv${s.seq + 1}`, no: `A-${10 + s.reviews.length}`, by: x.by, dept: x.dept, title: l(t, t), ts: now, docs: [], finds: [] }
       return did({ ...s, net: { ...s.net, tab: 'reviews', sel: v.id } }, now, who, `فتح مراجعة ${v.no} مع ${name(v.dept).ar}`, `Review ${v.no} opened with ${name(v.dept).en}`, { reviews: [v, ...s.reviews] })
     }
-    case 'revDoc': case 'revGive': case 'revFind': case 'revPlan': case 'revFix': case 'revClose': {
+    case 'revDoc': case 'revGive': case 'revFind': case 'revReject': case 'revPlan': case 'revFix': case 'revClose': {
       const v = s.reviews.find((y) => y.id === x.id || (x.id === '@' && y === s.reviews[0]))
       if (!v) return s
       const by = name(v.by), dept = name(v.dept), save = (p: Partial<Review>) => ({ reviews: swap(s.reviews, v.id, p) })
@@ -231,6 +231,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const f = v.finds.find((y) => y.id === x.find || (x.find === '@' && y === v.finds.at(-1)))
       if (!f || f.st === 'closed') return s
       const put = (p: Partial<Find>) => save({ finds: swap(v.finds, f.id, p) })
+      if (x.t === 'revReject') return f.st !== 'open' ? s : x.why.trim() ? did(s, now, dept, `${v.no}: رفض الملاحظة: ${x.why.trim()}`, `${v.no}: finding rejected: ${say(x.why.trim()).en}`, put({ st: 'rejected', against: { why: x.why.trim(), ts: now } })) : stopped(no('reason', 'اكتب سبب الرفض. تبقى الملاحظة ظاهرة', 'Write the reason. The finding stays visible'), dept)
       if (x.t === 'revPlan') return x.act.trim() && x.owner.trim() && x.days > 0 ? did(s, now, dept, `${v.no}: خطة تصحيح: ${x.act.trim()}، المسئول: ${x.owner.trim()}`, `${v.no}: corrective plan: ${say(x.act.trim()).en}, owner: ${say(x.owner.trim()).en}`, put({ plan: { act: x.act.trim(), owner: x.owner.trim(), due: now + x.days * DAY }, st: 'plan' })) : stopped(no('reason', 'اكتب الإجراء والمسئول والموعد', 'Write the action, the owner and the date'), dept)
       if (x.t === 'revFix') return !f.plan ? stopped(no('evidence', 'سجّل خطة التصحيح أولًا', 'Record the corrective plan first'), dept) : x.proof.trim() ? did(s, now, dept, `${v.no}: نُفّذ التصحيح: ${x.proof.trim()}`, `${v.no}: correction done: ${say(x.proof.trim()).en}`, put({ st: 'fixed', proof: x.proof.trim() })) : stopped(no('evidence', 'اكتب دليل التنفيذ في سطر واحد', 'Write the evidence in one line'), dept)
       if (x.as !== v.by) return stopped(x.as === v.dept ? no('verify', `الملاحظة تخص إدارتك. الإغلاق لدى ${by.ar}.`, `The finding is about you. ${by.en} closes it.`) : no('access', `الإغلاق لدى ${by.ar}`, `Only ${by.en} closes it`), name(x.as))

@@ -164,7 +164,7 @@ export const REPORTS: ReportDef[] = [
   { id: 'primary', name: l('أداء الرعاية الأساسية', 'Primary care performance'), to: 'primary', every: MONTH, fields: [F('reg', 'مسجلين', 'Enrolled', { auto: true }), F('seen', 'تمت زيارتهم', 'Visited', { auto: true, within: 'reg' }), F('ok', 'ضغطهم منضبط', 'BP under control', { auto: true, within: 'seen' })] },
   { id: 'stock', name: l('رصيد الأدوية والمستلزمات', 'Medicine and supply stock'), to: 'primary', every: WEEK, fields: [F('items', 'أصناف أساسية', 'Essential items', { auto: true }), F('out', 'أصناف ناقصة', 'Out of stock', { within: 'items' }), F('exp', 'قاربت على الانتهاء', 'Near expiry', { within: 'items' })] },
   { id: 'safety', name: l('سلامة المرضى والعدوى', 'Patient safety and infection'), to: 'curative', every: MONTH, fields: [F('adm', 'دخول المستشفى', 'Admissions', { auto: true }), F('inf', 'عدوى مكتسبة', 'Hospital infections', { within: 'adm' }), F('inc', 'حوادث سلامة', 'Safety incidents', { within: 'adm' })] },
-  { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'audit', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
+  { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'n39', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
 ]
 
 /** Numbers are checked before anyone reads them: complete, possible, and explained when they jump. */

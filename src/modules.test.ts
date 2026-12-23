@@ -212,7 +212,7 @@ describe('human resources', () => {
   it('nobody verifies a colleague of their own department, and only the responsible departments verify', () => {
     const s = run(fresh(), { t: 'hr', me: 'W-08', dept: 109 }, { t: 'qualNew', kind: 'cert', title: 'شهادة', issuer: 'مركز', no: 'Z-1' })
     expect(run(s, { t: 'qualOp', id: '@', op: 'start' }).stop?.control).toBe('sod')
-    expect(run(s, { t: 'hr', dept: 28 }, { t: 'qualOp', id: '@', op: 'start' }).stop).toBeNull()
+    expect(run(s, { t: 'hr', dept: 107 }, { t: 'qualOp', id: '@', op: 'start' }).stop).toBeNull()
     expect(run(s, { t: 'hr', dept: 95 }, { t: 'qualOp', id: '@', op: 'start' }).stop?.control).toBe('access')
   })
   it('licences warn before they end, attendance is taken on the day, needs come from scores', () => {

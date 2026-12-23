@@ -29,7 +29,7 @@ export const QUAL_ST: Record<QualSt, [string, L]> = { submitted: ['yellow', l('�
 export const ASKS: Record<AskKind, L> = { allow: l('علاوة مؤهل', 'Qualification allowance'), promo: l('ترقية', 'Promotion'), cert: l('شهادة عمل', 'Certificate of employment') }
 export const VERIFY_DAYS = 10, WARN_DAYS = 60, PASS = 60
 /** The two departments that may verify a document. Which one does depends on where the employee works. */
-export const CHECKERS = [109, 28]
+export const CHECKERS = [109, 107]
 export const HR_DEPT = 110
 
 export const postOf = (e: Employee): Posting => e.posts.find((p) => !p.to) ?? e.posts[e.posts.length - 1]

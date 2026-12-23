@@ -41,7 +41,7 @@ export interface Bed { id: string; dept: string; n: number; iso?: boolean; st: '
 export const STEPS: L[] = [l('الاستقبال', 'Reception'), l('القياسات', 'Vital signs'), l('الطبيب', 'Doctor'), l('الصيدلية', 'Pharmacy')]
 export interface Queued { pid: string; at: number; ts: number[]; why: L; done?: boolean }
 /** One emergency opening of a record, and its review. */
-export interface Opening { id: string; pid: string; by: string; dept: string; why: string; at: number; until: number; due: number; to: string; up?: boolean; st: 'open' | 'ok' | 'bad'; note?: string; seen?: number; cid?: string }
+export interface Opening { id: string; pid: string; by: string; dept: string; why: string; at: number; until: number; due: number; to: string; up?: boolean; st: 'open' | 'ok' | 'bad'; note?: string; seen?: number }
 export interface FollowUp { id: string; pid: string; due: number; what: L; done?: boolean }
 export type EmrTab = 'sum' | 'visits' | 'conds' | 'notes' | 'vit' | 'meds' | 'labs' | 'imgs' | 'ops' | 'nurse' | 'docs' | 'orders' | 'prog' | 'family' | 'end'
 export type EmrView = 'work' | 'er' | 'beds' | 'file' | 'queue' | 'lists'
@@ -174,7 +174,7 @@ export function emrAfter(prev: State, next: State, a: { t: string } & Record<str
   }
   if (a.t === 'glass' && !s.stop && c && !c.pid && s.charts[pid] !== prev.charts[pid]) {
     const place = parse(c.id).place, first = place.startsWith('f:') && parse(c.id).post.seat === 'hosp' ? make('privacy', place) : bossOf(c.id), to = reviewer(first, c.id) ?? 'minister@top', id = `en${s.seq + 1}`, who = face(s, c.id)
-    s = { ...s, seq: s.seq + 1, ends: [{ id, pid, by: c.id, dept: s.dept, why: String(a.why).trim(), at: now, until: now + EMERGENCY.hours * HR, due: now + EMERGENCY.reviewHours * HR, to, st: 'open', cid: s.cases[0]?.id }, ...s.ends], views: [...s.views, { pid, who: DEPTS[s.dept].name, ts: now, as: who.title, why: String(a.why).trim() }], msgs: [...s.msgs, { id, pid, kind: 'sms', ts: now, text: l(`فُتح ملفك في حالة طارئة بقسم ${DEPTS[s.dept].name.ar}. سيُراجع السبب وتصلك النتيجة.`, `Your record was opened in an emergency at ${DEPTS[s.dept].name.en}. The reason will be reviewed and you will be told.`) }] }
+    s = { ...s, seq: s.seq + 1, ends: [{ id, pid, by: c.id, dept: s.dept, why: String(a.why).trim(), at: now, until: now + EMERGENCY.hours * HR, due: now + EMERGENCY.reviewHours * HR, to, st: 'open'}, ...s.ends], views: [...s.views, { pid, who: DEPTS[s.dept].name, ts: now, as: who.title, why: String(a.why).trim() }], msgs: [...s.msgs, { id, pid, kind: 'sms', ts: now, text: l(`فُتح ملفك في حالة طارئة بقسم ${DEPTS[s.dept].name.ar}. سيُراجع السبب وتصلك النتيجة.`, `Your record was opened in an emergency at ${DEPTS[s.dept].name.en}. The reason will be reviewed and you will be told.`) }] }
   }
   if (s.charts === prev.charts) return s
   for (const [id, ch] of Object.entries(s.charts)) {
@@ -216,7 +216,7 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       if (me !== e.to) return refuse('access', `المراجعة لدى ${titleOf(e.to).ar}`, `The review is with the ${titleOf(e.to).en}`)
       if (!x.note.trim()) return refuse('reason', 'اكتب نتيجة المراجعة', 'Write the outcome of the review')
       const st = did(s, now, w, x.ok ? 'مراجعة فتح طارئ: مبرر' : 'مراجعة فتح طارئ: غير مبرر، وأُحيل إلى التحقيق', x.ok ? 'Emergency opening reviewed: justified' : 'Emergency opening reviewed: not justified, sent to investigation', { ends: swap(s.ends, e.id, { st: x.ok ? 'ok' : 'bad', note: x.note.trim(), seen: now }) })
-      return tell({ ...st, cases: s.cases.map((c) => (c.id === e.cid ? (x.ok ? { ...c, status: 'cleared' as const } : { ...c, text: l(`فتح طارئ غير مبرر، للتحقيق. ${x.note.trim()}`, `Unjustified emergency opening, for investigation. ${x.note.trim()}`) }) : c)), msgs: [...s.msgs, { id: `m${s.seq + 1}`, pid: e.pid, kind: 'sms', ts: now, text: x.ok ? l('روجع فتح ملفك في حالة الطوارئ. كان له ما يبرره.', 'The emergency opening of your record was reviewed. It was justified.') : l('روجع فتح ملفك. لم يكن مبررًا، وأُحيل إلى التحقيق.', 'The opening of your record was reviewed. It was not justified and is being investigated.') }] }, x.ok ? 'green' : 'yellow', 'سُجلت النتيجة، ووصلت رسالة إلى المريض', 'Outcome recorded, and the patient was told')
+      return tell({ ...st, cases: x.ok ? s.cases : [{ id: `q${s.seq + 1}`, pid: e.pid, kind: 'tip' as const, by: e.dept, text: l(`فتح طارئ غير مبرر، للتحقيق. ${x.note.trim()}`, `Unjustified emergency opening, for investigation. ${x.note.trim()}`), status: 'open' as const }, ...s.cases], msgs: [...s.msgs, { id: `m${s.seq + 1}`, pid: e.pid, kind: 'sms', ts: now, text: x.ok ? l('روجع فتح ملفك في حالة الطوارئ. كان له ما يبرره.', 'The emergency opening of your record was reviewed. It was justified.') : l('روجع فتح ملفك. لم يكن مبررًا، وأُحيل إلى التحقيق.', 'The opening of your record was reviewed. It was not justified and is being investigated.') }] }, x.ok ? 'green' : 'yellow', 'سُجلت النتيجة، ووصلت رسالة إلى المريض', 'Outcome recorded, and the patient was told')
     }
     case 'bedMove': {
       const b = s.beds.find((y) => y.id === x.bed), ch = chartOf(s, x.pid), k = clinOf(s, x.pid)

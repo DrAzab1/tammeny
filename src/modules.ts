@@ -1,5 +1,6 @@
 import { accounts, seedAccounts, type AccountAction, type AccountState } from './accounts'
 import { agree, reqTick, seedAgree, type AgreeAction, type AgreeState } from './agree'
+import { assure, seedAssure, seedReview, type AssureAction, type AssureState } from './assure'
 import { cards, cardTick, type CardAction } from './cards'
 import { care2, refTick, seedCare2, type Care2Action, type Care2State } from './care2'
 import { billNew, cover, seedCover, type CoverAction, type CoverState } from './cover'
@@ -22,10 +23,10 @@ import { seedStamps, stampTick, type StampState } from './stamps'
 import { suggest, type Idea, type IdeaAction } from './suggest'
 
 // The parts that sit on the shared foundation: each one keeps its own data and answers its own actions.
-export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState, RoleState, SeatState, AccountState, MailState, EmrState, NearState, AreaState, StampState, MoneyState, AgreeState { ideas: Idea[] }
-export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction | SeatAction | AccountAction | MailAction | EmrAction | MoneyAction | CardAction | AgreeAction
+export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState, RoleState, SeatState, AccountState, MailState, EmrState, NearState, AreaState, StampState, MoneyState, AgreeState, AssureState { ideas: Idea[] }
+export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction | SeatAction | AccountAction | MailAction | EmrAction | MoneyAction | CardAction | AgreeAction | AssureAction
 
-const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles, seats, accounts, mail, emr, money, cards, agree]
+const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles, seats, accounts, mail, emr, money, cards, agree, assure]
 export const before = (s: State, now: number): State => reqTick(emrTick(mailTick(refTick(s, now), now), now), now)
 export const refused = guard
 export function extra(s: State, a: { t: string }, now: number): State | null {
@@ -35,7 +36,7 @@ export function extra(s: State, a: { t: string }, now: number): State | null {
 /** What follows from any action, wherever it was handled. */
 export const after = (prev: State, next: State, a: { t: string }, now: number): State => cardTick(prev, stampTick(prev, areaTick(prev, journey(prev, behalf(prev, billNew(prev, stockTick(prev, emrAfter(prev, next, a as { t: string } & Record<string, unknown>, now), a, now), now), a, now), a), now), now), now)
 
-export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ...seedMoney(now), ...seedAgree(), ideas: [], away: {}, areas: seedAreas(now), ...seedStamps(now), ...seedRoles(), ...seedSeats(now), ...seedAccounts(), ...seedMail(now), ...seedEmr(now, { ...seedCharts(now), ...seedInpatients(now) }) })
+export const seedModules = (now: number): Modules => { const net = seedNet(now); return { ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...net, reviews: [...net.reviews, seedReview(now)], ...seedAssure(now), ...seedPlan(now), ...seedMoney(now), ...seedAgree(), ideas: [], away: {}, areas: seedAreas(now), ...seedStamps(now), ...seedRoles(), ...seedSeats(now), ...seedAccounts(), ...seedMail(now), ...seedEmr(now, { ...seedCharts(now), ...seedInpatients(now) }) } }
 /** Sample prescriptions, as the doctor's orders they are. */
 export function withRx(charts: Record<string, Chart>, now: number): Record<string, Chart> {
   const o = (id: string, item: string, days: number, done: boolean, dx: string): Order => ({ id, item, from: 'unit', ts: now - days * 86_400_000, status: done ? 'done' : 'new', checks: [], dx, ...(done ? { result: { ar: 'تم الصرف', en: 'Dispensed' } } : {}) }), add = (pid: string, ...xs: Order[]) => ({ ...charts[pid], orders: [...xs, ...charts[pid].orders] })

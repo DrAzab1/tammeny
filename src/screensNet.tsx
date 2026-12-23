@@ -1,4 +1,5 @@
 import { capNow } from './accounts'
+import { PassBox } from './screensAssure'
 import { BothSides, Cards, SharedServices } from './screensAgree'
 import { Icon } from './Icon'
 import type { Attach } from './letters'
@@ -104,9 +105,11 @@ function Reqs() {
 
 // ---- Oversight reviews ----
 function FindRow({ v, f }: { v: Review; f: Find }) {
-  const { s, d } = useApp(), t = useT(), [p, setP] = useState({ act: '', owner: '', days: '14', proof: '' }), set = (x: Partial<typeof p>) => setP({ ...p, ...x }), field = (k: keyof typeof p, x: L) => <label className="field"><T x={x} /><input value={p[k]} onChange={(e) => set({ [k]: e.target.value })} /></label>
+  const { s, d } = useApp(), t = useT(), [p, setP] = useState({ act: '', owner: '', days: '14', proof: '', why: '' }), set = (x: Partial<typeof p>) => setP({ ...p, ...x }), field = (k: keyof typeof p, x: L) => <label className="field"><T x={x} /><input value={p[k]} onChange={(e) => set({ [k]: e.target.value })} /></label>
   return <div className="tree-row"><div className="row between"><b><T x={say(f.text)} /></b><Pill tone={FIND_ST[f.st][0]} x={FIND_ST[f.st][1]} /></div>{f.plan ? <p className="small"><T ar="التصحيح:" en="Correction:" /> <T x={say(f.plan.act)} /> · <T x={say(f.plan.owner)} /> · <N>{day(f.plan.due)}</N></p> : null}{f.proof ? <p className="small"><T ar="الدليل:" en="Evidence:" /> <T x={say(f.proof)} /></p> : null}
-    {f.st === 'open' ? <details><summary className="small"><b><T ar="سجّل خطة التصحيح" en="Record the plan" /></b></summary><div className="grid wide">{field('act', l('الإجراء', 'Action'))}{field('owner', l('المسئول', 'Owner'))}{field('days', l('خلال كم يومًا؟', 'Within how many days?'))}</div><Btn kind="sm fill" ar="احفظ الخطة" en="Save the plan" go={() => d({ t: 'revPlan', id: v.id, find: f.id, act: p.act, owner: p.owner, days: +p.days })} /></details>
+    {f.against ? <p className="small"><T ar="سبب الرفض:" en="Reason for rejecting:" /> <T x={say(f.against.why)} /></p> : null}
+    {f.st === 'open' ? <div className="row"><input className="grow" aria-label={t(l('سبب الرفض', 'Reason for rejecting'))} placeholder={t(l('سبب الرفض', 'Reason for rejecting'))} value={p.why} onChange={(e) => set({ why: e.target.value })} /><Btn kind="sm red" ar="ارفض الملاحظة" en="Reject the finding" go={() => d({ t: 'revReject', id: v.id, find: f.id, why: p.why })} /></div> : null}
+    {f.st === 'open' || f.st === 'rejected' ? <details><summary className="small"><b><T ar="سجّل خطة التصحيح" en="Record the plan" /></b></summary><div className="grid wide">{field('act', l('الإجراء', 'Action'))}{field('owner', l('المسئول', 'Owner'))}{field('days', l('خلال كم يومًا؟', 'Within how many days?'))}</div><Btn kind="sm fill" ar="احفظ الخطة" en="Save the plan" go={() => d({ t: 'revPlan', id: v.id, find: f.id, act: p.act, owner: p.owner, days: +p.days })} /></details>
       : f.st === 'plan' ? <><div className="row"><input className="grow" aria-label="proof" placeholder={t(l('دليل التنفيذ', 'Evidence'))} value={p.proof} onChange={(e) => set({ proof: e.target.value })} /><Btn kind="sm" ar="نُفّذ" en="Done" go={() => d({ t: 'revFix', id: v.id, find: f.id, proof: p.proof })} /></div></>
         : f.st === 'fixed' ? <div className="row"><Btn kind="sm" x={l(`تحقق وأغلق (${name(s, v.by).ar})`, `Verify and close (${name(s, v.by).en})`)} go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.by })} /><Btn kind="sm red" ar="جرّب: الإدارة تغلقها بنفسها" en="Try: the department closes it" go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.dept })} /></div> : null}</div>
 }
@@ -115,6 +118,7 @@ function RevCard({ v }: { v: Review }) {
   return <div className="card" data-focus={v.id === s.net.sel || undefined}><h2><N>{v.no}</N> · <T x={v.title} /></h2><p className="small"><T x={name(s, v.by)} /><To /><T x={name(s, v.dept)} /></p>
     <h3><T ar="المستندات" en="Documents" /></h3>{v.docs.length ? v.docs.map((x) => <div key={x.id} className="line small"><span><b><T x={say(x.name)} /></b>{x.given ? <> · <T x={say(x.given)} /></> : null}</span>{x.given ? <Pill tone="green" x={l('سُلّم', 'Given')} /> : <span className="row"><Pill tone={x.due < NOW ? 'red' : 'yellow'} x={x.due < NOW ? l('متأخر', 'Late') : l(`قبل ${day(x.due)}`, `By ${day(x.due)}`)} /><Btn kind="sm" ar="سلّم" en="Hand over" go={() => d({ t: 'revGive', id: v.id, doc: x.id, text: `${x.name} · ${day(NOW)}` })} /></span>}</div>) : none}
     <h3><T ar="الملاحظات" en="Findings" /></h3>{v.finds.length ? v.finds.map((f) => <FindRow key={f.id + f.st} v={v} f={f} />) : none}
+    <PassBox v={v} />
     <details><summary className="small"><b><T ar="أضف طلبًا أو ملاحظة" en="Add a request or finding" /></b></summary><div className="stack"><div className="row"><input className="grow" aria-label="document" placeholder={s.lang === 'en' ? 'Document needed' : 'المستند المطلوب'} value={doc} onChange={(e) => setDoc(e.target.value)} /><Btn kind="sm" ar="اطلب المستند" en="Ask for it" go={() => { d({ t: 'revDoc', id: v.id, name: doc }); setDoc('') }} /></div><div className="row"><input className="grow" aria-label="finding" placeholder={s.lang === 'en' ? 'Finding' : 'الملاحظة'} value={find} onChange={(e) => setFind(e.target.value)} /><Btn kind="sm" ar="سجّل الملاحظة" en="Record it" go={() => { d({ t: 'revFind', id: v.id, text: find }); setFind('') }} /></div></div></details></div>
 }
 function Reviews() {

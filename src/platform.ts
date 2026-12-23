@@ -104,8 +104,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       return r.stop ? r : { ...r, hospPid: x.pid, dept: x.to, hospTab: 'sum' }
     }
     case 'glass': {
-      const r = chart(breakGlass(c, s.dept, x.why, now))
-      return r.stop ? r : { ...r, cases: [{ id: `q${seq}`, pid: s.hospPid, kind: 'tip', by: s.dept, text: l(`مراجعة فتح طارئ لملف بمعرفة ${hospital.ar}. السبب: ${x.why.trim()}`, `Review emergency access by ${hospital.en}. Reason: ${x.why.trim()}`), status: 'open' }, ...r.cases] }
+      return chart(breakGlass(c, s.dept, x.why, now))
     }
     case 'allergy': return chart(addAllergy(c, s.dept, x.kind, x.name, now))
     case 'stopMed': return chart(stopMed(c, s.dept, x.id, now))
@@ -173,7 +172,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
 
     case 'flowSave': case 'flowSubmit': case 'flowReview': case 'flowPublish': {
-      const type = typeOf(x.type), cur: FlowDraft = s.flows?.[type.id] ?? { steps: type.steps, status: 'draft', v: 0 }, dept = ownerName(type.id), gov = ROLES.audit
+      const type = typeOf(x.type), cur: FlowDraft = s.flows?.[type.id] ?? { steps: type.steps, status: 'draft', v: 0 }, dept = ownerName(type.id), gov = ROLES.legal
       const put = (f: FlowDraft, who: L, what: L): State => log({ ...s, seq, stop: null, flows: { ...s.flows, [type.id]: f } }, who, what)
       const name = (v: L) => l(`${v.ar} لسير عمل "${type.name.ar}"`, `${v.en} for the "${type.name.en}" workflow`)
       if (x.t === 'flowSave') {
@@ -184,14 +183,14 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
         const bad = flowProblems(type, cur.steps)
         if (bad.length) return stopped(refuse(bad[0].control, bad[0].msg.ar, bad[0].msg.en), dept)
         if (cur.status === 'review' || cur.status === 'reviewed') return s
-        return put({ ...cur, status: 'review' }, dept, name(l('إرسال إلى المراجعة الداخلية والحوكمة لإبداء الرأي', 'Sent to Internal Audit and Governance for an opinion')))
+        return put({ ...cur, status: 'review' }, dept, name(l('إرسال إلى الشئون القانونية للفحص', 'Sent to Legal Affairs for checking')))
       }
       if (x.t === 'flowReview') {
         if (cur.status !== 'review') return stopped(refuse('access', 'لا يوجد سير عمل مرسل للمراجعة', 'No workflow has been sent for review'), gov)
         if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب الملاحظات التي تطلب تعديلها', 'Write the changes you advise'), gov)
-        return put({ ...cur, status: x.ok ? 'reviewed' : 'returned', note: x.ok ? undefined : x.note.trim() }, gov, name(x.ok ? l('رأي المراجعة الداخلية: مطابق للضوابط', 'Internal Audit opinion: matches the controls') : l(`رأي المراجعة الداخلية: ملاحظات للتعديل: ${x.note.trim()}`, `Internal Audit opinion: changes advised: ${x.note.trim()}`)))
+        return put({ ...cur, status: x.ok ? 'reviewed' : 'returned', note: x.ok ? undefined : x.note.trim() }, gov, name(x.ok ? l('فحص الشئون القانونية: مطابق', 'Legal Affairs check: in order') : l(`فحص الشئون القانونية: ملاحظات للتعديل: ${x.note.trim()}`, `Legal Affairs check: changes needed: ${x.note.trim()}`)))
       }
-      if (cur.status !== 'reviewed') return stopped(refuse('sod', 'لا يُنشر سير العمل قبل رأي المراجعة الداخلية والحوكمة', 'A workflow is not published before Internal Audit and Governance gives its opinion'), dept)
+      if (cur.status !== 'reviewed') return stopped(refuse('sod', 'لا يُنشر سير العمل قبل فحص الشئون القانونية', 'A workflow is not published before Legal Affairs checks it'), dept)
       return put({ ...cur, status: 'approved', v: cur.v + 1, live: cur.steps, ts: now }, l(`مدير ${dept.ar}`, `Head of ${dept.en}`), name(l(`اعتماد مدير الإدارة ونشر الإصدار ${cur.v + 1}، ويسري على الطلبات الجديدة`, `Version ${cur.v + 1} approved by the department head and published for new requests`)))
     }
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, stop: null }

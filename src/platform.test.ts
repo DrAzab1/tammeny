@@ -112,9 +112,9 @@ describe('unified record', () => {
     s = run(s, { t: 'order', item: 'cbc', why: '' }, { t: 'merge', real: 'p4' })
     expect([s.hospPid, s.charts.p4.at, s.charts.p4.orders.length, s.charts[temp], s.patients.some((p) => p.id === temp)]).toEqual(['p4', 'er', 3, undefined, false])
   })
-  it('emergency access is recorded and lands with Internal Audit', () => {
+  it('emergency access is recorded and goes to the data protection officer, not to Internal Audit', () => {
     const s = run(fresh(), { t: 'hosp', dept: 'icu', pid: 'p4' }, { t: 'glass', why: 'غيبوبة' })
-    expect([access(s.charts.p4, 'icu'), s.cases[0].status]).toEqual(['full', 'open'])
+    expect([access(s.charts.p4, 'icu'), s.cases]).toEqual(['full', []])
   })
   it('mental health entries never reach the general log in readable form', () => {
     const s = run(inEr(), { t: 'order', item: 'cPsych', why: '' }, { t: 'hosp', dept: 'psych' }, { t: 'orderOp', id: '@', op: 'accept' })

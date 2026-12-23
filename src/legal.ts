@@ -35,6 +35,7 @@ export const LEGAL: LegalRule[] = [
   R('amend', 'stateCare', 'طلب العلاج على نفقة الدولة يُستخرج من الملف', 'A state-funded treatment request is drawn from the record', [{ law: l('القرار المنظم (يُحدَّد لاحقًا)', 'The governing decision (to be identified)'), art: [] }], ['16']),
   R('amend', 'oneId', 'رقم قومي واحد لكل مريض', 'One national number for each patient', [RULE2(2, 2018, '63')], ['1']),
   R('amend', 'correction', 'التصحيح بإضافة مؤرخة، دون محو', 'Corrections are dated additions, with nothing erased', [LAW(151, 2020, '2')], ['9']),
+  R('amend', 'auditFree', 'المراجعة الداخلية مستقلة ولا تنفّذ', 'Internal audit is independent and never operates', [{ law: l('قرار الجهاز المركزي للتنظيم والإدارة رقم 54', 'Central Agency for Organisation and Administration decision 54'), year: 2020, art: [] }], ['20']),
   R('amend', 'research', 'البحث والتخطيط ببيانات بلا هوية', 'Research and planning use data without identities', [LAW(214, 2020)], ['8']),
   R('amend', 'remote', 'المتابعة عن بُعد جزء من الملف', 'Remote follow-up is part of the record', [{ law: l('إرشادات وزارة الصحة', 'Ministry of Health guidelines'), year: 2023, art: [] }], ['12']),
 
@@ -55,7 +56,7 @@ export const legalOf = (id: string): LegalRule => LEGAL.find((x) => x.id === id)
 export const BY_SCREEN: Record<string, string[]> = {
   me: ['whoOpened', 'secrecy', 'once'], hospital: ['record', 'secrecy', 'emergencyCare', 'sharing', 'careData'], visits: ['record', 'remote'], doctor: ['remote'], family: ['remote'], physio: ['remote'],
   rx: ['record'], refer: ['referral', 'sharing'], samples: ['record'], cover: ['falseClaim', 'claimTime'], claims: ['falseClaim', 'claimTime'],
-  staff: ['placement'], hub: ['deadline'], flows: ['posts', 'deadline'], tree: ['posts'], log: ['correction', 'retention', 'whoOpened'], audit: ['glass'], checkdoc: ['esign', 'marriage', 'paperless'],
+  staff: ['placement'], hub: ['deadline'], flows: ['posts', 'deadline'], tree: ['posts'], log: ['correction', 'retention', 'whoOpened'], audit: ['auditFree', 'glass'], checkdoc: ['esign', 'marriage', 'paperless'],
   between: ['agreement'], healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
 }
 export const BY_TYPE: Record<string, string[]> = {

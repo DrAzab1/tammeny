@@ -9,6 +9,8 @@ import { DISTRICTS, districtName } from './places'
 import { l, type L, type Stamps } from './rules'
 import { Where } from './screensPlace'
 import { REF_ST } from './screensCare2'
+import { AuditPlan, AuditTabs, Recommendations } from './screensAssure'
+import { StopCard } from './screensHospital'
 import { WHO, type Screen } from './state'
 import { Btn, clock, Kpi, LogList, N, NOW, Pill, Sample, T, useApp, useT } from './ui'
 
@@ -69,6 +71,10 @@ const STAMPS: [keyof Stamps, L, (s: Stamps) => boolean][] = [['face', l('الو�
 
 const KIND = { referral: l('شبهة من هيئة التأمين', 'Suspicion from the insurer'), tip: l('بلاغ سري', 'Confidential report'), sample: l('عينة', 'Sample') }
 export function Audit() {
+  const { s } = useApp()
+  return <><AuditTabs /><StopCard />{s.aud === 'plan' ? <AuditPlan /> : s.aud === 'late' ? <Recommendations /> : <Cases />}</>
+}
+function Cases() {
   const { s, d } = useApp(), t = useT(), open = s.cases.filter((c) => c.status === 'open')
   return <>
     <p className="muted"><T ar="راجع العينات، وحقق في البلاغات." en="Review samples and look into reports." /></p>

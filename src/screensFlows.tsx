@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { flowHome } from './access'
+import { nameOfPerson } from './people'
+import { say } from './say'
 import { GROUPS, typesOf } from './catalog'
 import { controlOf } from './controls'
 import { count } from './count'
@@ -14,28 +17,29 @@ import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 const STATUS: Record<FlowStatus | 'none', [string, L]> = {
   none: ['yellow', l('مسودة لم تُراجع بعد', 'Draft, not reviewed yet')],
   draft: ['yellow', l('مسودة تعدّلها الإدارة', 'A draft the department is editing')],
-  review: ['blue', l('عند المراجعة الداخلية والحوكمة لإبداء الرأي', 'With Internal Audit and Governance for an opinion')],
-  reviewed: ['blue', l('أبدت المراجعة رأيها، وينتظر الاعتماد', 'Audit has advised; waiting for approval')],
+  review: ['blue', l('عند الشئون القانونية للفحص', 'With Legal Affairs for checking')],
+  reviewed: ['blue', l('فحصتها الشئون القانونية، وتنتظر الاعتماد', 'Checked by Legal Affairs, waiting for approval')],
   returned: ['red', l('عادت إلى الإدارة بملاحظات للتعديل', 'Back with the department, with changes advised')],
   approved: ['green', l('اعتمدها مدير الإدارة، وتسري على الطلبات الجديدة', 'Approved by the department head and used for new requests')],
 }
 
-/** Each department edits its own workflow; Internal Audit gives an advisory opinion; the department head publishes it. */
+/** Each department edits its own workflow; Legal Affairs checks it; the department head publishes it. Internal Audit may only advise. */
 export function Flows() {
   const { s, d } = useApp(), t = useT(), TYPES = typesOf(s)
-  const [group, setGroup] = useState('buy'), [id, setId] = useState(TYPES.find((x) => x.group === 'buy')!.id), [as, setAs] = useState<'dept' | 'gov'>('dept'), [note, setNote] = useState('')
+  const [group, setGroup] = useState('buy'), [id, setId] = useState(TYPES.find((x) => x.group === 'buy')!.id), [as, setAs] = useState<'dept' | 'legal' | 'audit'>('dept'), [note, setNote] = useState('')
   const type = TYPES.find((x) => x.id === id)!, saved = s.flows?.[id], [edit, setEdit] = useState<{ id: string; steps: Step[] } | null>(null)
   const steps = edit?.id === id ? edit.steps : (saved?.steps ?? type.steps), dirty = edit?.id === id
   const status: FlowStatus | 'none' = saved?.status ?? 'none', locked = status === 'review' || status === 'reviewed', canEdit = as === 'dept' && !locked
   const problems = flowProblems(type, steps), dept = ownerName(id)
   const change = (f: (x: Step[]) => Step[]) => setEdit({ id, steps: f(steps.map((x) => ({ ...x }))) })
+  const play = (who: 'dept' | 'legal' | 'audit') => { setAs(who); setNote(''); d({ t: 'sign', id: who === 'dept' ? `head@${flowHome(id)}` : who === 'legal' ? 'spec@n29' : 'auditor@n28', quiet: true }) }, advice = s.advice.filter((x) => x.type === id)
   const pick = (g: string) => { setGroup(g); setId(TYPES.find((x) => x.group === g)!.id); setEdit(null) }
   return <>
     <div className="card note small"><T ar="عدّل الخطوات، ثم أرسلها للمراجعة والاعتماد." en="Edit the steps, then send for review and approval." /></div>
     <div className="card"><div className="row">{Object.entries(GROUPS).map(([g, n]) => <Btn key={g} kind="sm" x={n} pressed={g === group} go={() => pick(g)} />)}</div>
       <label className="field"><T ar="المعاملة" en="Request" /><select value={id} onChange={(e) => { setId(e.target.value); setEdit(null); setNote('') }}>{TYPES.filter((x) => x.group === group).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select></label><LawTag ids={BY_TYPE[id]} />
       <p className="small"><T ar="الإدارة المسئولة: " en="Owning department: " /><b><T x={dept} /></b> · <Pill tone={STATUS[status][0]} x={STATUS[status][1]} />{saved?.v ? <> · <T ar="الإصدار المعتمد" en="Published version" /> <N>{saved.v}</N>{saved.ts ? <> · <T ar="بتاريخ" en="dated" /> <N>{day(saved.ts)}</N> · <T ar="المراجعة القادمة" en="next review" /> <N>{day(saved.ts + REVIEW_EVERY)}</N></> : null}</> : null}</p>
-      <div className="row" role="group" aria-label={t(l('تعمل باسم', 'Acting as'))}><Btn kind="sm" x={l(`باسم ${dept.ar}`, `As ${dept.en}`)} pressed={as === 'dept'} go={() => setAs('dept')} /><Btn kind="sm" x={l('باسم المراجعة الداخلية والحوكمة', 'As Internal Audit and Governance')} pressed={as === 'gov'} go={() => setAs('gov')} /></div>
+      <div className="row" role="group" aria-label={t(l('تعمل باسم', 'Acting as'))}><Btn kind="sm" x={l(`باسم ${dept.ar}`, `As ${dept.en}`)} pressed={as === 'dept'} go={() => play('dept')} /><Btn kind="sm" x={l(`باسم ${ROLES.legal.ar}`, `As ${ROLES.legal.en}`)} pressed={as === 'legal'} go={() => play('legal')} /><Btn kind="sm" x={l(`رأي ${ROLES.audit.ar}`, `Advice from ${ROLES.audit.en}`)} pressed={as === 'audit'} go={() => play('audit')} /></div>
     </div>
     <StopCard />
     <ServiceCard id={id} />
@@ -73,14 +77,18 @@ export function Flows() {
         <Btn kind="sm" ar="حفظ المسودة" en="Save draft" disabled={!dirty || locked} go={() => { d({ t: 'flowSave', type: id, steps }); setEdit(null) }} />
         <Btn kind="sm fill" ar="إرسال للمراجعة" en="Send for review" disabled={dirty || locked} go={() => d({ t: 'flowSubmit', type: id })} />
         <Btn kind="sm fill" ar="اعتماد مدير الإدارة ونشر" en="Head approves and publishes" disabled={status !== 'reviewed'} go={() => d({ t: 'flowPublish', type: id })} />
+      </> : as === 'audit' ? <>
+        <label className="field grow"><T ar="الرأي، وهو غير ملزم" en="Advice, which is not an approval" /><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <Btn kind="sm fill" ar="سجّل الرأي" en="Record the advice" go={() => { d({ t: 'flowAdvise', type: id, note }); if (note.trim()) setNote('') }} />
       </> : <>
         <label className="field grow"><T ar="الملاحظات (إلزامية عند طلب التعديل)" en="Notes (required to advise changes)" /><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <Btn kind="sm fill" ar="مطابق للضوابط" en="Matches the controls" disabled={status !== 'review'} go={() => d({ t: 'flowReview', type: id, ok: true, note: '' })} />
         <Btn kind="sm" ar="ملاحظات للتعديل" en="Advise changes" disabled={status !== 'review'} go={() => { d({ t: 'flowReview', type: id, ok: false, note }); setNote('') }} />
       </>}
     </div>
-      <p className="small muted">{dirty ? <T ar="احفظ المسودة أولًا، ثم أرسلها للمراجعة." en="Save the draft first, then send it for review." /> : as === 'gov' ? <T ar="المراجعة الداخلية تبدي الرأي، والإدارة تعدّل وتعتمد." en="Internal Audit advises; the department edits and approves." /> : <T ar="الإصدار الجديد يسري على الطلبات الجديدة فقط." en="A new version applies only to new requests." />}</p>
+      <p className="small muted">{dirty ? <T ar="احفظ المسودة أولًا، ثم أرسلها للمراجعة." en="Save the draft first, then send it for review." /> : as === 'audit' ? <T ar="من يبدي الرأي لا يراجع سير العمل قبل 12 شهرًا." en="Whoever advises does not audit this workflow for 12 months." /> : as === 'legal' ? <T ar="الشئون القانونية تفحص، ومدير الإدارة يعتمد." en="Legal Affairs checks; the department head approves." /> : <T ar="الإصدار الجديد يسري على الطلبات الجديدة فقط." en="A new version applies only to new requests." />}</p>
     </div>
+    {advice.length ? <div className="card"><h3><T ar="آراء المراجعة الداخلية" en="Internal Audit advice" /></h3>{advice.map((x) => <div key={x.ts} className="line small"><span><T x={say(x.note)} /><br /><span className="muted"><T x={nameOfPerson(x.by)} /> · <T ar="رأي وليس اعتمادًا" en="Advice, not approval" /></span></span><N>{day(x.ts)}</N></div>)}</div> : null}
     <GuideParts />
   </>
 }

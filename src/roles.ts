@@ -37,8 +37,6 @@ const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', v
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
-/** An emergency opening for the auditor to look at, made only when there is none yet. */
-const opened = (s: State): Action[] => (s.cases.some((c) => c.kind === 'tip' && c.text.en.startsWith('Review emergency access')) ? [] : [...(s.acct ? [{ t: 'sign', id: 'doctor@f:mal/er', quiet: true } as Action] : []), hosp('er', 'p4', 'sum'), { t: 'glass', why: 'مريض فاقد الوعي (مثال)' }, ...(s.acct ? [{ t: 'sign', id: s.acct, quiet: true } as Action] : [])])
 
 export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job[] }[] = [
   { id: 'citizen', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), line: l('احجز، وتابع ملفك، واطلب وثيقة', 'Book, follow your record, request a document'), jobs: [
@@ -87,8 +85,8 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
-      start: [step('افتح البلاغات', 'Open the reports', 'audit'), step('راجع حالة فتح طارئ لملف', 'Review an emergency record opening', 'audit', [], { prep: opened }), test],
-      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit'), go('findings', 'ملاحظات المراجعات', 'Review findings', 'between', { t: 'net', tab: 'reviews' })], team: [log, controls, legal, money], requests: [letters], file: mine('W-12') } },
+      start: [step('افتح البلاغات', 'Open the reports', 'audit', [{ t: 'aud', tab: 'cases' }]), step('ابدأ مراجعة من الخطة', 'Start a review from the plan', 'audit', [{ t: 'aud', tab: 'plan' }], { by: does('audStart') }), test],
+      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit', { t: 'aud', tab: 'cases' }), go('plan', 'خطة المراجعة', 'Audit plan', 'audit', { t: 'aud', tab: 'plan' })], team: [log, controls, legal, money], requests: [letters], file: mine('W-12') } },
     { id: 'privacy', i: 'lock', name: l('خصوصية البيانات', 'Data privacy'), stories: ['transfer'],
       start: [step('افتح مراجعات الفتح الطارئ', 'Open the emergency openings', 'openings'), step('سجّل نتيجة المراجعة', 'Record the outcome', 'openings', [], { by: does('endRule') }), test],
       menu: { today: [openings], team: [controls, legal], requests: [letters] } },

@@ -3,6 +3,7 @@ import { typeOf } from './catalog'
 import { headFor, isMine, mayAsk, postsFor } from './duty'
 import { holder, type Role } from './flow'
 import { halt, no } from './kit'
+import { OWNER } from './org'
 import { heldBy, partyOf, placeOfParty, type Letter } from './letters'
 import { count } from './count'
 import { leadOf, limitOf, make, nameOfPerson } from './people'
@@ -46,13 +47,13 @@ export const ACTS: Record<Action['t'], Who> = {
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
   letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
-  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
+  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revReject: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
   rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],
-  flowSave: NET, flowSubmit: NET, flowReview: NET, flowPublish: NET,
+  flowSave: [...LEAD, 'office', 'structure'], flowSubmit: [...LEAD, 'office', 'structure'], flowReview: ['office', ...LEAD], flowPublish: LEAD,
   // Structure, master data and audit
-  mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'],
+  mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'], aud: 'all', audStart: ['auditor'], flowAdvise: ['auditor'], ctlTest: 'all', passGive: [...LEAD, 'office'], passEnd: [...LEAD, 'office'], passOpen: NET,
 }
 
 type Any = { t: string } & Record<string, unknown>
@@ -78,10 +79,17 @@ export function overLimit(s: State, c: Cap, a: Action): number | null {
   return t.amount > limit ? limit : null
 }
 
+/** Internal audit examines, writes and advises. It never approves, pays, publishes or edits, whatever the rank. */
+const AUDIT = 'n28', AUDIT_MAY: Action['t'][] = ['openFile', 'drawSample', 'caseResult', 'audStart', 'flowAdvise', 'revDoc', 'revFind', 'revClose', 'letterNew', 'letterOp', 'letterEdit', 'circOp', 'qualNew', 'hrAsk', 'reqOp', 'ordOp']
+const auditStep = (s: State, id: unknown) => { const t = txOf(s, id), st = t && holder(t) ? t.steps[t.at] : null; return !st || st.verb === 'check' }
+/** The department that owns a workflow. */
+export const flowHome = (type: unknown) => `n${OWNER[type as string] ?? 107}`
+const reviewOf = (s: State, id: unknown) => (id === '@' ? s.reviews[0] : s.reviews.find((v) => v.id === id))
 /** Whether this account may do this now. The unit and the capacity count, not only the post. */
 export function may(s: State, c: Cap, a: Action): boolean {
   const x = a as unknown as Any, who = ACTS[a.t]
   if (who !== 'all' && !who.includes(c.kind)) return false
+  if (c.place === AUDIT && !(who === 'all' ? x.t !== 'txAct' || auditStep(s, x.id) : AUDIT_MAY.includes(a.t) && x.op !== 'ok')) return false
   const r = ranked(c) ? rightsOf(c.id) : null
   if (r && PLANS.includes(x.t) && r.plan !== 'do' && r.plan !== 'ok') return false
   if (r && PLACING.includes(x.t) && r.people !== 'ok') return false
@@ -97,6 +105,13 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'lineMove': return mine(c, 'n100')
+    case 'revNew': return !x.by || outside(x.by)
+    case 'revDoc': case 'revFind': case 'revClose': { const v = reviewOf(s, x.id); return !v || (v.by === AUDIT ? c.place === AUDIT : c.place !== AUDIT) }
+    case 'revGive': case 'revPlan': case 'revFix': case 'revReject': { const v = reviewOf(s, x.id); return !v || mine(c, v.dept) }
+    case 'flowSave': case 'flowSubmit': return c.kind === 'structure' || !x.type || c.place === flowHome(x.type)
+    case 'flowReview': return c.roles.includes('legal')
+    case 'flowPublish': return c.lead && (!x.type || c.place === flowHome(x.type))
+    case 'passGive': case 'passEnd': return c.place === 'n6' || c.place === 'top' && c.kind === 'minister'
     case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return !at || c.place === `f:${at}` }
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
@@ -125,6 +140,10 @@ function named(s: State, a: Action): string | null {
     case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
     case 'lineMove': return 'head@n100'
+    case 'revGive': case 'revPlan': case 'revFix': case 'revReject': { const v = reviewOf(s, x.id); return v ? lead(v.dept) : null }
+    case 'flowSave': case 'flowSubmit': case 'flowPublish': return x.type ? `head@${flowHome(x.type)}` : 'head@n101'
+    case 'flowReview': return 'spec@n29'
+    case 'passGive': case 'passEnd': return 'head@n6'
     case 'stockUse': case 'stripSend': case 'assetSet': { const at = (x.t === 'assetSet' ? s.assets : s.ledger).find((y) => y.id === x.id)?.place; return at ? make(x.t === 'stockUse' && !at.startsWith('mal') ? 'pharm' : 'store', `f:${at}`) : null }
     case 'preAsk': case 'billSend': case 'billFix': return 'accounts@f:mal'
     default: return null
