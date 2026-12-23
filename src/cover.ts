@@ -43,7 +43,7 @@ export interface Check { id: 'cover' | 'plan' | 'pre'; name: L; ok: boolean; say
 export function checks(s: State, pid: string, item: string, now: number): Check[] {
   const c = s.covers[pid], p = c && PLANS[c.plan], out: Check[] = []
   const on = covered(s, pid, now)
-  out.push({ id: 'cover', name: l('التغطية اليوم', 'Cover today'), ok: on, say: on ? p.name : c ? l('انتهى الاشتراك. جدّده، أو قدّم الخدمة بسعرها المعلن.', 'The cover has ended. Renew it, or give the service at its published price.') : l('لا يوجد اشتراك تأمين. سجّل طلب اشتراك، أو قدّم الخدمة بسعرها المعلن.', 'There is no insurance. Start an application, or give the service at its published price.') })
+  out.push({ id: 'cover', name: l('التغطية اليوم', 'Cover today'), ok: on, say: on ? p.name : c ? l('انتهى الاشتراك. جدّده، أو استخدم السعر المعلن.', 'The cover has ended. Renew it, or use the published price.') : l('لا يوجد اشتراك تأمين. قدّم طلبًا، أو استخدم السعر المعلن.', 'There is no insurance. Apply, or use the published price.') })
   if (!on) return out
   const inPlan = !outside(s, pid, item)
   out.push({ id: 'plan', name: l('الخدمة ضمن التغطية', 'Service in the plan'), ok: inPlan, say: inPlan ? l('مشمولة', 'Included') : l('غير مشمولة، فتحتاج إلى موافقة مسبقة.', 'Not included, so it needs a pre-authorization.') })
@@ -107,14 +107,14 @@ export function cover(s: State, a: { t: string }, now: number): State | null {
       if (!bill || (bill.status !== 'draft' && bill.status !== 'back')) return s
       const v = x.v?.trim() ?? '', pre = preOf(s, bill.pid, bill.item)
       if ((x.field === 'dx' && !dxName(v)) || (x.field === 'why' && !v)) return stopped(no('reason', 'اختر التشخيص واكتب السبب الطبي', 'Pick the diagnosis and write the medical reason'))
-      if (x.field === 'pre' && preState(pre) !== 'ok') return stopped(no('preauth', 'لا توجد موافقة مسبقة لهذه الخدمة. اطلبها من شاشة التغطية.', 'There is no pre-authorization for this service. Ask for it on the cover screen.'))
+      if (x.field === 'pre' && preState(pre) !== 'ok') return stopped(no('preauth', 'لا توجد موافقة مسبقة. اطلبها من شاشة التغطية.', 'There is no pre-authorization. Ask for it on the cover screen.'))
       const p: Partial<Bill> = x.field === 'dx' ? { dx: v } : x.field === 'why' ? { why: v } : x.field === 'pre' ? { pre: pre!.id } : { stamps: { ...bill.stamps, ...({ face: { face: 'fingerprint' }, gps: { gps: 'in' }, time: { time: 'ok' }, device: { device: 'ok' } } as const)[x.field] } }
       return did(s, now, who, `استكمال المطالبة ${bill.id}`, `Claim ${bill.id} completed`, { bills: swap(s.bills, bill.id, p) })
     }
     case 'billSend': {
       if (!bill || (bill.status !== 'draft' && bill.status !== 'back')) return s
       if (s.role === 'insurer') return stopped(no('sod', 'جهة التأمين تراجع المطالبة ولا ترسلها', 'The insurer reviews a claim and does not send it'))
-      if (bill.status === 'back' && bill.due! < now) return stopped(no('deadline', `فات موعد إعادة إرسال ${bill.id}. قدّم اعتراضًا من طلبات التأمين.`, `The time to resend ${bill.id} has passed. File an appeal under insurance requests.`))
+      if (bill.status === 'back' && bill.due! < now) return stopped(no('deadline', `فات موعد إعادة إرسال ${bill.id}. قدّم اعتراضًا.`, `The time to resend ${bill.id} has passed. File an appeal.`))
       const g = billGaps(s, bill)
       if (g.length) return stopped({ control: g[0].control, msg: l(g.map((y) => y.msg.ar).join(' '), g.map((y) => y.msg.en).join(' ')) })
       return did(s, now, who, `إرسال المطالبة ${bill.id}: ${ITEMS[bill.item].name.ar}`, `Claim ${bill.id} sent: ${ITEMS[bill.item].name.en}`, { bills: swap(s.bills, bill.id, { status: 'sent', tries: bill.tries + 1, due: undefined }) })

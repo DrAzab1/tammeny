@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { say } from './say'
 import { useState } from 'react'
 import { SAMPLE_STEPS, slotsFor, specsOpen, type Ref, type Sample, type SampleStep } from './care2'
@@ -98,7 +99,7 @@ export function RxScreen() {
 /** The patient's own view: what, how to take it, and where to get it. */
 export function MyRx() {
   const { s, d } = useApp(), xs = mayOpen(s, s.user, s.me) ? rxOf(s, s.me) : []
-  return xs.length ? <>{xs.map((x) => { const open = x.o.status === 'new' || x.o.status === 'accepted'; return <div key={x.o.id} className="line"><span><b><T x={ITEMS[x.o.item].name} /></b><br /><span className="small"><T x={ITEMS[x.o.item].dose!} /></span><br /><span className="small muted">{open ? <>📍 <T x={whereTo(s, x)} /></> : <N>{day(x.o.ts)}</N>}</span></span><span className="row"><Pill tone={open ? 'yellow' : 'green'} x={open ? l('جاهزة للصرف', 'Ready to collect') : l('صُرفت', 'Dispensed')} />{open ? <Btn kind="sm" x={x.info.home ? l('سأستلمها بنفسي', 'I will collect it') : l('وصّلها للمنزل', 'Deliver to my home')} go={() => d({ t: 'rxHome', pid: s.me, id: x.o.id, on: !x.info.home })} /> : null}</span></div> })}</> : null
+  return xs.length ? <>{xs.map((x) => { const open = x.o.status === 'new' || x.o.status === 'accepted'; return <div key={x.o.id} className="line"><span><b><T x={ITEMS[x.o.item].name} /></b><br /><span className="small"><T x={ITEMS[x.o.item].dose!} /></span><br /><span className="small muted">{open ? <><Icon n="pin" size={16} /> <T x={whereTo(s, x)} /></> : <N>{day(x.o.ts)}</N>}</span></span><span className="row"><Pill tone={open ? 'yellow' : 'green'} x={open ? l('جاهزة للصرف', 'Ready to collect') : l('صُرفت', 'Dispensed')} />{open ? <Btn kind="sm" x={x.info.home ? l('سأستلمها بنفسي', 'I will collect it') : l('وصّلها للمنزل', 'Deliver to my home')} go={() => d({ t: 'rxHome', pid: s.me, id: x.o.id, on: !x.info.home })} /> : null}</span></div> })}</> : null
 }
 
 // ---- Referrals ----
@@ -132,7 +133,7 @@ export function MyRefs() {
 const DO: Record<SampleStep, L> = { taken: l('خذ العينة', 'Take the sample'), sent: l('سجّل الإرسال', 'Record dispatch'), received: l('سجّل الاستلام', 'Record arrival'), result: l('سجّل النتيجة', 'Record the result') }
 function SampleCard({ x }: { x: Sample }) {
   const { s, d } = useApp(), steps = Object.keys(SAMPLE_STEPS) as SampleStep[], has = (k: SampleStep) => x.steps.find((y) => y.k === k), next = steps.find((k) => !has(k) && k !== x.broken), over = x.status !== 'open'
-  return <div className={`card ${x.broken && !over ? 'red' : ''}`}><div className="row between"><h3><T x={ITEMS[x.item].name} /></h3>{x.status === 'done' ? <Pill tone="green" x={l('النتيجة في الملف', 'Result on file')} /> : x.status === 'void' ? <Pill tone="gray" x={l('ملغاة', 'Cancelled')} /> : x.broken ? <Pill tone="red" x={l('سلسلة ناقصة', 'Broken chain')} /> : <Pill tone="blue" x={l('في الطريق', 'On its way')} />}</div>
+  return <div data-see={x.id} className={`card ${x.broken && !over ? 'red' : ''} ${s.see === x.id ? 'seen' : ''}`}><div className="row between"><h3><T x={ITEMS[x.item].name} /></h3>{x.status === 'done' ? <Pill tone="green" x={l('النتيجة في الملف', 'Result on file')} /> : x.status === 'void' ? <Pill tone="gray" x={l('ملغاة', 'Cancelled')} /> : x.broken ? <Pill tone="red" x={l('سلسلة ناقصة', 'Broken chain')} /> : <Pill tone="blue" x={l('في الطريق', 'On its way')} />}</div>
     <p className="small"><N>{x.id}</N> · <T x={nameOf(s, x.pid)} /> · <T x={facOf(s, x.fac)!.name} /></p>
     <ol className="chain">{steps.map((k) => { const y = has(k); return <li key={k} className={y ? 'on' : x.broken === k ? 'cut' : ''}><i aria-hidden="true">{y ? '✓' : x.broken === k ? '✗' : ''}</i><T x={SAMPLE_STEPS[k]} />{y ? <N>{clock(y.ts)}</N> : null}</li> })}</ol>
     {over ? null : x.broken ? <><p className="small"><T ar={`خطوة «${SAMPLE_STEPS[x.broken].ar}» غير مسجلة. خذ عينة جديدة.`} en={`“${SAMPLE_STEPS[x.broken].en}” was not recorded. Take a new sample.`} /></p><Btn kind="red fill" ar="خذ عينة جديدة" en="Take a new sample" go={() => d({ t: 'smAgain', id: x.id })} /></>

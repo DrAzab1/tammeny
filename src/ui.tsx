@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Point } from './record'
+import { inRole, jobOf } from './roles'
 import { l, type L, type Level } from './rules'
 import type { Action, Screen, State } from './state'
 
-export const Ctx = createContext<{ s: State; d: (a: Action) => void }>(null!)
+export const Ctx = createContext<{ s: State; d: (a: Action) => void; play: (id: string) => void }>(null!)
 export const useApp = () => useContext(Ctx)
 
 /** Plain string in the current language, for inline use. */
@@ -73,7 +74,16 @@ export const day = (ts: number) => new Date(ts).toLocaleDateString('en-GB', { da
 /** Points the way the text is read. */
 export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 
+/** The page above each screen, for someone who did not come in through a role. */
+const ABOUT: Screen[] = ['built', 'connect', 'before', 'security', 'pilot', 'questions', 'svc-claims', 'svc-supply']
 export const BACK: Partial<Record<Screen, Screen>> = {
-  roles: 'home', login: 'roles', visits: 'roles', verify: 'visits', reading: 'visits', doctor: 'roles', family: 'roles', sms: 'roles', unit: 'roles', claims: 'roles', ministry: 'roles',
-  letters: 'home', audit: 'roles', questions: 'home', physio: 'home', log: 'controls', finale: 'home', hospital: 'home', me: 'home', hub: 'home', controls: 'home', about: 'home', staff: 'home', views: 'home', 'svc-rx': 'home', cover: 'home', rx: 'home', refer: 'home', samples: 'home', hr: 'home', between: 'home', plan: 'home', built: 'home', 'svc-claims': 'home', 'svc-supply': 'home', 'svc-hospital': 'home', 'svc-map': 'home', overview: 'home', connect: 'home', tourism: 'home', flows: 'home', healthmap: 'home', kpis: 'home', checkdoc: 'home', before: 'home', pilot: 'home', master: 'home', security: 'home',
+  roles: 'home', services: 'home', about: 'home', stories: 'services', finale: 'stories', verify: 'visits', reading: 'visits', log: 'controls',
+  ...Object.fromEntries(ABOUT.map((x) => [x, 'about'])),
+}
+/** Where "back" leads: deeper pages first, then the role page, then the list it was opened from. */
+export function backOf(s: State): Screen | null {
+  if (s.screen === 'home') return null
+  if (s.screen === 'file') return s.fileFrom
+  if (s.screen === 'log' && s.via === 'roles' && s.job && jobOf(s.job)!.menu.team?.some((x) => x.to === 'log')) return 'roles'
+  return BACK[s.screen] ?? (inRole(s) ? 'roles' : 'services')
 }

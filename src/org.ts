@@ -179,11 +179,11 @@ export const SEAT: Partial<Record<Role, number>> = {
   minister: 6, budget: 100, buy: 101, pay: 100, store: 103, legal: 29, hr: 110, takleef: 94, profs: 4, it: 24, audit: 28, unit: 86, hospital: 60, pharm: 55, council: 57, fund: 102, license: 42, prevent: 2, quality: 52,
 }
 /** What the platform changes in the way a department works. Nobody's job disappears: the work changes. */
-export const SHIFT: Record<number, { now: L; next: L }> = {
-  53: { now: l('برامج الفحص تُتابَع من جداول وتقارير منفصلة', 'Screening programmes are followed through separate sheets and reports'), next: l('نتائج كل برنامج في ملف المريض نفسه، وتذكير لكل شخص في موعده', 'Each programme\'s results sit in the same patient file, with a reminder for each person when due') },
-  111: { now: l('تُسجَّل خدمات القافلة على ورق يصعب ربطه بملف المريض', 'Convoy services are recorded on paper that is hard to link to the patient file'), next: l('تُسجَّل خدمات القافلة في ملف المريض، وتظهر أماكن الاحتياج بالأرقام للتخطيط', 'Convoy services go into the patient file, and areas of need show in numbers for planning') },
-  94: { now: l('رغبات ونتيجة دون أسباب مكتوبة', 'Preferences and a result without written reasons'), next: l('عجز معلن، وقاعدة معلنة، وسبب مكتوب لكل نتيجة', 'Published shortages, a published rule and a written reason for every result') },
-  99: { now: l('أرقام تُجمع يدويًا عبر جهات كثيرة', 'Numbers collected by many hands'), next: l('الرقم يأتي من الخدمة نفسها، ويشرح الموظف الفرق', 'Numbers come from the service itself, and staff explain the differences') },
-  37: { now: l('يبحث المواطن عن الشباك المختص', 'Citizens look for the right window'), next: l('شباك واحد لكل الخدمات، والمنصة توجّه كل طلب إلى جهته', 'One window for everything, and the platform knows where each request goes') },
-  28: { now: l('عينات من ملفات ورقية بعد وقوع الخطأ', 'Samples of paper files after the error'), next: l('ضوابط تعمل قبل وقوع الخطأ، وسجل لا يُعدَّل، وكل محاولة تظهر', 'Controls that act before the error, a sealed log, and every attempt visible') },
+export const SHIFT: Record<number, L> = {
+  53: l('نتائج كل برنامج في ملف المريض، وتذكير لكل شخص', 'Programme results in the patient file, with a reminder for each person'),
+  111: l('خدمات القافلة في ملف المريض، وأماكن الاحتياج بالأرقام', 'Convoy services in the patient file, and areas of need in numbers'),
+  94: l('عجز معلن، وقاعدة معلنة، وسبب مكتوب لكل نتيجة', 'Published shortages, a published rule and a written reason for every result'),
+  99: l('الأرقام من الخدمة نفسها، ويشرح الموظف الفرق', 'Numbers come from the service, and staff explain differences'),
+  37: l('شباك واحد، وكل طلب يصل إلى جهته', 'One window, and each request reaches its department'),
+  28: l('ضوابط تمنع المخالفة، وسجل مختوم بكل محاولة', 'Controls that block violations, and a sealed log of every attempt'),
 }

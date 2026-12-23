@@ -69,7 +69,7 @@ export function hr(s: State, a: { t: string }, now: number): State | null {
       const title = x.title.trim(), issuer = x.issuer.trim(), num = x.no.trim().toUpperCase()
       if (!title || !issuer || !num) return stopped(no('reason', 'اكتب اسم المؤهل والجهة المانحة ورقم الشهادة', 'Write the title, the issuing body and the document number'))
       const twin = s.quals.find((q) => q.no === num && q.issuer === issuer && q.st !== 'rejected')
-      if (twin) return stopped(twin.emp === me!.id ? no('dup', 'هذه الشهادة مسجلة في ملفك بالفعل', 'This document is already in your file') : no('dup', 'رقم هذه الشهادة مسجل لموظف آخر. راجع الرقم، أو تواصل مع الموارد البشرية.', 'This document number is registered to another employee. Check the number or contact human resources.'))
+      if (twin) return stopped(twin.emp === me!.id ? no('dup', 'هذه الشهادة مسجلة في ملفك بالفعل', 'This document is already in your file') : no('dup', 'رقم هذه الشهادة مسجل لموظف آخر. راجع الرقم.', 'This number is registered to another employee. Check it.'))
       const q: Qual = { id: `q${seq}`, emp: me!.id, kind: x.kind, title, issuer, no: num, ts: now, due: now + VERIFY_DAYS * DAY, st: 'submitted' }
       return did(s, now, me!.name, `تقديم مؤهل للتحقق: ${title}`, `Qualification submitted: ${say(title).en}`, { quals: [q, ...s.quals] })
     }

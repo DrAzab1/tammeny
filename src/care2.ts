@@ -38,7 +38,7 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       const slot = s.slots.find((y) => y.id === x.slot)
       if (!slot || slot.left < 1 || slot.ts <= now) return tell(s, 'yellow', 'هذا الموعد لم يعد متاحًا. اختر موعدًا آخر.', 'That slot is no longer free. Choose another.')
       if (!dxName(x.dx) || !x.why.trim()) return stopped(no('reason', 'اختر التشخيص واكتب سبب الإحالة', 'Pick the diagnosis and write why you refer'))
-      if (s.refs.some((r) => r.pid === x.pid && r.spec === slot.spec && r.status === 'booked')) return stopped(no('dup', 'للمريض إحالة مفتوحة لهذا التخصص. عدّل موعدها بدلًا من حجز آخر.', 'The patient already has an open referral for this specialty. Change its slot instead.'))
+      if (s.refs.some((r) => r.pid === x.pid && r.spec === slot.spec && r.status === 'booked')) return stopped(no('dup', 'للمريض إحالة مفتوحة لهذا التخصص. عدّل موعدها.', 'The patient has an open referral for this specialty. Change its slot.'))
       const p = s.patients.find((y) => y.id === x.pid)!, sp = ITEMS[slot.spec].name, f = facOf(s, slot.fac)!.name
       const r: Ref = { id: `rf${s.seq + 1}`, pid: x.pid, spec: slot.spec, slot: slot.id, fac: slot.fac, from: p.fac ?? 'mal', ts: now, at: slot.ts, dx: x.dx, why: x.why.trim(), status: 'booked' }
       const st = did(s, now, WHO.unit, `إحالة ${p.name.ar} إلى ${sp.ar} في ${f.ar}`, `${p.name.en} referred to ${sp.en} at ${f.en}`, { refs: [r, ...s.refs], slots: swap(s.slots, slot.id, { left: slot.left - 1 }), charts: { ...s.charts, [x.pid]: note(chartOf(s, x.pid), 'unit', l(`إحالة إلى ${sp.ar} في ${f.ar}`, `Referred to ${sp.en} at ${f.en}`), now) } })
@@ -56,7 +56,7 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       return { ...st, msgs: [...st.msgs, { id: `${r.id}-${st.seq}`, pid: r.pid, kind: 'sms', ts: now, text: l(`موعدك الجديد في ${sp.ar} · ${facOf(s, slot.fac)!.name.ar}.`, `Your new ${sp.en} appointment is at ${facOf(s, slot.fac)!.name.en}.`) }] }
     }
     case 'smTake': {
-      if (s.samples.some((y) => y.pid === x.pid && y.item === x.item && y.status === 'open')) return stopped(no('dup', 'لهذا التحليل عينة مفتوحة بالفعل. تابعها بدلًا من أخذ أخرى.', 'This test already has an open sample. Follow it instead of taking another.'))
+      if (s.samples.some((y) => y.pid === x.pid && y.item === x.item && y.status === 'open')) return stopped(no('dup', 'لهذا التحليل عينة مفتوحة. تابعها.', 'This test already has an open sample. Follow that one.'))
       const id = `S-${String(1000 + s.seq + 1)}`, n = ITEMS[x.item].name
       return did(s, now, facOf(s, x.fac)!.name, `أخذ عينة ${id}: ${n.ar}`, `Sample ${id} taken: ${n.en}`, { samples: [{ id, pid: x.pid, item: x.item, fac: x.fac, steps: [{ k: 'taken', ts: now }], status: 'open' }, ...s.samples] })
     }
@@ -69,7 +69,7 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       const gap = missingStep(y, x.k)
       const broken = y.broken ?? gap ?? undefined, step = SAMPLE_STEPS[x.k], lab = l('المعمل', 'Laboratory'), by = x.k === 'sent' ? place : lab
       // The lab may physically receive a sample whose dispatch nobody recorded. It is flagged, and no result leaves it.
-      if (x.k === 'result' && broken) return halt({ ...s, samples: swap(s.samples, y.id, { broken }) }, now, lab, no('chain', `خطوة «${SAMPLE_STEPS[broken].ar}» غير مسجلة للعينة ${y.id}. خذ عينة جديدة.`, `The step “${SAMPLE_STEPS[broken].en}” was never recorded for sample ${y.id}. Take a new sample.`))
+      if (x.k === 'result' && broken) return halt({ ...s, samples: swap(s.samples, y.id, { broken }) }, now, lab, no('chain', `خطوة «${SAMPLE_STEPS[broken].ar}» غير مسجلة. خذ عينة جديدة.`, `The step “${SAMPLE_STEPS[broken].en}” was not recorded. Take a new sample.`))
       const st = did(s, now, by, `العينة ${y.id}: ${step.ar}${gap ? ' · خطوة ناقصة' : ''}`, `Sample ${y.id}: ${step.en}${gap ? ' · step missing' : ''}`, { samples: swap(s.samples, y.id, { broken, steps: [...y.steps, { k: x.k, ts: now }], status: x.k === 'result' ? 'done' : 'open' }) })
       if (x.k !== 'result') return st
       const c = chartOf(st, y.pid), r = ITEMS[y.item].ok

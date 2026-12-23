@@ -1,0 +1,84 @@
+import { useState } from 'react'
+import { APP } from './config'
+import { Icon, type IconName } from './Icon'
+import { JOB_GROUPS, STORY_GROUPS } from './roles'
+import { l, type L } from './rules'
+import { STORIES } from './stories'
+import type { Screen } from './state'
+import { Btn, T, useApp, useT } from './ui'
+
+export function Home() {
+  const { d, play } = useApp()
+  return <>
+    <div className="top"><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><span className="tag"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></span></div>
+    <h2><T ar="من أنت؟" en="Who are you?" /></h2>
+    <div className="who">{JOB_GROUPS.map((g) => <button type="button" key={g.id} className="card pick menu" onClick={() => d({ t: 'job', id: g.jobs.length === 1 ? g.jobs[0].id : null, group: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
+    <button type="button" className="btn with" onClick={() => play('tour')}><Icon n="play" size={20} /><T ar="شاهد جولة في 3 دقائق" en="Watch a 3-minute tour" /></button>
+    <div className="quiet"><button type="button" onClick={() => d({ t: 'nav', to: 'services' })}><T ar="كل الخدمات" en="All services" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'about' })}><T ar="عن المنصة" en="About the platform" /></button></div>
+  </>
+}
+
+/** Every live service, once, under one heading. */
+export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L }[] }[] = [
+  { name: l('رعاية المريض', 'Patient care'), xs: [
+    { to: 'me', i: 'me', name: l('ملفي وخدماتي', 'My record and services'), sub: l('حجز وملف ووثائق وتذكير بالمواعيد', 'Booking, record, documents and reminders') },
+    { to: 'hospital', i: 'hospital', name: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), sub: l('ملف المريض وطلبات الأقسام', 'The patient’s record and department orders') },
+    { to: 'visits', i: 'visits', name: l('الزيارات المنزلية', 'Home visits'), sub: l('قياس الضغط في المنزل', 'Blood pressure measured at home') },
+    { to: 'doctor', i: 'doctor', name: l('المتابعة عن بعد', 'Remote follow-up'), sub: l('تنبيهات القراءات ورد الطبيب', 'Reading alerts and the doctor’s response') },
+    { to: 'rx', i: 'rx', name: l('الروشتات', 'Prescriptions'), sub: l('من الطبيب إلى الصيدلية', 'From doctor to pharmacy') },
+    { to: 'refer', i: 'refer', name: l('الإحالات', 'Referrals'), sub: l('حجز ومتابعة حتى وصول المريض', 'Booked and followed until the patient arrives') },
+    { to: 'samples', i: 'samples', name: l('العينات', 'Samples'), sub: l('من أخذ العينة إلى النتيجة', 'From taking the sample to the result') },
+    { to: 'unit', i: 'unit', name: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), sub: l('أدوية المرضى ومخزون الرائدات', 'Patients’ medicines and visitors’ stock') },
+    { to: 'family', i: 'family', name: l('القياس بجهاز الأسرة', 'Family device readings'), sub: l('قراءة أسبوعية من المنزل', 'A weekly reading from home') },
+    { to: 'physio', i: 'physio', name: l('العلاج الطبيعي', 'Physiotherapy'), sub: l('تمارين منزلية بمتابعة الكاميرا', 'Home exercises followed by the camera') },
+    { to: 'sms', i: 'sms', name: l('الرسائل والمكالمات', 'Messages and calls'), sub: l('رسائل المريض وردوده', 'The patient’s messages and replies') },
+    { to: 'tourism', i: 'tourism', name: l('السياحة العلاجية', 'Medical tourism'), sub: l('رحلة مقترحة في 4 خطوات', 'A proposed journey in 4 steps') },
+  ] },
+  { name: l('التأمين والدفع', 'Insurance and payment'), xs: [
+    { to: 'cover', i: 'cover', name: l('التغطية والمطالبات', 'Cover and claims'), sub: l('موافقة قبل الخدمة ومطالبة بعدها', 'Approval before the service, a claim after') },
+    { to: 'claims', i: 'claims', name: l('مطالبات الزيارات', 'Home visit claims'), sub: l('مراجعة بأربعة أختام', 'Review with four stamps') },
+  ] },
+  { name: l('العاملون', 'Staff'), xs: [
+    { to: 'hr', i: 'hr', name: l('الموارد البشرية', 'Human resources'), sub: l('ملف الموظف ومؤهلاته وتدريبه', 'Employee file, qualifications and training') },
+    { to: 'staff', i: 'staff', name: l('القوى العاملة والتكليف', 'Workforce and placement'), sub: l('العجز والزيادة في كل منشأة', 'Shortage and surplus in every facility') },
+  ] },
+  { name: l('الإدارة والتخطيط', 'Administration and planning'), xs: [
+    { to: 'hub', i: 'hub', name: l('المعاملات', 'Requests'), sub: l('معاملات وتقارير وتوجيهات بمواعيدها', 'Requests, reports and directives with due dates') },
+    { to: 'letters', i: 'letters', name: l('المخاطبات', 'Correspondence'), sub: l('خطابات بين القطاعات والمديريات', 'Letters between sectors and directorates') },
+    { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
+    { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
+    { to: 'flows', i: 'flows', name: l('سير العمل لكل إدارة', 'Each department’s workflow'), sub: l('خطوات المعاملة ومراجعتها واعتمادها', 'Request steps, their review and approval') },
+    { to: 'master', i: 'master', name: l('البيانات الأساسية', 'Master data'), sub: l('الخدمات والمنشآت ونقل التبعية', 'Services, facilities and transfers') },
+  ] },
+  { name: l('الرقابة', 'Oversight'), xs: [
+    { to: 'controls', i: 'controls', name: l('اختبر الضوابط', 'Test the controls'), sub: l('اختر مخالفة، وشاهد كيف تُمنع', 'Choose a violation and see it blocked') },
+    { to: 'audit', i: 'audit', name: l('المراجعة الداخلية', 'Internal audit'), sub: l('البلاغات والعينات العشوائية', 'Reports and random samples') },
+    { to: 'log', i: 'log', name: l('السجل المختوم', 'Sealed log'), sub: l('كل إجراء بصاحبه ووقته', 'Every action with who and when') },
+    { to: 'checkdoc', i: 'checkdoc', name: l('التحقق من وثيقة', 'Check a document'), sub: l('تأكد من الوثيقة برمزها', 'Confirm a document by its code') },
+  ] },
+  { name: l('البيانات والمؤشرات', 'Data and indicators'), xs: [
+    { to: 'healthmap', i: 'healthmap', name: l('الخريطة الصحية', 'Health map'), sub: l('وقائية وعلاجية ووبائية ومالية', 'Prevention, treatment, epidemics and finance') },
+    { to: 'kpis', i: 'kpis', name: l('مؤشرات الأداء', 'Performance indicators'), sub: l('تُحسب من أوقات الخدمة', 'Calculated from service times') },
+    { to: 'ministry', i: 'ministry', name: l('أولويات التدخل', 'Where to act'), sub: l('المراكز التي تحتاج إلى تدخل', 'Districts that need action') },
+    { to: 'overview', i: 'overview', name: l('لوحة عامة', 'Overview'), sub: l('أرقام ورسوم من بيانات التجربة', 'Figures and charts from the demo data') },
+    { to: 'views', i: 'views', name: l('أرقام كل طرف', 'Figures for each party'), sub: l('المريض والمالية والرقابة والمجتمع', 'Patient, finance, oversight and the public') },
+  ] },
+]
+const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, '').trim()
+export function Services() {
+  const { d } = useApp(), t = useT(), [q, setQ] = useState(''), hit = (...xs: L[]) => !q.trim() || xs.some((x) => plain(x.ar).includes(plain(q)) || plain(x.en).includes(plain(q))), shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => hit(x.name, x.sub, g.name)) })).filter((g) => g.xs.length)
+  return <>
+    <label className="field"><T ar="ابحث عن خدمة" en="Find a service" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: روشتة', 'e.g. prescription'))} /></label>
+    {shown.map((g) => <section key={g.name.en} className="stack"><h2><T x={g.name} /></h2><div className="grid wide">{g.xs.map((x) => <button type="button" key={x.to} className="card pick menu" onClick={() => d({ t: 'nav', to: x.to })}><Icon n={x.i} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>)}</div></section>)}
+    {shown.length ? null : <div className="card center muted"><T ar="لا توجد خدمة بهذا الاسم. جرّب كلمة أخرى." en="No service by that name. Try another word." /></div>}
+    <Btn ar="شاهد القصص" en="See the stories" go={() => d({ t: 'nav', to: 'stories' })} />
+  </>
+}
+
+export function StoryList({ ids }: { ids: string[] }) {
+  const { play } = useApp()
+  return <div className="grid wide">{ids.map((id) => { const x = STORIES.find((y) => y.id === id)!; return <button type="button" key={id} className="card pick menu" onClick={() => play(id)}><Icon n="film" size={28} /><span><b><T x={x.title} /></b><span className="small muted"><T x={x.sub} /></span></span></button> })}</div>
+}
+export function Stories() {
+  return <>{JOB_GROUPS.map((g) => <section key={g.id} className="stack"><h2><T x={g.name} /></h2><StoryList ids={STORY_GROUPS[g.id]} /></section>)}</>
+}

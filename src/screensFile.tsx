@@ -63,12 +63,12 @@ export function FullLog() {
   useEffect(() => { if (!demo || !orig.length) return; const i = setTimeout(edit, 1500); return () => clearTimeout(i) }, [demo, orig]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!can) return <div className="card yellow"><T ar="هذا المتصفح لا يدعم أختام السجل. افتح رابط التجربة المنشور." en="This browser cannot seal the log. Open the published link instead." /></div>
   return <>
-    <p className="muted"><T ar="كل سطر مختوم بختم يعتمد على السطر الذي قبله. إن عدّل أحد سطرًا قديمًا أو حذفه، تنكسر السلسلة ويظهر موضعه." en="Each row is sealed with a code that depends on the row before it. If anyone edits or deletes an old row, the chain breaks and shows where." /></p>
+    <p className="muted"><T ar="إن تغيّر سطر أو حُذف، ظهر موضعه." en="If a row is changed or deleted, its place shows." /></p>
     {orig.length ? <>
       <div className={`card ${ok ? 'green' : 'red'}`} role="status" data-focus><h2>{ok ? <T ar={`السجل سليم: ${count(orig.length, 'row').ar}`} en={`The log is intact: ${count(orig.length, 'row').en}`} /> : <T ar={`تم العبث بالسجل: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
       <div className="row"><Btn kind="sm red" ar="جرّب تعديل سطر" en="Try editing a row" disabled={!ok} go={edit} /><Btn kind="sm red" ar="جرّب حذف سطر" en="Try deleting a row" disabled={!ok || orig.length < 2} go={() => check(orig.filter((_, i) => i !== Math.min(mid, orig.length - 2)))} />{ok ? null : <Btn kind="sm" ar="استرجع الأصل" en="Restore" go={() => check(orig)} />}</div>
       <div className="card">{(rows ?? []).map((r, i) => <div key={i} className={`line small ${!ok && i >= broken ? 'cut' : ''}`}><span>{i + 1}. {r.who}: {r.what}<br /><span className="muted"><N>{r.seal.slice(0, 16)}…</N></span></span><N>{day(r.ts)} {clock(r.ts)}</N></div>)}</div>
-      <p className="small muted"><T ar="في التجربة يُحسب الختم على الجهاز. أما في النظام الحقيقي فيجب حسابه وحفظه على خادم مستقل وقت التسجيل." en="In this demo seals are computed on the device. A real system must compute and keep them on an independent server at the moment of recording." /></p>
+      <p className="small muted"><T ar="في هذه التجربة يُحسب الختم على جهازك." en="In this demo, seals are computed on your device." /></p>
     </> : <div className="card center muted"><T ar="السجل فارغ. نفّذ أي إجراء أو شغّل قصة، ثم عد إلى هنا." en="The log is empty. Take any action and come back." /></div>}
   </>
 }

@@ -131,7 +131,7 @@ export function Measure() {
     <div className="cols two">
       <div className="stack"><Vitals r={r} /><div className="card"><h3><T ar="آخر القراءات (الانقباضي)" en="Last readings (systolic)" /></h3><Trend values={bpPoints(p.history, [r])} /></div></div>
       <div className="stack">
-        {!s.sim.online ? <div className="card yellow"><T ar="لا يوجد إنترنت. القراءة محفوظة على الجهاز، ولم يصل الطبيبَ شيء بعد." en="No network. The reading is saved here; the doctor has not received it yet." /></div> : null}
+        {!s.sim.online ? <div className="card yellow"><T ar="لا يوجد إنترنت. حُفظت القراءة، ولم تصل إلى الطبيب بعد." en="No network. The reading is saved; the doctor has not received it." /></div> : null}
         {red ? <>
           <Repeat r={r} />
           <div className="card"><h3><T ar="2 · اسأل عن الأعراض" en="2 · Ask about symptoms" /></h3><div className="grid">{SYMPTOMS.map((x) => <Btn key={x.id} kind="red sm" x={x.t} pressed={r.symptoms.includes(x.id)} go={() => d({ t: 'symptom', id: x.id })} />)}</div><Btn kind="sm full" ar="لا توجد أعراض" en="No symptoms" pressed={!!r.noSymptoms} go={() => d({ t: 'noSymptoms' })} /></div>
@@ -171,7 +171,7 @@ export function Sms() {
   return <div className="stack" style={{ maxWidth: 560, width: '100%', margin: '0 auto' }}>
     <h1><T ar="رسائل ومكالمات دون إنترنت" en="SMS and voice, no internet" /></h1>
     <label className="field"><T ar="المريض" en="Patient" /><select value={pid} onChange={(e) => setPick(e.target.value)}>{s.patients.map((p) => <option key={p.id} value={p.id}>{s.lang === 'en' ? p.name.en : p.name.ar}</option>)}</select></label>
-    {rows.length ? rows.map((m) => <div key={m.id} className={`bubble ${m.kind}`}><T x={m.text} />{m.kind === 'voice' ? <div><Btn kind="sm" ar={open === m.id ? 'إخفاء النص' : 'اعرض نص المكالمة'} en={open === m.id ? 'Hide text' : 'Show call text'} go={() => setOpen(open === m.id ? null : m.id)} />{open === m.id ? <p className="small"><T ar="كيف حالك اليوم؟ معك طمّني. لا تنسَ دواءك، وإن شعرت بتعب فاضغط 2." en="Hello, this is Tammeny. Please remember your medicine and rest. If you feel unwell, press 2." /></p> : null}</div> : null}<div className="small" style={{ opacity: .7 }}><N>{clock(m.ts)}</N></div></div>)
+    {rows.length ? rows.map((m) => <div key={m.id} className={`bubble ${m.kind}`}><T x={m.text} />{m.kind === 'voice' ? <div><Btn kind="sm" ar={open === m.id ? 'إخفاء النص' : 'اعرض نص المكالمة'} en={open === m.id ? 'Hide text' : 'Show call text'} go={() => setOpen(open === m.id ? null : m.id)} />{open === m.id ? <p className="small"><T ar="معك طمّني. لا تنسَ دواءك. إن شعرت بتعب فاضغط 2." en="This is Tammeny. Remember your medicine. If unwell, press 2." /></p> : null}</div> : null}<div className="small" style={{ opacity: .7 }}><N>{clock(m.ts)}</N></div></div>)
       : <div className="card center muted"><T ar="لا توجد رسائل بعد. سيُرسل أول قياس رسالة هنا." en="No messages yet. The first reading will send one here." /></div>}
     <div className="grid"><Btn kind="sm" ar="مكالمة صوتية بالنتيجة" en="Voice call with the result" go={() => d({ t: 'voice', pid })} /><Btn kind="sm" ar="تذكير بالدواء" en="Medicine reminder" go={() => d({ t: 'reminder', pid })} /><Btn kind="sm fill" ar="ردّ المريض بـ1" en="Patient replies 1" go={() => d({ t: 'reply', pid })} /><Btn kind="sm red" ar={`لم يرد (${s.missedCalls}/2)`} en={`No reply (${s.missedCalls}/2)`} go={() => d({ t: 'noReply', pid })} /></div>
   </div>

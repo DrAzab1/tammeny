@@ -5,13 +5,13 @@ import type { Chart, Order } from './hospital'
 import { hr, seedHr, type HrAction, type HrState } from './hr'
 import { planning, seedPlan, type PlanAction, type PlanState } from './plan'
 import { network, seedNet, type NetAction, type NetState } from './relations'
-import { roles, type JobId, type RoleAction } from './roles'
+import { journey, roles, seedRoles, type RoleAction, type RoleState } from './roles'
 import { rx, seedRx, type RxAction, type RxState } from './rx'
 import type { State } from './state'
 import { suggest, type Idea, type IdeaAction } from './suggest'
 
 // The parts that sit on the shared foundation: each one keeps its own data and answers its own actions.
-export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState { ideas: Idea[]; job: JobId | null }
+export interface Modules extends CoverState, RxState, Care2State, FamilyState, HrState, NetState, PlanState, RoleState { ideas: Idea[] }
 export type ModuleAction = CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction
 
 const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles]
@@ -22,9 +22,9 @@ export function extra(s: State, a: { t: string }, now: number): State | null {
   return null
 }
 /** What follows from any action, wherever it was handled. */
-export const after = (prev: State, next: State, a: { t: string }, now: number): State => behalf(prev, billNew(prev, next, now), a, now)
+export const after = (prev: State, next: State, a: { t: string }, now: number): State => journey(prev, behalf(prev, billNew(prev, next, now), a, now), a)
 
-export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ideas: [], job: null })
+export const seedModules = (now: number): Modules => ({ ...seedCover(now), ...seedRx(), ...seedCare2(now), ...seedFamily(), ...seedHr(now), ...seedNet(now), ...seedPlan(now), ideas: [], ...seedRoles() })
 /** Sample prescriptions, as the doctor's orders they are. */
 export function withRx(charts: Record<string, Chart>, now: number): Record<string, Chart> {
   const o = (id: string, item: string, days: number, done: boolean, dx: string): Order => ({ id, item, from: 'unit', ts: now - days * 86_400_000, status: done ? 'done' : 'new', checks: [], dx, ...(done ? { result: { ar: 'تم الصرف', en: 'Dispensed' } } : {}) }), add = (pid: string, ...xs: Order[]) => ({ ...charts[pid], orders: [...xs, ...charts[pid].orders] })

@@ -2,7 +2,7 @@ import { affiliationAt, type Fac } from './places'
 import { l, type L } from './rules'
 
 // Performance indicators computed from the time stamps the service records by itself as people do their work.
-// Nobody types an indicator: each one is a formula over two stamps that already exist in the record.
+// Each indicator is a formula over two stamps that already exist in the record.
 export type Ev = 'arrive' | 'triage' | 'dx' | 'labIn' | 'labOut' | 'pharmIn' | 'dispensed' | 'exit'
 export interface Stamp { visit: string; ev: Ev; ts: number; unit: string }
 
@@ -17,14 +17,14 @@ export const EVENTS: Record<Ev, [L, L]> = {
   exit: [l('إغلاق الزيارة', 'Visit closed'), l('الطبيب أو الاستقبال عند الخروج', 'The doctor or reception, at discharge')],
 }
 
-export interface Kpi { id: string; name: L; from: Ev; to: Ev; target: number; why: L }
+export interface Kpi { id: string; name: L; from: Ev; to: Ev; target: number }
 /** Each indicator is the time between two recorded stamps, per visit; the median and the 90th percentile are reported. */
 export const KPIS: Kpi[] = [
-  { id: 'door2doc', name: l('زمن انتظار المريض حتى أول تشخيص', 'Patient wait until the first diagnosis'), from: 'arrive', to: 'dx', target: 30, why: l('أكثر ما يشعر به المريض، ويكشف نقص الأطباء في ساعات بعينها', 'What patients feel most; it shows doctor shortages at certain hours') },
-  { id: 'triage', name: l('زمن الانتظار حتى الفرز', 'Wait until triage'), from: 'arrive', to: 'triage', target: 10, why: l('الحالات الخطرة تُكتشف عند الفرز، فكل دقيقة تأخير مخاطرة', 'Serious cases are found at triage, so every minute of delay is a risk') },
-  { id: 'lab', name: l('زمن إنجاز التحليل', 'Laboratory turnaround time'), from: 'labIn', to: 'labOut', target: 60, why: l('النتيجة المتأخرة تؤخر القرار العلاجي والخروج', 'A late result delays the treatment decision and discharge') },
-  { id: 'pharm', name: l('زمن الانتظار في الصيدلية', 'Waiting time at the pharmacy'), from: 'pharmIn', to: 'dispensed', target: 15, why: l('آخر محطة قبل الخروج، والزحام فيها يضيع ما تحقق قبلها', 'The last stop before leaving; a queue here wastes the gains made before it') },
-  { id: 'stay', name: l('مدة الزيارة كاملة', 'Total visit time'), from: 'arrive', to: 'exit', target: 120, why: l('تجمع كل المحطات في رقم واحد يقيس الخدمة كلها', 'Sums every stop into one number that measures the whole service') },
+  { id: 'door2doc', name: l('زمن انتظار المريض حتى أول تشخيص', 'Patient wait until the first diagnosis'), from: 'arrive', to: 'dx', target: 30 },
+  { id: 'triage', name: l('زمن الانتظار حتى الفرز', 'Wait until triage'), from: 'arrive', to: 'triage', target: 10 },
+  { id: 'lab', name: l('زمن إنجاز التحليل', 'Laboratory turnaround time'), from: 'labIn', to: 'labOut', target: 60 },
+  { id: 'pharm', name: l('زمن الانتظار في الصيدلية', 'Waiting time at the pharmacy'), from: 'pharmIn', to: 'dispensed', target: 15 },
+  { id: 'stay', name: l('مدة الزيارة كاملة', 'Total visit time'), from: 'arrive', to: 'exit', target: 120 },
 ]
 
 /** Stamps from facilities that belonged to this body when each stamp was made. A later transfer moves none of them. */

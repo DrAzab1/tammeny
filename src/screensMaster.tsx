@@ -1,3 +1,5 @@
+import { ActingCard } from './picks'
+import { Icon } from './Icon'
 import { useState } from 'react'
 import { GROUPS, typesOf } from './catalog'
 import { count } from './count'
@@ -20,7 +22,7 @@ const Enter = ({ go }: { go: () => void }) => <><Btn kind="fill" ar="أدخل و
 export function History({ id }: { id: string }) {
   const { s } = useApp(), f = facOf(s, id)!, xs = [...f.aff].sort((a, b) => a.from - b.from)
   return <div className="card" data-focus><h3><T x={f.name} />: <T ar="تاريخ التبعية" en="Affiliation history" /></h3>{xs.map((a, i) => <div key={i} className="line small"><span>{i ? <><span className="muted"><T x={bodyName(s, xs[i - 1].body)} /></span><To /></> : null}<b><T x={bodyName(s, a.body)} /></b><br /><span className="muted">{a.no ? <T ar={`بالقرار ${a.no}`} en={`Decision ${a.no}`} /> : <T ar="التبعية عند التسجيل" en="Affiliation when registered" />}</span></span><span className="row">{a.from > Date.now() ? <Pill tone="yellow" x={l('لم يسرِ بعد', 'Not in effect yet')} /> : null}<N>{full(a.from)}</N></span></div>)}
-    <p className="small muted"><T ar="النقل يضيف سطرًا بتاريخه ولا يمحو ما قبله. كل سجل قديم يحتفظ بالجهة الصحيحة في يومه." en="A transfer adds a dated line and erases nothing. Every past record keeps the body that was right on its day." /></p></div>
+    <p className="small muted"><T ar="يبقى السجل السابق كما هو." en="Earlier records stay unchanged." /></p></div>
 }
 function Facilities() {
   const { s, d } = useApp(), f = facOf(s, s.md.sel ?? '') ?? s.facs[0], [gov, setGov] = useState(f.gov), list = s.facs.filter((x) => x.gov === gov), used = GOVS.filter((g) => s.facs.some((x) => x.gov === g.id))
@@ -53,12 +55,12 @@ function MoveBody() {
     <Btn kind="sm" x={l(`اختر كل ما يتبعها هنا (${all.length})`, `Select all of it here (${all.length})`)} disabled={!all.length} go={() => setFacs(all)} />
     <Many x={l('المنشآت', 'Facilities')} opts={here.map((x) => [x.id, x.name])} on={facs} set={setFacs} />
     <div className="grid wide"><Pick x={l('جهة التبعية الجديدة', 'New affiliation')} v={to} set={setTo} opts={s.bodies.map((x) => [x.id, x.name])} /><label className="field"><T ar="تاريخ السريان" en="Effective date" /><input type="date" className="ltr" value={at} min={iso(now)} onChange={(e) => setAt(e.target.value)} /></label><label className="field"><T ar="رقم القرار" en="Decision number" /><input value={no} placeholder={t(l('مثلًا: 45 لسنة 2026', 'e.g. 45 of 2026'))} onChange={(e) => setNo(e.target.value)} /></label></div>
-    <p className="small muted"><T ar="من تاريخ السريان تنتقل الخطابات والمعاملات المفتوحة إلى الجهة الجديدة، ولكل منها سطر في السجل. أما المغلق فلا يتغير." en="From the effective date, open letters and requests move to the new body, each with a line in the log. Closed ones never change." /></p>
+    <p className="small muted"><T ar="ينتقل المفتوح من الخطابات والمعاملات، ويبقى المغلق كما هو." en="Open letters and requests move; closed ones stay as they are." /></p>
     <Enter go={() => d({ t: 'mdDraft', draft: { kind: 'transfer', p: { facs, to, at: when, no } } })} /></div>
 }
 function Lists() {
   const { s, d } = useApp(), [p, setP] = useState({ list: 'body' as 'type' | 'body', ar: '', en: '' }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
-  return <div className="cols two"><div className="card"><h2><T ar="القوائم" en="Lists" /></h2><h3><T ar="أنواع المنشآت" en="Facility types" /></h3>{s.facTypes.map((x) => <div key={x.id} className="line small"><T x={x.name} /></div>)}<h3><T ar="جهات التبعية" en="Affiliation bodies" /></h3>{s.bodies.map((x) => <div key={x.id} className="line small"><span><T x={x.name} />{x.only ? <><br /><span className="muted"><T ar="في:" en="In:" /> <T x={l(x.only.map((g) => govName(g).ar).join('، '), x.only.map((g) => govName(g).en).join(', '))} /></span></> : null}</span></div>)}<p className="small muted"><T ar="قوائم توضيحية تحتاج إلى مراجعة، وجهة التبعية صفة للمنشأة وليست مستوى إداريًا." en="Illustrative lists that need checking. Affiliation is an attribute of a facility, not an administrative level." /></p></div>
+  return <div className="cols two"><div className="card"><h2><T ar="القوائم" en="Lists" /></h2><h3><T ar="أنواع المنشآت" en="Facility types" /></h3>{s.facTypes.map((x) => <div key={x.id} className="line small"><T x={x.name} /></div>)}<h3><T ar="جهات التبعية" en="Affiliation bodies" /></h3>{s.bodies.map((x) => <div key={x.id} className="line small"><span><T x={x.name} />{x.only ? <><br /><span className="muted"><T ar="في:" en="In:" /> <T x={l(x.only.map((g) => govName(g).ar).join('، '), x.only.map((g) => govName(g).en).join(', '))} /></span></> : null}</span></div>)}</div>
     <div className="card"><h2><T ar="إضافة إلى قائمة" en="Add to a list" /></h2><Pick x={l('القائمة', 'List')} v={p.list} set={(v) => set({ list: v as 'type' })} opts={[['body', l('جهات التبعية', 'Affiliation bodies')], ['type', l('أنواع المنشآت', 'Facility types')]]} /><Names ar={p.ar} en={p.en} set={set} /><Enter go={() => d({ t: 'mdDraft', draft: { kind: 'list', p } })} /></div></div>
 }
 const ST: Record<Draft['status'], [string, L]> = { review: ['yellow', l('ينتظر الاعتماد', 'Waiting for approval')], ok: ['green', l('معتمد', 'Approved')], refused: ['red', l('مرفوض', 'Refused')] }
@@ -74,10 +76,10 @@ function DraftCard({ x }: { x: Draft }) {
 }
 export function Master() {
   const { s, d } = useApp(), wait = s.drafts.filter((x) => x.status === 'review').length
-  if (s.role !== 'master') return <><StopCard /><div className="card yellow"><h2>🔒 <T ar="هذه الشاشة لوحدة البيانات الأساسية فقط" en="This screen is only for the master data unit" /></h2><p><T ar="الخدمات والمنشآت وجهات التبعية أساس كل رقم في المنصة، فلا يعدّلها إلا أصحاب هذا الدور، ولا يعتمد أحد ما أدخله بنفسه." en="Services, facilities and affiliations sit under every number on the platform. Only this role changes them, and nobody approves their own entry." /></p><Btn kind="fill" ar="جرّب بهذا الدور" en="Try it in this role" go={() => d({ t: 'hub', role: 'master' })} /></div></>
+  if (s.role !== 'master') return <><StopCard /><div className="card yellow"><h2><Icon n="lock" size={22} /> <T ar="هذه الشاشة لوحدة البيانات الأساسية فقط" en="This screen is only for the master data unit" /></h2><p><T ar="يُدخل موظف، ويعتمد آخر." en="One person enters, another approves." /></p><Btn kind="fill" ar="جرّب بهذا الدور" en="Try it in this role" go={() => d({ t: 'hub', role: 'master' })} /></div></>
   return <>
-    <div className="card note small"><T ar="يُدخل موظف، ويعتمد موظف آخر، وكل خطوة في السجل المختوم. المنشآت والقرارات هنا توضيحية." en="One employee enters, another approves, and every step is in the sealed log. Facilities and decisions here are illustrative." /></div>
-    <div className="card"><div className="row small"><T ar="أنت الآن:" en="You are now:" />{[1, 2].map((n) => <Btn key={n} kind="sm" x={l(`الموظف ${n}`, `Employee ${n}`)} pressed={s.person === n} go={() => d({ t: 'hosp', person: n })} />)}<Btn kind="sm" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /></div></div>
+    <div className="card note small"><T ar="يُدخل موظف، ويعتمد آخر. البيانات توضيحية." en="One person enters, another approves. Illustrative data." /></div>
+    <ActingCard /><div className="row"><b><T x={clerk(s.person)} /></b><Btn kind="sm" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /></div>
     <Tabs<MdTab> at={s.md.tab} go={(tab) => d({ t: 'md', tab })} xs={[['facs', l('المنشآت', 'Facilities')], ['service', l('إضافة خدمة', 'Add a service')], ['facility', l('إضافة منشأة', 'Add a facility')], ['transfer', l('نقل التبعية', 'Transfer affiliation')], ['list', l('القوائم', 'Lists')], ['review', l('الاعتماد', 'Approval'), wait]]} />
     <StopCard />
     {s.md.tab === 'facs' ? <Facilities /> : s.md.tab === 'service' ? <AddService /> : s.md.tab === 'facility' ? <AddFacility /> : s.md.tab === 'transfer' ? <MoveBody /> : s.md.tab === 'list' ? <Lists /> : s.drafts.length ? <div className="stack">{s.drafts.map((x) => <DraftCard key={x.id + x.status} x={x} />)}</div> : <div className="card center muted"><T ar="لا يوجد ما ينتظر الاعتماد" en="Nothing is waiting for approval" /></div>}

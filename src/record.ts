@@ -24,7 +24,7 @@ export function bpPoints(history: number[], readings: Pick<Reading, 'first' | 'r
 }
 
 /** The order of the doctor's queue, and the sentence that explains it on screen. PROVISIONAL, see config.ts. */
-export const QUEUE_RULE = l('الترتيب: الإسعاف أولًا، ثم الأحمر المصحوب بأعراض، ثم الأحمر دون أعراض، ثم الأصفر. وعند التساوي: الحامل ثم الأحدث.', 'Order: ambulance first, then red with symptoms, then red without symptoms, then yellow. Ties: pregnant patients, then the newest.')
+export const QUEUE_RULE = l('الإسعاف، ثم الأحمر بأعراض، ثم الأحمر، ثم الأصفر.', 'Ambulance, then red with symptoms, then red, then yellow.')
 const RANK = { red: 0, yellow: 1, green: 2 }
 export function sortAlerts(alerts: Alert[], patients: Patient[]): Alert[] {
   const preg = (a: Alert) => +!!patients.find((p) => p.id === a.pid)?.pregnant

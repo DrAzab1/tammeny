@@ -1,18 +1,20 @@
 import { register, settle } from './master'
-import { initial, type State } from './state'
+import { initial, type Lang, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
 const KEY = 'tammeny-demo-v8'
 
+/** Arabic on a first visit, or English when the browser is set to another language. */
+export const firstLang = (nav: string | undefined): Lang => (!nav || nav.toLowerCase().startsWith('ar') ? 'ar' : 'en')
 export function load(): State {
-  const fresh = initial()
+  const fresh = initial(firstLang(globalThis.navigator?.language))
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return fresh
     const saved = JSON.parse(raw) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
     register(saved)
-    return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', active: saved.active?.rid ? saved.active : null, toast: null, story: null }, Date.now())
+    return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now())
   } catch { return fresh }
 }
 export function clear() { try { localStorage.removeItem(KEY) } catch { /* nothing to clear */ } }

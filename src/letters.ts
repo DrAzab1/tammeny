@@ -101,6 +101,6 @@ export function seedLetters(now: number): Letter[] {
     // Two letters about one hospital: an old one that is closed, and one that is still open.
     { ...mk('m0', 'minya', 'curative', l('صيانة أجهزة الغسيل الكلوي بمستشفى ملوي', 'Dialysis machine maintenance at Mallawi Hospital'), l('برجاء الموافقة على خطة الصيانة السنوية.', 'Please approve the yearly maintenance plan.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff'], ['reply', 'curative', 'manager', 'تمت الموافقة على الخطة'], ['close', 'minya', 'manager']], 45), fac: 'mal' },
     { ...mk('m5', 'minya', 'curative', l('احتياج مستشفى ملوي من أطباء التخدير', 'Anaesthetists needed at Mallawi Hospital'), l('برجاء دراسة سد العجز في أطباء التخدير.', 'Please look at covering the shortage of anaesthetists.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff']], 2), fac: 'mal' },
-    mk('m4', 'digital', 'curative', l('احتياجات التدريب على المنصة', 'Training needs for the platform'), l('برجاء موافاتنا بأعداد العاملين المطلوب تدريبهم على المنصة في كل مديرية.', 'Please send the number of staff to be trained on the platform in each directorate.'), false, [], 0),
+    mk('m4', 'digital', 'curative', l('احتياجات التدريب على المنصة', 'Training needs for the platform'), l('برجاء موافاتنا بأعداد العاملين المطلوب تدريبهم في كل مديرية.', 'Please send the number of staff to train in each directorate.'), false, [], 0),
   ]
 }

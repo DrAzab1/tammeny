@@ -78,7 +78,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
   const stopped = (z: Stop, who: L) => halt(s, now, who, z), nm = deptName, good = (n: number) => Number.isFinite(n) && n > 0
   const only = (n: number, as: number): State | null => (as === n ? null : stopped(as === OWN.audit ? no('audit', 'المراجعة الداخلية تراجع ولا تنفّذ', 'Internal audit reviews and never operates') : no('access', `هذه الخطوة لدى ${nm(n).ar}`, `This step belongs to ${nm(n).en}`), nm(as)))
   const id = 'id' in x ? x.id : '', act = s.acts.find((y) => y.id === id || (id === '@' && y === s.acts.at(-1))), deal = s.deals.find((y) => y.id === id || (id === '@' && y === s.deals[0]))
-  const over = (t: Act, more: number, who: L): State | null => { const have = securedOf(s, t.id), left = gapOf(s, t); return have + more > t.cost + 0.001 ? stopped(left <= 0 ? no('onefund', `تكلفة النشاط ${t.cost} مليون، وكلها مدبَّرة. اختر نشاطًا آخر به فجوة.`, `The activity costs ${t.cost} million and all of it is secured. Choose another activity with a gap.`) : no('onefund', `التكلفة ${t.cost} مليون، والمدبَّر ${have}. المتبقي للتمويل ${left} فقط.`, `The cost is ${t.cost} million and ${have} is secured. Only ${left} is left to fund.`), who) : null }
+  const over = (t: Act, more: number, who: L): State | null => { const have = securedOf(s, t.id), left = gapOf(s, t); return have + more > t.cost + 0.001 ? stopped(left <= 0 ? no('onefund', `تكلفة النشاط ${t.cost} مليون، وكلها مدبَّرة. اختر نشاطًا آخر.`, `The full ${t.cost} million is secured. Choose another activity.`) : no('onefund', `المتبقي للتمويل ${left} مليون فقط، من ${t.cost}.`, `Only ${left} million is left to fund, out of ${t.cost}.`), who) : null }
   switch (x.t) {
     case 'actNew': {
       const who = nm(x.owner)
@@ -90,11 +90,11 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
       if (!act) return s
       const who = nm(x.as)
       if (x.t === 'actLink') return only(OWN.plan, x.as) ?? (s.subs.some((y) => y.id === x.sub) ? did(s, now, who, `ربط «${act.name.ar}» بهدف في الخطة`, `“${act.name.en}” linked to a goal`, { acts: swap(s.acts, act.id, { sub: x.sub, st: act.st === 'proposed' ? 'linked' : act.st }) }) : stopped(no('inplan', 'اختر هدفًا فرعيًا من الخطة', 'Choose a sub-goal from the plan'), who))
-      if (x.t === 'actCost') return only(OWN.cost, x.as) ?? (!act.sub ? stopped(no('inplan', 'النشاط غير مرتبط بهدف في الخطة. اربطه أولًا.', 'The activity is not linked to a goal in the plan. Link it first.'), who) : !good(x.cost) || x.cost < securedOf(s, act.id) ? stopped(no('onefund', 'التكلفة أكبر من صفر ولا تقل عن المدبَّر', 'The cost is above zero and not below what is secured'), who) : did(s, now, who, `تكلفة «${act.name.ar}»: ${x.cost} مليون جنيه`, `Cost of “${act.name.en}”: EGP ${x.cost} million`, { acts: swap(s.acts, act.id, { cost: x.cost, st: act.st === 'linked' ? 'costed' : act.st }) }))
+      if (x.t === 'actCost') return only(OWN.cost, x.as) ?? (!act.sub ? stopped(no('inplan', 'النشاط غير مرتبط بهدف. اربطه أولًا.', 'The activity is not linked to a goal. Link it first.'), who) : !good(x.cost) || x.cost < securedOf(s, act.id) ? stopped(no('onefund', 'التكلفة أكبر من صفر ولا تقل عن المدبَّر', 'The cost is above zero and not below what is secured'), who) : did(s, now, who, `تكلفة «${act.name.ar}»: ${x.cost} مليون جنيه`, `Cost of “${act.name.en}”: EGP ${x.cost} million`, { acts: swap(s.acts, act.id, { cost: x.cost, st: act.st === 'linked' ? 'costed' : act.st }) }))
       if (x.t === 'actLine') {
         const w = only(OWN.budget, x.as)
         if (w) return w
-        if (!act.sub) return stopped(no('inplan', 'النشاط غير مرتبط بهدف في الخطة، فلا يدخل الموازنة. اربطه أولًا.', 'The activity is not linked to a goal, so it cannot be budgeted. Link it first.'), who)
+        if (!act.sub) return stopped(no('inplan', 'النشاط غير مرتبط بهدف. اربطه أولًا.', 'The activity is not linked to a goal. Link it first.'), who)
         if (!good(x.amount) || !act.cost) return stopped(no('reason', 'اكتب مبلغًا أكبر من صفر بعد حساب التكلفة', 'Enter an amount above zero once the cost is set'), who)
         const line: Line = { id: `ln${s.seq + 1}`, act: act.id, year: s.plan.from, amount: x.amount, program: PROGRAM, chapter: act.capital ? CAPITAL : RUN, source: x.source, spent: 0 }
         return over(act, x.amount, who) ?? did(s, now, who, `بند موازنة لـ «${act.name.ar}»: ${x.amount} مليون جنيه`, `Budget line for “${act.name.en}”: EGP ${x.amount} million`, { lines: [...s.lines, line], acts: swap(s.acts, act.id, { st: act.st === 'costed' ? 'lined' : act.st }) })
@@ -114,7 +114,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
       const open = { ...s, pl: { ...s.pl, tab: 'deals' as const, sel: base.id } }
       if (x.t === 'dealOffer') return x.text.trim() ? did(open, now, who, `عرض خارج الخطة من ${name.ar}: ${x.text.trim()}`, `Offer outside the plan from ${name.en}: ${say(x.text.trim()).en}`, { deals: [{ ...base, offer: x.text.trim() }, ...s.deals] }) : stopped(no('reason', 'اكتب موضوع العرض', 'Write what the offer is for'), who)
       const t = s.acts.find((y) => y.id === x.act)
-      if (!t || t.st !== 'approved') return stopped(no('inplan', 'النشاط ليس في الخطة المعتمدة. سجّل العرض خارج الخطة واطلب تعديلها.', 'The activity is not in the approved plan. Record the offer as outside the plan and ask for an amendment.'), who)
+      if (!t || t.st !== 'approved') return stopped(no('inplan', 'النشاط ليس في الخطة. سجّل العرض واطلب تعديلها.', 'The activity is not in the plan. Record it and ask to amend.'), who)
       return (x.tool === 'support' ? null : over(t, x.amount, who)) ?? did(open, now, who, `${base.no}: ${TOOLS[x.tool].ar} من ${name.ar} لنشاط «${t.name.ar}»`, `${base.no}: ${TOOLS[x.tool].en} from ${name.en} for “${t.name.en}”`, { deals: [{ ...base, act: t.id }, ...s.deals] })
     }
     case 'dealAmend': {
@@ -133,7 +133,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
     case 'dealStep': {
       if (!deal || deal.stage === 'closed') return s
       const at = STAGES.findIndex((y) => y.id === deal.stage), here = STAGES[at], next = STAGES[at + 1], who = nm(x.as), t = s.acts.find((y) => y.id === deal.act)
-      if (!t) return stopped(no('inplan', 'العرض خارج الخطة. يحتاج إلى تعديل يعتمده الوزير قبل أن يتقدم.', 'The offer is outside the plan. It needs an amendment approved by the Minister first.'), who)
+      if (!t) return stopped(no('inplan', 'العرض خارج الخطة، ويحتاج إلى تعديل يعتمده الوزير.', 'Outside the plan. It needs an amendment by the Minister.'), who)
       const w = only(here.by, x.as)
       if (w) return w
       if (here.id === 'approvals') {
@@ -149,7 +149,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
     case 'dealPay': {
       if (!deal || deal.stage !== 'disbursing') return s
       const who = nm(OWN.budget), left = sum([deal.amount, -deal.got])
-      if (x.act && x.act !== deal.act) return stopped(no('purpose', 'هذا المبلغ مخصص لنشاط آخر. اطلب تعديلًا معتمدًا قبل نقله.', 'This money is for another activity. Get an approved change before moving it.'), who)
+      if (x.act && x.act !== deal.act) return stopped(no('purpose', 'المبلغ مخصص لنشاط آخر. اطلب تعديلًا معتمدًا.', 'This money is for another activity. Get an approved change.'), who)
       if (!good(x.amount) || x.amount > left + 0.001) return stopped(no('limit', `المتبقي من الاتفاقية ${left} مليون فقط`, `Only ${left} million is left in the agreement`), who)
       return did(s, now, who, `${deal.no}: استلام دفعة ${x.amount} مليون جنيه على بند النشاط`, `${deal.no}: EGP ${x.amount} million received on the activity’s line`, { deals: swap(s.deals, deal.id, { got: sum([deal.got, x.amount]) }) })
     }
@@ -164,7 +164,7 @@ export function planning(s: State, a: { t: string }, now: number): State | null 
     case 'spend': {
       const y = s.lines.find((z) => z.id === x.line || (x.line === '@' && z === s.lines.at(-1))), who = nm(OWN.budget)
       if (!y) return s
-      if (x.act && x.act !== y.act) return stopped(no('purpose', 'هذا البند لنشاط آخر. اطلب تعديلًا معتمدًا قبل الصرف منه.', 'This line is for another activity. Get an approved change before spending from it.'), who)
+      if (x.act && x.act !== y.act) return stopped(no('purpose', 'البند لنشاط آخر. اطلب تعديلًا معتمدًا.', 'This line is for another activity. Get an approved change.'), who)
       const left = sum([y.deal ? s.deals.find((d) => d.id === y.deal)!.got : y.amount, -y.spent])
       if (!good(x.amount) || x.amount > left + 0.001) return stopped(no('budget', `المتاح للصرف من البند ${left} مليون`, `EGP ${left} million can be spent from this line`), who)
       return did(s, now, who, `صرف ${x.amount} مليون جنيه من بند النشاط`, `EGP ${x.amount} million spent from the activity’s line`, { lines: swap(s.lines, y.id, { spent: sum([y.spent, x.amount]) }) })

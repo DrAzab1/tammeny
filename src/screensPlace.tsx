@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { useState } from 'react'
 import type { TxType } from './flow'
 import { crumb, directorate, DISTRICTS, districtLabel, facOf, gives, GOVS, typeName } from './places'
@@ -8,7 +9,7 @@ import { NOW, T, useApp } from './ui'
 /** Where: "governorate › district › facility · affiliation", as it was on the date of the record. */
 export function Where({ fac, ts = NOW, body }: { fac?: string; ts?: number; body?: string }) {
   const { s } = useApp(), x = crumb(s, fac, ts, body)
-  return x ? <p className="small muted">📍 <T x={x} /></p> : null
+  return x ? <p className="small muted"><Icon n="pin" size={16} /> <T x={x} /></p> : null
 }
 
 /** Four lists, each filtered by the one above. Nothing is typed, and what is kept is the facility's id. */
@@ -25,6 +26,6 @@ export function PlacePick({ v, set, type }: { v: string; set: (id: string) => vo
       {kinds.length > 1 ? <Pick x={l('نوع المنشأة', 'Facility type')} v={at.kind} set={(kind) => move({ ...at, kind })} opts={[['all', l('كل الأنواع', 'All types')], ...kinds.map((k) => [k.id, typeName(s, k.id)] as [string, typeof k.name])]} /> : null}
       {list.length ? <Pick x={l('المنشأة', 'Facility')} v={v} set={set} opts={list.map((x) => [x.id, x.name])} /> : null}
     </div>
-    {list.length ? <Where fac={v} /> : <p className="small"><T ar="لا توجد هنا منشأة توضيحية تقدم هذه الخدمة. تُضاف المنشآت من شاشة البيانات الأساسية." en="No sample facility here gives this service. Facilities are added on the master data screen." /></p>}
-    <p className="small muted"><T ar="اختيار من قائمة، لا كتابة: الكتابة الحرة أنتجت أكثر من اسم للجهة الواحدة، مثل «القطاع العلاجي» و«قطاع الطب العلاجي»، و«هيئة المستشفيات والمعاهد التعليمية» مرة بكلمة «العامة» ومرة بدونها." en="Chosen from a list, not typed: free text produced several spellings of the same body, such as «القطاع العلاجي» and «قطاع الطب العلاجي», or the teaching hospitals organisation with and without the word «العامة»." /></p></div>
+    {list.length ? <Where fac={v} /> : <p className="small"><T ar="لا توجد منشأة تقدم هذه الخدمة هنا. اختر منطقة أخرى." en="No facility here offers this service. Choose another area." /></p>}
+    </div>
 }

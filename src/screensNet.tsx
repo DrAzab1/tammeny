@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { say } from './say'
 import { useState } from 'react'
 import { count } from './count'
@@ -20,7 +21,7 @@ function RelCard({ r, me, on }: { r: Rel; me: string; on: boolean }) {
 }
 function Side({ x, xs, me, rel }: { x: L; xs: Rel[]; me: string; rel: string | null }) {
   const [all, setAll] = useState(false), kinds = (Object.keys(REL_TYPES) as RelType[]).map((k) => [k, xs.filter((r) => r.type === k)] as const).filter(([, y]) => y.length)
-  return <div className="side"><h3><T x={x} /> <span className="muted small">({xs.length})</span></h3>{kinds.map(([k, y]) => <div key={k} className="side"><b className="small"><span aria-hidden="true">{REL_TYPES[k].i}</span> <T x={REL_TYPES[k].name} /></b>{(all ? y : y.slice(0, 3)).map((r) => <RelCard key={r.id} r={r} me={me} on={rel === r.id} />)}</div>)}{kinds.some(([, y]) => y.length > 3) ? <Btn kind="sm" x={all ? l('أقل', 'Less') : l(`كل الجهات (${xs.length})`, `All (${xs.length})`)} go={() => setAll(!all)} /> : null}{xs.length ? null : none}</div>
+  return <div className="side"><h3><T x={x} /> <span className="muted small">({xs.length})</span></h3>{kinds.map(([k, y]) => <div key={k} className="side"><b className="small"><Icon n={REL_TYPES[k].i} size={18} /> <T x={REL_TYPES[k].name} /></b>{(all ? y : y.slice(0, 3)).map((r) => <RelCard key={r.id} r={r} me={me} on={rel === r.id} />)}</div>)}{kinds.some(([, y]) => y.length > 3) ? <Btn kind="sm" x={all ? l('أقل', 'Less') : l(`كل الجهات (${xs.length})`, `All (${xs.length})`)} go={() => setAll(!all)} /> : null}{xs.length ? null : none}</div>
 }
 function Map() {
   const { s, d } = useApp(), me = s.net.body, b = bodyOf(s, me), [reach, setReach] = useState<Reach>(reachOf(b.type)), [type, setType] = useState<RelType | ''>(''), [level, setLevel] = useState<Reach | ''>('')
@@ -44,7 +45,7 @@ function RowLine({ o, r, depth }: { o: Order; r: Row; depth: number }) {
   const ready = (r.st === 'ack' || r.st === 'given') && !can
   return <><div className="tree-row" style={{ marginInlineStart: depth * 18 }}><div className="row between"><b><T x={name(s, r.body)} /></b><span className="row">{late ? <Pill tone="red" x={l('متأخر', 'Late')} /> : null}<Pill tone={ROW_ST[r.st][0]} x={ROW_ST[r.st][1]} /></span></div>{r.proof ? <span className="small muted"><T x={say(r.proof)} /></span> : null}
       {r.st === 'new' ? <Btn kind="sm" ar="أكّد الاستلام" en="Acknowledge" go={() => op('ack', r.body)} /> : can ? <Btn kind="sm" ar="كلّف من يتبعها" en="Assign below" go={() => op('give', r.body)} /> : ready ? <div className="row"><input className="grow" aria-label="evidence" placeholder={s.lang === 'en' ? 'Evidence' : 'دليل التنفيذ'} value={proof} onChange={(e) => setProof(e.target.value)} /><Btn kind="sm" ar="نُفّذ" en="Done" go={() => op('done', r.body)} /></div>
-        : r.st === 'done' ? <div className="row"><Btn kind="sm fill" x={l(`تحقق (${name(s, r.up).ar})`, `Verify (${name(s, r.up).en})`)} go={() => op('ok', r.up)} /><Btn kind="sm red" ar="أعده" en="Send back" go={() => op('back', r.up)} /></div> : null}</div>
+        : r.st === 'done' ? <div className="row"><Btn kind="sm" x={l(`تحقق (${name(s, r.up).ar})`, `Verify (${name(s, r.up).en})`)} go={() => op('ok', r.up)} /><Btn kind="sm red" ar="أعده" en="Send back" go={() => op('back', r.up)} /></div> : null}</div>
     {kids.map((k) => <RowLine key={k.body} o={o} r={k} depth={depth + 1} />)}</>
 }
 function Orders() {
@@ -60,7 +61,7 @@ function RollRow({ id, body, depth }: { id: string; body: string; depth: number 
   const { s, d } = useApp(), r = s.rolls.find((x) => x.id === id)!, [open, setOpen] = useState(depth === 0 && body === 'dr-mny'), leaf = body.startsWith('f-'), [v, setV] = useState(''), total = totalOf(s, r, body, NOW), sent = r.sent[body], late = lateRoll(r, body, NOW), flag = r.flags[body], kids = leaf ? [] : partsOf(s, body, NOW)
   return <><div className="tree-row" style={{ marginInlineStart: depth * 18 }}><div className="row between"><button type="button" className="btn sm" disabled={leaf} aria-expanded={open} onClick={() => setOpen(!open)}>{leaf ? '' : open ? '▾ ' : '▸ '}<T x={name(s, body)} /></button><span className="row"><b><N>{total.toLocaleString('en')}</N></b>{sent ? <Pill tone="green" x={l('وصل', 'Sent')} /> : late ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone="yellow" x={l(`قبل ${day(dueOf(r, body))}`, `By ${day(dueOf(r, body))}`)} />}</span></div>
       {flag ? <p className="small red-ink"><T ar={`المكتوب ${flag.said}، والمجموع ${flag.sum}`} en={`Written ${flag.said}, sum ${flag.sum}`} /></p> : null}
-      {leaf && open ? null : leaf ? <div className="row score"><input inputMode="numeric" aria-label="value" value={v} placeholder={String(total)} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} /><Btn kind="sm" ar="حدّث" en="Update" disabled={!v} go={() => { d({ t: 'rollSet', id, body, v: +v }); setV('') }} /></div> : sent ? null : <div className="row"><Btn kind="sm fill" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'rollSend', id, body })} /><Btn kind="sm" ar="محاكاة: إجمالي مكتوب باليد" en="Simulate: a hand-typed total" go={() => d({ t: 'rollSend', id, body, said: total + 120 })} /></div>}</div>
+      {leaf && open ? null : leaf ? <div className="row score"><input inputMode="numeric" aria-label="value" value={v} placeholder={String(total)} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} /><Btn kind="sm" ar="حدّث" en="Update" disabled={!v} go={() => { d({ t: 'rollSet', id, body, v: +v }); setV('') }} /></div> : sent ? null : <div className="row"><Btn kind="sm" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'rollSend', id, body })} /><Btn kind="sm" ar="محاكاة: إجمالي مكتوب باليد" en="Simulate: a hand-typed total" go={() => d({ t: 'rollSend', id, body, said: total + 120 })} /></div>}</div>
     {open ? kids.map((k) => <RollRow key={k} id={id} body={k} depth={depth + 1} />) : null}</>
 }
 function Reports() {
@@ -92,7 +93,7 @@ function FindRow({ v, f }: { v: Review; f: Find }) {
   return <div className="tree-row"><div className="row between"><b><T x={say(f.text)} /></b><Pill tone={FIND_ST[f.st][0]} x={FIND_ST[f.st][1]} /></div>{f.plan ? <p className="small"><T ar="التصحيح:" en="Correction:" /> <T x={say(f.plan.act)} /> · <T x={say(f.plan.owner)} /> · <N>{day(f.plan.due)}</N></p> : null}{f.proof ? <p className="small"><T ar="الدليل:" en="Evidence:" /> <T x={say(f.proof)} /></p> : null}
     {f.st === 'open' ? <details><summary className="small"><b><T ar="سجّل خطة التصحيح" en="Record the plan" /></b></summary><div className="grid wide">{field('act', l('الإجراء', 'Action'))}{field('owner', l('المسئول', 'Owner'))}{field('days', l('خلال كم يومًا؟', 'Within how many days?'))}</div><Btn kind="sm fill" ar="احفظ الخطة" en="Save the plan" go={() => d({ t: 'revPlan', id: v.id, find: f.id, act: p.act, owner: p.owner, days: +p.days })} /></details>
       : f.st === 'plan' ? <><div className="row"><input className="grow" aria-label="proof" placeholder={t(l('دليل التنفيذ', 'Evidence'))} value={p.proof} onChange={(e) => set({ proof: e.target.value })} /><Btn kind="sm" ar="نُفّذ" en="Done" go={() => d({ t: 'revFix', id: v.id, find: f.id, proof: p.proof })} /></div></>
-        : f.st === 'fixed' ? <div className="row"><Btn kind="sm fill" x={l(`تحقق وأغلق (${name(s, v.by).ar})`, `Verify and close (${name(s, v.by).en})`)} go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.by })} /><Btn kind="sm red" ar="جرّب: الإدارة تغلقها بنفسها" en="Try: the department closes it" go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.dept })} /></div> : null}</div>
+        : f.st === 'fixed' ? <div className="row"><Btn kind="sm" x={l(`تحقق وأغلق (${name(s, v.by).ar})`, `Verify and close (${name(s, v.by).en})`)} go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.by })} /><Btn kind="sm red" ar="جرّب: الإدارة تغلقها بنفسها" en="Try: the department closes it" go={() => d({ t: 'revClose', id: v.id, find: f.id, as: v.dept })} /></div> : null}</div>
 }
 function RevCard({ v }: { v: Review }) {
   const { s, d } = useApp(), [doc, setDoc] = useState(''), [find, setFind] = useState('')

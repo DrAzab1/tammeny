@@ -1,3 +1,4 @@
+import { ActingCard } from './picks'
 import { say } from './say'
 import { useState } from 'react'
 import { ASKS, CHECKERS, daysLeft, empOf, expiring, HR_DEPT, inPost, JOBS, KEY, KINDS, nextFor, PASS, postLine, postOf, QUAL_ST, trainingNeeds, verified, type Employee, type HrView, type Qual } from './hr'
@@ -29,7 +30,7 @@ function NewQual() {
 }
 function Mine() {
   const { s, d } = useApp(), e = empOf(s, s.hr.me), quals = s.quals.filter((q) => q.emp === e.id), asks = s.asks.filter((a) => a.emp === e.id), base = quals.filter((q) => q.kind !== 'licence' && q.st !== 'rejected'), [qual, setQual] = useState(''), at = base.some((q) => q.id === qual) ? qual : base[0]?.id, warn = expiring(s, NOW).find((q) => q.emp === e.id)
-  return <>{s.job ? null : <div className="card"><Pick x={l('الموظف', 'Employee')} v={e.id} set={(me) => d({ t: 'hr', me })} opts={s.staff.map((x) => [x.id, x.name])} /></div>}
+  return <><ActingCard />
     {warn ? <div className="card yellow"><b><T ar={`${warn.title}: ينتهي خلال ${count(daysLeft(warn, NOW), 'day', true).ar}. جدّده الآن.`} en={`${say(warn.title).en}: expires in ${count(daysLeft(warn, NOW), 'day').en}. Renew it now.`} /></b></div> : null}
     <div className="cols two"><div className="stack"><FileOf e={e} /></div><div className="stack">
       <div className="card" data-focus><h2><T ar="مؤهلاتي" en="My qualifications" /></h2>{quals.length ? quals.map((q) => <QualRow key={q.id + q.st} q={q} />) : none}<NewQual /></div>

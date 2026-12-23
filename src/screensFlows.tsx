@@ -9,10 +9,10 @@ import { StopCard } from './screensHospital'
 import { Btn, day, N, Pill, T, useApp, useT } from './ui'
 
 const STATUS: Record<FlowStatus | 'none', [string, L]> = {
-  none: ['yellow', l('مسودة مقترحة من النموذج، لم تراجعها الإدارة بعد', 'A draft proposed by the model, not yet reviewed by the department')],
+  none: ['yellow', l('مسودة لم تُراجع بعد', 'Draft, not reviewed yet')],
   draft: ['yellow', l('مسودة تعدّلها الإدارة', 'A draft the department is editing')],
   review: ['blue', l('عند المراجعة الداخلية والحوكمة لإبداء الرأي', 'With Internal Audit and Governance for an opinion')],
-  reviewed: ['blue', l('أبدت المراجعة الداخلية رأيها، وتنتظر اعتماد مدير الإدارة', 'Internal Audit has given its opinion; waiting for the department head to approve')],
+  reviewed: ['blue', l('أبدت المراجعة رأيها، وينتظر الاعتماد', 'Audit has advised; waiting for approval')],
   returned: ['red', l('عادت إلى الإدارة بملاحظات للتعديل', 'Back with the department, with changes advised')],
   approved: ['green', l('اعتمدها مدير الإدارة، وتسري على الطلبات الجديدة', 'Approved by the department head and used for new requests')],
 }
@@ -28,7 +28,7 @@ export function Flows() {
   const change = (f: (x: Step[]) => Step[]) => setEdit({ id, steps: f(steps.map((x) => ({ ...x }))) })
   const pick = (g: string) => { setGroup(g); setId(TYPES.find((x) => x.group === g)!.id); setEdit(null) }
   return <>
-    <div className="card note small"><T ar="كل إدارة تضع سير عمل معاملاتها بنفسها: النموذج يقدّم مسودة، والإدارة تعدّلها، وتبدي المراجعة الداخلية والحوكمة رأيها على الضوابط دون أن تعتمد، ثم يعتمد مدير الإدارة الإصدار ويُنشر بتاريخه، ويُراجع كل ستة أشهر. المسودات الحالية توضيحية." en="Each department sets its own workflow: the model offers a draft, the department edits it, Internal Audit and Governance gives an opinion against the controls without approving, and the department head approves a dated version, reviewed every six months. The current drafts are illustrative." /></div>
+    <div className="card note small"><T ar="عدّل الخطوات، ثم أرسلها للمراجعة والاعتماد." en="Edit the steps, then send for review and approval." /></div>
     <div className="card"><div className="row">{Object.entries(GROUPS).map(([g, n]) => <Btn key={g} kind="sm" x={n} pressed={g === group} go={() => pick(g)} />)}</div>
       <label className="field"><T ar="المعاملة" en="Request" /><select value={id} onChange={(e) => { setId(e.target.value); setEdit(null); setNote('') }}>{TYPES.filter((x) => x.group === group).map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select></label>
       <p className="small"><T ar="الإدارة المسئولة: " en="Owning department: " /><b><T x={dept} /></b> · <Pill tone={STATUS[status][0]} x={STATUS[status][1]} />{saved?.v ? <> · <T ar="الإصدار المعتمد" en="Published version" /> <N>{saved.v}</N>{saved.ts ? <> · <T ar="بتاريخ" en="dated" /> <N>{day(saved.ts)}</N> · <T ar="المراجعة القادمة" en="next review" /> <N>{day(saved.ts + REVIEW_EVERY)}</N></> : null}</> : null}</p>
@@ -55,11 +55,11 @@ export function Flows() {
           <span className="chips">{['deadline', ...(STEP_CONTROLS[x.verb] ?? []), ...(x.coi ? ['coi'] : [])].map((c) => <span key={c} className="chip"><T x={controlOf(c).name} /></span>)}</span></div> })}
         <div className="fc oval" role="listitem"><T ar="نهاية: إنجاز الطلب وتسجيله" en="End: request completed and logged" /></div>
       </div>
-      <p className="small muted"><T ar="تحت كل خطوة الضوابط التي تحرسها، فيظهر الضابط في موضعه من العملية." en="Under each step are the controls that guard it, so each control shows where it sits in the process." /></p>
+      
     </div>
     <div className="card"><h3><T ar="جدول الصلاحيات" en="Authorities table" /></h3>
-      <table><thead><tr><th><T ar="النشاط" en="Activity" /></th><th><T ar="المسئول" en="Responsible" /></th><th><T ar="تحتاج موافقة؟" en="Approval needed?" /></th><th><T ar="جهة الموافقة" en="Approved by" /></th></tr></thead>
-        <tbody>{steps.map((x, i) => { const next = steps.slice(i + 1).find((y) => y.verb === 'approve' || y.verb === 'decide'), self = x.verb === 'approve' || x.verb === 'decide' || !next; return <tr key={i}><td><T x={VERBS[x.verb]} /></td><td><T x={ROLES[x.role]} /></td><td>{self ? <T ar="لا" en="No" /> : <T ar="نعم" en="Yes" />}</td><td>{self ? '—' : <T x={ROLES[next!.role]} />}</td></tr> })}</tbody></table>
+      <div className="scroll"><table><thead><tr><th><T ar="النشاط" en="Activity" /></th><th><T ar="المسئول" en="Responsible" /></th><th><T ar="تحتاج موافقة؟" en="Approval needed?" /></th><th><T ar="جهة الموافقة" en="Approved by" /></th></tr></thead>
+        <tbody>{steps.map((x, i) => { const next = steps.slice(i + 1).find((y) => y.verb === 'approve' || y.verb === 'decide'), self = x.verb === 'approve' || x.verb === 'decide' || !next; return <tr key={i}><td><T x={VERBS[x.verb]} /></td><td><T x={ROLES[x.role]} /></td><td>{self ? <T ar="لا" en="No" /> : <T ar="نعم" en="Yes" />}</td><td>{self ? '—' : <T x={ROLES[next!.role]} />}</td></tr> })}</tbody></table></div>
     </div>
     <div className="card"><h3><T ar="فحص تلقائي على الضوابط" en="Automatic check against the controls" /></h3>
       {problems.length ? problems.map((p, i) => <div key={i} className="line red-ink"><span>✗ <T x={p.msg} /> <span className="small muted">(<T x={controlOf(p.control).name} />)</span></span></div>) : <p className="green-ink">✓ <T ar="مطابق للضوابط" en="Matches the controls" /></p>}
@@ -75,7 +75,7 @@ export function Flows() {
         <Btn kind="sm" ar="ملاحظات للتعديل" en="Advise changes" disabled={status !== 'review'} go={() => { d({ t: 'flowReview', type: id, ok: false, note }); setNote('') }} />
       </>}
     </div>
-      <p className="small muted">{dirty ? <T ar="احفظ المسودة أولًا، ثم أرسلها للمراجعة." en="Save the draft first, then send it for review." /> : as === 'gov' ? <T ar="المراجعة الداخلية تقدّم التأكيد والرأي فقط، ولا تعدّل سير العمل ولا تعتمده، وتبقى المسئولية كاملة على الإدارة." en="Internal Audit gives assurance and advice only; it neither edits nor approves the workflow, and responsibility stays fully with the department." /> : <T ar="الطلبات المفتوحة تكمل على النسخة التي بدأت بها، والطلبات الجديدة تتبع آخر إصدار معتمد." en="Open requests finish on the version they started with; new requests follow the latest published version." />}</p>
+      <p className="small muted">{dirty ? <T ar="احفظ المسودة أولًا، ثم أرسلها للمراجعة." en="Save the draft first, then send it for review." /> : as === 'gov' ? <T ar="المراجعة الداخلية تبدي الرأي، والإدارة تعدّل وتعتمد." en="Internal Audit advises; the department edits and approves." /> : <T ar="الإصدار الجديد يسري على الطلبات الجديدة فقط." en="A new version applies only to new requests." />}</p>
     </div>
     <GuideParts />
   </>
@@ -84,11 +84,11 @@ export function Flows() {
 /** The parts of a department's procedure-governance guide, and where the platform already helps with each. */
 const PARTS: [L, L | null][] = [
   [l('الوظيفة الأساسية والأدوار والصلاحيات', 'Core function, roles and authorities'), l('جدول الصلاحيات لكل معاملة', 'An authorities table for each request')],
-  [l('إطار الحوكمة والهيكل التنظيمي', 'Governance framework and structure'), l('الهيكل المعتمد في شاشة معاملات الوزارة', 'The approved structure in the Ministry work screen')],
+  [l('إطار الحوكمة والهيكل التنظيمي', 'Governance framework and structure'), l('الهيكل المعتمد في شاشة المعاملات', 'The approved structure on the requests screen')],
   [l('القوانين واللوائح الحاكمة', 'Governing laws and regulations'), null],
   [l('السياسات والإجراءات', 'Policies and procedures'), l('خطوات كل معاملة ومهلها', 'The steps and deadlines of each request')],
   [l('العمليات الرئيسية وخرائطها', 'Key processes and process maps'), l('مخطط سير العمليات بإصداره وتاريخه', 'The dated, versioned process flowchart')],
-  [l('الأهداف ومؤشرات الأداء', 'Objectives and KPIs'), l('مؤشرات تُحسب تلقائيًا من أوقات الخدمة، مثل زمن الانتظار حتى أول تشخيص', 'Indicators calculated automatically from service times, such as the wait until the first diagnosis')],
+  [l('الأهداف ومؤشرات الأداء', 'Objectives and KPIs'), l('مؤشرات تُحسب تلقائيًا من أوقات الخدمة', 'Indicators calculated from service times')],
   [l('خطة إدارة المخاطر وسجل المخاطر', 'Risk plan and register'), l('سجل المخاطر ضمن التقارير', 'The risk register among the reports')],
   [l('الضوابط الداخلية', 'Internal controls'), l('الضوابط مربوطة بكل خطوة، وسجل بكل محاولة أُوقفت', 'Controls tied to each step, and a log of every attempt stopped')],
   [l('الإفصاح عن المعلومات', 'Information disclosure'), l('ما يراه الجمهور من أرقام وأسباب', 'What the public sees: numbers and reasons')],

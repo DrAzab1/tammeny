@@ -1,0 +1,36 @@
+import { AUTHOR } from './config'
+import { Icon, type IconName } from './Icon'
+import { l, type L } from './rules'
+import { IDEAS, SERVICES, Share } from './screensGov'
+import type { Screen } from './state'
+import { Triangle } from './Triangle'
+import { T, useApp } from './ui'
+
+const PAGES: [IconName, L, Screen][] = [
+  ['built', l('كيف بُنيت؟', 'How it is built'), 'built'], ['connect', l('من يتصل بمن؟', 'Who connects with whom?'), 'connect'], ['before', l('قبل المنصة وبعدها', 'Before and after'), 'before'],
+  ['security', l('أمان البيانات', 'Data security'), 'security'], ['pilot', l('تجربة 90 يومًا', '90-day pilot'), 'pilot'], ['questions', l('أسئلة المسئولين', 'Questions officials ask'), 'questions'], ['film', l('القصص', 'Stories'), 'stories'],
+]
+const PRINCIPLES: [L, L][] = [
+  [l('الملف الواحد', 'One record'), l('ملف واحد في المستشفى والوحدة والعيادة', 'One record across hospital, unit and clinic')],
+  [l('الوثائق', 'Documents'), l('الوثيقة تصدر من الخدمة، ولا يُطلب إلا الناقص', 'Documents come out of the service; only what is missing is requested')],
+  [l('المواعيد والمسئوليات', 'Deadlines and owners'), l('لكل طلب موعد ومسئول، والرفض بسبب مكتوب', 'Every request has a date and an owner; refusals need reasons')],
+  [l('التكليف', 'Placement'), l('حركة تكليف لكل نتيجة فيها سببها', 'Placement where each result carries its reason')],
+  [l('المستحقات', 'Entitlements'), l('المستحقات تُحسب من البيانات', 'Entitlements come from the data')],
+  [l('الرقابة', 'Oversight'), l('ضوابط توقف المخالفة في حينها، وسجل لا يُعدَّل', 'Controls stop a breach as it happens, with a sealed log')],
+]
+/** Everything about the platform itself, so the working screens do not have to explain it. */
+export function About() {
+  const { d } = useApp(), go = (to: Screen) => () => d({ t: 'nav', to })
+  return <>
+    <Triangle />
+    <div className="grid wide">{PAGES.map(([i, n, to]) => <button type="button" key={to} className="card pick menu" onClick={go(to)}><Icon n={i} size={28} /><b><T x={n} /></b></button>)}</div>
+    <div className="card"><h2><T ar="ما هذه المنصة؟" en="What is this platform?" /></h2><p><T ar="نموذج تجريبي لمنصة طبية موحدة." en="A prototype of a unified medical platform." /></p><p className="small"><T ar="نموذج شخصي مقترح، لا يمثل وزارة الصحة والسكان ولا أي جهة. كل المرضى والأرقام خيالية. وقبل أي استخدام حقيقي تلزم مراجعة طبية وقانونية ومراجعة لأمن المعلومات." en="A personal proposal that does not represent the Ministry of Health and Population or any other body. All patients and figures are fictional. Real use needs medical, legal and security review first." /></p>
+      <p className="small"><T ar="الهيكل المستخدم: قرار التنظيم والإدارة رقم 5 لسنة 2024 وتعديله رقم 22 لسنة 2024. ربط الخدمات بالإدارات مقترح ويحتاج إلى تأكيد." en="Structure used: Decision 5 of 2024, amended by decision 22 of 2024. The link between services and departments is proposed and needs confirming." /></p></div>
+    <h2><T ar="المبادئ" en="Principles" /></h2><div className="grid wide">{PRINCIPLES.map(([a, b]) => <div key={a.en} className="card"><h3><T x={a} /></h3><p className="small"><T x={b} /></p></div>)}</div>
+    <h2><T ar="مراحل قادمة" en="Coming phases" /></h2><div className="grid wide">{SERVICES.filter((x) => !x.live).map((x) => <button type="button" key={x.id} className="card pick menu" onClick={go(x.to)}><Icon n={x.id === 'supply' ? 'supply' : 'bills'} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>)}</div>
+    <h2><T ar="أفكار للمستقبل" en="Future ideas" /></h2><div className="grid wide">{IDEAS.map(([a, b]) => <div key={a.en} className="card"><h3><T x={a} /></h3><p className="small"><T x={b} /></p></div>)}</div>
+    <Share />
+    <div className="card"><h2><T ar="صاحب الفكرة والتصميم والإعداد" en="Concept, design and authorship" /></h2><h3>{AUTHOR.name.ar}</h3><h3 lang="en" className="ltr">{AUTHOR.name.en}</h3><p className="small"><T x={AUTHOR.role} /></p>
+      <p><T ar={`© ${AUTHOR.year} ${AUTHOR.name.ar}. جميع الحقوق محفوظة. يلزم لأي نقل أو استخدام ذكرُ صاحب العمل وإذنٌ مكتوب منه.`} en={`© ${AUTHOR.year} ${AUTHOR.name.en}. All rights reserved. Any reuse must credit the author and needs written permission.`} /></p><p className="small muted"><T ar="كل نسخة مسجّلة بتاريخها في مستودع المشروع. نُفّذ بمساعدة أدوات ذكاء اصطناعي." en="Each version is dated in the project repository. Built with the help of AI tools." /></p></div>
+  </>
+}

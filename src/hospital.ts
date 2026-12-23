@@ -160,7 +160,7 @@ export function discharge(c: Chart, dept: string, p: Leaving, now: number): Char
   if (c.at !== dept || DEPTS[dept].kind !== 'care') return stop('access', 'إنهاء الزيارة من المكان الذي فيه المريض فقط', 'Only the team holding the patient can end the visit')
   const left = beforeDischarge(c, p)
   if (left.length) return stop('discharge', `لا يمكن خروجه. ينقصه: ${left.map((x) => x.ar).join('، ')}`, `Cannot leave yet. Missing: ${left.map((x) => x.en).join(', ')}`)
-  return note({ ...c, at: null, glass: [], problems: c.problems.some((x) => x.ar === p.dx.trim()) ? c.problems : [...c.problems, l(p.dx.trim(), p.dx.trim())] }, dept, l(`انتهت الزيارة. التشخيص: ${p.dx.trim()}. أُرسل الملخص إلى المريض ووحدته الصحية`, `Visit ended. Diagnosis: ${p.dx.trim()}. Summary sent to the patient and their health unit`), now, 'visit')
+  return note({ ...c, at: null, glass: [], problems: c.problems.some((x) => x.ar === p.dx.trim()) ? c.problems : [...c.problems, l(p.dx.trim(), p.dx.trim())] }, dept, l(`انتهت الزيارة، وأُرسل ملخصها. التشخيص: ${p.dx.trim()}`, `Visit ended and summary sent. Diagnosis: ${p.dx.trim()}`), now, 'visit')
 }
 export function arrive(c: Chart, to: string, now: number, why?: L): Chart | Stop {
   if (c.at) return stop('dup', `المريض مسجل بالفعل في ${DEPTS[c.at].name.ar}`, `The patient is already at ${DEPTS[c.at].name.en}`)

@@ -1,4 +1,4 @@
-import { Triangle } from './Triangle'
+import { ActingCard } from './picks'
 import { useState } from 'react'
 import qr from './assets/qr.svg'
 import { APP } from './config'
@@ -10,7 +10,6 @@ import { reachedTarget } from './record'
 import { l, type L, type Stamps } from './rules'
 import { Where } from './screensPlace'
 import { WHO, type Claim, type ClaimStatus, type Screen } from './state'
-import { STORIES } from './stories'
 import { Btn, clock, day, Kpi, LogList, N, Pill, Sample, T, useApp, useT } from './ui'
 
 type Svc = { id: string; to: Screen; name: L; sub: L; live?: boolean; see?: { to: Screen; t: L }[] }
@@ -28,55 +27,20 @@ export const SERVICES: Svc[] = [
   { id: 'map', to: 'healthmap', live: true, name: l('الخريطة الصحية', 'Health map'), sub: l('بيانات لصانع القرار', 'Data for decision makers'), see: [{ to: 'ministry', t: l('لوحة الوزارة', 'The Ministry dashboard') }] },
 ]
 
-const IDEAS: [L, L][] = [
+export const IDEAS: [L, L][] = [
   [l('متابعة القدم السكري', 'Diabetic foot follow-up'), l('صور منتظمة للجرح يقارن بينها الطبيب', 'Regular wound photos for a doctor to compare')],
   [l('قراءة علبة الدواء', 'Medicine box reader'), l('تتأكد الكاميرا أنه الدواء الصحيح في موعده', 'The camera checks it is the right medicine at the right time')],
   [l('تمارين النطق بعد الجلطة', 'Speech exercises after a stroke'), l('تمارين في المنزل، ويتابع الأخصائي التقدم', 'Home practice that a therapist can follow')],
   [l('من يحتاج الزيارة أولًا؟', 'Who needs a visit first?'), l('ترتيب الزيارات حسب الخطورة، والقرار للإنسان', 'Visits ordered by risk, with a person deciding')],
 ]
-const BIG: { to: Screen; i: string; name: L; sub: L }[] = [
-  { to: 'me', i: '🧑‍⚕️', name: l('ملفي وخدماتي', 'My record and services'), sub: l('كل خدمات المريض، ووثائق تصدر من الملف، وتذكير بالمواعيد', 'Every patient service, documents from the record, and reminders') },
-  { to: 'hospital', i: '🏥', name: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), sub: l('ملف واحد يرافق المريض في كل الأقسام', 'One record follows the patient through every department') },
-  { to: 'hub', i: '🏛️', name: l('معاملات الوزارة', 'Ministry work'), sub: l('المعاملات والتقارير والتوجيهات على الهيكل المعتمد', 'Requests, reports and directives on the approved structure') },
-  { to: 'staff', i: '👥', name: l('القوى العاملة والتكليف', 'Workforce and placement'), sub: l('أين يوجد عجز في الأطباء، وتوزيع بقاعدة معلنة', 'Who is short of doctors, and placement by a public rule') },
-  { to: 'hr', i: '🪪', name: l('الموارد البشرية', 'Human resources'), sub: l('ملف الموظف ومؤهلاته وتدريبه', 'Employee file, qualifications and training') },
-  { to: 'between', i: '🕸️', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('من يتبع من، وما بينهما الآن', 'Who answers to whom, and what is open') },
-  { to: 'plan', i: '🎯', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
-  { to: 'views', i: '🔭', name: l('المنصة من كل ناحية', 'Every viewpoint'), sub: l('المريض والدولة والمالية والرقابة والمجتمع', 'Patient, state, finance, oversight and public') },
-  { to: 'controls', i: '🛡️', name: l('جرّب أن تكسرها', 'Try to break it'), sub: l('ضوابط رقابية تُختبر أمامك', 'Internal controls tested in front of you') },
-]
 export const LINK = 'https://drazab1.github.io/tammeny/'
 /** Opens the tour straight away, in Arabic only. */
 export const TOUR_LINK = `${LINK}?lang=ar&story=tour`
-function Share() {
+export function Share() {
   const [copied, setCopied] = useState<string | null>(null), copy = (x: string) => () => void navigator.clipboard?.writeText(x).then(() => setCopied(x), () => {})
   return <div className="card center"><h2><T ar="افتحه على هاتفك" en="Open it on your phone" /></h2><img src={qr} width="180" height="180" alt={LINK} /><p className="small ltr" style={{ userSelect: 'all' }}>{LINK}</p>
     <div className="row" style={{ justifyContent: 'center' }}>{([[LINK, l('انسخ الرابط', 'Copy link')], [TOUR_LINK, l('انسخ رابط الجولة بالعربية', 'Copy the Arabic tour link')]] as [string, L][]).map(([x, n]) => <Btn key={x} kind="sm" x={copied === x ? l('تم النسخ ✓', 'Copied ✓') : n} go={copy(x)} />)}</div></div>
 }
-export function Home({ play }: { play: (id: string) => void }) {
-  const { s, d } = useApp()
-  return <>
-    <div className="hero"><p className="muted"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /><br /><T ar="كل ما في هذا النموذج قابل للتعديل والتطوير." en="Everything here can be changed and built on." /></p><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><p><T ar="منظومة طبية موحدة، تحيطها رقابة تحفظ الموارد وتقلل مخاطر الفساد" en="One unified medical system, surrounded by oversight that protects resources and reduces corruption risk" /></p>
-      <div className="row"><button type="button" className="btn gold" onClick={() => play('tour')}>▶ <T ar="جولة 3 دقائق: رحلة مريض واحد" en="3-minute tour: one patient's journey" /></button><button type="button" className="btn ghost" onClick={() => d({ t: 'nav', to: 'roles' })}><T ar="جرّب بنفسك" en="Try it yourself" /></button></div><div style={{ height: 40 }} />
-      <svg className="pulse" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44h330l22-30 34 52 22-22h300l22-34 34 58 22-24h414" fill="none" stroke="#3fcf9f" strokeWidth="3" /></svg></div>
-    <h2><T ar="لمن هذه المنظومة؟" en="Who is it for?" /></h2>
-    <Triangle />
-    <h2><T ar="متاح الآن" en="Working now" /></h2>
-    <div className="grid big">{BIG.map((x) => <button type="button" key={x.to} className="card pick" onClick={() => { if (x.to === 'me') d({ t: 'me', tab: 'services' }); d({ t: 'nav', to: x.to }) }}><span style={{ fontSize: '1.7rem', lineHeight: 1 }} aria-hidden="true">{x.i}</span><h2><T x={x.name} /></h2><span className="small muted"><T x={x.sub} /></span></button>)}</div>
-    <div className="grid wide">{SERVICES.filter((x) => x.live && x.to !== 'hospital').map((x) => <button type="button" key={x.id} className="card pick green" onClick={() => d({ t: 'nav', to: x.to })}><h2><T x={x.name} /></h2><span className="small"><T x={x.sub} /></span></button>)}</div>
-    <h2><T ar="قصص جاهزة للعرض" en="Stories to present" /></h2>
-    <div className="grid tight">{STORIES.map((x) => <button type="button" key={x.id} className="card pick" onClick={() => play(x.id)}><h3>▶ <T x={x.title} /></h3><span className="small muted"><T x={x.sub} /></span></button>)}</div>
-    <h2><T ar="الصورة الأكبر" en="The bigger picture" /></h2>
-    <div className="grid wide">{([['built', l('كيف بُنيت المنصة', 'How the platform is built'), l('أساس واحد، ووحدات تتصل به', 'One foundation, modules plugged in')], ['overview', l('لوحة عامة توضيحية', 'Illustrative overview'), l('أرقام ورسوم من بيانات التجربة', 'Numbers and charts from the demo data')], ['connect', l('من يتصل بمن؟', 'Who connects with whom?'), l('الجهات وما يتبادلونه مع المنصة (مقترح)', 'Bodies and what they exchange with the platform (proposed)')], ['tourism', l('السياحة العلاجية', 'Medical tourism'), l('رحلة مقترحة في 4 خطوات', 'A proposed journey in 4 steps')], ['flows', l('سير العمل لكل إدارة', 'Each department’s workflow'), l('الإدارة تعدّله، والحوكمة تراجعه، ثم تعتمده الإدارة', 'The department edits it, governance reviews it, the department approves it')], ['healthmap', l('الخريطة الصحية', 'Health map'), l('أربع طبقات: وقائية وعلاجية ووبائية ومالية', 'Four layers: prevention, treatment, epidemics, finance')], ['kpis', l('مؤشرات الأداء التلقائية', 'Automatic performance indicators'), l('تُحسب من أوقات الخدمة نفسها، دون إدخال يدوي', 'Calculated from the service’s own times, with no manual entry')], ['before', l('قبل وبعد', 'Before and after'), l('ما يختفي من الورق في كل خدمة', 'The paper each service no longer needs')], ['checkdoc', l('التحقق من وثيقة', 'Check a document'), l('أي جهة تتأكد من الوثيقة برمزها', 'Anyone can confirm a document by its code')], ['master', l('البيانات الأساسية', 'Master data'), l('الخدمات والمنشآت ونقل التبعية: يُدخل موظف ويعتمد آخر', 'Services, facilities and transfers: one enters, another approves')], ['security', l('أمن البيانات', 'Data security'), l('ما يحمي البيانات الآن، وما يحتاجه نظام حقيقي', 'What protects data now, and what a real system needs')], ['pilot', l('تجربة 90 يومًا', 'A 90-day pilot'), l('مديرية واحدة، وثلاث مراحل، ولكل مرحلة شرط', 'One directorate, three phases, a gate for each')]] as [Screen, L, L][]).map(([to, n, sub]) => <button type="button" key={to} className="card pick" onClick={() => d({ t: 'nav', to })}><h2><T x={n} /></h2><span className="small muted"><T x={sub} /></span></button>)}</div>
-    <h2><T ar="مرحلة قادمة" en="Coming phase" /></h2>
-    <div className="grid tight">{SERVICES.filter((x) => !x.live).map((x) => <button type="button" key={x.id} className="card pick" onClick={() => d({ t: 'nav', to: x.to })}><h3><T x={x.name} /></h3><span className="small muted"><T x={x.sub} /></span></button>)}</div>
-    <div className="cols two"><div className="stack">
-      <button type="button" className="card pick" onClick={() => d({ t: 'nav', to: 'questions' })}><h2><T ar="أسئلة المسئولين" en="Questions officials ask" /></h2><span className="small muted"><T ar="ما الحقيقي، وما المحاكاة، وكيف نبدأ" en="What is real, what is simulated, how to start" /></span></button>
-      <details className="card"><summary><b><T ar="أفكار للمستقبل" en="Future ideas" /></b></summary>{IDEAS.map(([a, b]) => <div key={a.en} className="line"><span><b><T x={a} /></b><span className="small muted"><T x={b} /></span></span></div>)}</details></div>
-      {s.story ? null : <Share />}</div>
-  </>
-}
-
 const CHAIN: [L, L][] = [
   [l('المخازن', 'Warehouses'), l('العقود والتوريد من هيئة الشراء الموحد', 'Contracts and supply from the Unified Procurement Authority')], [l('المديريات والمستشفيات', 'Directorates and hospitals'), l('طلب قبل النفاد', 'Reorder before running out')],
   [l('الصيدلية', 'Pharmacy'), l('صرف مرتبط ببيانات هيئة الدواء (ربط مقترح)', 'Dispensing linked to Drug Authority data (proposed link)')], [l('المريض', 'Patient'), l('الإضافة المقترحة: هل استلم الدواء؟ هل يتناوله؟ هل قارب على النفاد؟', 'Proposed addition: received, taken, running out?')],
@@ -112,7 +76,7 @@ const KIND = { referral: l('شبهة من هيئة التأمين', 'Suspicion f
 export function Audit() {
   const { s, d } = useApp(), t = useT(), open = s.cases.filter((c) => c.status === 'open')
   return <>
-    <p className="muted"><T ar="جهة مستقلة عن مراجعة المطالبات. لا تقرر الدفع، بل تفحص عينات وتحقق في البلاغات." en="Separate from claims review. It does not decide payment: it checks samples and looks into reports." /></p>
+    <p className="muted"><T ar="راجع العينات، وحقق في البلاغات." en="Review samples and look into reports." /></p>
     <div className="grid"><Kpi x={l('بلاغات مفتوحة', 'Open reports')} v={open.filter((c) => c.kind !== 'sample').length} tone="red" /><Kpi x={l('عينات مفتوحة', 'Open samples')} v={open.filter((c) => c.kind === 'sample').length} /><Kpi x={l('مخالفات مؤكدة', 'Violations confirmed')} v={s.cases.filter((c) => c.status === 'confirmed').length} /></div>
     <div className="row"><Btn kind="fill" ar="اسحب عينة عشوائية من المدفوع" en="Draw a random sample of paid claims" go={() => d({ t: 'drawSample' })} /><Btn ar="محاكاة: وصل بلاغ سري" en="Simulate: a confidential report arrives" go={() => d({ t: 'tip' })} /></div>
     <div className="cols main">
@@ -122,14 +86,14 @@ export function Audit() {
         {x ? STAMPS.map(([k, name, ok]) => <div key={k} className="line small"><T x={name} /><b>{ok(x.stamps) ? '✓' : k === 'face' && x.stamps.face !== 'none' ? t(l('بديل مسجّل', 'Logged fallback')) : '✗'}</b></div>) : <p className="small"><T ar={`كل مطالبات المسجّل: ${s.claims.filter((y) => y.by === c.by).length}، منها موقوف أو مرفوض: ${s.claims.filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} en={`This person's claims: ${s.claims.filter((y) => y.by === c.by).length}, held or refused: ${s.claims.filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} /></p>}
         {c.status === 'open' ? <div className="row"><Btn kind="sm red" ar="مخالفة مؤكدة" en="Confirm violation" go={() => d({ t: 'caseResult', id: c.id, confirmed: true })} /><Btn kind="sm" ar="لا توجد مخالفة" en="No violation" go={() => d({ t: 'caseResult', id: c.id, confirmed: false })} /></div> : null}
       </div> }) : <div className="card center muted"><T ar="لا توجد حالات مفتوحة. اسحب عينة، أو انتظر بلاغًا" en="No cases yet. Draw a sample or wait for a report" /></div>}</div>
-      <div className="stack"><Btn kind="fill full" ar="السجل الكامل، وجرّب العبث به" en="Full log: try to tamper with it" go={() => d({ t: 'nav', to: 'log' })} /><LogList /></div>
+      <div className="stack"><Btn kind="fill full" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /><LogList /></div>
     </div>
   </>
 }
 
 const ASKED: [L, L][] = [
   [l('هل هذا نظام رسمي؟', 'Is this an official system?'), l('لا. هذا نموذج مقترح ببيانات توضيحية، ولا يضم أي مريض حقيقي.', 'No. It is a proposed prototype with illustrative data and no real patients.')],
-  [l('ما الذي يميّز هذه الفكرة؟', 'What makes this idea different?'), l('فكرة مستقلة تقوم على مبدأ واحد: نُصلح الإجراء أولًا، ثم نرقمنه. لكل معاملة مسئول واحد وموعد، والضوابط توقف المخالفة قبل وقوعها، وكل إدارة تضع سير عملها بنفسها بعد المراجعة، والوثيقة تصدر من الخدمة نفسها.', 'An independent idea built on one principle: fix the procedure first, then digitise it. Each request has one owner and a deadline, controls stop a violation before it happens, each department sets its own workflow after review, and documents come from the service itself.')],
+  [l('ما مبدأ هذه الفكرة؟', 'What principle is this idea built on?'), l('فكرة مستقلة تقوم على مبدأ واحد: نُصلح الإجراء أولًا، ثم نرقمنه. لكل معاملة مسئول واحد وموعد، والضوابط توقف المخالفة قبل وقوعها، وكل إدارة تضع سير عملها بنفسها بعد المراجعة، والوثيقة تصدر من الخدمة نفسها.', 'An independent idea built on one principle: fix the procedure first, then digitise it. Each request has one owner and a deadline, controls stop a violation before it happens, each department sets its own workflow after review, and documents come from the service itself.')],
   [l('من المسئول عن كل خدمة؟', 'Who answers for each service?'), l('كل خدمة مرتبطة بإدارة من الهيكل المعتمد، ولكل معاملة مسئول واحد وموعد. هذا الربط مقترح ويحتاج إلى تأكيد من الوزارة. المراجعة الداخلية تفحص فقط، ولا تعتمد ولا تصرف.', 'Each service is linked to a department in the approved structure, and each request has one responsible role and a date. The link is proposed and needs confirming. Internal audit only examines; it never approves or pays.')],
   [l('كيف تتعامل المنصة مع البرامج الصحية القائمة، مثل المبادرات والقوافل؟', 'How does the platform work with existing health programmes, such as initiatives and convoys?'), l('تسجّل خدمات كل برنامج في ملف المريض نفسه، فلا يتكرر الفحص ولا تضيع نتيجته. وترسل تذكيرًا لكل شخص حان موعد فحصه، وتُظهر أماكن العجز بالأرقام لتساعد في التخطيط. المنصة لا تقرر استمرار أي برنامج أو تغييره.', 'It records each programme\'s services in the same patient file, so no test is repeated or lost. It reminds each person when a check is due and shows gaps in numbers to help planning. The platform does not decide whether any programme continues or changes.')],
   [l('ما الذي يعمل فعلًا، وما المحاكاة؟', 'What really works, and what is simulated?'), l('يعمل فعلًا: قواعد الإنذار، وقرارات الأختام الأربعة، والمطالبات، والمخاطبات، والحفظ دون إنترنت، وحساب زوايا المفاصل وعدّ التمارين. محاكاة: مطابقة الوجه، وجهاز الضغط، والبصمة، والرسائل، والمكالمات، والإسعاف. كل الأدوار على الجهاز نفسه، ولا يوجد بعد خادم يربط الأجهزة.', 'Working: alert rules, four-stamp decisions, claims, correspondence, offline saving, joint angles and exercise counting. Simulated: face matching, the BP device, fingerprint, SMS, calls and ambulance. All roles run on one device; no server links devices yet.')],
@@ -156,13 +120,13 @@ function ClaimPanel({ c }: { c: Claim }) {
       {asking ? <form className="stack" onSubmit={(e) => { e.preventDefault(); if (q.trim()) d({ t: 'ask', id: c.id, q: q.trim() }) }}><label className="field"><T ar="السؤال" en="Question" /><textarea value={q} onChange={(e) => setQ(e.target.value)} /></label><button className="btn sm" disabled={!q.trim()}><T ar="إرسال" en="Send" /></button></form> : null}
     </> : null}
     {['hold', 'reject', 'asked', 'review', 'refused'].includes(c.status) ? <Btn kind="sm red" ar="محاولة دفعها كما هي" en="Try to pay it anyway" go={() => d({ t: 'tryPay', id: c.id })} /> : null}
-    {c.status === 'asked' ? <><p><T ar="السؤال" en="Question" />: {c.question}</p>{asked?.reply ? <div className="card green"><b><T ar="رد الإدارة" en="District's reply" /></b><p>{asked.reply}</p></div> : <><p className="small"><T ar="أُرسل السؤال إلى الإدارة خطابًا رسميًا، ولم ترد بعد." en="The question went to the district as an official letter. No reply yet." /></p>{asked ? <Btn kind="sm" ar="رد باسم الإدارة في المخاطبات" en="Reply as the district in Correspondence" go={() => { d({ t: 'seat', org: asked.to, rank: 'manager' }); d({ t: 'nav', to: 'letters' }) }} /> : null}</>}<p className="small"><T ar="قرارك في الرد (أو محاكاة رد سريع):" en="Your decision on the reply (or simulate a quick one):" /></p><div className="row"><Btn kind="sm fill" ar="الرد مقنع: ادفع" en="Good answer: pay" go={() => d({ t: 'answer', id: c.id, ok: true })} /><Btn kind="sm red" ar="الرد غير مقنع: افحص" en="Weak answer: review" go={() => d({ t: 'answer', id: c.id, ok: false })} /></div></> : null}
-    {c.status === 'review' ? <><h3><T ar="الأدلة" en="Evidence" /></h3>{c.rid ? <div className="scroll"><table><thead><tr><th><T ar="الوقت" en="Time" /></th><th><T ar="الضغط" en="BP" /></th><th><T ar="المكان" en="Place" /></th></tr></thead><tbody>{batch.map((r) => <tr key={r.id} className={r.stamps.gps === 'in' ? '' : 'bad'}><td><N>{clock(r.ts)}</N></td><td><N>{r.first.sys}/{r.first.dia}</N></td><td>{r.stamps.gps === 'in' ? '✓' : t(l('خارج القرية', 'Outside'))}</td></tr>)}</tbody></table></div> : <p><T ar="9 قراءات في 12 دقيقة، 7 منها 120/80 تمامًا، واثنتان على بعد 6 كم." en="9 readings in 12 minutes, 7 exactly 120/80, two 6 km away." /></p>}
+    {c.status === 'asked' ? <><p><T ar="السؤال" en="Question" />: {c.question}</p>{asked?.reply ? <div className="card green"><b><T ar="رد الإدارة" en="District's reply" /></b><p>{asked.reply}</p></div> : <><p className="small"><T ar="أُرسل السؤال إلى الإدارة، ولم ترد بعد." en="The question was sent. No reply yet." /></p>{asked ? <Btn kind="sm" ar="رد باسم الإدارة في المخاطبات" en="Reply as the district in Correspondence" go={() => { d({ t: 'seat', org: asked.to, rank: 'manager' }); d({ t: 'nav', to: 'letters' }) }} /> : null}</>}<p className="small"><T ar="قرارك في الرد (أو محاكاة رد سريع):" en="Your decision on the reply (or simulate a quick one):" /></p><div className="row"><Btn kind="sm fill" ar="الرد مقنع: ادفع" en="Good answer: pay" go={() => d({ t: 'answer', id: c.id, ok: true })} /><Btn kind="sm red" ar="الرد غير مقنع: افحص" en="Weak answer: review" go={() => d({ t: 'answer', id: c.id, ok: false })} /></div></> : null}
+    {c.status === 'review' ? <><h3><T ar="الأدلة" en="Evidence" /></h3>{c.rid ? <div className="scroll"><table><thead><tr><th><T ar="الوقت" en="Time" /></th><th><T ar="الضغط" en="BP" /></th><th><T ar="المكان" en="Place" /></th></tr></thead><tbody>{batch.map((r) => <tr key={r.id} className={r.stamps.gps === 'in' ? '' : 'bad'}><td><N>{clock(r.ts)}</N></td><td><N>{r.first.sys}/{r.first.dia}</N></td><td>{r.stamps.gps === 'in' ? '✓' : t(l('خارج القرية', 'Outside'))}</td></tr>)}</tbody></table></div> : <p><T ar="9 قراءات في 12 دقيقة، منها 7 بالقيمة نفسها." en="9 readings in 12 minutes, 7 with the same value." /></p>}
       <div className="row"><Btn kind="sm fill" ar="مقبولة: ادفع" en="Accept and pay" go={() => d({ t: 'examined', id: c.id, outcome: 'pay' })} /><Btn kind="sm red" ar="مرفوضة" en="Refuse" go={() => d({ t: 'examined', id: c.id, outcome: 'refuse' })} /><Btn kind="sm red fill" ar="مرفوضة، وبلاغ بشبهة تلفيق" en="Refuse and report suspected fraud" go={() => d({ t: 'examined', id: c.id, outcome: 'suspect' })} /></div></> : null}
   </div>
 }
 export function Claims() {
-  const { s } = useApp(), t = useT(), [sel, setSel] = useState<string | null>(null), n = (...x: ClaimStatus[]) => s.claims.filter((c) => x.includes(c.status)).length, c = (s.story ? null : s.claims.find((x) => x.id === sel)) ?? (s.story?.id === 'fraud' ? s.claims.find((x) => x.id === 'C-104238') : null) ?? s.claims[0]
+  const { s } = useApp(), t = useT(), [sel, setSel] = useState<string | null>(s.see), n = (...x: ClaimStatus[]) => s.claims.filter((c) => x.includes(c.status)).length, c = (s.story ? null : s.claims.find((x) => x.id === sel)) ?? (s.story?.id === 'fraud' ? s.claims.find((x) => x.id === 'C-104238') : null) ?? s.claims[0]
   return <>
     <div className="grid"><Kpi x={l('المطالبات المعروضة', 'Claims shown')} v={s.claims.length} /><Kpi x={l('مدفوعة', 'Paid')} v={n('pay', 'payLogged', 'paidAfter')} tone="green" /><Kpi x={l('موقوفة أو تحت المراجعة', 'Held or under review')} v={n('hold', 'asked', 'review')} tone="red" /><Kpi x={l('لا تُدفع', 'Not paid')} v={n('reject', 'refused')} /></div>
     <div className="cols main">
@@ -210,10 +174,8 @@ export function Letters() {
   const x = (s.story ? (s.letters.find((y) => y.id === s.letterId) ?? s.letters[0]) : mine.find((y) => y.id === sel)) ?? null, ops = x ? letterOps(x, s.org, s.rank) : []
   const org = (id: string) => (s.lang === 'en' ? ORGS[id].name.en : ORGS[id].name.ar), others = partiesOf(s).filter((o) => o !== s.org), dest = to === s.org ? others[0] : to
   return <>
-    <h1><T ar="المخاطبات بين قطاعات الوزارة ومديرياتها" en="Letters between Ministry sectors and directorates" /></h1>
-    {s.story ? null : <><div className="card"><div className="row"><label className="field grow"><T ar="داخل باسم" en="Signed in as" /><select value={s.org} onChange={(e) => { d({ t: 'seat', org: e.target.value }); setSel(null); setWriting(false) }}>{partiesOf(s).map((o) => <option key={o} value={o}>{org(o)}</option>)}</select></label>
-      <div className="row"><Btn kind="sm" ar="مدير" en="Manager" pressed={s.rank === 'manager'} go={() => d({ t: 'seat', rank: 'manager' })} /><Btn kind="sm" ar="موظف" en="Staff" pressed={s.rank === 'staff'} go={() => d({ t: 'seat', rank: 'staff' })} /></div></div>
-      <p className="small muted"><T ar="الهيكل توضيحي. الموظف يكتب، والمدير وحده يعتمد." en="Illustrative structure. Staff write; only a manager approves." /></p></div>
+    <h1><T ar="خطابات القطاعات والمديريات" en="Letters between sectors and directorates" /></h1>
+    {s.story ? null : <><ActingCard /><p className="small"><b><T x={ORGS[s.org].name} /></b> · {s.rank === 'manager' ? <T ar="مدير" en="Manager" /> : <T ar="موظف" en="Staff" />}</p>
     <div className="grid"><Kpi x={l('وارد مفتوح', 'Open incoming')} v={tabs.in.filter(isOpen).length} /><Kpi x={l('متأخر', 'Overdue')} v={mine.filter((y) => isLate(y, now)).length} tone="red" /><Kpi x={l('ينتظر اعتمادي', 'Waiting for approval')} v={tabs.out.filter((y) => y.status === 'approval').length} tone="yellow" /></div></>}
     <div className={s.story ? 'cols' : 'cols side'}>
       {s.story ? null : <div className="stack">
@@ -246,9 +208,9 @@ export function Letters() {
 
 export function Finale() {
   const { s } = useApp(), t = useT(), n = SERVICES.length - 1, on = (id: string) => s.touched.includes(id)
-  return <div className="hero center"><h1><T ar="ما رأيتموه خدمة واحدة، والبقية على النهج نفسه." en="What you just saw is one service. Imagine the rest." /></h1>
+  return <div className="hero center"><h1><T ar="الخدمات التي مرّت بها القصة" en="Services in this story" /></h1>
     <svg viewBox="0 0 640 400" style={{ direction: 'ltr', width: '100%', maxWidth: 760, maxHeight: '52dvh' }} role="img" aria-label={t(l('الخدمات التي مرّت بها القصة', 'Services this story touched'))}>
       {SERVICES.slice(1).map((x, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2, cx = 320 + Math.cos(a) * 225, cy = 200 + Math.sin(a) * 145; return <g key={x.id} className={`node ${on(x.id) ? 'on' : ''}`} style={{ transitionDelay: `${i * .25}s` }}><line x1="320" y1="200" x2={cx} y2={cy} stroke="#3fcf9f" strokeWidth="3" /><rect x={cx - 82} y={cy - 24} width="164" height="48" rx="14" fill={on(x.id) ? '#0c6e5e' : '#24403a'} stroke="#3fcf9f" /><text x={cx} y={cy + 6} textAnchor="middle" fill="#fff" fontSize="16" fontWeight="700">{s.lang === 'en' ? x.name.en : x.name.ar}</text></g> })}
       <circle cx="320" cy="200" r="56" fill="#c98a28" /><text x="320" y="208" textAnchor="middle" fontSize="25" fontWeight="700" fill="#1d1402">{s.lang === 'en' ? APP.service.en : APP.service.ar}</text></svg>
-    <p className="muted"><T ar="المضيء: الخدمات التي مرّت القصة ببدايتها" en="Lit: services whose first step this story passed through" /></p></div>
+    <p className="muted"><T ar="الخدمات المضيئة ظهرت في القصة." en="Lit services appeared in the story." /></p></div>
 }

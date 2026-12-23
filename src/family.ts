@@ -1,3 +1,4 @@
+import type { IconName } from './Icon'
 import type { Stop } from './controls'
 import { note } from './hospital'
 import { did, halt, nameOf, no, tell } from './kit'
@@ -9,9 +10,9 @@ import type { State } from './state'
 export type Rel = 'child' | 'spouse' | 'parent' | 'other'
 export type Whom = 'self' | Rel | 'street'
 export type Need = 'prevent' | 'treat'
-export const WHOM: Record<Whom, { i: string; name: L }> = {
-  self: { i: '🙋', name: l('لنفسي', 'Myself') }, child: { i: '🧒', name: l('ابني أو ابنتي', 'My child') }, spouse: { i: '💍', name: l('زوجي أو زوجتي', 'My spouse') },
-  parent: { i: '👵', name: l('والدي أو والدتي', 'My father or mother') }, other: { i: '👪', name: l('فرد آخر من الأسرة', 'Another relative') }, street: { i: '🚨', name: l('شخص في حالة طارئة', 'Someone in an emergency') },
+export const WHOM: Record<Whom, { i: IconName; name: L }> = {
+  self: { i: 'citizen', name: l('لنفسي', 'Myself') }, child: { i: 'child', name: l('ابني أو ابنتي', 'My child') }, spouse: { i: 'spouse', name: l('زوجي أو زوجتي', 'My spouse') },
+  parent: { i: 'parent', name: l('والدي أو والدتي', 'My father or mother') }, other: { i: 'relatives', name: l('فرد آخر من الأسرة', 'Another relative') }, street: { i: 'sos', name: l('شخص في حالة طارئة', 'Someone in an emergency') },
 }
 /** Family files: `b` is the relation of the second person to the first. */
 export interface Kin { a: string; b: string; rel: Rel }
@@ -30,7 +31,7 @@ const OPENS = ['docIssue', 'delegate', 'agent']
 export function guard(s: State, a: { t: string }, now: number): State | null {
   if (a.t === 'whom' || a.t === 'need' || !acting(s) || mayOpen(s, s.user, s.me)) return null
   const x = a as { t: string; tab?: string; pid?: string }
-  if ((x.t === 'me' && !x.pid && (x.tab === 'record' || x.tab === 'privacy')) || (OPENS.includes(x.t) && x.pid === s.me)) return halt(s, now, nameOf(s, s.user), no('access', 'لم يوافق صاحب الملف بعد. اطلب منه إضافتك من «خصوصيتي»، ويمكنك الحجز له الآن.', 'The owner has not agreed yet. Ask them to add you under “My privacy”. You can still book for them.') as Stop)
+  if ((x.t === 'me' && !x.pid && (x.tab === 'record' || x.tab === 'privacy')) || (OPENS.includes(x.t) && x.pid === s.me)) return halt(s, now, nameOf(s, s.user), no('access', 'لم يوافق صاحب الملف بعد. يمكنك الحجز له الآن.', 'The owner has not agreed yet. You can still book for them.') as Stop)
   return null
 }
 const FOR = ['txStart', 'docIssue', 'docMissing', 'rxHome', 'refBook']
@@ -41,10 +42,10 @@ export function behalf(prev: State, next: State, a: { t: string }, now: number):
   const by = nameOf(next, next.user), what = l(`تم بواسطة ${by.ar} نيابة عنه`, `Done by ${by.en} on their behalf`)
   return { ...next, charts: { ...next.charts, [pid]: note(chartOf(next, pid), 'records', what, now) }, log: [...next.log, { ts: now, who: by, what: l(`إجراء نيابة عن ${nameOf(next, pid).ar}`, `Acted for ${nameOf(next, pid).en}`) }] }
 }
-export const SOS: Record<SosOp, { i: string; name: L; done: L }> = {
-  call: { i: '🚑', name: l('اطلب الإسعاف', 'Call an ambulance'), done: l('وصل طلبك إلى الإسعاف (محاكاة). ابقَ بجانبه.', 'The ambulance has your request (simulated). Stay with them.') },
-  share: { i: '📍', name: l('أرسل الموقع', 'Share the location'), done: l('أُرسل موقعك إلى الإسعاف (محاكاة).', 'Your location was sent to the ambulance (simulated).') },
-  notify: { i: '🏥', name: l('أبلغ أقرب طوارئ', 'Tell the nearest emergency unit'), done: l('استعدّ أقرب قسم طوارئ لاستقباله (محاكاة).', 'The nearest emergency unit is getting ready (simulated).') },
+export const SOS: Record<SosOp, { i: IconName; name: L; done: L }> = {
+  call: { i: 'call', name: l('اطلب الإسعاف', 'Call an ambulance'), done: l('وصل طلبك إلى الإسعاف (محاكاة). ابقَ بجانبه.', 'The ambulance has your request (simulated). Stay with them.') },
+  share: { i: 'pin', name: l('أرسل الموقع', 'Share the location'), done: l('أُرسل موقعك إلى الإسعاف (محاكاة).', 'Your location was sent to the ambulance (simulated).') },
+  notify: { i: 'nearest', name: l('أبلغ أقرب طوارئ', 'Tell the nearest emergency unit'), done: l('استعدّ أقرب قسم طوارئ لاستقباله (محاكاة).', 'The nearest emergency unit is getting ready (simulated).') },
 }
 
 export function family(s: State, a: { t: string }, now: number): State | null {
@@ -56,7 +57,7 @@ export function family(s: State, a: { t: string }, now: number): State | null {
       if (x.whom === null) return { ...s, stop: null, whom: null, need: null, me: s.user }
       if (x.whom === 'self' || x.whom === 'street') return { ...s, stop: null, whom: x.whom, need: null, me: s.user, meTab: 'services' }
       const list = relatives(s, s.user, x.whom), pid = x.pid && list.some((y) => y.pid === x.pid) ? x.pid : list[0]?.pid
-      if (!pid) return tell(s, 'yellow', 'لا يوجد أحد بهذه الصلة في ملف أسرتك. اطلب إضافته من الوحدة الصحية.', 'Nobody with this relation is in your family file. Ask your health unit to add them.')
+      if (!pid) return tell(s, 'yellow', 'لا يوجد أحد بهذه الصلة. اطلب إضافته من الوحدة الصحية.', 'Nobody with this relation is on file. Ask your health unit.')
       return { ...s, stop: null, whom: x.whom, need: null, me: pid, meTab: 'services' }
     }
     case 'need': return { ...s, stop: null, need: x.need }

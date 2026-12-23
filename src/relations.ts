@@ -1,3 +1,4 @@
+import type { IconName } from './Icon'
 import { say } from './say'
 import type { Stop } from './controls'
 import { count } from './count'
@@ -17,7 +18,7 @@ export const REACH: Record<Reach, L> = { central: l('الوزارة', 'Ministry'
 export const reachOf = (t: BodyType): Reach => (t === 'ministry' ? 'central' : t === 'directorate' || t === 'district' || t === 'facility' ? t : 'external')
 export interface Body { id: string; type: BodyType; name: L; gov?: string }
 export type RelType = 'technical' | 'admin' | 'coord' | 'oversight' | 'funding' | 'contract'
-export const REL_TYPES: Record<RelType, { name: L; i: string }> = { technical: { name: l('إشراف فني', 'Technical'), i: '🩺' }, admin: { name: l('إشراف إداري', 'Administrative'), i: '🏛️' }, coord: { name: l('تنسيق', 'Coordination'), i: '🔁' }, oversight: { name: l('رقابة', 'Oversight'), i: '🔎' }, funding: { name: l('تمويل', 'Funding'), i: '💰' }, contract: { name: l('توريد وتعاقد', 'Contract'), i: '📦' } }
+export const REL_TYPES: Record<RelType, { name: L; i: IconName }> = { technical: { name: l('إشراف فني', 'Technical'), i: 'doctorJob' }, admin: { name: l('إشراف إداري', 'Administrative'), i: 'decision' }, coord: { name: l('تنسيق', 'Coordination'), i: 'coord' }, oversight: { name: l('رقابة', 'Oversight'), i: 'oversee' }, funding: { name: l('تمويل', 'Funding'), i: 'money' }, contract: { name: l('توريد وتعاقد', 'Contract'), i: 'supply' } }
 export type Flow = 'requests' | 'reports' | 'data' | 'money' | 'orders'
 export const FLOWS: Record<Flow, L> = { requests: l('طلبات', 'Requests'), reports: l('تقارير', 'Reports'), data: l('بيانات', 'Data'), money: l('أموال', 'Money'), orders: l('توجيهات', 'Directives') }
 /** `a` supervises, funds or supplies `b`. `basis` is the legal reference: empty until the owner fills it. */
@@ -109,7 +110,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
     case 'net': return { ...s, stop: null, net: { tab: x.tab ?? s.net.tab, body: x.body ?? s.net.body, rel: x.rel === undefined ? (x.body ? null : s.net.rel) : x.rel, sel: x.sel === undefined ? s.net.sel : x.sel } }
     case 'ordNew': {
       const text = x.text.trim(), can = below(s, x.from, now), to = x.to.filter((b) => can.includes(b)), who = name(x.from)
-      if (x.to.length !== to.length) return stopped(no('access', 'إحدى الجهات لا تتبع إدارتك فنيًا. اختر من القائمة.', 'You do not supervise one of these bodies technically. Choose from the list.'), who)
+      if (x.to.length !== to.length) return stopped(no('access', 'إحدى الجهات لا تتبعك فنيًا. اختر من القائمة.', 'You do not supervise one of these. Choose from the list.'), who)
       if (!text || !to.length) return stopped(no('reason', 'اكتب التوجيه واختر جهة واحدة على الأقل', 'Write the directive and choose at least one body'), who)
       const o: Order = { id: `or${s.seq + 1}`, no: `D-${21 + s.orders.length}`, from: x.from, text: l(text, text), ts: now, due: now + 7 * DAY, rows: to.map((body) => ({ body, up: x.from, st: 'new', ts: now })) }
       return did({ ...s, net: { ...s.net, tab: 'orders', sel: o.id } }, now, who, `توجيه ${o.no} إلى ${count(to.length, 'party', true).ar}`, `Directive ${o.no} to ${count(to.length, 'party').en}`, { orders: [o, ...s.orders] })
@@ -147,7 +148,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const r = s.rolls.find((y) => y.id === x.id), who = name(x.body)
       if (!r) return s
       const sum = totalOf(s, r, x.body, now), wait = partsOf(s, x.body, now).filter((b) => !r.sent[b])
-      if (x.said !== undefined && x.said !== sum) return halt({ ...s, rolls: swap(s.rolls, r.id, { flags: { ...r.flags, [x.body]: { said: x.said, sum } } }) }, now, who, no('report', `الإجمالي المكتوب ${x.said}، ومجموع الأجزاء ${sum}. أرسل الإجمالي المحسوب.`, `The written total is ${x.said}, but the parts add up to ${sum}. Send the calculated total.`))
+      if (x.said !== undefined && x.said !== sum) return halt({ ...s, rolls: swap(s.rolls, r.id, { flags: { ...r.flags, [x.body]: { said: x.said, sum } } }) }, now, who, no('report', `مجموع الأجزاء ${sum}، والمكتوب ${x.said}. أرسل المحسوب.`, `The parts add up to ${sum}, not ${x.said}. Send that.`))
       if (wait.length) return stopped(no('report', `لم يصل رقم ${name(wait[0]).ar}. اطلبه أولًا.`, `The number from ${name(wait[0]).en} has not arrived. Ask for it first.`), who)
       const flags = { ...r.flags }
       delete flags[x.body]
@@ -191,7 +192,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const put = (p: Partial<Find>) => save({ finds: swap(v.finds, f.id, p) })
       if (x.t === 'revPlan') return x.act.trim() && x.owner.trim() && x.days > 0 ? did(s, now, dept, `${v.no}: خطة تصحيح: ${x.act.trim()}، المسئول: ${x.owner.trim()}`, `${v.no}: corrective plan: ${say(x.act.trim()).en}, owner: ${say(x.owner.trim()).en}`, put({ plan: { act: x.act.trim(), owner: x.owner.trim(), due: now + x.days * DAY }, st: 'plan' })) : stopped(no('reason', 'اكتب الإجراء والمسئول والموعد', 'Write the action, the owner and the date'), dept)
       if (x.t === 'revFix') return !f.plan ? stopped(no('evidence', 'سجّل خطة التصحيح أولًا', 'Record the corrective plan first'), dept) : x.proof.trim() ? did(s, now, dept, `${v.no}: نُفّذ التصحيح: ${x.proof.trim()}`, `${v.no}: correction done: ${say(x.proof.trim()).en}`, put({ st: 'fixed', proof: x.proof.trim() })) : stopped(no('evidence', 'اكتب دليل التنفيذ في سطر واحد', 'Write the evidence in one line'), dept)
-      if (x.as !== v.by) return stopped(x.as === v.dept ? no('verify', `الملاحظة تخص هذه الإدارة، فلا تغلقها. الإغلاق لدى ${by.ar}.`, `The finding is about this department, so it cannot close it. ${by.en} does.`) : no('access', `الإغلاق لدى ${by.ar}`, `Only ${by.en} closes it`), name(x.as))
+      if (x.as !== v.by) return stopped(x.as === v.dept ? no('verify', `الملاحظة تخص إدارتك. الإغلاق لدى ${by.ar}.`, `The finding is about you. ${by.en} closes it.`) : no('access', `الإغلاق لدى ${by.ar}`, `Only ${by.en} closes it`), name(x.as))
       if (f.st !== 'fixed') return stopped(no('evidence', 'لا دليل على التنفيذ بعد. انتظر رد الإدارة.', 'There is no evidence yet. Wait for the department.'), by)
       return did(s, now, by, `${v.no}: التحقق من التصحيح وإغلاق الملاحظة`, `${v.no}: correction verified, finding closed`, put({ st: 'closed' }))
     }

@@ -400,9 +400,9 @@ describe('roles', () => {
   it('gives every role a menu under the fixed headings', () => {
     for (const j of JOBS_ALL.filter((x) => x.id !== 'patient')) expect(Object.values(j.menu).flat().length, j.id).toBeGreaterThan(1)
   })
-  it('opens the patient side on the first question, and switching starts over', () => {
+  it('opens the patient page with a clean start, and switching starts over', () => {
     const s = reduce(fresh(), { t: 'job', id: 'patient' }, T0)
-    expect([s.screen, s.meTab, s.whom, s.need]).toEqual(['me', 'services', null, null])
+    expect([s.screen, s.meTab, s.whom, s.need]).toEqual(['roles', 'services', null, null])
     expect(reduce(s, { t: 'job', id: null }, T0).job).toBeNull()
   })
   it('no role starts on an empty department', () => {

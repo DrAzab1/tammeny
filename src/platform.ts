@@ -146,7 +146,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'remind': {
       const today = new Date(now).toISOString().slice(0, 10)
-      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`حان موعد ${ITEMS[y.item].name.ar}. السبب: ${y.rule.why.ar}. احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en}. Why: ${y.rule.why.en}. Book in "My services"`) })))
+      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`حان موعد ${ITEMS[y.item].name.ar} (${y.rule.why.ar}). احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en} (${y.rule.why.en}). Book in "My services"`) })))
       const fresh = msgs.filter((m) => !s.msgs.some((y) => y.id === m.id))
       return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`أُرسل ${count(fresh.length, 'reminder').ar} (محاكاة)`, `${count(fresh.length, 'reminder').en} sent (simulated)`) : l('أُرسلت كل تذكيرات اليوم', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
     }
