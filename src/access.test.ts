@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { capNow, capOf, DEMO, DEMO_ALL, face, SAME, type Kind } from './accounts'
+import { capNow, capOf, DEMO, DEMO_ALL, doorOf, face, SAME, type Kind } from './accounts'
 import { ACTS, caseFor, may, opens, SCREENS, userFor } from './access'
 import { reduce } from './engine'
 import { teamOf } from './people'
@@ -27,6 +27,11 @@ describe('demo users', () => {
     for (const x of DEMO_ALL) { expect(face(s, x).user, x).toMatch(x.startsWith('pt:') ? /^p-\d{6}$/ : /^[a-z0-9]+\.[a-z]+\.\d{2,3}$/); expect(face(s, x).name.ar, x).not.toContain('غير مسجل') }
     expect(face(s, 'head@n28').user).toBe('28.gm.01')
     expect([face(s, 'pt:p3').title.en, face(s, 'pt:p1').title.en]).toEqual(['Parent', 'Patient'])
+  })
+  it('keeps leading posts and Ministry staff behind separate entries', () => {
+    for (const door of Object.keys(DEMO) as (keyof typeof DEMO)[]) for (const id of DEMO[door]) expect(doorOf(id), id).toBe(door)
+    for (const id of DEMO.lead) expect(capOf(initial('ar', T0), id).tier, id).not.toBe('staff')
+    for (const id of DEMO.work) expect(capOf(initial('ar', T0), id).tier, id).toBe('staff')
   })
   it('gives each person at most five blocks and three steps that open for them', () => {
     for (const id of DEMO_ALL) {
@@ -95,5 +100,5 @@ describe('stories', () => {
     }
   })
   it('keeps an example for every kind of work', () => expect(JOB_GROUPS.flatMap((g) => g.jobs).every((j) => j.stories.length)).toBe(true))
-  it('has a team for every leader in the list', () => { for (const id of DEMO.work) if (capOf(initial('ar', T0), id).lead && id !== 'head@n109') expect(teamOf(id).length, id).toBeGreaterThan(0) })
+  it('has a team for every leader in the list', () => { for (const id of DEMO.lead) if (capOf(initial('ar', T0), id).lead && id !== 'head@n109') expect(teamOf(id).length, id).toBeGreaterThan(0) })
 })

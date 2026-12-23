@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { hostOf, NO_ACCESS, opens } from './access'
-import { capNow, capOf, capsOf, DEMO, face, type Cap, type Door } from './accounts'
+import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from './accounts'
 import { holder } from './flow'
 import { Icon, type IconName } from './Icon'
 import { letterOps } from './letters'
@@ -41,7 +41,8 @@ export function Menu({ xs }: { xs: Entry[] }) {
 export const DOORS: { id: Door; i: IconName; name: L; line: L }[] = [
   { id: 'ask', i: 'citizen', name: l('أطلب خدمة', 'I need a service'), line: l('مريض أو مواطن أو ولي أمر', 'Patient, citizen or parent') },
   { id: 'give', i: 'health', name: l('أقدّم خدمة', 'I provide a service'), line: l('طبيب، تمريض، صيدلي، فني، إداري بالمنشأة', 'Doctor, nurse, pharmacist, technician, facility staff') },
-  { id: 'work', i: 'office', name: l('أعمل بالوزارة أو أقودها', 'I work at the Ministry or lead it'), line: l('موظف، مدير، قيادة، رقابة', 'Employee, manager, leadership, oversight') },
+  { id: 'work', i: 'office', name: l('العاملون بالوزارة', 'Ministry staff'), line: l('أخصائي، موظف، مراجع، بالديوان أو المديرية أو الإدارة', 'Specialist, employee or reviewer, at any level') },
+  { id: 'lead', i: 'decision', name: l('القيادات', 'Leadership'), line: l('المناصب القيادية من الوزير إلى مدير المنشأة', 'Leading posts, from the Minister to the facility manager') },
 ]
 /** Everyone in headquarters and the sample governorates, so any of them can be searched for and signed in. */
 function everyone(): string[] {
@@ -52,10 +53,9 @@ const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(
 function SignIn({ door }: { door: Door }) {
   const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [at, setAt] = useState(DEMO[door][0]), all = useMemo(everyone, []), here = DOORS.find((x) => x.id === door)!
   const hit = (id: string) => { const f = face(s, id), k = plain(q.trim()); return [f.name.ar, f.name.en, f.title.ar, f.title.en, f.unit.ar, f.unit.en, f.user].some((x) => plain(x).includes(k)) }
-  const inside = (id: string) => { const seat = parse(id).post.seat; return (door === 'give') === (seat === 'hosp' || seat === 'unit') }
-  const short = DEMO[door].filter((id) => !q.trim() || hit(id)), more = q.trim().length > 1 && door !== 'ask' ? all.filter((id) => !DEMO[door].includes(id) && inside(id) && hit(id)).slice(0, 12) : []
+  const short = DEMO[door].filter((id) => !q.trim() || hit(id)), more = q.trim().length > 1 && door !== 'ask' ? all.filter((id) => !DEMO[door].includes(id) && doorOf(id) === door && hit(id)).slice(0, 12) : []
   const Row = (id: string) => { const f = face(s, id); return <label key={id} className={`user ${id === at ? 'on' : ''}`}><input type="radio" name="user" checked={id === at} onChange={() => setAt(id)} /><span className="grow"><b><T x={f.name} /></b><span className="small"><T x={f.title} /> · <T x={f.unit} /></span></span><span className="code ltr">{f.user}</span></label> }
-  const tiers = door === 'work' ? (Object.keys(TIERS) as Tier[]).map((k) => [k, short.filter((id) => capOf(s, id).tier === k)] as const).filter(([, xs]) => xs.length) : null
+  const tiers = door === 'lead' ? (Object.keys(TIERS) as Tier[]).map((k) => [k, short.filter((id) => capOf(s, id).tier === k)] as const).filter(([, xs]) => xs.length) : null
   return <>
     <h2><T x={here.name} /></h2>
     <label className="field"><T ar="ابحث بالاسم أو الوظيفة أو اسم المستخدم" en="Search by name, post or username" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(door === 'ask' ? l('مثلًا: كريم', 'e.g. Karim') : l('مثلًا: \u206628.gm.01\u2069', 'e.g. 28.gm.01'))} /></label>

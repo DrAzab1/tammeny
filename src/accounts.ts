@@ -12,7 +12,7 @@ import type { State } from './state'
 // Who is signed in. An account is one post in one unit, or one citizen. Everything it may do follows from that.
 // Sign-in is a simulation: no password is asked for, typed or stored.
 export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure'
-export type Door = 'ask' | 'give' | 'work'
+export type Door = 'ask' | 'give' | 'work' | 'lead'
 export interface AccountState { acct: string | null; door: Door | null; pass: string | null }
 /** `quiet` keeps the page: it is used when a user is changed in the middle of the work. */
 export type AccountAction = { t: 'door'; door: Door | null } | { t: 'sign'; id: string; quiet?: boolean } | { t: 'signOut' } | { t: 'passOff' }
@@ -86,8 +86,15 @@ export const capsOf = (id: string) => SAME.find((g) => g.includes(id)) ?? [id]
 /** The short lists on the sign-in page. */
 export const DEMO: Record<Door, string[]> = {
   ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
-  give: ['famdoc@f:tun', 'dentist@f:tun', 'visitor@f:tun', 'uhead@f:tun', 'hhead@f:mal', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
-  work: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'dhead@ds:a1', 'spec@n100', 'spec@n109', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107'],
+  give: ['famdoc@f:tun', 'dentist@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
+  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107'],
+  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
+}
+/** The entry each person belongs to: those who treat patients, those who hold a leading post, and everyone else by place. */
+export function doorOf(id: string): Door {
+  if (id.startsWith('pt:')) return 'ask'
+  const { post } = parse(id)
+  return post.care ? 'give' : post.tier !== 'staff' ? 'lead' : post.seat === 'hosp' || post.seat === 'unit' ? 'give' : 'work'
 }
 export const DEMO_ALL = Object.values(DEMO).flat()
 
