@@ -12,7 +12,7 @@ const oneFile = (): Plugin => ({
     for (const f of Object.values(bundle)) {
       if (f === page) continue
       if (f.type === 'chunk') {
-        html = html.replace(/<script type="module"[^>]*><\/script>/, '').replace('</body>', () => `<script type="module">${f.code.replace(/<\/script/g, '<\\/script')}</script></body>`)
+        html = html.replace(/<script type="module"[^>]*><\/script>/, '').replace('</body>', () => `<script type="module">${f.code.replace(/__VITE_PRELOAD__\w*/g, '[]').replace(/<\/script/g, '<\\/script')}</script></body>`)
       } else if (f.fileName.endsWith('.css')) html = html.replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${f.source}</style>`)
       delete bundle[f.fileName]
     }

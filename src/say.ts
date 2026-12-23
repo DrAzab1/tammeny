@@ -2,7 +2,7 @@ import { l, type L } from './rules'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
 const EN: Record<string, string> = {
-  'أجهزة ضغط لوحدات ملوي': 'Blood pressure monitors for Mallawi units',
+  'أجهزة ضغط لوحدات توضيحية': 'Blood pressure monitors for sample units',
   'إجازة 5 أيام': '5 days’ leave',
   'ترخيص مركز أشعة خاص': 'Licence for a private imaging centre',
   'تطعيم عمر سنة ونصف': '18-month vaccination',
@@ -18,7 +18,7 @@ const EN: Record<string, string> = {
   'حالة قلب تحتاج إلى قسطرة': 'Heart patient who needs a catheter',
   'فريق تمريض رعاية مركزة لمدة أسبوعين': 'Intensive care nursing team for two weeks',
   'نقص ميتفورمين في 3 منشآت': 'Metformin shortage in 3 facilities',
-  'زيارة اعتماد لمستشفى المنيا': 'Accreditation visit to Minya Hospital',
+  'زيارة اعتماد لمستشفى الشفاء التوضيحي': 'Accreditation visit to Al-Shifa Sample Hospital',
   'مستلزمات تعقيم': 'Sterilization supplies',
   'كشف المدفوعات': 'Payment list',
   'كشف 214': 'List 214',

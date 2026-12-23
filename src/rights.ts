@@ -5,11 +5,11 @@ import { l, type L } from './rules'
 // Names, facts and rules are illustrative. Amounts come from the real regulations, so none are shown.
 export interface Employee { id: string; name: L; job: L; degree?: boolean; degreePaid?: boolean; leave: number; leaveMoved?: boolean; owed?: L; sameAsRuling?: boolean }
 export const EMPLOYEES: Employee[] = [
-  { id: 'E-11', name: l('ممرضة · ملوي', 'Nurse, Mallawi'), job: l('تمريض', 'Nursing'), degree: true, leave: 12 },
-  { id: 'E-12', name: l('طبيب أسرة · دلجا', 'Family doctor, Delga'), job: l('طب أسرة', 'Family medicine'), leave: 18, owed: l('حافز مناطق نائية 3 شهور', 'Remote area incentive, 3 months') },
-  { id: 'E-13', name: l('فني أشعة · المنيا', 'Radiographer, Minya'), job: l('أشعة', 'Radiology'), leave: 0, sameAsRuling: true },
-  { id: 'E-14', name: l('صيدلي · بورسعيد', 'Pharmacist, Port Said'), job: l('صيدلة', 'Pharmacy'), degree: true, degreePaid: true, leave: 7 },
-  { id: 'E-15', name: l('إداري · دير مواس', 'Administrator, Deir Mawas'), job: l('شئون عاملين', 'Staff affairs'), leave: 0 },
+  { id: 'E-11', name: l('ممرضة · مستشفى الأمل', 'Nurse, Al-Amal'), job: l('تمريض', 'Nursing'), degree: true, leave: 12 },
+  { id: 'E-12', name: l('طبيب أسرة · وحدة الوادي', 'Family doctor, Al-Wadi'), job: l('طب أسرة', 'Family medicine'), leave: 18, owed: l('حافز مناطق نائية 3 شهور', 'Remote area incentive, 3 months') },
+  { id: 'E-13', name: l('فني أشعة · مستشفى الشفاء', 'Radiographer, Al-Shifa'), job: l('أشعة', 'Radiology'), leave: 0, sameAsRuling: true },
+  { id: 'E-14', name: l('صيدلي · مستشفى البحر', 'Pharmacist, Al-Bahr'), job: l('صيدلة', 'Pharmacy'), degree: true, degreePaid: true, leave: 7 },
+  { id: 'E-15', name: l('إداري · مستشفى الرجاء', 'Administrator, Al-Ragaa'), job: l('شئون عاملين', 'Staff affairs'), leave: 0 },
 ]
 export interface Right { id: string; who: Employee; what: L; proof: L }
 export function rightsDue(given: string[]): Right[] {

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Bars } from './Bars'
 import { NODES, nodeOf } from './org'
 import { ACT_ST, actsUnder, AREAS, brief, closedBy, deptName, gapList, gapOf, goalOf, linesOf, matches, million, OWN, progress, report, rollUp, securedOf, SOURCES, STAGES, stageOf, sum, TOOLS, top, type Act, type ActSt, type Deal, type PlanTab, type Tool } from './plan'
-import { GOVS, govName } from './places'
+import { SAMPLE_GOVS, govName } from './places'
 import { bodyOf } from './relations'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
@@ -39,8 +39,8 @@ function ActPanel({ a }: { a: Act }) {
     {a.st === 'approved' ? <><div className="row score"><span className="small"><T ar="حدّث المؤشر" en="Update the indicator" /></span><input inputMode="numeric" aria-label="indicator" value={ind} placeholder={String(a.ind.at)} onChange={(e) => setInd(num(e.target.value))} /><Btn kind="sm" ar="احفظ" en="Save" disabled={!ind} go={() => { d({ t: 'indSet', act: a.id, v: +ind, as: OWN.follow }); setInd('') }} /></div><Btn ar="ابحث عن تمويل للفجوة" en="Find funding for the gap" disabled={gapOf(s, a) <= 0} go={() => d({ t: 'pl', tab: 'donors', sel: a.id })} /></> : <Next a={a} />}</div>
 }
 function NewAct({ close }: { close: () => void }) {
-  const { d } = useApp(), [p, setP] = useState({ ar: '', owner: '87', gov: 'mny', ind: '', base: '0', target: '', capital: false }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
-  return <div className="card"><h2><T ar="نشاط جديد" en="New activity" /></h2><label className="field"><T ar="اسم النشاط" en="Activity" /><input value={p.ar} onChange={(e) => set({ ar: e.target.value })} /></label><div className="grid wide"><Pick x={l('الإدارة المسئولة', 'Owner')} v={p.owner} set={(owner) => set({ owner })} opts={NODES.map((x) => [String(x.n), x.name])} /><Pick x={l('المحافظة', 'Governorate')} v={p.gov} set={(gov) => set({ gov })} opts={[['', l('كل المحافظات', 'All')], ...GOVS.map((g) => [g.id, g.name] as [string, L])]} /></div>
+  const { d } = useApp(), [p, setP] = useState({ ar: '', owner: '87', gov: 'dma', ind: '', base: '0', target: '', capital: false }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
+  return <div className="card"><h2><T ar="نشاط جديد" en="New activity" /></h2><label className="field"><T ar="اسم النشاط" en="Activity" /><input value={p.ar} onChange={(e) => set({ ar: e.target.value })} /></label><div className="grid wide"><Pick x={l('الإدارة المسئولة', 'Owner')} v={p.owner} set={(owner) => set({ owner })} opts={NODES.map((x) => [String(x.n), x.name])} /><Pick x={l('المحافظة', 'Governorate')} v={p.gov} set={(gov) => set({ gov })} opts={[['', l('كل المحافظات', 'All')], ...SAMPLE_GOVS.map((g) => [g.id, g.name] as [string, L])]} /></div>
     <div className="grid wide"><label className="field"><T ar="المؤشر" en="Indicator" /><input value={p.ind} onChange={(e) => set({ ind: e.target.value })} /></label><label className="field"><T ar="الوضع الحالي" en="Baseline" /><input inputMode="numeric" value={p.base} onChange={(e) => set({ base: num(e.target.value) })} /></label><label className="field"><T ar="المستهدف" en="Target" /><input inputMode="numeric" value={p.target} onChange={(e) => set({ target: num(e.target.value) })} /></label></div>
     <label className="row"><input type="checkbox" checked={p.capital} onChange={(e) => set({ capital: e.target.checked })} /><T ar="مشروع استثماري" en="Capital project" /></label><div className="row"><Btn kind="fill" ar="اقترح النشاط" en="Propose" go={() => { d({ t: 'actNew', ar: p.ar, en: '', owner: +p.owner, gov: p.gov, ind: p.ind, base: +p.base, target: +p.target, capital: p.capital }); if (p.ar.trim() && p.ind.trim() && +p.target) close() }} /><Btn kind="sm" ar="إلغاء" en="Cancel" go={close} /></div></div>
 }

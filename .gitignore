@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 dist-onefile
+
+# Source spreadsheets and scans never enter the repo
+*.xls
+*.xlsx
+*.pdf

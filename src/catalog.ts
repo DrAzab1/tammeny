@@ -183,10 +183,10 @@ export interface Directive { id: string; no: string; text: L; ts: number; due: n
 export function seedReports(now: number): Report[] {
   const D = 86_400_000, r = (id: string, def: string, org: string, days: number, status: Report['status'], last: Report['last'], values: Report['values']): Report => ({ id, def, org, due: now + days * D, status, last, values })
   return [
-    r('rp1', 'primary', 'minya', 3, 'due', { ok: 5200 }, { reg: 11240, seen: 9310 }), r('rp2', 'stock', 'mallawi', -2, 'due', { out: 12, exp: 9 }, { items: 180 }), r('rp3', 'safety', 'portsaid', 6, 'due', { inf: 14, inc: 8 }, { adm: 2210 }),
-    r('rp4', 'primary', 'portsaid', 2, 'sent', { ok: 3300 }, { reg: 5240, seen: 4900, ok: 3458 }), r('rp5', 'stock', 'deirmawas', 1, 'ok', { out: 20, exp: 4 }, { items: 180, out: 17, exp: 5 }), r('rp6', 'risk', 'minya', 12, 'due', { plan: 20, late: 4 }, { risks: 26 }),
+    r('rp1', 'primary', 'dirA', 3, 'due', { ok: 5200 }, { reg: 11240, seen: 9310 }), r('rp2', 'stock', 'disA1', -2, 'due', { out: 12, exp: 9 }, { items: 180 }), r('rp3', 'safety', 'dirB', 6, 'due', { inf: 14, inc: 8 }, { adm: 2210 }),
+    r('rp4', 'primary', 'dirB', 2, 'sent', { ok: 3300 }, { reg: 5240, seen: 4900, ok: 3458 }), r('rp5', 'stock', 'disA2', 1, 'ok', { out: 20, exp: 4 }, { items: 180, out: 17, exp: 5 }), r('rp6', 'risk', 'dirA', 12, 'due', { plan: 20, late: 4 }, { risks: 26 }),
   ]
 }
 export const seedDirectives = (now: number): Directive[] => [
-  { id: 'dv1', no: '2026/41', ts: now - 5 * 86_400_000, due: now + 2 * 86_400_000, text: l('مراجعة أرصدة أدوية الطوارئ في كل المستشفيات', 'Check emergency medicine stock in every hospital'), to: { minya: { st: 'done', proof: 'محضر جرد 14 مستشفى' }, portsaid: { st: 'ok', proof: 'محضر جرد' }, mallawi: { st: 'ack' }, deirmawas: { st: 'new' } } },
+  { id: 'dv1', no: '2026/41', ts: now - 5 * 86_400_000, due: now + 2 * 86_400_000, text: l('مراجعة أرصدة أدوية الطوارئ في كل المستشفيات', 'Check emergency medicine stock in every hospital'), to: { dirA: { st: 'done', proof: 'محضر جرد 14 مستشفى' }, dirB: { st: 'ok', proof: 'محضر جرد' }, disA1: { st: 'ack' }, disA2: { st: 'new' } } },
 ]

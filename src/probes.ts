@@ -36,7 +36,7 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   coi: { try: l('لجنة تقرر دون إقرار مصالح', 'A committee deciding with no declaration'), run: () => said(act(advance(trust(buy(9000)), 2, [], T0), 'tech', 'ok', {}, [], T0)) },
   deadline: { try: l('معاملة متوقفة بعد موعدها', 'A request left past its deadline'), run: () => { const r = climb(trust(buy(9000)), T0 + 9 * 86_400_000); return r.escalated ? r.trail.at(-1)!.what : null } },
   report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems(seedReports(T0)[0], { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
-  verify: { try: l('مديرية تُغلق توجيهًا لنفسها', 'A directorate signing off its own work'), run: () => platform({ ...initial('both', T0), org: 'minya' }, { t: 'directiveOp', id: 'dv1', org: 'minya', op: 'ok' } as { t: string }, T0)?.stop?.msg ?? null },
+  verify: { try: l('مديرية تُغلق توجيهًا لنفسها', 'A directorate signing off its own work'), run: () => platform({ ...initial('both', T0), org: 'dirA' }, { t: 'directiveOp', id: 'dv1', org: 'dirA', op: 'ok' } as { t: string }, T0)?.stop?.msg ?? null },
   allergy: { try: l('أموكسيسيللين لمريض لديه حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', false, 'z', T0)) },
   pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', true, 'z', T0)) },
   kidney: { try: l('صبغة لمريض كُلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', false, 'z', T0)) },

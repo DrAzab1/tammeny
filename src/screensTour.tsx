@@ -3,6 +3,7 @@ import { Bars } from './Bars'
 import { Results } from './ResultsCard'
 import { DOCS } from './care'
 import { count } from './count'
+import { dep } from './org'
 import { finalLevel, l, type L, type Level } from './rules'
 import { Btn, Kpi, LEVEL, N, Pill, T, To, useApp } from './ui'
 
@@ -44,9 +45,9 @@ export function Overview() {
 interface Link { name: L; inside: boolean; gives: L; gets: L; owner: L }
 const LINKS: Link[] = [
   { inside: true, name: l('السياحة العلاجية', 'Medical tourism'), gives: l('الباقات العلاجية المعتمدة وطلبات المرضى من الخارج', 'Approved treatment packages and requests from abroad'), gets: l('المنشآت المعتمدة وطاقتها، ومتابعة المريض بعد سفره', 'Accredited facilities and capacity, and follow-up after travel'), owner: l('الإدارة المختصة بالسياحة العلاجية', 'The medical tourism department') },
-  { inside: true, name: l('المشروعات ومتابعتها والإنشاءات', 'Projects, follow-up and construction'), gives: l('مواعيد تسليم المنشآت الجديدة ونسب التنفيذ', 'Handover dates and progress of new facilities'), gets: l('أماكن العجز وحجم العمل الفعلي لترتيب الأولويات', 'Service gaps and real workload to set priorities'), owner: l('قطاع المشروعات', 'Projects sector') },
-  { inside: true, name: l('التخطيط', 'Planning'), gives: l('الخطط والمستهدفات المعتمدة', 'Approved plans and targets'), gets: l('مؤشرات الخدمة والعجز بالأرقام لكل منطقة', 'Service indicators and gaps by area, in numbers'), owner: l('الإدارة المختصة بالتخطيط', 'The planning department') },
-  { inside: true, name: l('الموازنة', 'Budget'), gives: l('الاعتمادات المتاحة لكل بند', 'Available allocations per line'), gets: l('الارتباطات والصرف من المعاملات لحظة حدوثها', 'Commitments and payments from requests as they happen'), owner: l('الإدارة المختصة بالموازنة', 'The budget department') },
+  { inside: true, name: l('المشروعات ومتابعتها والإنشاءات', 'Projects, follow-up and construction'), gives: l('مواعيد تسليم المنشآت الجديدة ونسب التنفيذ', 'Handover dates and progress of new facilities'), gets: l('أماكن العجز وحجم العمل الفعلي لترتيب الأولويات', 'Service gaps and real workload to set priorities'), owner: dep(104) },
+  { inside: true, name: dep(38), gives: l('الخطط والمستهدفات المعتمدة', 'Approved plans and targets'), gets: l('مؤشرات الخدمة والعجز بالأرقام لكل منطقة', 'Service indicators and gaps by area, in numbers'), owner: dep(38) },
+  { inside: true, name: dep(100), gives: l('الاعتمادات المتاحة لكل بند', 'Available allocations per line'), gets: l('الارتباطات والصرف من المعاملات لحظة حدوثها', 'Commitments and payments from requests as they happen'), owner: dep(100) },
   { inside: false, name: l('هيئة الدواء المصرية', 'Egyptian Drug Authority'), gives: l('بيانات تسجيل الأدوية والتتبع الدوائي وسحب التشغيلات', 'Drug registration, tracking and batch recalls'), gets: l('بلاغات الأعراض الجانبية ونقص الأدوية من الصرف الفعلي', 'Side-effect reports and shortages seen at dispensing'), owner: l('هيئة الدواء المصرية', 'Egyptian Drug Authority') },
   { inside: false, name: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), gives: l('قرارات المطالبات والتغطية', 'Claim and coverage decisions'), gets: l('المطالبات بأختامها الأربعة والخدمة المقدّمة فعلًا', 'Claims with their four stamps and the care actually given'), owner: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority') },
   { inside: false, name: l('هيئة الرعاية الصحية', 'Egypt Healthcare Authority'), gives: l('خدمات منشآتها في محافظات التأمين الشامل', 'Services of its facilities in universal insurance governorates'), gets: l('ملف المريض نفسه عند انتقاله بين المنشآت', 'The same patient record when the patient moves between facilities'), owner: l('هيئة الرعاية الصحية', 'Egypt Healthcare Authority') },
@@ -86,8 +87,8 @@ const WHO: [L, L][] = [
 const FROM: L[] = [l('بلد أ', 'Country A'), l('بلد ب', 'Country B'), l('بلد ج', 'Country C')]
 const PRICE: [string, L][] = [['green', l('أقل من سعرها في بلد المريض', 'Lower than in the patient’s country')], ['yellow', l('قريب من سعرها في بلد المريض', 'About the same as in the patient’s country')], ['red', l('أعلى من سعرها في بلد المريض', 'Higher than in the patient’s country')]]
 const PLACES: [L, L, L][] = [
-  [l('منشأة توضيحية 1 · القاهرة', 'Sample facility 1 · Cairo'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('فندقان قريبان · 40 غرفة متاحة', '2 hotels nearby · 40 rooms free')],
-  [l('منشأة توضيحية 2 · الإسكندرية', 'Sample facility 2 · Alexandria'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('3 فنادق قريبة · 65 غرفة متاحة', '3 hotels nearby · 65 rooms free')],
+  [l('منشأة توضيحية 1', 'Sample facility 1'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('فندقان قريبان · 40 غرفة متاحة', '2 hotels nearby · 40 rooms free')],
+  [l('منشأة توضيحية 2', 'Sample facility 2'), l('معتمدة (مستوى توضيحي)', 'Accredited (sample level)'), l('3 فنادق قريبة · 65 غرفة متاحة', '3 hotels nearby · 65 rooms free')],
   [l('منشأة توضيحية 3 · جنوب سيناء', 'Sample facility 3 · South Sinai'), l('اعتماد مبدئي (مستوى توضيحي)', 'Provisional (sample level)'), l('فندق قريب · 25 غرفة متاحة', '1 hotel nearby · 25 rooms free')],
 ]
 const RUN: [L, L][] = [

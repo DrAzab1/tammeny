@@ -274,7 +274,7 @@ function base(s0: State, a: Action, now: number): State {
 
     case 'tryPay': { const c = getClaim(a.id); log(WHO.insurer, `محاولة دفع ${a.id}: مرفوضة`, `Tried to pay ${a.id}: refused`); toast('red', `لا تحقق، لا دفع. ${c.reason?.ar ?? ''}`, `No verification, no payment. ${c.reason?.en ?? ''}`); break }
     case 'ask': if (getClaim(a.id).status === 'hold') { claim(a.id, { status: 'asked', question: a.q })
-      const x = newLetter(uid('m'), { from: 'uhia', to: getClaim(a.id).site.en === PLACE.ps.en ? 'portsaid' : 'mallawi', subject: l(`طلب توضيح على المطالبة ${a.id}`, `Question about claim ${a.id}`), body: l(a.q, a.q), urgent: true, link: `claim:${a.id}` }, now)
+      const x = newLetter(uid('m'), { from: 'uhia', to: getClaim(a.id).site.en === PLACE.ps.en ? 'dirB' : 'disA1', subject: l(`طلب توضيح على المطالبة ${a.id}`, `Question about claim ${a.id}`), body: l(a.q, a.q), urgent: true, link: `claim:${a.id}` }, now)
       set({ letters: [step(x, 'approve', 'uhia', 'manager', letterNo(), now)!, ...s.letters] }); touch('letters')
       log(WHO.insurer, `طلب توضيح على ${a.id}`, `Evidence requested on ${a.id}`) } break
     case 'answer': if (getClaim(a.id).status === 'asked') {

@@ -130,6 +130,9 @@ export const NODES: Node[] = []
   }
 }
 export const nodeOf = (n: number) => NODES.find((x) => x.n === n)!
+/** The approved name of a department, by its number. No other file types a department name. */
+export const dep = (n: number): L => nodeOf(n).name
+export const sectorName = (n: number): L => l(`قطاع ${dep(n).ar}`, `${dep(n).en} sector`)
 
 /** Which approved department answers for each service. Our proposal, to be confirmed with the Ministry. */
 const OWNS = `

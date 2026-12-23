@@ -1,16 +1,17 @@
 import { count } from './count'
 import type { Stop } from './controls'
+import { dep, sectorName } from './org'
 import { l, type L } from './rules'
 
 // One engine runs every request: who holds it now, what they may do, by when, and what stops it.
 // Roles, limits, deadlines and steps are illustrative and must be matched to the real regulations.
 const R = (ar: string, en: string) => l(ar, en)
 export const ROLES = {
-  citizen: R('المواطن', 'Citizen'), emp: R('موظف الإدارة الطالبة', 'Requesting employee'), head: R('مدير الإدارة', 'Department head'), sector: R('رئيس القطاع المختص', 'Sector head'), minister: R('مكتب الوزير', "Minister's office"),
-  budget: R('الموازنة', 'Budget'), buy: R('التعاقدات', 'Contracting'), tech: R('اللجنة الفنية', 'Technical committee'), store: R('المخازن', 'Stores'), pay: R('الحسابات والصرف', 'Accounts and payment'), legal: R('الشئون القانونية', 'Legal'),
-  hr: R('الموارد البشرية', 'Human resources'), it: R('التحول الرقمي', 'Digital transformation'), gov: R('لجنة الحوكمة (مقترحة)', 'Governance committee (proposed)'), audit: R('المراجعة الداخلية والحوكمة', 'Internal audit and governance'),
-  unit: R('الوحدة الصحية', 'Health unit'), hospital: R('المستشفى', 'Hospital'), pharm: R('الصيدلية', 'Pharmacy'), insurer: R('التأمين الصحي', 'Health insurance'), council: R('المجالس الطبية المتخصصة', 'Specialised medical councils'), fund: R('تمويل علاج المواطنين', "Funding of citizens' treatment"),
-  license: R('التراخيص', 'Licensing'), prevent: R('الطب الوقائي', 'Preventive medicine'), quality: R('الجودة وسلامة المرضى', 'Quality and patient safety'), takleef: R('شئون التكليف', 'Assignment affairs'), profs: R('رئيس قطاع تنمية المهن الطبية', 'Head of medical professions development'),
+  citizen: R('المواطن', 'Citizen'), emp: R('موظف الإدارة الطالبة', 'Requesting employee'), head: R('مدير الإدارة', 'Department head'), sector: R('رئيس القطاع المختص', 'Sector head'), minister: dep(6),
+  budget: dep(100), buy: dep(101), tech: R('اللجنة الفنية', 'Technical committee'), store: R('المخازن', 'Stores'), pay: R('الحسابات والصرف', 'Accounts and payment'), legal: dep(29),
+  hr: dep(27), it: dep(24), gov: R('لجنة الحوكمة (مقترحة)', 'Governance committee (proposed)'), audit: dep(28),
+  unit: R('الوحدة الصحية', 'Health unit'), hospital: R('المستشفى', 'Hospital'), pharm: R('الصيدلية', 'Pharmacy'), insurer: R('التأمين الصحي', 'Health insurance'), council: dep(57), fund: dep(102),
+  license: dep(42), prevent: dep(2), quality: dep(12), takleef: dep(94), profs: R(`رئيس ${sectorName(4).ar}`, `Head of the ${sectorName(4).en}`),
   master: R('وحدة البيانات الأساسية (مقترحة)', 'Master data unit (proposed)'),
 } as const
 export type Role = keyof typeof ROLES

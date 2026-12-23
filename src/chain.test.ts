@@ -68,8 +68,8 @@ describe('patient rights and links between services', () => {
   })
   it('the insurer question becomes a letter, and its reply comes back to the claim', () => {
     const id = 'C-104234', s = run(initial(), { t: 'ask', id, q: 'Why?' }), x = s.letters[0]
-    expect([x.from, x.to, x.status, x.link]).toEqual(['uhia', 'mallawi', 'sent', `claim:${id}`])
-    const r = run(s, { t: 'seat', org: 'mallawi', rank: 'manager' }, { t: 'letterOp', id: x.id, op: 'receive' }, { t: 'letterOp', id: x.id, op: 'reply', text: 'GPS fault' }, { t: 'answer', id, ok: true })
+    expect([x.from, x.to, x.status, x.link]).toEqual(['uhia', 'disA1', 'sent', `claim:${id}`])
+    const r = run(s, { t: 'seat', org: 'disA1', rank: 'manager' }, { t: 'letterOp', id: x.id, op: 'receive' }, { t: 'letterOp', id: x.id, op: 'reply', text: 'GPS fault' }, { t: 'answer', id, ok: true })
     expect([r.letters.find((y) => y.id === x.id)!.status, r.claims.find((c) => c.id === id)!.status]).toEqual(['closed', 'paidAfter'])
   })
 })

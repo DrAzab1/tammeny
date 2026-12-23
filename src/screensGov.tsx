@@ -10,6 +10,7 @@ import { reachedTarget } from './record'
 import { l, type L, type Stamps } from './rules'
 import { Where } from './screensPlace'
 import { WHO, type Claim, type ClaimStatus, type Screen } from './state'
+import { hex } from './screensMap'
 import { Btn, clock, day, Kpi, LogList, N, Pill, Sample, T, useApp, useT } from './ui'
 
 type Svc = { id: string; to: Screen; name: L; sub: L; live?: boolean; see?: { to: Screen; t: L }[] }
@@ -139,9 +140,9 @@ export function Claims() {
 
 type Dist = { id: string; name: L; v: number; x: number; y: number; why: L }
 const DIST: Dist[] = [
-  { id: 'ps', name: l('بورسعيد', 'Port Said'), v: 66, x: 183, y: 42, why: l('أجهزة الأسرة تعمل، وبعض الأسر تفوّت القياس الأسبوعي', 'Family devices work well; some families miss the weekly reading') },
-  { id: 'ml', name: l('ملوي، المنيا', 'Mallawi, Minya'), v: 59, x: 142, y: 122, why: l('الزيارات منتظمة، مع نقص في الشرائط بوحدتين', 'Visits are regular; two units are short of strips') },
-  { id: 'dm', name: l('دير مواس، المنيا', 'Deir Mawas, Minya'), v: 49, x: 146, y: 140, why: l('6 قرى بلا زيارة منذ 30 يومًا', '6 villages with no visit for 30 days') },
+  { id: 'ps', name: l('إدارة صحية توضيحية رابعة', 'Fourth sample health district'), v: 66, x: 218, y: 62, why: l('أجهزة الأسرة تعمل، وبعض الأسر تفوّت القياس الأسبوعي', 'Family devices work well; some families miss the weekly reading') },
+  { id: 'ml', name: l('إدارة صحية توضيحية', 'Sample health district'), v: 59, x: 84, y: 62, why: l('الزيارات منتظمة، مع نقص في الشرائط بوحدتين', 'Visits are regular; two units are short of strips') },
+  { id: 'dm', name: l('إدارة صحية توضيحية ثانية', 'Second sample health district'), v: 49, x: 151, y: 120, why: l('6 قرى بلا زيارة منذ 30 يومًا', '6 villages with no visit for 30 days') },
 ]
 export function Ministry() {
   const { s, d } = useApp(), t = useT(), [sel, setSel] = useState('dm'), [cell, setCell] = useState(false), x = DIST.find((y) => y.id === sel)!, bp = reachedTarget(s.patients, s.readings), red = s.alerts.filter((a) => a.level === 'red')
@@ -149,8 +150,7 @@ export function Ministry() {
     <div className="grid"><Kpi x={l('المسجلون في هذه التجربة', 'Enrolled in this demo')} v={s.patients.length} /><Kpi x={l('ضغطهم منضبط في آخر قراءة', 'BP on target at the last reading')} v={<N>{bp.ok} / {bp.n}</N>} tone="green" /><Kpi x={l('تنبيهات حمراء أُغلقت بإجراء', 'Red alerts closed with an action')} v={<N>{red.filter((a) => a.closed).length} / {red.length}</N>} go={() => d({ t: 'nav', to: 'doctor' })} /><Kpi x={l('مطالبات تحت المراجعة', 'Claims under review')} v={s.claims.filter((c) => ['hold', 'asked', 'review'].includes(c.status)).length} tone="red" go={() => d({ t: 'nav', to: 'claims' })} /><Kpi x={l('قرى بلا زيارة منذ 30 يومًا', 'Villages unvisited 30+ days')} v="6" sample tone="yellow" go={() => setSel('dm')} /></div>
     <div className="cols two">
       <div className="card"><h2><T ar="الخريطة الصحية · رسم توضيحي" en="Health map · schematic" /></h2>
-        <svg viewBox="0 0 300 250" style={{ direction: 'ltr' }} role="img" aria-label={t(l('خريطة توضيحية لمصر', 'Schematic map of Egypt'))}><path d="M40 40l85 6 30-5 28 4 34-3 14 34-12 30-22-22 26 62 34 70 6 14H40z" fill="#e6edea" stroke="#b9c8c2" strokeWidth="2" /><path d="M172 44l-12 18 6 22-18 34 4 26 32 30 4 30-14 26" fill="none" stroke="#8dbfdd" strokeWidth="4" />
-          {DIST.map((y) => <circle key={y.id} cx={y.x} cy={y.y} r={sel === y.id ? 10 : 7} fill={y.v < 50 ? '#c5302b' : '#0c6e5e'} stroke="#fff" strokeWidth="2" />)}<circle cx="78" cy="196" r="7" fill="#9aa8a3" stroke="#fff" strokeWidth="2" /></svg>
+        <svg viewBox="0 0 300 180" style={{ direction: 'ltr' }} role="img" aria-label={t(l('خريطة مناطق توضيحية', 'Map of sample areas'))}>{DIST.map((y) => <polygon key={y.id} points={hex([y.x, y.y])} fill={y.v < 50 ? '#c5302b' : '#0c6e5e'} fillOpacity={sel === y.id ? 1 : 0.55} stroke={sel === y.id ? '#11241f' : '#fff'} strokeWidth="2" />)}<polygon points={hex([84, 120 + 0])} fill="#c9d3cf" stroke="#fff" strokeWidth="2" transform="translate(-33 0)" /></svg>
         <div className="row">{DIST.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={sel === y.id && !cell} go={() => { setSel(y.id); setCell(false) }} />)}<Btn kind="sm" ar="منطقة بعدد قليل" en="Area with few patients" pressed={cell} go={() => setCell(true)} /></div>
         {cell ? <p className="pill yellow"><T ar="مخفية: العدد قليل وقد يكشف هوية المرضى" en="Hidden: too few patients, they could be identified" /></p> : <p><b>{t(x.name)} · {x.v}%</b> <Sample /><br />{t(x.why)}</p>}
       </div>

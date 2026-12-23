@@ -25,7 +25,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
     const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu' }[p.pid], typeOf(type))! : facOf(places, 'mal')!
     tx.unshift({ ...advance(r, steps, tx, at), fac: f.id, body: affiliationAt(f, at).body })
   }
-  mk('purchase', 'emp', { title: 'أجهزة ضغط لوحدات ملوي', amount: 85_000, vendor: 'المورد أ' }, 99, 20)
+  mk('purchase', 'emp', { title: 'أجهزة ضغط لوحدات توضيحية', amount: 85_000, vendor: 'المورد أ' }, 99, 20)
   mk('facility', 'emp', { title: 'ترخيص مركز أشعة خاص' }, 1, 4)
   mk('state', 'citizen', { title: 'علاج كلى', pid: 'p1' }, 1, 2)
   mk('incident', 'emp', { title: 'سقوط مريض في القسم الداخلي' }, 1, 1)

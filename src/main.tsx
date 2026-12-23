@@ -22,5 +22,7 @@ if (location.protocol === 'https:' && location.hostname !== 'localhost' && 'serv
     // The first visit loads its files before the worker starts, so keep them now.
     const used = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && !u.endsWith('/sw.js'))
     await (await caches.open('tammeny')).addAll([...new Set([new URL('./', location.href).href, ...used])])
+    // The list of real facilities is kept for offline use later, well after the first screen.
+    setTimeout(() => void import('./ref').then((x) => x.loadRef()).catch(() => {}), 8000)
   }).catch(() => {})
 }

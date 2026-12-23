@@ -1,8 +1,10 @@
 import { register, settle } from './master'
+import { syncSites } from './people'
+import { syncLadder } from './seats'
 import { initial, type Lang, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = 'tammeny-demo-v8'
+const KEY = 'tammeny-demo-v9'
 
 /** Arabic on a first visit, or English when the browser is set to another language. */
 export const firstLang = (nav: string | undefined): Lang => (!nav || nav.toLowerCase().startsWith('ar') ? 'ar' : 'en')
@@ -13,7 +15,7 @@ export function load(): State {
     if (!raw) return fresh
     const saved = JSON.parse(raw) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
-    register(saved)
+    register(saved); syncSites(saved.facs); syncLadder(saved)
     return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now())
   } catch { return fresh }
 }

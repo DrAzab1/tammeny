@@ -122,7 +122,7 @@ describe('doctor, unit and claims', () => {
     expect(w.cases.filter((c) => c.kind === 'sample').map((c) => c.claim)).toEqual([id])
     expect(run(w, { t: 'caseResult', id: s.cases[0].id, confirmed: false }).cases).toEqual(w.cases)
   })
-  it('a letter from the separate insurance authority copies the line above the receiver', () => expect(ccFor('uhia', 'mallawi')).toEqual(['minya', 'minister']))
+  it('a letter from the separate insurance authority copies the line above the receiver', () => expect(ccFor('uhia', 'disA1')).toEqual(['dirA', 'minister']))
   it('a no-show and two missed calls go back to the visitor', () => {
     const s = run(visit({ reading: 'green' }), { t: 'finish' }, { t: 'noReply', pid: 'p1' })
     expect(s.todo).not.toContain('p1')
@@ -134,21 +134,21 @@ describe('doctor, unit and claims', () => {
 describe('letters', () => {
   const write = (org: string, to: string) => run(initial(), { t: 'seat', org, rank: 'staff' }, { t: 'letterNew', to, subject: 'a', body: 'b', urgent: true })
   it('copies everyone in the reporting line', () => {
-    expect(ccFor('deirmawas', 'primary')).toEqual(['minya'])
-    expect(ccFor('mallawi', 'deirmawas')).toEqual([])
-    expect(ccFor('minya', 'portsaid')).toEqual([])
-    expect(ccFor('mallawi', 'portsaid')).toEqual(['minya'])
+    expect(ccFor('disA2', 'primary')).toEqual(['dirA'])
+    expect(ccFor('disA1', 'disA2')).toEqual([])
+    expect(ccFor('dirA', 'dirB')).toEqual([])
+    expect(ccFor('disA1', 'dirB')).toEqual(['dirA'])
   })
   it('staff cannot approve, and nobody else sees a draft', () => {
-    const s = write('mallawi', 'primary'), id = s.letters[0].id
+    const s = write('disA1', 'primary'), id = s.letters[0].id
     expect(canSee(s.letters[0], 'primary')).toBe(false)
     expect(run(s, { t: 'letterOp', id, op: 'approve' }).letters[0].status).toBe('approval')
     const sent = run(s, { t: 'seat', rank: 'manager' }, { t: 'letterOp', id, op: 'approve' }).letters[0]
-    expect([sent.status, !!sent.no, canSee(sent, 'primary'), canSee(sent, 'minya'), canSee(sent, 'portsaid')]).toEqual(['sent', true, true, true, false])
+    expect([sent.status, !!sent.no, canSee(sent, 'primary'), canSee(sent, 'dirA'), canSee(sent, 'dirB')]).toEqual(['sent', true, true, true, false])
   })
   it('full path, with an empty reply refused', () => {
-    const s = write('primary', 'minya'), id = s.letters[0].id
-    const got = run(s, { t: 'seat', rank: 'manager' }, { t: 'letterOp', id, op: 'approve' }, { t: 'letterOp', id, op: 'receive' }, { t: 'seat', org: 'minya' }, { t: 'letterOp', id, op: 'receive' }, { t: 'letterOp', id, op: 'reply', text: ' ' })
+    const s = write('primary', 'dirA'), id = s.letters[0].id
+    const got = run(s, { t: 'seat', rank: 'manager' }, { t: 'letterOp', id, op: 'approve' }, { t: 'letterOp', id, op: 'receive' }, { t: 'seat', org: 'dirA' }, { t: 'letterOp', id, op: 'receive' }, { t: 'letterOp', id, op: 'reply', text: ' ' })
     expect(got.letters[0].status).toBe('received')
     expect(run(got, { t: 'letterOp', id, op: 'reply', text: 'ok' }, { t: 'seat', org: 'primary' }, { t: 'letterOp', id, op: 'close' }).letters[0].status).toBe('closed')
   })

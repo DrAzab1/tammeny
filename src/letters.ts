@@ -1,25 +1,26 @@
 import { RULES } from './config'
+import { dep, sectorName } from './org'
 import { l, type L } from './rules'
 
 // Illustrative structure: names and reporting lines must be checked against the real chart.
 export const ORGS: Record<string, { name: L; kind: L; parent: string | null }> = {
-  minister: { name: l('مكتب الوزير', "Minister's office"), kind: l('ديوان', 'HQ'), parent: null },
-  primary: { name: l('قطاع الرعاية الصحية الأولية وتنمية الأسرة', 'Primary health care sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
-  curative: { name: l('قطاع الطب العلاجي', 'Curative medicine sector'), kind: l('قطاع', 'Sector'), parent: 'minister' },
-  audit: { name: l('المراجعة الداخلية والحوكمة', 'Internal Audit and Governance'), kind: l('إدارة', 'Department'), parent: 'minister' },
+  minister: { name: dep(6), kind: l('ديوان', 'HQ'), parent: null },
+  primary: { name: sectorName(3), kind: l('قطاع', 'Sector'), parent: 'minister' },
+  curative: { name: sectorName(1), kind: l('قطاع', 'Sector'), parent: 'minister' },
+  audit: { name: dep(28), kind: l('إدارة', 'Department'), parent: 'minister' },
   uhia: { name: l('هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), kind: l('هيئة مستقلة', 'Separate authority'), parent: null },
-  digital: { name: l('نظم المعلومات والتحول الرقمي', 'Information systems and digital transformation'), kind: l('إدارة', 'Department'), parent: 'minister' },
-  minya: { name: l('مديرية المنيا', 'Minya directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
-  portsaid: { name: l('مديرية بورسعيد', 'Port Said directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
-  mallawi: { name: l('إدارة ملوي', 'Mallawi district'), kind: l('إدارة صحية', 'District'), parent: 'minya' },
-  deirmawas: { name: l('إدارة دير مواس', 'Deir Mawas district'), kind: l('إدارة صحية', 'District'), parent: 'minya' },
+  digital: { name: dep(24), kind: l('إدارة', 'Department'), parent: 'minister' },
+  dirA: { name: l('مديرية المحافظة التوضيحية', 'Sample directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
+  dirB: { name: l('مديرية المحافظة التوضيحية الثانية', 'Second sample directorate'), kind: l('مديرية', 'Directorate'), parent: 'minister' },
+  disA1: { name: l('إدارة صحية توضيحية', 'Sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
+  disA2: { name: l('إدارة صحية توضيحية ثانية', 'Second sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
 }
 
 for (const [id, ar, en, parent] of [
-  ['smc', 'أمانة المراكز الطبية المتخصصة', 'Secretariat of specialised medical centres', 'minister'], ['mental', 'الأمانة العامة للصحة النفسية', 'General secretariat of mental health', 'minister'],
+  ['smc', dep(9).ar, dep(9).en, 'minister'], ['mental', dep(10).ar, dep(10).en, 'minister'], ['preventive', sectorName(2).ar, sectorName(2).en, 'minister'], ['univ', 'المجلس الأعلى للجامعات', 'Supreme Council of Universities', null],
   ['hio', 'الهيئة العامة للتأمين الصحي', 'Health Insurance Organisation', null], ['gothi', 'الهيئة العامة للمستشفيات والمعاهد التعليمية', 'Teaching hospitals and institutes organisation', null],
   ['cco', 'المؤسسة العلاجية', 'Curative care organisation', null], ['eha', 'هيئة الرعاية الصحية', 'Healthcare Authority', null],
-] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
+] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: id === 'preventive' ? l('قطاع', 'Sector') : parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
 /** A body approved as master data becomes a party that letters can go to. */
 export function registerOrg(id: string, name: L): void { ORGS[id] ??= { name, kind: l('جهة تبعية', 'Body'), parent: null } }
 
@@ -95,12 +96,12 @@ export function seedLetters(now: number): Letter[] {
     ops.reduce((x, [op, org, rank, text], i) => step(x, op, org, rank, `2026/${1180 + Number(id.slice(1))}`, now - ago * DAY + (i + 1) * 3_600_000, text) ?? x,
       newLetter(id, { from, to, subject, body, urgent }, now - ago * DAY))
   return [
-    mk('m1', 'primary', 'minya', l('موقف تغطية القرى بالزيارات المنزلية', 'Home visit coverage of villages'), l('برجاء موافاتنا ببيان القرى التي لم تُزر منذ 30 يومًا.', 'Please send the list of villages not visited for 30 days.'), false, [['approve', 'primary', 'manager'], ['receive', 'minya', 'staff']], 3),
-    mk('m2', 'uhia', 'mallawi', l('قراءات خارج نطاق القرية', 'Readings taken outside the village'), l('برجاء توضيح أسباب تسجيل قراءتين على بعد 6 كم.', 'Please explain two readings recorded 6 km away.'), true, [['approve', 'uhia', 'manager']], 1),
-    mk('m3', 'minya', 'portsaid', l('الاستفادة من تجربة أجهزة الأسرة', 'Learning from the family device trial'), l('نرغب في الاطلاع على نتائج التجربة لديكم.', 'We would like to see the results of your trial.'), false, [['approve', 'minya', 'manager'], ['receive', 'portsaid', 'staff'], ['reply', 'portsaid', 'manager', 'مرفق ملخص النتائج']], 5),
+    mk('m1', 'primary', 'dirA', l('موقف تغطية القرى بالزيارات المنزلية', 'Home visit coverage of villages'), l('برجاء موافاتنا ببيان القرى التي لم تُزر منذ 30 يومًا.', 'Please send the list of villages not visited for 30 days.'), false, [['approve', 'primary', 'manager'], ['receive', 'dirA', 'staff']], 3),
+    mk('m2', 'uhia', 'disA1', l('قراءات خارج نطاق القرية', 'Readings taken outside the village'), l('برجاء توضيح أسباب تسجيل قراءتين على بعد 6 كم.', 'Please explain two readings recorded 6 km away.'), true, [['approve', 'uhia', 'manager']], 1),
+    mk('m3', 'dirA', 'dirB', l('الاستفادة من تجربة أجهزة الأسرة', 'Learning from the family device trial'), l('نرغب في الاطلاع على نتائج التجربة لديكم.', 'We would like to see the results of your trial.'), false, [['approve', 'dirA', 'manager'], ['receive', 'dirB', 'staff'], ['reply', 'dirB', 'manager', 'مرفق ملخص النتائج']], 5),
     // Two letters about one hospital: an old one that is closed, and one that is still open.
-    { ...mk('m0', 'minya', 'curative', l('صيانة أجهزة الغسيل الكلوي بمستشفى ملوي', 'Dialysis machine maintenance at Mallawi Hospital'), l('برجاء الموافقة على خطة الصيانة السنوية.', 'Please approve the yearly maintenance plan.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff'], ['reply', 'curative', 'manager', 'تمت الموافقة على الخطة'], ['close', 'minya', 'manager']], 45), fac: 'mal' },
-    { ...mk('m5', 'minya', 'curative', l('احتياج مستشفى ملوي من أطباء التخدير', 'Anaesthetists needed at Mallawi Hospital'), l('برجاء دراسة سد العجز في أطباء التخدير.', 'Please look at covering the shortage of anaesthetists.'), false, [['approve', 'minya', 'manager'], ['receive', 'curative', 'staff']], 2), fac: 'mal' },
+    { ...mk('m0', 'dirA', 'curative', l('صيانة أجهزة الغسيل الكلوي بمستشفى الأمل التوضيحي', 'Dialysis machine maintenance at Al-Amal Sample Hospital'), l('برجاء الموافقة على خطة الصيانة السنوية.', 'Please approve the yearly maintenance plan.'), false, [['approve', 'dirA', 'manager'], ['receive', 'curative', 'staff'], ['reply', 'curative', 'manager', 'تمت الموافقة على الخطة'], ['close', 'dirA', 'manager']], 45), fac: 'mal' },
+    { ...mk('m5', 'dirA', 'curative', l('احتياج مستشفى الأمل التوضيحي من أطباء التخدير', 'Anaesthetists needed at Al-Amal Sample Hospital'), l('برجاء دراسة سد العجز في أطباء التخدير.', 'Please look at covering the shortage of anaesthetists.'), false, [['approve', 'dirA', 'manager'], ['receive', 'curative', 'staff']], 2), fac: 'mal' },
     mk('m4', 'digital', 'curative', l('احتياجات التدريب على المنصة', 'Training needs for the platform'), l('برجاء موافاتنا بأعداد العاملين المطلوب تدريبهم في كل مديرية.', 'Please send the number of staff to train in each directorate.'), false, [], 0),
   ]
 }

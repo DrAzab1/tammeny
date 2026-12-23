@@ -8,7 +8,8 @@ import { activeMeds, isOpenOrder } from './hospital'
 import { sampleDay, stampsUnder } from './kpi'
 import { ORGS } from './letters'
 import { fromUrl } from './link'
-import { affiliationAt, crumb, DISTRICTS, districtLabel, facOf, facsByBody, GOVS } from './places'
+import { affiliationAt, crumb, DISTRICTS, districtLabel, facOf, facsByBody, GOVS , districtsOf, isSample, kindOfType } from './places'
+import { loadRef } from './ref'
 import { chartOf, docCode } from './platform'
 import { bpPoints, conditionsOf, latestTests, medsOf, QUEUE_RULE, reachedTarget, sortAlerts } from './record'
 import { initial, type Action, type State } from './state'
@@ -136,10 +137,12 @@ describe('part 4: a shared link', () => {
 })
 
 describe('part 5: place of service', () => {
-  it('covers the 27 governorates, with one stored level under two names', () => {
-    expect([GOVS.length, new Set(GOVS.map((g) => g.id)).size]).toEqual([27, 27])
-    for (const g of GOVS) expect(DISTRICTS.some((d) => d.gov === g.id), g.id).toBe(true)
-    expect(['cai', 'alx', 'mny'].map((g) => districtLabel(g).ar)).toEqual(['المنطقة الطبية', 'المنطقة الطبية', 'الإدارة الصحية'])
+  it('covers the 27 governorates, with one stored level under two names', async () => {
+    expect([GOVS.length, new Set(GOVS.map((g) => g.id)).size]).toEqual([29, 29])
+    expect(GOVS.slice(0, 2).map((g) => isSample(g.id))).toEqual([true, true])
+    await loadRef()
+    for (const g of GOVS) expect(districtsOf(g.id).length, g.id).toBeGreaterThan(0)
+    expect(['cai', 'alx', 'dma'].map((g) => districtLabel(g).ar)).toEqual(['المنطقة الطبية', 'المنطقة الطبية', 'الإدارة الصحية'])
   })
   it('every facility points to ids that exist', () => {
     const s = fresh()
@@ -153,7 +156,7 @@ describe('part 5: place of service', () => {
   it('every request carries a facility that gives the service, and the wrong one is refused', () => {
     const s = fresh(), clinic: Action = { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: 'g1' } }, r = run(s, clinic)
     expect([r.tx[0].fac, r.tx[0].body]).toEqual(['mal', 'curative'])
-    expect(crumb(r, r.tx[0].fac, NOW)!.en).toBe('Minya › Mallawi › Mallawi Hospital · Curative medicine sector (directorate)')
+    expect(crumb(r, r.tx[0].fac, NOW)!.en).toBe('Sample governorate › Sample health district › Al-Amal Sample Hospital · Curative medicine sector')
     expect(run(s, { ...clinic, p: { ...clinic.p, fac: 'ash' } } as Action).stop?.control).toBe('access')
     for (const x of [...s.tx, ...s.claims]) expect(facOf(s, x.fac), x.id).toBeDefined()
   })
@@ -180,16 +183,16 @@ describe('part 6: master data', () => {
     let s = run(unit(), service, ...ok(2)); const type = typesOf(s).at(-1)!
     expect(type.steps.reduce((n, x) => n + x.days, 0)).toBe(3)
     s = run(s, { t: 'txStart', type: type.id, p: { title: 'رخصة', pid: 'g1' } })
-    expect([s.stop, facOf(s, s.tx[0].fac)!.type]).toEqual([null, 'hospital'])
+    expect([s.stop, kindOfType(facOf(s, s.tx[0].fac)!.type)]).toEqual([null, 'hospital'])
     s = run(s, { t: 'hub', role: 'hospital' }, { t: 'txAct', id: s.tx[0].id, op: 'ok', p: {} }, { t: 'txAct', id: s.tx[0].id, op: 'ok', p: {} })
     expect([s.tx[0].status, s.charts.g1.docs[0].name?.en]).toEqual(['done', 'Eye test for a driving licence'])
     expect(run(unit(), service, ...ok(2), service).stop?.control).toBe('dup')
   })
   it('an approved facility appears in the lists under its body', () => {
-    const p = { ar: 'مركز توضيحي', en: 'Sample centre', type: 'center', gov: 'asw', district: 'asw-1', body: 'eha', services: ['visit'] }
+    const p = { ar: 'مركز توضيحي', en: 'Sample centre', type: 'family-centre', gov: 'dmb', district: 'b1', body: 'eha', services: ['visit'] }
     const s = run(unit(), { t: 'mdDraft', draft: { kind: 'facility', p } }, ...ok(2))
-    expect(crumb(s, s.facs.at(-1)!.id, NOW)!.en).toBe('Aswan › Sample health district 1 › Sample centre · Healthcare Authority')
-    expect(run(unit(), { t: 'mdDraft', draft: { kind: 'facility', p: { ...p, gov: 'mny', district: 'mlw' } } }).stop?.control).toBe('access')
+    expect(crumb(s, s.facs.at(-1)!.id, NOW)!.en).toBe('Second sample governorate › Fourth sample health district › Sample centre · Healthcare Authority')
+    expect(run(unit(), { t: 'mdDraft', draft: { kind: 'facility', p: { ...p, gov: 'dma', district: 'a1' } } }).stop?.control).toBe('access')
   })
   it('a transfer keeps the full history and leaves past records as they were', () => {
     const s0 = unit(), s = run(s0, move(), ...ok(2)), mal = facOf(s, 'mal')!
@@ -228,8 +231,8 @@ describe('part 6: master data', () => {
     const day = sampleDay(NOW - DAY), before = fresh(), s = run(unit(), move({ facs: ['b'], to: 'gothi' }), ...ok(2))
     expect(stampsUnder(day, s.facs, 'cco')).toEqual(stampsUnder(day, before.facs, 'cco'))
     expect(stampsUnder(sampleDay(NOW), s.facs, 'cco')).toEqual([])
-    expect(facsByBody(s.facs, 'cai', NOW - DAY)).toEqual({ gothi: 1, cco: 1, smc: 1 })
-    expect(facsByBody(s.facs, 'cai', NOW)).toEqual({ gothi: 2, smc: 1 })
+    expect(facsByBody(s.facs, 'dmb', NOW - DAY)).toMatchObject({ gothi: 1, cco: 1, smc: 1 })
+    expect(facsByBody(s.facs, 'dmb', NOW)).toMatchObject({ gothi: 2, smc: 1 })
   })
   it('the transfer story shows the old letter under the old body and the new one under the new body', () => {
     const at = (n: number) => { const s = show('transfer', n, NOW); return s.letters.find((x) => x.id === s.letterId) ?? s.letters[0] }

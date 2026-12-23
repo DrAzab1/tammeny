@@ -4,7 +4,7 @@ import type { Stop } from './controls'
 import { count } from './count'
 import { DAY, did, halt, no, swap } from './kit'
 import { NODES, nodeOf } from './org'
-import { directorate, DISTRICTS, districtLabel, GOVS } from './places'
+import { directorate, DISTRICTS, SAMPLE_GOVS } from './places'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -45,8 +45,8 @@ export type NetAction = { t: 'net'; tab?: NetTab; body?: string; rel?: string | 
 
 // ---- Registry ----
 export const N = (n: number) => `n${n}`
-const FIXED: Body[] = [...NODES.map((x): Body => ({ id: N(x.n), type: 'ministry', name: x.name })), ...GOVS.map((g): Body => ({ id: `dr-${g.id}`, type: 'directorate', name: directorate(g.id), gov: g.id })),
-  ...DISTRICTS.map((d): Body => ({ id: `ds-${d.id}`, type: 'district', gov: d.gov, name: l(`${districtLabel(d.gov).ar}: ${d.name.ar}`, `${districtLabel(d.gov).en}: ${d.name.en}`) }))]
+const FIXED: Body[] = [...NODES.map((x): Body => ({ id: N(x.n), type: 'ministry', name: x.name })), ...SAMPLE_GOVS.map((g): Body => ({ id: `dr-${g.id}`, type: 'directorate', name: directorate(g.id), gov: g.id })),
+  ...DISTRICTS.map((d): Body => ({ id: `ds-${d.id}`, type: 'district', gov: d.gov, name: d.name }))]
 /** Affiliation bodies already in the structure under another id. The first two run through the directorate. */
 const ALREADY: Record<string, string> = { curative: '', primary: '', smc: N(9), mental: N(10) }
 type Reg = Pick<State, 'facs' | 'bodies' | 'ext'>
@@ -227,21 +227,21 @@ export function seedNet(now: number): NetState {
       e('x-fin', 'state', 'المالية', 'Finance'), e('x-plan', 'state', 'التخطيط والتعاون الدولي', 'Planning and international cooperation'), e('x-local', 'state', 'الإدارة المحلية (المحافظة)', 'Local administration (governorate)'), e('x-adm', 'oversight', 'الرقابة الإدارية', 'Administrative control'), e('x-aud', 'oversight', 'المحاسبات', 'Central auditing'),
       e('x-d1', 'donor', 'مانح توضيحي (أ)', 'Sample donor (A)'), e('x-d2', 'donor', 'بنك تنموي توضيحي (ب)', 'Sample development bank (B)'), e('x-d3', 'donor', 'شريك فني توضيحي (ج)', 'Sample technical partner (C)')],
     rels: [
-      ...GOVS.flatMap((g) => [...[1, 2, 3].map((n) => r(`te-${n}-${g.id}`, N(n), `dr-${g.id}`, 'technical', ['orders', 'reports'], 7)), r(`ad-${g.id}`, 'x-local', `dr-${g.id}`, 'admin', ['requests', 'money', 'data'], 7)]),
-      r('cd1', 'dr-mny', 'dr-pts', 'coord', ['requests', 'data'], 3), r('cd2', N(55), 'x-drug', 'coord', ['requests', 'data'], 3), r('cd3', N(52), 'x-acc', 'coord', ['requests', 'reports'], 20), r('cd4', N(38), 'x-plan', 'coord', ['requests', 'reports'], 30), r('cd5', N(36), 'x-plan', 'coord', ['requests'], 30), r('cd6', N(54), 'x-local', 'coord', ['requests', 'data'], 7),
+      ...SAMPLE_GOVS.flatMap((g) => [...[1, 2, 3].map((n) => r(`te-${n}-${g.id}`, N(n), `dr-${g.id}`, 'technical', ['orders', 'reports'], 7)), r(`ad-${g.id}`, 'x-local', `dr-${g.id}`, 'admin', ['requests', 'money', 'data'], 7)]),
+      r('cd1', 'dr-dma', 'dr-dmb', 'coord', ['requests', 'data'], 3), r('cd2', N(55), 'x-drug', 'coord', ['requests', 'data'], 3), r('cd3', N(52), 'x-acc', 'coord', ['requests', 'reports'], 20), r('cd4', N(38), 'x-plan', 'coord', ['requests', 'reports'], 30), r('cd5', N(36), 'x-plan', 'coord', ['requests'], 30), r('cd6', N(54), 'x-local', 'coord', ['requests', 'data'], 7),
       r('fu1', 'x-fin', N(100), 'funding', ['money', 'requests', 'reports'], 30), r('fu2', 'x-ins', N(60), 'funding', ['money', 'data'], 14), r('fu3', 'x-d1', N(36), 'funding', ['money', 'reports'], 30), r('fu4', 'x-d2', N(36), 'funding', ['money', 'reports'], 30), r('fu5', 'x-d3', N(36), 'coord', ['data', 'reports'], 30),
       r('ct1', 'x-proc', N(101), 'contract', ['requests', 'data'], 10), r('ov1', 'x-adm', N(101), 'oversight', ['requests', 'reports'], 5), r('ov2', 'x-aud', N(100), 'oversight', ['requests', 'reports'], 5),
-      r('old1', N(54), 'dr-pts', 'admin', ['requests', 'data'], 7, now - 1500 * DAY, start),
+      r('old1', N(54), 'dr-dmb', 'admin', ['requests', 'data'], 7, now - 1500 * DAY, start),
     ],
     orders: [{ id: 'ors1', no: 'D-21', from: N(79), text: l('مراجعة مخزون مستلزمات مكافحة العدوى', 'Check infection control supplies'), ts: ago(5), due: now + 2 * DAY, rows: [
-      w('dr-mny', N(79), 'given', 4), w('dr-pts', N(79), 'done', 1, 'محضر جرد 12'), w('dr-cai', N(79), 'new', 5), w('ds-min', 'dr-mny', 'ack', 3), w('ds-mlw', 'dr-mny', 'given', 3), w('ds-drm', 'dr-mny', 'new', 4),
-      w('f-mal', 'ds-mlw', 'done', 1, 'صورة الجرد وتوقيع المخزن'), w('f-tun', 'ds-mlw', 'ok', 2, 'محضر جرد 3'), w('f-ash', 'ds-mlw', 'ack', 2), w('f-mlo', 'ds-mlw', 'ok', 2, 'محضر جرد 5')] }],
-    rolls: [{ id: 'rl1', name: l('الزيارات الشهرية', 'Monthly visits'), ends: ago(5), flags: {}, vals, sent: { ...Object.fromEntries(Object.keys(vals).map((k) => [k, ago(4)])), 'ds-min': ago(2), 'ds-psd': ago(2), 'ds-psf': ago(2), 'dr-pts': ago(1), 'ds-cai-1': ago(2) } }],
-    reqs: [q(105, 'transfer', 'dr-mny', 'dr-pts', 'حالة قلب تحتاج إلى قسطرة', 0), q(104, 'loan', 'dr-pts', 'dr-mny', 'فريق تمريض رعاية مركزة لمدة أسبوعين', 2), q(103, 'short', N(55), 'x-drug', 'نقص ميتفورمين في 3 منشآت', 4), q(102, 'visit', N(52), 'x-acc', 'زيارة اعتماد لمستشفى المنيا', 6, { hold: N(52), since: ago(1) }), q(101, 'supply', N(101), 'x-proc', 'مستلزمات تعقيم', 12, { st: 'done' })],
+      w('dr-dma', N(79), 'given', 4), w('dr-dmb', N(79), 'done', 1, 'محضر جرد 12'), w('ds-b1', 'dr-dmb', 'ok', 2, 'محضر جرد 2'), w('ds-a3', 'dr-dma', 'ack', 3), w('ds-a1', 'dr-dma', 'given', 3), w('ds-a2', 'dr-dma', 'new', 4),
+      w('f-mal', 'ds-a1', 'done', 1, 'صورة الجرد وتوقيع المخزن'), w('f-tun', 'ds-a1', 'ok', 2, 'محضر جرد 3'), w('f-ash', 'ds-a1', 'ack', 2), w('f-mlo', 'ds-a1', 'ok', 2, 'محضر جرد 5')] }],
+    rolls: [{ id: 'rl1', name: l('الزيارات الشهرية', 'Monthly visits'), ends: ago(5), flags: {}, vals, sent: { ...Object.fromEntries(Object.keys(vals).map((k) => [k, ago(4)])), 'ds-a3': ago(2), 'ds-b1': ago(2), 'ds-b2': ago(2), 'dr-dmb': ago(1) } }],
+    reqs: [q(105, 'transfer', 'dr-dma', 'dr-dmb', 'حالة قلب تحتاج إلى قسطرة', 0), q(104, 'loan', 'dr-dmb', 'dr-dma', 'فريق تمريض رعاية مركزة لمدة أسبوعين', 2), q(103, 'short', N(55), 'x-drug', 'نقص ميتفورمين في 3 منشآت', 4), q(102, 'visit', N(52), 'x-acc', 'زيارة اعتماد لمستشفى الشفاء التوضيحي', 6, { hold: N(52), since: ago(1) }), q(101, 'supply', N(101), 'x-proc', 'مستلزمات تعقيم', 12, { st: 'done' })],
     reviews: [
       { id: 'rvs1', no: 'A-11', by: 'x-aud', dept: N(100), title: l('صرف مستحقات الموردين', 'Supplier payments'), ts: ago(12), docs: [{ id: 'dcs1', name: 'كشف المدفوعات', due: ago(6), given: 'كشف 214' }, { id: 'dcs2', name: 'محاضر الاستلام', due: ago(1) }], finds: [{ id: 'fds1', text: 'فاتورتان دون محضر استلام', ts: ago(4), st: 'open' }, { id: 'fds2', text: 'تأخر تسجيل ثلاث دفعات', ts: ago(4), plan: { act: 'تسجيل الدفعة في يومها', owner: 'مدير الحسابات', due: now + 9 * DAY }, st: 'plan' }] },
       { id: 'rvs2', no: 'A-12', by: 'x-adm', dept: N(101), title: l('إجراءات الشراء المباشر', 'Direct purchase steps'), ts: ago(7), docs: [{ id: 'dcs3', name: 'سجل عروض الأسعار', due: now + 2 * DAY }], finds: [{ id: 'fds3', text: 'عرض سعر واحد في عملية شراء', ts: ago(2), plan: { act: 'ثلاثة عروض على الأقل', owner: 'مدير التعاقدات', due: now + 5 * DAY }, proof: 'نموذج معدل رقم 7', st: 'fixed' }] },
     ],
-    net: { tab: 'map', body: 'dr-mny', rel: null, sel: null },
+    net: { tab: 'map', body: 'dr-dma', rel: null, sel: null },
   }
 }

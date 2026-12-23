@@ -26,7 +26,7 @@ export const STORIES: Story[] = [
     ],
   },
   {
-    id: 'rescue', title: l('قراءة خطرة من المنزل', 'A dangerous reading at home'), sub: l('قراءة من منزل في المنيا تصل حتى الوزارة', 'One reading travels from a home in Minya to the Ministry'),
+    id: 'rescue', title: l('قراءة خطرة من المنزل', 'A dangerous reading at home'), sub: l('قراءة من منزل في قرية تصل حتى الوزارة', 'One reading travels from a village home to the Ministry'),
     steps: [
       { cap: LOGIN, run: start({ reading: 'red', repeat: 'still' }) },
       { cap: VERIFY, run: [{ t: 'openVisit', pid: 'p1' }] },
@@ -66,7 +66,7 @@ export const STORIES: Story[] = [
   {
     id: 'offline', title: l('قرية دون إنترنت', 'A village with no network'), sub: l('تُحفظ القراءة وتُرسل عند عودة الشبكة', 'Readings are saved and sent when the network returns'),
     steps: [
-      { cap: l('لا توجد شبكة في تونا الجبل، والتطبيق يعمل.', 'There is no signal in Tuna El-Gebel, and the app works.'), run: start({ reading: 'yellow', online: false }) },
+      { cap: l('لا توجد شبكة في قرية النور، والتطبيق يعمل.', 'There is no signal in Al-Nour village, and the app works.'), run: start({ reading: 'yellow', online: false }) },
       { cap: l('حُفظت القراءة على الجهاز بالأختام الأربعة.', 'The reading is kept on the device with its four stamps.'), run: [{ t: 'openVisit', pid: 'p1' }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'finish' }] },
       { cap: l('لم يصل الطبيبَ شيء بعد.', 'The doctor has received nothing yet.'), run: [{ t: 'nav', to: 'doctor' }] },
       { cap: l('عاد الإنترنت، فظهرت القراءة لدى الطبيب تلقائيًا.', 'The network returns and the reading appears for the doctor by itself.'), run: [{ t: 'sim', patch: { online: true } }] },
@@ -83,10 +83,10 @@ export const STORIES: Story[] = [
     ],
   },
   {
-    id: 'letter', title: l('من مؤشر إلى خطاب', 'From an indicator to a letter'), sub: l('من مؤشر على الشاشة إلى قرار في دير مواس', 'From an indicator on screen to action in Deir Mawas'),
+    id: 'letter', title: l('من مؤشر إلى خطاب', 'From an indicator to a letter'), sub: l('من مؤشر على الشاشة إلى قرار في إدارة صحية', 'From an indicator on screen to action in a health district'),
     steps: [
-      { cap: l('ترى الوزارة 6 قرى في دير مواس لم تُزر منذ 30 يومًا.', 'The Ministry sees 6 villages in Deir Mawas unvisited for 30 days.'), run: [{ t: 'nav', to: 'ministry' }] },
-      { cap: l('أصبحت التوصية خطابًا رسميًا برقم ومهلة، ونسخة للمديرية.', 'The recommendation becomes an official letter with a number and deadline.'), run: [{ t: 'rec', id: 'visitors' }, { t: 'seat', org: 'deirmawas', rank: 'manager' }, { t: 'nav', to: 'letters' }] },
+      { cap: l('ترى الوزارة 6 قرى في إدارة توضيحية لم تُزر منذ 30 يومًا.', 'The Ministry sees 6 sample villages with no visit for 30 days.'), run: [{ t: 'nav', to: 'ministry' }] },
+      { cap: l('أصبحت التوصية خطابًا رسميًا برقم ومهلة، ونسخة للمديرية.', 'The recommendation becomes an official letter with a number and deadline.'), run: [{ t: 'rec', id: 'visitors' }, { t: 'seat', org: 'disA2', rank: 'manager' }, { t: 'nav', to: 'letters' }] },
       { cap: l('استلمت الإدارة، وكلّف مديرها موظفًا بالرد.', 'The district receives it and the manager assigns it to staff.'), run: [{ t: 'letterOp', id: '@', op: 'receive' }, { t: 'letterOp', id: '@', op: 'assign' }] },
       { cap: l('انقضت المهلة، فصُعّد الخطاب إلى المديرية تلقائيًا.', 'The deadline passes, so the letter goes up to the directorate.'), run: [{ t: 'letterLate', id: '@' }] },
       { cap: l('وصل الرد، وأغلق القطاع الموضوع.', 'The answer arrives and the sector closes it.'), run: [{ t: 'letterOp', id: '@', op: 'reply', text: 'تم تكليف 4 رائدات' }, { t: 'seat', org: 'primary', rank: 'manager' }, { t: 'letterOp', id: '@', op: 'close' }] },
@@ -127,13 +127,13 @@ export const STORIES: Story[] = [
   {
     id: 'transfer', title: l('نقل تبعية منشأة', 'Transferring a facility'), sub: l('مستشفيات محافظة تنتقل إلى جهة أخرى بخطاباتها', 'A governorate’s hospitals change body, with their letters'),
     steps: [
-      { cap: l('مثال توضيحي، لا يعبّر عن قرار فعلي. ستنتقل مستشفيات القطاع العلاجي في المنيا إلى جهة أخرى.', 'An illustrative example, not a real decision. Minya’s curative-sector hospitals will move to another body.'), run: [{ t: 'hub', role: 'master' }, { t: 'hosp', person: 1 }, { t: 'md', tab: 'facs', sel: 'mal' }, { t: 'nav', to: 'master' }] },
+      { cap: l('مثال توضيحي، لا يعبّر عن قرار فعلي. ستنتقل مستشفيات محافظة توضيحية إلى جهة أخرى.', 'An illustrative example, not a real decision. A sample governorate’s hospitals will move to another body.'), run: [{ t: 'hub', role: 'master' }, { t: 'hosp', person: 1 }, { t: 'md', tab: 'facs', sel: 'mal' }, { t: 'nav', to: 'master' }] },
       { cap: l('أدخل الموظف الأول النقل مرة واحدة، بتاريخ السريان ورقم القرار.', 'The first employee enters the transfer, with its date and decision number.'), run: [{ t: 'mdDraft', draft: { kind: 'transfer', p: { facs: ['min', 'mal', 'dei'], to: 'smc', at: 0, no: '45/2026 (توضيحي)' } } }] },
       { cap: l('حاول أن يعتمد ما أدخله، فأُوقف: من أدخل لا يعتمد.', 'They try to approve it and are stopped: whoever enters cannot approve.'), run: [{ t: 'mdRule', id: '@', ok: true }] },
       { cap: l('اعتمده زميل آخر، فسرى النقل. يبقى السجل السابق كما هو.', 'A colleague approves and the transfer takes effect. Earlier records stay unchanged.'), run: [{ t: 'hosp', person: 2 }, { t: 'mdRule', id: '@', ok: true }, { t: 'md', tab: 'facs', sel: 'mal' }] },
-      { cap: l('خطاب أُغلق قبل النقل: بقي باسم القطاع العلاجي.', 'A letter closed before the transfer keeps the curative sector.'), run: [{ t: 'seat', org: 'minya', rank: 'manager', letter: 'm0' }, { t: 'nav', to: 'letters' }] },
+      { cap: l('خطاب أُغلق قبل النقل: بقي باسم القطاع العلاجي.', 'A letter closed before the transfer keeps the curative sector.'), run: [{ t: 'seat', org: 'dirA', rank: 'manager', letter: 'm0' }, { t: 'nav', to: 'letters' }] },
       { cap: l('خطاب مفتوح عن المستشفى نفسه: انتقل إلى الجهة الجديدة.', 'An open letter about the same hospital moves to the new body.'), run: [{ t: 'seat', letter: 'm5' }] },
-      { cap: l('صدر الخطاب الجديد إلى الجهة الجديدة مباشرة.', 'The new letter goes straight to the new body.'), run: [{ t: 'seat' }, { t: 'letterNew', to: 'smc', subject: 'خطة تشغيل مستشفى ملوي', body: 'برجاء موافاتنا بخطة التشغيل بعد نقل التبعية.', urgent: false, fac: 'mal' }, { t: 'letterOp', id: '@', op: 'approve' }] },
+      { cap: l('صدر الخطاب الجديد إلى الجهة الجديدة مباشرة.', 'The new letter goes straight to the new body.'), run: [{ t: 'seat' }, { t: 'letterNew', to: 'smc', subject: 'خطة تشغيل مستشفى الأمل التوضيحي', body: 'برجاء موافاتنا بخطة التشغيل بعد نقل التبعية.', urgent: false, fac: 'mal' }, { t: 'letterOp', id: '@', op: 'approve' }] },
       END,
     ],
   },

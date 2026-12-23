@@ -15,6 +15,7 @@ import { LEVELS, nodeOf, NODES, OWNER, SEAT, SHIFT } from './org'
 import { chartOf, type HubTab } from './platform'
 import { PROBES } from './probes'
 import { EMPLOYEES, rightsDue } from './rights'
+import { dep } from './org'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs, TX_ST } from './screensHospital'
 import { PlacePick, Where } from './screensPlace'
@@ -155,9 +156,9 @@ export function Views() {
     [l('مقدم الخدمة', 'The provider'), [[l('طلبات مفتوحة', 'Open orders'), Object.values(s.charts).reduce((n, c) => n + c.orders.filter((o) => o.status === 'new' || o.status === 'accepted').length, 0)], [l('تنبيهات حمراء', 'Red alerts'), s.alerts.filter((a) => a.level === 'red' && !a.closed).length]], 'hospital'],
     [l('الوزارة', 'The Ministry'), [[l('معاملات مفتوحة', 'Open requests'), open.length], [l('فات موعدها', 'Overdue'), open.filter((x) => isLateTx(x, NOW)).length], [l('خطوات ومشاوير أُلغيت', 'Trips and steps removed'), trips]], 'hub', () => d({ t: 'hub', tab: 'who' })],
     [l('المالية', 'Finance'), [[l('المتاح', 'Available'), egp(budgetLeft(s.tx))], [l('مرتبط به', 'Committed'), egp(spent)]], 'hub', () => d({ t: 'hub', role: 'budget', tab: 'mine' })],
-    [l('الموارد البشرية', 'Human resources'), [[l('وظائف ناقصة', 'Posts short'), gap], [l('حقوق مستحقة لم تصل', 'Entitlements not delivered'), rightsDue(s.rights).length]], 'staff'],
+    [dep(27), [[l('وظائف ناقصة', 'Posts short'), gap], [l('حقوق مستحقة لم تصل', 'Entitlements not delivered'), rightsDue(s.rights).length]], 'staff'],
     [l('التأمين الصحي', 'Health insurance'), [[l('مطالبات', 'Claims'), s.claims.length], [l('موقوفة للمراجعة', 'Held for review'), held]], 'claims'],
-    [l('المراجعة الداخلية', 'Internal audit'), [[l('ضوابط', 'Controls'), CONTROLS.length], [l('محاولات أُوقفت', 'Attempts stopped'), s.blocked.length], [l('ملفات فحص', 'Cases'), s.cases.length]], 'controls'],
+    [dep(28), [[l('ضوابط', 'Controls'), CONTROLS.length], [l('محاولات أُوقفت', 'Attempts stopped'), s.blocked.length], [l('ملفات فحص', 'Cases'), s.cases.length]], 'controls'],
     [l('المجتمع', 'The public'), [[l('مشتريات منشورة بأسبابها', 'Purchases published with reasons'), s.tx.filter((x) => x.amount).length], [l('توجيهات تأكد تنفيذها', 'Directives confirmed'), s.directives.reduce((n, v) => n + Object.values(v.to).filter((x) => x.st === 'ok').length, 0)]], 'ministry'],
   ]
   return <>

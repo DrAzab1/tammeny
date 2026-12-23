@@ -1,6 +1,7 @@
 import { seedLetters, type Letter, type LetterOp, type Rank } from './letters'
 import { seedModules, withRx, type ModuleAction, type Modules } from './modules'
 import type { MasterAction, MasterState } from './master'
+import { dep } from './org'
 import type { Places } from './places'
 import type { Platform, PlatformAction } from './platform'
 import { seedPlatform } from './seed'
@@ -8,7 +9,7 @@ import { l, reasonFor, type Decision, type Gps, type L, type Level, type Method,
 
 export type ClaimStatus = Decision | 'asked' | 'review' | 'paidAfter' | 'refused'
 export type Screen =
-  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories'
+  | 'home' | 'roles' | 'login' | 'visits' | 'verify' | 'reading' | 'doctor' | 'family' | 'sms' | 'unit' | 'claims' | 'ministry' | 'finale' | 'letters' | 'audit' | 'questions' | 'physio' | 'file' | 'log' | 'hospital' | 'me' | 'hub' | 'controls' | 'about' | 'staff' | 'views' | 'overview' | 'connect' | 'tourism' | 'flows' | 'healthmap' | 'kpis' | 'checkdoc' | 'before' | 'pilot' | 'master' | 'security' | 'cover' | 'rx' | 'refer' | 'samples' | 'hr' | 'between' | 'plan' | 'built' | 'services' | 'stories' | 'tree'
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
@@ -59,10 +60,10 @@ export type Action =
 
 export const WHO = {
   soad: l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud'), amal: l('الرائدة أمل', 'Visitor Amal R.'), nadia: l('الرائدة نادية', 'Visitor Nadia S.'),
-  mona: l('د. منى حسن', 'Dr. Mona Hassan'), unit: l('وحدة الأشمونين', 'Al-Ashmunein unit'), insurer: l('مراجع المطالبات · هيئة التأمين الصحي الشامل', 'Claims reviewer, Universal Health Insurance Authority'),
-  audit: l('المراجعة الداخلية', 'Internal Audit'), ministry: l('الوزارة', 'Ministry'), system: l('النظام', 'System'), physio: l('العلاج الطبيعي', 'Physiotherapy'),
+  mona: l('د. منى حسن', 'Dr. Mona Hassan'), unit: l('وحدة الزهور التوضيحية', 'Al-Zohour sample unit'), insurer: l('مراجع المطالبات · هيئة التأمين الصحي الشامل', 'Claims reviewer, Universal Health Insurance Authority'),
+  audit: dep(28), ministry: l('الوزارة', 'Ministry'), system: l('النظام', 'System'), physio: l('العلاج الطبيعي', 'Physiotherapy'),
 }
-export const PLACE = { tuna: l('تونا الجبل', 'Tuna El-Gebel'), ash: l('الأشمونين', 'Al-Ashmunein'), delga: l('دلجا', 'Delga'), ps: l('بورسعيد', 'Port Said'), minya: l('المنيا', 'Minya') }
+export const PLACE = { tuna: l('قرية النور', 'Al-Nour village'), ash: l('قرية الزهور', 'Al-Zohour village'), delga: l('قرية الوادي', 'Al-Wadi village'), ps: l('مدينة الشاطئ', 'Al-Shatea town'), minya: l('مدينة الأمل', 'Al-Amal town') }
 /** The health unit each sample village is registered with. */
 export const UNIT_OF: Record<string, string> = { [PLACE.tuna.en]: 'tun', [PLACE.ash.en]: 'ash', [PLACE.delga.en]: 'del', [PLACE.ps.en]: 'psu', [PLACE.minya.en]: 'ash' }
 export const OK: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }
@@ -108,12 +109,12 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     strips: [{ who: WHO.soad, n: 120, ordered: false }, { who: WHO.amal, n: 35, ordered: false }, { who: WHO.nadia, n: 18, ordered: false }],
     log: [], supervisor: [],
     recs: [
-      { id: 'visitors', text: l('دير مواس: 6 قرى بلا زيارة منذ 30 يومًا. إضافة 4 رائدات', 'Deir Mawas: 6 villages unvisited for 30+ days. Add 4 visitors'), started: false },
-      { id: 'strips', text: l('نقص شرائط في وحدتين بملوي. إعادة الطلب عبر الإمداد', 'Strip stock-outs in 2 Mallawi units. Reorder through supply'), started: false },
-      { id: 'nudges', text: l('بورسعيد: 19% من الأسر فاتها قياس أسبوعي. رسائل تذكير', 'Port Said: 19% of families missed a weekly reading. Add SMS nudges'), started: false },
+      { id: 'visitors', text: l('إدارة توضيحية: 6 قرى بلا زيارة منذ 30 يومًا. إضافة 4 رائدات', 'Sample district: 6 villages unvisited for 30+ days. Add 4 visitors'), started: false },
+      { id: 'strips', text: l('نقص شرائط في وحدتين توضيحيتين. إعادة الطلب عبر الإمداد', 'Strip stock-outs in 2 sample units. Reorder through supply'), started: false },
+      { id: 'nudges', text: l('محافظة توضيحية: 19% من الأسر فاتها قياس أسبوعي. رسائل تذكير', 'Sample governorate: 19% of families missed a weekly reading. Add SMS nudges'), started: false },
     ],
     ...seeded, ...seedModules(now), charts: withRx(seeded.charts, now),
-    letters: seedLetters(now), org: 'minya', rank: 'manager', letterId: null,
+    letters: seedLetters(now), org: 'dirA', rank: 'manager', letterId: null,
   }
 }
-export const REC_TO: Record<string, string> = { visitors: 'deirmawas', strips: 'mallawi', nudges: 'portsaid' }
+export const REC_TO: Record<string, string> = { visitors: 'disA2', strips: 'disA1', nudges: 'dirB' }

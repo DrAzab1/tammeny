@@ -1,7 +1,7 @@
 import { say } from './say'
 import type { Stop } from './controls'
 import { DAY, did, halt, no, swap } from './kit'
-import { nodeOf } from './org'
+import { dep, nodeOf } from './org'
 import { facOf } from './places'
 import { manages } from './roles'
 import { l, type L } from './rules'
@@ -48,9 +48,9 @@ export function trainingNeeds(s: State): { node: number; course: string; n: numb
 }
 /** Key posts, how many each should have, and what the next person needs. An example list. */
 export const KEY: { id: string; name: L; node: number; fac?: string; job: Job; grade: number; want: number }[] = [
-  { id: 'nurse-head', name: l('مشرف تمريض · مستشفى ملوي', 'Nursing supervisor · Mallawi Hospital'), node: 95, fac: 'mal', job: 'nurse', grade: 3, want: 2 },
-  { id: 'pharm-head', name: l('رئيس صيدلية · مستشفى المنيا', 'Head pharmacist · Minya Hospital'), node: 55, fac: 'min', job: 'pharm', grade: 3, want: 2 },
-  { id: 'unit-head', name: l('مدير وحدة · تونا الجبل', 'Unit manager · Tuna El-Gebel'), node: 86, fac: 'tun', job: 'doctor', grade: 3, want: 2 },
+  { id: 'nurse-head', name: l('مشرف تمريض · مستشفى الأمل التوضيحي', 'Nursing supervisor · Al-Amal Sample Hospital'), node: 95, fac: 'mal', job: 'nurse', grade: 3, want: 2 },
+  { id: 'pharm-head', name: l('رئيس صيدلية · مستشفى الشفاء التوضيحي', 'Head pharmacist · Al-Shifa Sample Hospital'), node: 55, fac: 'min', job: 'pharm', grade: 3, want: 2 },
+  { id: 'unit-head', name: l('مدير وحدة · وحدة النور التوضيحية', 'Unit manager · Al-Nour sample unit'), node: 86, fac: 'tun', job: 'doctor', grade: 3, want: 2 },
   { id: 'plan-lead', name: l('أخصائي تخطيط أول', 'Senior planning officer'), node: 38, job: 'admin', grade: 3, want: 3 },
 ]
 /** Who could fill it next: same profession, right grade or one below, with every document verified. */
@@ -154,7 +154,7 @@ export function seedHr(now: number): HrState {
       q('ql11', 'W-09', 'diploma', 'دبلوم التخطيط الصحي', 'معهد توضيحي', 'D-204', 13, 'submitted'), q('ql12', 'W-06', 'licence', 'ترخيص مزاولة الطب', 'نقابة توضيحية', 'L-1177', 1200, 'ok', { until: now + 500 * DAY }),
     ],
     courses: [
-      { id: 'c1', name: l('مكافحة العدوى', 'Infection control'), node: 79, day: ago(40), seats: 20 }, { id: 'c2', name: l('الإنعاش القلبي الرئوي', 'Cardiopulmonary resuscitation'), node: 67, day: now, seats: 6 },
+      { id: 'c1', name: dep(79), node: 79, day: ago(40), seats: 20 }, { id: 'c2', name: l('الإنعاش القلبي الرئوي', 'Cardiopulmonary resuscitation'), node: 67, day: now, seats: 6 },
       { id: 'c3', name: l('جودة البيانات', 'Data quality'), node: 99, day: now + 9 * DAY, seats: 15 }, { id: 'c4', name: l('سلامة الدواء', 'Medicine safety'), node: 55, day: ago(20), seats: 12 },
     ],
     seats: [

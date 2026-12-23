@@ -5,7 +5,8 @@ import { GROUPS, typesOf } from './catalog'
 import { count } from './count'
 import { allOf, clerk, title, type Draft, type MdTab } from './master'
 import { NODES, nodeOf } from './org'
-import { affiliationAt, bodyName, directorate, DISTRICTS, districtLabel, districtName, facOf, GOVS, govName, typeName } from './places'
+import { useRef27 } from './ref'
+import { affiliationAt, bodyName, directorate, districtsOf, districtLabel, districtName, facOf, GOVS, govName, typeName } from './places'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
 import { Btn, N, Pill, T, To, useApp, useT } from './ui'
@@ -41,14 +42,14 @@ function AddService() {
     <Enter go={() => d({ t: 'mdDraft', draft: { kind: 'service', p } })} /></div>
 }
 function AddFacility() {
-  const { s, d } = useApp(), [p, setP] = useState({ ar: '', en: '', type: 'hospital', gov: 'mny', district: 'mlw', body: 'curative', services: ['visit', 'test'] }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
+  const { s, d } = useApp(), ref = useRef27(), [p, setP] = useState({ ar: '', en: '', type: 'hospital', gov: 'dma', district: 'a1', body: 'curative', services: ['visit', 'test'] }), set = (x: Partial<typeof p>) => setP({ ...p, ...x })
   return <div className="card"><h2><T ar="إضافة منشأة" en="Add a facility" /></h2><Names ar={p.ar} en={p.en} set={set} />
-    <div className="grid wide"><Pick x={l('النوع', 'Type')} v={p.type} set={(type) => set({ type })} opts={s.facTypes.map((x) => [x.id, x.name])} /><Pick x={l('المحافظة', 'Governorate')} v={p.gov} set={(gov) => set({ gov, district: DISTRICTS.find((x) => x.gov === gov)!.id })} opts={GOVS.map((g) => [g.id, g.name])} /><Pick x={districtLabel(p.gov)} v={p.district} set={(district) => set({ district })} opts={DISTRICTS.filter((x) => x.gov === p.gov).map((x) => [x.id, x.name])} /><Pick x={l('جهة التبعية', 'Affiliation')} v={p.body} set={(body) => set({ body })} opts={s.bodies.map((x) => [x.id, x.name])} /></div>
+    <div className="grid wide"><Pick x={l('النوع', 'Type')} v={p.type} set={(type) => set({ type })} opts={s.facTypes.map((x) => [x.id, x.name])} /><Pick x={l('المحافظة', 'Governorate')} v={p.gov} set={(gov) => set({ gov, district: districtsOf(gov)[0]?.id ?? '' })} opts={GOVS.map((g) => [g.id, g.name])} /><Pick x={districtLabel(p.gov)} v={p.district} set={(district) => set({ district })} opts={districtsOf(p.gov).map((x) => [x.id, x.name])} /><Pick x={l('جهة التبعية', 'Affiliation')} v={p.body} set={(body) => set({ body })} opts={s.bodies.map((x) => [x.id, x.name])} /></div>
     <Many x={l('الخدمات التي تقدمها', 'Services it offers')} opts={[...new Set(typesOf(s).filter((x) => x.side === 'patient').map((x) => x.group))].map((g) => [g, GROUPS[g]])} on={p.services} set={(services) => set({ services })} />
-    <Enter go={() => d({ t: 'mdDraft', draft: { kind: 'facility', p } })} /></div>
+    {ref ? null : <p className="small muted"><T ar="جارٍ تحميل القائمة..." en="Loading the list..." /></p>}<Enter go={() => d({ t: 'mdDraft', draft: { kind: 'facility', p } })} /></div>
 }
 function MoveBody() {
-  const { s, d } = useApp(), t = useT(), [gov, setGov] = useState('mny'), [from, setFrom] = useState('curative'), [to, setTo] = useState('smc'), [facs, setFacs] = useState<string[]>([]), [at, setAt] = useState(iso(Date.now())), [no, setNo] = useState('')
+  const { s, d } = useApp(), t = useT(), [gov, setGov] = useState('dma'), [from, setFrom] = useState('curative'), [to, setTo] = useState('smc'), [facs, setFacs] = useState<string[]>([]), [at, setAt] = useState(iso(Date.now())), [no, setNo] = useState('')
   const now = Date.now(), here = s.facs.filter((x) => x.gov === gov), all = allOf(s, from, gov, now), when = at === iso(now) ? now : new Date(`${at}T00:00:00`).getTime()
   return <div className="card"><h2><T ar="نقل التبعية" en="Transfer affiliation" /></h2><p className="small"><T ar="منشأة واحدة، أو أكثر، أو كل منشآت جهة في محافظة." en="One facility, several, or everything one body has in a governorate." /></p>
     <div className="grid wide"><Pick x={l('المحافظة', 'Governorate')} v={gov} set={(g) => { setGov(g); setFacs([]) }} opts={GOVS.filter((g) => s.facs.some((x) => x.gov === g.id)).map((g) => [g.id, g.name])} /><Pick x={l('كل ما يتبع', 'Everything under')} v={from} set={setFrom} opts={s.bodies.map((x) => [x.id, x.name])} /></div>

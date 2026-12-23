@@ -4,7 +4,8 @@ import { count } from './count'
 import { holder, ROLES, type Role, type Step, type TxType } from './flow'
 import { ccFor, ORGS, registerOrg, type Letter } from './letters'
 import { SEAT } from './org'
-import { affiliationAt, bodyName, DISTRICTS, facOf, govName, type Fac, type Listed } from './places'
+import { syncSites } from './people'
+import { affiliationAt, bodyName, facOf, govName, govOfDistrict, type Fac, type Listed } from './places'
 import { addLink, bodyOf, linkProblem, registry, REL_TYPES, type NewBody, type NewLink } from './relations'
 import { l, type L } from './rules'
 import type { State } from './state'
@@ -51,7 +52,7 @@ function problem(s: State, x: Data, types: TxType[], now: number, self?: string)
   }
   if (x.kind === 'facility') {
     if (s.facs.some((f) => f.gov === x.p.gov && (same(f.name.ar, x.p.ar) || same(f.name.en, x.p.en)))) return stop('dup', 'توجد منشأة بهذا الاسم في المحافظة نفسها', 'A facility with this name already exists in the governorate')
-    if (DISTRICTS.find((d) => d.id === x.p.district)?.gov !== x.p.gov) return stop('access', 'الإدارة لا تتبع هذه المحافظة', 'The district is not in this governorate')
+    if (govOfDistrict(x.p.district) !== x.p.gov) return stop('access', 'الإدارة لا تتبع هذه المحافظة', 'The district is not in this governorate')
     return bodyProblem(s, x.p.body, [x.p.gov])
   }
   if (x.kind === 'body') return twin(registry(s).map((y) => y.name)) ? stop('dup', 'توجد جهة بهذا الاسم بالفعل', 'A body with this name already exists') : null
@@ -161,7 +162,7 @@ export function master(s: State, a: { t: string }, now: number, types: TxType[])
   if (live.kind === 'body') st = { ...st, ext: [...st.ext, { id: `x-${d.id}`, type: live.p.type, name: l(live.p.ar.trim(), live.p.en.trim()) }] }
   if (live.kind === 'link') st = { ...st, rels: addLink(st, live.p, `rl-${d.id}`, now) }
   if (live.kind === 'transfer') st = settle({ ...st, facs: st.facs.map((f) => (live.p.facs.includes(f.id) ? { ...f, aff: [...f.aff, { body: live.p.to, from: at, no: live.p.no }] } : f)) }, now)
-  register(st)
+  register(st); syncSites(st.facs)
   return st
 }
 /** The parties a letter can go to: the model's own, plus the bodies this copy of the app has approved. */
