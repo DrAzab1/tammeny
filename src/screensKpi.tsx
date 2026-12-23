@@ -39,7 +39,7 @@ export function Kpis() {
       const r = measure(DAY, x, unit || undefined), ok = r.median <= x.target
       return <button key={x.id} type="button" className={`card kpi-card ${open === x.id ? 'on' : ''}`} onClick={() => setOpen(x.id)} aria-pressed={open === x.id}>
         <b><T x={x.name} /></b>
-        <span className="kpi-big ltr">{r.median} <small>min</small></span>
+        <span className="kpi-big"><T x={count(r.median, 'minute')} /></span>
         <span className="small"><T ar="الوسيط" en="Median" /> · <T ar="90% من المرضى خلال" en="90% within" /> <T x={count(r.p90, 'minute', true)} /></span>
         <span className="small"><Pill tone={ok ? 'green' : 'red'} x={ok ? l(`ضمن المستهدف (${count(x.target, 'minute').ar})`, `Within the ${x.target}-min target`) : l(`أعلى من المستهدف (${count(x.target, 'minute').ar})`, `Above the ${x.target}-min target`)} /> · <N>{r.within}%</N> <T ar="ضمن المستهدف" en="on target" /></span>
         <span className="small muted"><T ar="محسوب من" en="From" /> <T x={count(r.n, 'visit', true)} />{r.missing ? <> · <N>{r.missing}</N> <T ar="ناقصة الختم" en="missing a stamp" /></> : null}{!unit && r.worst ? <> · <T ar="الأبطأ:" en="slowest:" /> <T x={UNITS[r.worst]} /></> : null}</span>
@@ -54,7 +54,7 @@ export function Kpis() {
       <p className="small muted"><T ar="عينة من السجل" en="A sample of the log" /></p>
     </div>
     <div className="card"><h3><T ar="من عملك أنت في هذه الجلسة" en="From your own work in this session" /></h3>
-      {liveStay.n ? <p><T ar="مدة الزيارة كاملة: " en="Total visit time: " /><b className="ltr">{liveStay.median} min</b> <span className="small muted">(<T x={count(liveStay.n, 'visit')} />)</span></p>
+      {liveStay.n ? <p><T ar="مدة الزيارة كاملة: " en="Total visit time: " /><b><T x={count(liveStay.median, 'minute')} /></b> <span className="small muted">(<T x={count(liveStay.n, 'visit')} />)</span></p>
         : <p className="small"><T ar="لم تُغلق زيارة بعد. افتح زيارة في المستشفى وأنهِها." en="No visit has closed yet. Open and finish one in the hospital." /> <Btn kind="sm" ar="إلى المستشفى" en="To the hospital" go={() => d({ t: 'nav', to: 'hospital' })} /></p>}
     </div>
   </>

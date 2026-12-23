@@ -120,6 +120,9 @@ export default function App() {
   useEffect(() => { if (!auto || !story) { if (!story) setAuto(false); return } const last = step === story.steps.length - 1, i = setTimeout(() => (last ? setAuto(false) : goStep(story.id, step + 1)), 9000); return () => clearTimeout(i) }, [auto, story, step, goStep])
   const inStory = useRef(false)
   useEffect(() => { inStory.current = !!s.story; shown.current = s.screen; save(s) }, [s])
+  // The patient bar sticks right under this header, whose height changes with the screen.
+  const barRef = useRef<HTMLElement>(null)
+  useEffect(() => { const el = barRef.current; if (!el) return; const o = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${el.offsetHeight}px`)); o.observe(el); return () => o.disconnect() }, [])
   useEffect(() => { document.documentElement.style.fontSize = s.big ? '118%' : '' }, [s.big])
   useEffect(() => { document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar' }, [s.lang])
   useEffect(() => { window.scrollTo(0, 0); if (history.state?.screen !== s.screen) history[history.state ? 'pushState' : 'replaceState']({ screen: s.screen }, '') }, [s.screen, s.job, s.group])
@@ -139,7 +142,7 @@ export default function App() {
   const sos = !story && patient && s.whom !== 'street', sim = !story && !shut && hasSim(s)
   return <Ctx.Provider value={ctx}><div className={`app ${story ? 'has-story' : s.next ? 'has-next' : ''}`}>
     <div className="watermark" aria-hidden="true" style={{ backgroundImage: WATERMARK }} />
-    <header className={`bar ${dark ? 'dark' : ''}`}>
+    <header ref={barRef} className={`bar ${dark ? 'dark' : ''}`}>
       <div className="bar-1">{back && !story ? <button type="button" className="back" aria-label={en ? 'Back' : 'رجوع'} onClick={goBack}><Icon n="back" flip={!en} /></button> : <span className="logo" aria-hidden="true"><Pulse /></span>}
         <h2 className="grow"><T x={title} />{who && s.screen !== 'roles' ? <span className="whoami">{en ? `${who.name.en} · ${who.title.en}` : `${who.name.ar} · ${who.title.ar}`}</span> : null}</h2>
         <button type="button" className="menu-btn" aria-expanded={panel === 'menu'} onClick={() => setPanel('menu')}><Icon n="menu" size={22} /><span>{en ? 'Menu' : 'القائمة'}</span></button></div>

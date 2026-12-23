@@ -298,8 +298,8 @@ input:not([type='checkbox']):not([type='file']), select { min-height: 44px;  min
 
 /* The clinical record: tables for data, a patient bar that stays on top, and one block per row on a phone. */
 .emr { display: grid; gap: 14px; } .emr > * { min-width: 0; } .plist { display: none; } .link-btn { background: none; border: 0; padding: 8px 0; min-height: 44px; color: var(--teal); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-align: start; }
-@media (min-width: 1000px) { .emr:has(.plist) { grid-template-columns: 210px 1fr; align-items: start; } .plist { display: grid; position: sticky; top: 118px; } }
-.pbar { position: sticky; top: calc(62px + env(safe-area-inset-top)); z-index: 12; background: var(--card); border: 1px solid var(--line); border-inline-start: 6px solid var(--teal); border-radius: 14px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; box-shadow: 0 4px 14px #11241f1a; }
+@media (min-width: 1000px) { .emr:has(.plist) { grid-template-columns: 210px 1fr; align-items: start; } .plist { display: grid; position: sticky; top: calc(var(--bar, 106px) + 12px); } }
+.pbar { position: sticky; top: calc(var(--bar, 62px) + 4px); z-index: 12; background: var(--card); border: 1px solid var(--line); border-inline-start: 6px solid var(--teal); border-radius: 14px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; box-shadow: 0 4px 14px #11241f1a; }
 .pbar h1 { font-size: 1.25rem; } .pmain { min-width: 0; } .ph { width: 48px; height: 48px; border-radius: 12px; background: var(--mint); color: var(--mint-ink); display: grid; place-items: center; font-weight: 700; font-size: 1.4rem; flex: none; } .pfacts { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 @media (max-width: 699px) { .pbar { padding: 8px 10px; gap: 6px 10px; } .pbar .ph { display: none; } .pbar h1 { font-size: 1.1rem; } .pfacts > .muted { display: none; } }
 .pill.danger { background: var(--red); color: #fff; } .danger { color: var(--red); } .warn { display: block; color: var(--yel-ink); } .warn.danger { color: var(--red); }
