@@ -2,7 +2,7 @@ import { DEPTS } from './hospital'
 import { LEVELS, NODES, nodeOf } from './org'
 import { affiliationAt, BODIES, directorate, districtName, districtsOf, type Fac, govName, govOfDistrict, GOVS, isSample, kindOfType, seedPlaces } from './places'
 import { POSTS, postById, type Cls, type Post, type Tier } from './posts'
-import { REF } from './ref'
+import { REF, type Ref } from './ref'
 import { l, type L } from './rules'
 
 // Every person is worked out from one id: "post@place/department#number". The whole Ministry exists without storing a staff list.
@@ -12,16 +12,22 @@ import { l, type L } from './rules'
 const SITES = new Map<string, Fac>(seedPlaces(0).facs.map((f) => [f.id, f]))
 export const syncSites = (facs: Fac[]) => { for (const f of facs) SITES.set(f.id, f) }
 interface Site { id: string; name: L; gov: string; dist: string; body: string; unit: boolean; kind: string }
+/** Real facilities by id, built once for each loaded list. */
+let index: { of: Ref; at: Map<string, Site> } | null = null
+function real(): Map<string, Site> {
+  const r = REF.now
+  if (!r) return new Map()
+  if (index?.of !== r) index = { of: r, at: new Map(r.facs.map((x) => [x.id, { id: x.id, name: l(x.name, x.name), gov: x.gov, dist: x.district, body: x.body, unit: kindOfType(x.type) !== 'hospital', kind: x.type }])) }
+  return index.at
+}
 export function placeOf(id: string): Site {
   const f = SITES.get(id)
   if (f) return { id, name: f.name, gov: f.gov, dist: f.district, body: affiliationAt(f, Date.now()).body, unit: kindOfType(f.type) !== 'hospital', kind: f.type }
-  const r = REF.now?.facs.find((x) => x.id === id)
-  if (!r) return { id, name: l(id, id), gov: 'dma', dist: 'a1', body: 'curative', unit: false, kind: 'hospital' }
-  return { id, name: l(r.name, r.name), gov: r.gov, dist: r.district, body: r.body, unit: kindOfType(r.type) !== 'hospital', kind: r.type }
+  return real().get(id) ?? { id, name: l(id, id), gov: 'dma', dist: 'a1', body: 'curative', unit: false, kind: 'hospital' }
 }
 /** Which office a facility reports to: the directorate, the district, a secretariat of the Ministry or an authority. */
 const over = (body: string) => (body === 'curative' ? 'dir' : body === 'primary' || body === 'preventive' ? 'dist' : body === 'smc' ? 'n9' : body === 'mental' ? 'n10' : `b:${body}`)
-const sitesOf = (ok: (f: Site) => boolean): Site[] => [...[...SITES.keys()], ...(REF.now?.facs ?? []).map((x) => x.id)].map(placeOf).filter(ok)
+const sitesOf = (ok: (f: Site) => boolean): Site[] => [...[...SITES.keys()].map(placeOf), ...real().values()].filter(ok)
 /** Real places carry no names of people. */
 export const named = (place: string): boolean => { const [k, x] = place.split(':'); return k === 'gov' ? isSample(x) : k === 'ds' ? isSample(govOfDistrict(x)) : k === 'f' ? isSample(placeOf(x).gov) : true }
 export interface Person { id: string; post: Post; place: string; dept?: string; k: number }
