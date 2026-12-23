@@ -1,6 +1,8 @@
+import { facClaims } from './claims'
 import { allocate, CANDIDATES, freshWorkforce, movePlaced } from './workforce'
 import { count } from './count'
-import { reportProblems, seedReports, TYPES, typeOf } from './catalog'
+import { network } from './relations'
+import { reportProblems, TYPES, typeOf } from './catalog'
 import { firstBroken, sealAll } from './chain'
 import { isStop } from './controls'
 import { act, climb, start, type Tx } from './flow'
@@ -35,8 +37,8 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   reason: { try: l('رفض دون سبب', 'Refusing without a reason'), run: () => said(act(trust(buy(9000)), 'head', 'refuse', {}, [], T0)) },
   coi: { try: l('لجنة تقرر دون إقرار مصالح', 'A committee deciding with no declaration'), run: () => said(act(advance(trust(buy(9000)), 2, [], T0), 'tech', 'ok', {}, [], T0)) },
   deadline: { try: l('معاملة متوقفة بعد موعدها', 'A request left past its deadline'), run: () => { const r = climb(trust(buy(9000)), T0 + 9 * 86_400_000); return r.escalated ? r.trail.at(-1)!.what : null } },
-  report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems(seedReports(T0)[0], { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
-  verify: { try: l('مديرية تُغلق توجيهًا لنفسها', 'A directorate signing off its own work'), run: () => platform({ ...initial('both', T0), org: 'dirA' }, { t: 'directiveOp', id: 'dv1', org: 'dirA', op: 'ok' } as { t: string }, T0)?.stop?.msg ?? null },
+  report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems('primary', { reg: 11240, seen: 9310, ok: 5240 }, {}, { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
+  verify: { try: l('مديرية تُغلق توجيهًا لنفسها', 'A directorate signing off its own work'), run: () => network(initial('both', T0), { t: 'ordOp', id: 'ors2', body: 'dr-dma', op: 'ok', as: 'dr-dma' } as { t: string }, T0)?.stop?.msg ?? null },
   allergy: { try: l('أموكسيسيللين لمريض لديه حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', false, 'z', T0)) },
   pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', true, 'z', T0)) },
   kidney: { try: l('صبغة لمريض كُلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', false, 'z', T0)) },
@@ -52,7 +54,7 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   derived: { try: l('شهادة زواج دون تحاليل', 'A premarital certificate with no tests'), run: () => platform(initial('both', T0), { t: 'docIssue', pid: 'g1', doc: 'marriage' } as { t: string }, T0)?.stop?.msg ?? null },
   fair: { try: l('نقل طبيب إلى مكان دون سبب', 'Moving a doctor with no reason'), run: () => { const w = freshWorkforce(); return said(movePlaced({ ...w, status: 'proposed', placed: allocate(w.have) }, CANDIDATES[0].id, 'del', '')) } },
   audit: { try: l('البحث عن خطوة اعتماد أو صرف عند المراجعة الداخلية', 'Looking for any approval or payment given to internal audit'), run: () => (TYPES.some((x) => x.steps.some((y) => y.role === 'audit' && y.verb !== 'check')) ? null : l(`${count(TYPES.length, 'procedure').ar}: المراجعة تفحص فقط، ولا تعتمد ولا تصرف`, `${count(TYPES.length, 'procedure').en}: audit only examines; it never approves or pays`)) },
-  preauth: { try: l('مطالبة بخدمة تحتاج إلى موافقة مسبقة دون موافقة', 'Claiming a service that needed pre-authorization, without one'), run: () => { const s = initial('both', T0), b = { ...s.bills[4], id: 'B-1', item: 'mri', status: 'draft' as const }; return reduce({ ...s, bills: [b] }, { t: 'billSend', id: 'B-1' }, T0).stop?.msg ?? null } },
+  preauth: { try: l('مطالبة بخدمة تحتاج إلى موافقة مسبقة دون موافقة', 'Claiming a service that needed pre-authorization, without one'), run: () => { const s = initial('both', T0), b = { ...facClaims(s)[4], id: 'B-1', item: 'mri', status: 'draft' as const }; return reduce({ ...s, claims: [b] }, { t: 'billSend', id: 'B-1' }, T0).stop?.msg ?? null } },
   chain: { try: l('نتيجة لعينة لم يُسجَّل إرسالها', 'A result for a sample whose dispatch was never recorded'), run: () => go({ t: 'smStep', id: 'S-0997', k: 'result' }) },
   qualify: { try: l('علاوة بمؤهل لم يكتمل التحقق منه', 'An allowance on a qualification still being verified'), run: () => go({ t: 'hr', me: 'W-06' }, { t: 'hrAsk', kind: 'allow', qual: 'ql10' }, { t: 'hrRule', id: '@', ok: true }) },
   inplan: { try: l('موازنة لنشاط غير مرتبط بهدف', 'Budgeting an activity with no goal'), run: () => go({ t: 'actLine', id: 'ac10', amount: 5, source: 'state', as: 100 }) },

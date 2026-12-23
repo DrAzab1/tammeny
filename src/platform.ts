@@ -2,8 +2,8 @@ import { DOCS, docStatus, dueList, requestType } from './care'
 import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
 import { rightsDue } from './rights'
-import { REPORTS, reportProblems, typeOf, typesOf, type Directive } from './catalog'
-import { master, partiesOf } from './master'
+import { typeOf, typesOf } from './catalog'
+import { master } from './master'
 import { awayOf, usual } from './near'
 import { affiliationAt, facOf, gives, nearest } from './places'
 import { knownDx, needsReason } from './dx'
@@ -11,7 +11,6 @@ import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
 import { addAllergy, arrive, breakGlass, confirmOld, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
-import { badFiles, ORGS, type Attach } from './letters'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -28,19 +27,16 @@ export type PlatformAction =
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null }
   | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string }
-  | { t: 'reportSend'; id: string; values: Record<string, number>; why: string; files?: Attach[] } | { t: 'reportRule'; id: string; ok: boolean; note: string }
-  | { t: 'directiveNew'; text: string; to: string[] } | { t: 'directiveOp'; id: string; org: string; op: 'ack' | 'done' | 'ok' | 'back'; proof?: string }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
   | { t: 'flowSave'; type: string; steps: Step[] } | { t: 'flowSubmit'; type: string } | { t: 'flowReview'; type: string; ok: boolean; note: string } | { t: 'flowPublish'; type: string }
 export interface Platform {
   charts: Record<string, Chart>; dept: string; hospPid: string; person: number
-  tx: Tx[]; role: Role; tab: HubTab; sel: string | null; reports: import('./catalog').Report[]; directives: Directive[]
+  tx: Tx[]; role: Role; tab: HubTab; sel: string | null
   wf: Workforce; rights: string[]; me: string; meTab: MeTab; hospTab: HospTab; stop: Stop | null; blocked: { ts: number; control: string; who: L }[]
   /** Workflows each department has edited, reviewed or published. A type that is missing still uses the model's draft. */
   flows: Record<string, FlowDraft>
 }
-const DAY = 86_400_000
 export const chartOf = (s: { charts: Record<string, Chart> }, pid: string): Chart => s.charts[pid] ?? emptyChart()
 /** Built from the person and the document only, so replaying a step never changes it. A new issue gets the next number. */
 export function docCode(pid: string, doc: string, last?: string): string {
@@ -213,42 +209,6 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (!y || !holder(y)) return s
       const r = climb({ ...y, due: now - 1 }, now)
       return log({ ...s, seq, tx: s.tx.map((z) => (z.id === y.id ? r : z)) }, l('النظام', 'System'), l(`${y.no}: ${r.trail.at(-1)!.what.ar}`, `${y.no}: ${r.trail.at(-1)!.what.en}`))
-    }
-
-    case 'reportSend': {
-      const r = s.reports.find((y) => y.id === x.id), who = ORGS[s.org].name
-      if (!r || !['due', 'back'].includes(r.status)) return s
-      if (r.org !== s.org) return stopped(refuse('access', `هذا التقرير مسئولية ${ORGS[r.org].name.ar}`, `This report belongs to: ${ORGS[r.org].name.en}`), who)
-      const bad = reportProblems(r, x.values, x.why)
-      if (bad.length) return stopped(refuse('report', bad.map((b) => b.ar).join('. '), bad.map((b) => b.en).join('. ')), who)
-      const def = REPORTS.find((d) => d.id === r.def)!, file = badFiles(x.files ?? [], false, def.to)
-      if (file) return stopped(file, who)
-      return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: 'sent', values: x.values, why: x.why.trim() || undefined, files: x.files } : y)) }, who, l(`رفع تقرير: ${def.name.ar}`, `Report sent: ${def.name.en}`))
-    }
-    case 'reportRule': {
-      const r = s.reports.find((y) => y.id === x.id), def = REPORTS.find((d) => d.id === r?.def), who = ORGS[s.org].name
-      if (!r || !def || r.status !== 'sent') return s
-      if (def.to !== s.org) return stopped(refuse('access', `المراجعة لدى ${ORGS[def.to].name.ar}`, `The review is with: ${ORGS[def.to].name.en}`), who)
-      if (!x.ok && !x.note.trim()) return stopped(refuse('reason', 'اكتب الملاحظات التي تطلب تعديلها', 'Write the changes you advise'), who)
-      return log({ ...s, seq, stop: null, reports: s.reports.map((y) => (y === r ? { ...r, status: x.ok ? 'ok' : 'back', note: x.note.trim() || undefined } : y)) }, who, x.ok ? l(`قبول تقرير: ${def.name.ar}`, `Report accepted: ${def.name.en}`) : l(`إرجاع تقرير: ${x.note.trim()}`, `Report returned: ${x.note.trim()}`))
-    }
-    case 'directiveNew': {
-      const who = ORGS[s.org].name, text = x.text.trim(), to = x.to.filter((o) => partiesOf(s).includes(o) && o !== s.org)
-      if (s.org !== 'minister') return stopped(refuse('access', 'التوجيهات تصدر من مكتب الوزير فقط', "Directives come only from the minister's office"), who)
-      if (!text || !to.length) return stopped(refuse('reason', 'اكتب التوجيه واختر الجهات', 'Write the directive and choose who gets it'), who)
-      const no = `2026/${42 + s.directives.length - 1}`
-      return log({ ...s, seq, stop: null, directives: [{ id: `dv${seq}`, no, text: l(text, text), ts: now, due: now + 7 * DAY, to: Object.fromEntries(to.map((o) => [o, { st: 'new' as const }])) }, ...s.directives] }, who, l(`توجيه ${no} إلى ${count(to.length, 'party', true).ar}`, `Directive ${no} to ${count(to.length, 'party').en}`))
-    }
-    case 'directiveOp': {
-      const v = s.directives.find((y) => y.id === x.id), row = v?.to[x.org], who = ORGS[s.org].name
-      if (!v || !row) return s
-      const mine = x.op === 'ack' || x.op === 'done'
-      if (mine && s.org !== x.org) return stopped(refuse('access', `هذه الخطوة مسئولية ${ORGS[x.org].name.ar}`, `This step belongs to: ${ORGS[x.org].name.en}`), who)
-      if (!mine && s.org !== 'minister') return stopped(s.org === x.org ? refuse('verify', 'من نفّذ لا يُغلق لنفسه. التأكيد من مكتب الوزير', "You cannot sign off your own work. The minister's office confirms it") : refuse('access', 'التأكيد من مكتب الوزير فقط', "Only the minister's office confirms"), who)
-      if ((x.op === 'ack' && row.st !== 'new') || (x.op === 'done' && row.st !== 'ack') || (!mine && row.st !== 'done')) return s
-      if (x.op === 'done' && !x.proof?.trim()) return stopped(refuse('evidence', 'اكتب دليل التنفيذ', 'Describe the evidence that it was done'), who)
-      const st = x.op === 'back' ? 'ack' : x.op, said = { ack: l('استلام', 'received'), done: l('تم التنفيذ بدليل', 'done, with evidence'), ok: l('تأكيد التنفيذ', 'confirmed'), back: l('الدليل غير كافٍ', 'evidence not enough') }[x.op]
-      return log({ ...s, seq, stop: null, directives: s.directives.map((y) => (y === v ? { ...v, to: { ...v.to, [x.org]: { st, proof: x.op === 'done' ? x.proof!.trim() : row.proof } } } : y)) }, who, l(`توجيه ${v.no}: ${said.ar}`, `Directive ${v.no}: ${said.en}`))
     }
     default: return null
   }

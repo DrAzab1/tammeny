@@ -1,12 +1,15 @@
+import { capNow } from './accounts'
 import { Icon } from './Icon'
+import type { Attach } from './letters'
+import { FileField, FileList } from './screensMail'
 import { say } from './say'
 import { useState } from 'react'
 import { count } from './count'
 import { NODES } from './org'
-import { below, bodyOf, BODY_TYPES, dueOf, FIND_ST, FLOWS, lateRoll, liveItems, N as node, partsOf, REACH, reachOf, registry, REL_TYPES, relsOf, REQS, ROW_ST, totalOf, type BodyType, type Find, type Flow, type NetTab, type Order, type Reach, type Rel, type RelType, type Req, type ReqKind, type Review, type Row } from './relations'
+import { below, bodyOf, BODY_TYPES, defOf, dueOf, partsIn, problemsOf, readerOf, topOf, valuesOf, FIND_ST, FLOWS, lateRoll, liveItems, N as node, partsOf, REACH, reachOf, registry, REL_TYPES, relsOf, REQS, ROW_ST, totalOf, type BodyType, type Find, type Flow, type NetTab, type Order, type Reach, type Rel, type RelType, type Req, type ReqKind, type Review, type Roll, type Row } from './relations'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
-import { Btn, day, N, NOW, Pill, T, To, useApp, useT } from './ui'
+import { Btn, day, Kpi, N, NOW, Pill, T, To, useApp, useT } from './ui'
 
 type S = ReturnType<typeof useApp>['s']
 const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
@@ -48,8 +51,8 @@ function RowLine({ o, r, depth }: { o: Order; r: Row; depth: number }) {
         : r.st === 'done' ? <div className="row"><Btn kind="sm" x={l(`تحقق (${name(s, r.up).ar})`, `Verify (${name(s, r.up).en})`)} go={() => op('ok', r.up)} /><Btn kind="sm red" ar="أعده" en="Send back" go={() => op('back', r.up)} /></div> : null}</div>
     {kids.map((k) => <RowLine key={k.body} o={o} r={k} depth={depth + 1} />)}</>
 }
-function Orders() {
-  const { s, d } = useApp(), o = s.orders.find((x) => x.id === s.net.sel) ?? s.orders[0], [open, setOpen] = useState(false), [from, setFrom] = useState(node(79)), [text, setText] = useState(''), can = below(s, from, NOW), [to, setTo] = useState<string[]>([])
+export function Orders() {
+  const { s, d } = useApp(), o = s.orders.find((x) => x.id === s.net.sel) ?? s.orders[0], [open, setOpen] = useState(false), own = capNow(s)?.body ?? '', [from, setFrom] = useState(own && below(s, own, NOW).length ? own : node(79)), [text, setText] = useState(''), can = below(s, from, NOW), [to, setTo] = useState<string[]>([])
   const senders = NODES.filter((x) => below(s, node(x.n), NOW).length), top = o.rows.filter((r) => r.up === o.from), n = (st: string[]) => o.rows.filter((r) => st.includes(r.st)).length
   return <><div className="row">{s.orders.map((x) => <Btn key={x.id} kind="sm" x={l(x.no, x.no)} pressed={x.id === o.id && !open} go={() => { setOpen(false); d({ t: 'net', sel: x.id }) }} />)}<Btn kind="sm fill" ar="توجيه جديد" en="New directive" go={() => setOpen(true)} /></div>
     {open ? <div className="card"><Pick x={l('من', 'From')} v={from} set={(v) => { setFrom(v); setTo([]) }} opts={senders.map((x) => [node(x.n), x.name])} /><label className="field"><T ar="المطلوب" en="What is needed" /><input value={text} onChange={(e) => setText(e.target.value)} /></label><b className="small"><T ar="إلى" en="To" /></b><div className="row">{can.map((b) => <Btn key={b} kind="sm" x={name(s, b)} pressed={to.includes(b)} go={() => setTo(to.includes(b) ? to.filter((y) => y !== b) : [...to, b])} />)}</div><div className="row"><Btn kind="fill" ar="أرسل التوجيه" en="Send" go={() => { d({ t: 'ordNew', from, text, to }); if (text.trim() && to.length) setOpen(false) }} /><Btn kind="sm" ar="إلغاء" en="Cancel" go={() => setOpen(false)} /></div></div>
@@ -57,16 +60,25 @@ function Orders() {
 }
 
 // ---- Reports up ----
-function RollRow({ id, body, depth }: { id: string; body: string; depth: number }) {
-  const { s, d } = useApp(), r = s.rolls.find((x) => x.id === id)!, [open, setOpen] = useState(depth === 0 && body === 'dr-dma'), leaf = body.startsWith('f-'), [v, setV] = useState(''), total = totalOf(s, r, body, NOW), sent = r.sent[body], late = lateRoll(r, body, NOW), flag = r.flags[body], kids = leaf ? [] : partsOf(s, body, NOW)
-  return <><div className="tree-row" style={{ marginInlineStart: depth * 18 }}><div className="row between"><button type="button" className="btn sm" disabled={leaf} aria-expanded={open} onClick={() => setOpen(!open)}>{leaf ? '' : open ? '▾ ' : '▸ '}<T x={name(s, body)} /></button><span className="row"><b><N>{total.toLocaleString('en')}</N></b>{sent ? <Pill tone="green" x={l('وصل', 'Sent')} /> : late ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone="yellow" x={l(`قبل ${day(dueOf(r, body))}`, `By ${day(dueOf(r, body))}`)} />}</span></div>
+function RollRow({ r, body, depth, fill = false }: { r: Roll; body: string; depth: number; fill?: boolean }) {
+  const { s, d } = useApp(), def = defOf(r), leaf = body.startsWith('f-'), kids = leaf ? [] : partsIn(s, r, body, NOW), [open, setOpen] = useState(depth === 0 && body === 'dr-dma'), [v, setV] = useState<Record<string, string>>({}), [why, setWhy] = useState(''), [note, setNote] = useState(''), [files, setFiles] = useState<Attach[]>([])
+  const val = valuesOf(s, r, body, NOW), sent = r.sent[body], late = lateRoll(r, body, NOW), flag = r.flags[body], reader = readerOf(r, body), hand = def.fields.filter((f) => !f.auto), bad = leaf || sent ? [] : problemsOf(s, r, body, why, NOW), ready = !leaf && !sent && kids.every((k) => r.sent[k])
+  return <><div className="tree-row" style={{ marginInlineStart: depth * 18 }}><div className="row between"><button type="button" className="btn sm" disabled={leaf} aria-expanded={open} onClick={() => setOpen(!open)}>{leaf ? '' : open ? '▾ ' : '▸ '}<T x={name(s, body)} /></button>{leaf ? null : r.ok[body] ? <Pill tone="green" x={l('مقبول', 'Accepted')} /> : sent ? <Pill tone="blue" x={l('تحت المراجعة', 'In review')} /> : r.back[body] ? <Pill tone="red" x={l('مُعاد', 'Returned')} /> : late ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone="yellow" x={l(`قبل ${day(dueOf(r, body))}`, `By ${day(dueOf(r, body))}`)} />}</div>
+      <div className="row small">{def.fields.map((f) => <span key={f.id}><T x={f.name} />: <b><N>{val[f.id].toLocaleString('en')}</N></b></span>)}</div>
+      {r.back[body] ? <p className="small"><b><T x={say(r.back[body])} /></b></p> : null}{r.why[body] ? <p className="small muted"><T x={say(r.why[body])} /></p> : null}
       {flag ? <p className="small red-ink"><T ar={`المكتوب ${flag.said}، والمجموع ${flag.sum}`} en={`Written ${flag.said}, sum ${flag.sum}`} /></p> : null}
-      {leaf && open ? null : leaf ? <div className="row score"><input inputMode="numeric" aria-label="value" value={v} placeholder={String(total)} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} /><Btn kind="sm" ar="حدّث" en="Update" disabled={!v} go={() => { d({ t: 'rollSet', id, body, v: +v }); setV('') }} /></div> : sent ? null : <div className="row"><Btn kind="sm" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'rollSend', id, body })} /><Btn kind="sm" ar="محاكاة: إجمالي مكتوب باليد" en="Simulate: a hand-typed total" go={() => d({ t: 'rollSend', id, body, said: total + 120 })} /></div>}</div>
-    {open ? kids.map((k) => <RollRow key={k} id={id} body={k} depth={depth + 1} />) : null}</>
+      {leaf && hand.length ? <details><summary className="small"><b><T ar="حدّث الأرقام" en="Update the numbers" /></b></summary>{hand.map((f) => <div key={f.id} className="row score"><input inputMode="numeric" aria-label={f.name.en} value={v[f.id] ?? ''} placeholder={String(val[f.id])} onChange={(e) => setV({ ...v, [f.id]: e.target.value.replace(/\D/g, '') })} /><Btn kind="sm" x={l(`حدّث: ${f.name.ar}`, `Update: ${f.name.en}`)} disabled={!v[f.id]} go={() => { d({ t: 'rollSet', id: r.id, body, v: +v[f.id], field: f.id }); setV({ ...v, [f.id]: '' }) }} /></div>)}</details> : null}
+      {ready ? <>{bad.map((b, i) => <p key={i} className="small"><Icon n="warn" size={16} /> <T x={b} /></p>)}{bad.length ? <label className="field"><T ar="شرح أي فرق كبير" en="Explain any big change" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}<FileField xs={files} set={setFiles} to={def.to} /></> : null}
+      {!leaf && !sent ? <div className="row"><Btn kind={fill ? "sm fill" : "sm"} ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'rollSend', id: r.id, body, why, files })} /><Btn kind="sm" ar="محاكاة: إجمالي مكتوب باليد" en="Simulate: a hand-typed total" go={() => d({ t: 'rollSend', id: r.id, body, said: val[def.fields[0].id] + 120 })} /></div> : null}
+      {!leaf && sent && !r.ok[body] ? <><FileList xs={r.files[body] ?? []} /><div className="row"><Btn kind="sm" x={l(`اقبل (${name(s, reader).ar})`, `Accept (${name(s, reader).en})`)} go={() => d({ t: 'rollRule', id: r.id, body, ok: true, note: '', as: reader })} /></div><details><summary className="small"><b><T ar="أعد التقرير" en="Return the report" /></b></summary><div className="row"><input className="grow" aria-label="note" placeholder={s.lang === 'en' ? 'What to change' : 'المطلوب تعديله'} value={note} onChange={(e) => setNote(e.target.value)} /><Btn kind="sm red" ar="أعده" en="Return" go={() => d({ t: 'rollRule', id: r.id, body, ok: false, note, as: reader })} /></div></details></> : null}</div>
+    {open ? kids.map((k) => <RollRow key={k} r={r} body={k} depth={depth + 1} />) : null}</>
 }
-function Reports() {
-  const { s } = useApp(), r = s.rolls[0], tops = partsOf(s, node(3), NOW)
-  return <div className="card" data-focus><div className="row between"><h2><T x={r.name} /></h2><b className="num">{tops.reduce((n, b) => n + totalOf(s, r, b, NOW), 0).toLocaleString('en')}</b></div>{tops.map((b) => <RollRow key={b} id={r.id} body={b} depth={0} />)}</div>
+export function Reports() {
+  const { s, d } = useApp(), r = s.rolls.find((x) => x.id === s.net.sel) ?? s.rolls[0], def = defOf(r), tops = partsIn(s, r, topOf(r), NOW)
+  return <><div className="row">{s.rolls.map((x) => <Btn key={x.id} kind="sm" x={defOf(x).name} pressed={x.id === r.id} go={() => d({ t: 'net', sel: x.id })} />)}</div>
+    <div className="card" data-focus><h2><T x={def.name} /></h2><p className="small muted"><T x={def.every} /> · <T ar="إلى" en="To" /> <T x={name(s, topOf(r))} /></p><div className="grid">{def.fields.map((f) => <Kpi key={f.id} x={f.name} v={tops.reduce((n, b) => n + totalOf(s, r, b, NOW, f.id), 0).toLocaleString('en')} />)}</div>
+      {def.fields.some((f) => f.auto) ? <p className="small"><Pill x={l('من الخدمة مباشرة', 'Straight from the service')} /> {def.fields.filter((f) => f.auto).map((f, i) => <span key={f.id}>{i ? ' · ' : ''}<T x={f.name} /></span>)}</p> : null}
+      {tops.map((b, i) => <RollRow fill={!i} key={r.id + b} r={r} body={b} depth={0} />)}</div></>
 }
 
 // ---- Requests between bodies ----

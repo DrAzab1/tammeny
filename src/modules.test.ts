@@ -1,3 +1,4 @@
+import { facClaims } from './claims'
 import { isOpenOrder, ITEMS } from './hospital'
 import { JOBS_ALL } from './roles'
 import { resolve, STORIES } from './stories'
@@ -47,30 +48,30 @@ describe('insurance before the service', () => {
 
 describe('the claim that builds itself', () => {
   it('appears when the service is finished, with everything the record holds', () => {
-    const s = run(fresh(), { t: 'hosp', dept: 'unit', pid: 'p2' }, { t: 'order', item: 'xray', why: 'سعال مستمر', dx: 'J18' }, { t: 'hosp', dept: 'rad' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'result' }), b = s.bills[0]
+    const s = run(fresh(), { t: 'hosp', dept: 'unit', pid: 'p2' }, { t: 'order', item: 'xray', why: 'سعال مستمر', dx: 'J18' }, { t: 'hosp', dept: 'rad' }, { t: 'orderOp', id: '@', op: 'accept' }, { t: 'orderOp', id: '@', op: 'result' }), b = facClaims(s)[0]
     expect(b).toMatchObject({ pid: 'p2', item: 'xray', dx: 'J18', why: 'سعال مستمر', status: 'draft' })
     expect(billGaps(s, b)).toEqual([])
-    expect(s.bills).toHaveLength(fresh().bills.length + 1)
+    expect(facClaims(s)).toHaveLength(facClaims(fresh()).length + 1)
   })
   it('lists every gap in plain words, each with its field, and none is sent until they are fixed', () => {
-    const s = fresh(), b = s.bills.find((x) => x.id === 'B-2040')!
+    const s = fresh(), b = facClaims(s).find((x) => x.id === 'B-2040')!
     expect(billGaps(s, b).map((g) => g.field)).toEqual(['why', 'face'])
     expect(run(s, { t: 'billSend', id: b.id }).stop).toBeTruthy()
     const ok = run(s, { t: 'billFix', id: b.id, field: 'why', v: 'متابعة نمو الجنين' }, { t: 'billFix', id: b.id, field: 'face' }, { t: 'billSend', id: b.id })
     expect(ok.stop).toBeNull()
-    expect(ok.bills.find((x) => x.id === b.id)!.status).toBe('sent')
+    expect(facClaims(ok).find((x) => x.id === b.id)!.status).toBe('sent')
   })
   it("Control: a service that needed pre-authorization is not billed without one, or with another service's", () => {
-    const s = fresh(), b = { ...s.bills[4], id: 'B-1', pid: 'p2', item: 'mri', status: 'draft' as const }
-    expect(run({ ...s, bills: [b] }, { t: 'billSend', id: 'B-1' }).stop?.control).toBe('preauth')
-    const got = run({ ...s, bills: [b] }, { t: 'hub', role: 'hospital' }, { t: 'preAsk', pid: 'p2', item: 'cataract', dx: 'H25', why: 'ضعف نظر' }, { t: 'hub', role: 'insurer' }, { t: 'preRule', id: '@', ok: true }, { t: 'hub', role: 'hospital' })
-    expect(run({ ...got, bills: [{ ...b, pre: preOf(got, 'p2', 'cataract')!.id }] }, { t: 'billSend', id: 'B-1' }).stop?.msg.ar).toContain('خدمة أخرى')
+    const s = fresh(), b = { ...facClaims(s)[4], id: 'B-1', pid: 'p2', item: 'mri', status: 'draft' as const }
+    expect(run({ ...s, claims: [b] }, { t: 'billSend', id: 'B-1' }).stop?.control).toBe('preauth')
+    const got = run({ ...s, claims: [b] }, { t: 'hub', role: 'hospital' }, { t: 'preAsk', pid: 'p2', item: 'cataract', dx: 'H25', why: 'ضعف نظر' }, { t: 'hub', role: 'insurer' }, { t: 'preRule', id: '@', ok: true }, { t: 'hub', role: 'hospital' })
+    expect(run({ ...got, claims: [{ ...b, pre: preOf(got, 'p2', 'cataract')!.id }] }, { t: 'billSend', id: 'B-1' }).stop?.msg.ar).toContain('خدمة أخرى')
   })
   it('a refused claim returns with its reason, what to fix and a date; whoever sends never decides', () => {
     let s = run(fresh(), { t: 'hub', role: 'insurer' })
     expect(run(s, { t: 'billRule', id: 'B-2037', ok: false }).stop?.control).toBe('reason')
     s = run(s, { t: 'billRule', id: 'B-2037', ok: false, why: 'why' })
-    expect(s.bills.find((x) => x.id === 'B-2037')).toMatchObject({ status: 'back', refusal: 'why', due: T0 + 14 * DAY })
+    expect(facClaims(s).find((x) => x.id === 'B-2037')).toMatchObject({ status: 'back', refusal: 'why', due: T0 + 14 * DAY })
     expect(run(s, { t: 'billSend', id: 'B-2037' }).stop?.control).toBe('sod')
     const h = run(s, { t: 'hub', role: 'hospital' })
     expect(reduce(h, { t: 'billSend', id: 'B-2037' }, T0 + 15 * DAY).stop?.control).toBe('deadline')
@@ -95,7 +96,7 @@ describe('diagnosis and medical reason', () => {
 describe('results are counted, not typed', () => {
   it('moves when a claim is paid', () => {
     const s = fresh(), a = firstTime(s)
-    expect(a.n).toBe(s.bills.filter((b) => b.status === 'paid' || b.status === 'back').length)
+    expect(a.n).toBe(facClaims(s).filter((b) => b.status === 'pay' || b.status === 'back').length)
     expect(topRefusals(s)[0].v).toBe(2)
     const b = firstTime(run(s, { t: 'hub', role: 'insurer' }, { t: 'billRule', id: 'B-2037', ok: true }))
     expect([b.ok, b.n]).toEqual([a.ok + 1, a.n + 1])
@@ -142,7 +143,7 @@ describe('referrals and samples', () => {
     expect(run(s, { t: 'refBook', pid: 'p2', slot: 'k1', dx: 'I10', why: 'x' }).stop?.control).toBe('dup')
     const late = reduce(s, { t: 'nav', to: 'refer' }, r.at + 3 * 3_600_000)
     expect(late.refs[0].status).toBe('missed')
-    expect(late.log.at(-1)!.what.ar).toContain('وحدة النور')
+    expect(late.log.some((x) => x.what.ar.includes('وحدة النور'))).toBe(true)
     expect(run(s, { t: 'refArrive', id: r.id }).refs[0].status).toBe('arrived')
   })
   it('Control: a sample with a missing step is flagged and gives no result', () => {
@@ -260,7 +261,8 @@ describe('bodies and relations', () => {
   it('a relation opens what is live on it', () => {
     const s = fresh(), at = (id: string) => liveItems(s, relations(s).find((x) => x.id === id)!, T0)
     expect(at('cd1')).toHaveLength(2)
-    expect(at('te-2-dma').map((x) => x.tab)).toEqual(['orders', 'reports'])
+    expect(at('te-2-dma').map((x) => x.tab)).toEqual(['orders'])
+    expect(at('te-3-dma').map((x) => x.sel)).toEqual(['rl1', 'rl2', 'rl3'])
     expect(at('ov2')[0].late).toBe(true)
   })
   it('directives follow the technical chain; Control: whoever implements does not verify', () => {
@@ -288,6 +290,14 @@ describe('bodies and relations', () => {
     expect(ok.rolls[0].sent['ds-a1']).toBe(T0)
     expect(ok.rolls[0].flags['ds-a1']).toBeUndefined()
     expect(run(s, { t: 'rollSend', id: 'rl1', body: 'dr-dma' }).stop?.control).toBe('report')
+  })
+  it('one report model: the platform fills its own figures, and the level above accepts or returns', () => {
+    const s = fresh(), rule = (st: State, as: string, ok = true, note = ''): State => run(st, { t: 'rollRule', id: 'rl2', body: 'dr-dma', ok, note, as }), sent = run(s, { t: 'rollSend', id: 'rl2', body: 'dr-dma' })
+    expect(run(s, { t: 'rollSet', id: 'rl2', body: 'f-tun', field: 'ok', v: 1 }).stop?.control).toBe('report')
+    expect(sent.rolls[1].sent['dr-dma']).toBe(T0); expect(rule(sent, 'dr-dma').stop?.control).toBe('verify'); expect(rule(sent, 'n1').stop?.control).toBe('access'); expect(rule(sent, 'n3', false).stop?.control).toBe('reason')
+    expect(rule(sent, 'n3').rolls[1].ok['dr-dma']).toBe(T0); const back = rule(sent, 'n3', false, 'راجع المنطقة 5'); expect([back.rolls[1].sent['dr-dma'], back.rolls[1].back['dr-dma']]).toEqual([undefined, 'راجع المنطقة 5'])
+    const y = run(s, { t: 'rollSet', id: 'rl3', body: 'f-mal', field: 'out', v: 60 }); expect(run(y, { t: 'rollSend', id: 'rl3', body: 'ds-a1' }).stop?.control).toBe('report'); expect(run(y, { t: 'rollSend', id: 'rl3', body: 'ds-a1', why: 'تأخر التوريد' }).stop).toBeNull()
+    expect(below(s, 'n6', T0)).toEqual(['dr-dma', 'dr-dmb'])
   })
   it('two directorates deal directly, and the one that asked does not answer', () => {
     const s = fresh()

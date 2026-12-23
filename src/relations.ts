@@ -1,4 +1,7 @@
 import type { IconName } from './Icon'
+import { areaSum } from './areas'
+import { REPORTS, reportProblems } from './catalog'
+import { badFiles, placeOfParty, type Attach } from './letters'
 import { say } from './say'
 import type { Stop } from './controls'
 import { count } from './count'
@@ -28,7 +31,9 @@ export type RowSt = 'new' | 'ack' | 'given' | 'done' | 'ok'
 export const ROW_ST: Record<RowSt, [string, L]> = { new: ['yellow', l('لم يؤكد الاستلام', 'Not acknowledged')], ack: ['blue', l('تم الاستلام', 'Acknowledged')], given: ['blue', l('كُلّف به', 'Assigned')], done: ['yellow', l('ينتظر التحقق', 'To be verified')], ok: ['green', l('تم التحقق', 'Verified')] }
 export interface Row { body: string; up: string; st: RowSt; proof?: string; ts: number }
 export interface Order { id: string; no: string; from: string; text: L; ts: number; due: number; rows: Row[] }
-export interface Roll { id: string; name: L; ends: number; vals: Record<string, number>; sent: Record<string, number>; flags: Record<string, { said: number; sum: number }> }
+/** One reporting model: facilities enter or the platform fills, each level adds up its parts, and the level above accepts or returns. */
+type By<T> = Record<string, T>
+export interface Roll { id: string; def: string; ends: number; only: string[]; vals: By<By<number>>; last: By<By<number>>; sent: By<number>; ok: By<number>; back: By<string>; why: By<string>; files: By<Attach[]>; flags: By<{ said: number; sum: number }> }
 export type ReqKind = 'transfer' | 'loan' | 'share' | 'short' | 'supply' | 'visit' | 'plan' | 'money' | 'lend'
 export interface Req { id: string; no: string; kind: ReqKind; from: string; to: string; text: string; ts: number; due: number; hold: string; since: number; st: 'open' | 'done' | 'refused'; trail: { ts: number; who: L; what: L }[] }
 export interface Find { id: string; text: string; ts: number; plan?: { act: string; owner: string; due: number }; proof?: string; st: 'open' | 'plan' | 'fixed' | 'closed' }
@@ -38,7 +43,8 @@ export type NetTab = 'map' | 'orders' | 'reports' | 'reqs' | 'reviews' | 'edit'
 export interface NetState { ext: Body[]; rels: Rel[]; orders: Order[]; rolls: Roll[]; reqs: Req[]; reviews: Review[]; net: { tab: NetTab; body: string; rel: string | null; sel: string | null } }
 export type NetAction = { t: 'net'; tab?: NetTab; body?: string; rel?: string | null; sel?: string | null }
   | { t: 'ordNew'; from: string; text: string; to: string[] } | { t: 'ordOp'; id: string; body: string; op: 'ack' | 'give' | 'done' | 'ok' | 'back'; as: string; proof?: string }
-  | { t: 'rollSet'; id: string; body: string; v: number } | { t: 'rollSend'; id: string; body: string; said?: number }
+  | { t: 'rollSet'; id: string; body: string; v: number; field?: string } | { t: 'rollSend'; id: string; body: string; said?: number; why?: string; files?: Attach[] }
+  | { t: 'rollRule'; id: string; body: string; ok: boolean; note: string; as: string }
   | { t: 'reqNew'; kind: ReqKind; from: string; to: string; text: string } | { t: 'reqOp'; id: string; op: 'ask' | 'reply' | 'done' | 'refuse'; as: string; text: string }
   | { t: 'revNew'; by: string; dept: string; title: string } | { t: 'revDoc'; id: string; name: string } | { t: 'revGive'; id: string; doc: string; text: string }
   | { t: 'revFind'; id: string; text: string } | { t: 'revPlan'; id: string; find: string; act: string; owner: string; days: number } | { t: 'revFix'; id: string; find: string; proof: string } | { t: 'revClose'; id: string; find: string; as: string }
@@ -69,6 +75,7 @@ export const relsOf = (s: State, body: string, now: number, past = false) => rel
 export const parents = (s: State, body: string, type: RelType, now: number) => relations(s).filter((r) => r.b === body && r.type === type && live(r, now)).map((r) => r.a)
 /** Who a body may send a directive to: whoever it, or the sector above it, supervises technically. */
 export function below(s: State, body: string, now: number): string[] {
+  if (body === N(6)) return SAMPLE_GOVS.map((g) => `dr-${g.id}`)
   const up = new Set([body])
   let n = NODES.find((x) => N(x.n) === body)
   while (n?.parent) { up.add(N(n.parent)); n = nodeOf(n.parent) }
@@ -78,7 +85,17 @@ export function below(s: State, body: string, now: number): string[] {
 export const partsOf = (s: State, body: string, now: number) => below(s, body, now).filter((b) => b.startsWith('f-') || s.facs.some((f) => `ds-${f.district}` === b || `dr-${f.gov}` === b))
 
 // ---- Reports that add themselves up ----
-export const totalOf = (s: State, r: Roll, body: string, now: number): number => (body.startsWith('f-') ? r.vals[body] ?? 0 : partsOf(s, body, now).reduce((n, b) => n + totalOf(s, r, b, now), 0))
+export const defOf = (r: Roll) => REPORTS.find((d) => d.id === r.def)!
+export const topOf = (r: Roll) => placeOfParty(defOf(r).to)!
+/** The parts of a body that owe this report. */
+export const partsIn = (s: State, r: Roll, body: string, now: number): string[] => partsOf(s, body, now).filter((b) => (b.startsWith('f-') ? r.only.includes(b) : partsIn(s, r, b, now).length > 0))
+/** A figure the platform already holds is read from its own records. It is never typed a second time. */
+const atFac = (s: State, r: Roll, body: string, field: string): number => (r.def === 'primary' ? areaSum(s, field as 'reg' | 'seen' | 'ok', { fac: body.slice(2) }) : r.vals[body]?.[field] ?? 0)
+export const totalOf = (s: State, r: Roll, body: string, now: number, field = defOf(r).fields[0].id): number => (body.startsWith('f-') ? atFac(s, r, body, field) : partsIn(s, r, body, now).reduce((n, b) => n + totalOf(s, r, b, now, field), 0))
+export const valuesOf = (s: State, r: Roll, body: string, now: number): Record<string, number> => Object.fromEntries(defOf(r).fields.map((f) => [f.id, totalOf(s, r, body, now, f.id)]))
+export const problemsOf = (s: State, r: Roll, body: string, why: string, now: number): L[] => { const v = valuesOf(s, r, body, now); return reportProblems(r.def, v, r.last[body] ?? {}, v, why) }
+/** Who accepts or returns it: the level above. */
+export const readerOf = (r: Roll, body: string): string => (body.startsWith('ds-') ? `dr-${DISTRICTS.find((d) => `ds-${d.id}` === body)!.gov}` : topOf(r))
 /** Each level has two more days than the one below it. */
 export const dueOf = (r: Roll, body: string) => r.ends + (body.startsWith('f-') ? 2 : body.startsWith('ds-') ? 4 : 6) * DAY
 export const lateRoll = (r: Roll, body: string, now: number) => !r.sent[body] && dueOf(r, body) < now
@@ -98,7 +115,7 @@ export function liveItems(s: State, r: Rel, now: number): Item[] {
   if (r.type === 'technical') {
     const above = (id: string) => { if (id === r.a) return true; let n = NODES.find((x) => N(x.n) === id); while (n?.parent) { if (N(n.parent) === r.a) return true; n = nodeOf(n.parent) } return false }
     for (const o of s.orders) for (const w of o.rows) if (w.body === r.b && above(w.up) && w.st !== 'ok') out.push({ x: l(`توجيه ${o.no}: ${ROW_ST[w.st][1].ar}`, `Directive ${o.no}: ${ROW_ST[w.st][1].en}`), late: o.due < now, tab: 'orders', sel: o.id })
-    if (partsOf(s, r.a, now).includes(r.b)) for (const p of s.rolls) if (!p.sent[r.b]) out.push({ x: l(`تقرير مستحق: ${p.name.ar}`, `Report due: ${p.name.en}`), late: lateRoll(p, r.b, now), tab: 'reports', sel: p.id })
+    for (const p of s.rolls) if (!p.sent[r.b] && (topOf(p) === r.a || !r.a.startsWith('n')) && partsIn(s, p, r.a, now).includes(r.b)) out.push({ x: l(`تقرير مستحق: ${defOf(p).name.ar}`, `Report due: ${defOf(p).name.en}`), late: lateRoll(p, r.b, now), tab: 'reports', sel: p.id })
   }
   if (r.type === 'oversight') for (const v of s.reviews) if (v.by === r.a && v.dept === r.b && (v.finds.some((f) => f.st !== 'closed') || v.docs.some((d) => !d.given))) out.push({ x: l(`مراجعة ${v.no}`, `Review ${v.no}`), late: v.docs.some((d) => !d.given && d.due < now), tab: 'reviews', sel: v.id })
   return out
@@ -112,7 +129,7 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const text = x.text.trim(), can = below(s, x.from, now), to = x.to.filter((b) => can.includes(b)), who = name(x.from)
       if (x.to.length !== to.length) return stopped(no('access', 'إحدى الجهات لا تتبعك فنيًا. اختر من القائمة.', 'You do not supervise one of these. Choose from the list.'), who)
       if (!text || !to.length) return stopped(no('reason', 'اكتب التوجيه واختر جهة واحدة على الأقل', 'Write the directive and choose at least one body'), who)
-      const o: Order = { id: `or${s.seq + 1}`, no: `D-${21 + s.orders.length}`, from: x.from, text: l(text, text), ts: now, due: now + 7 * DAY, rows: to.map((body) => ({ body, up: x.from, st: 'new', ts: now })) }
+      const o: Order = { id: `or${s.seq + 1}`, no: `D-${20 + s.orders.length}`, from: x.from, text: l(text, text), ts: now, due: now + 7 * DAY, rows: to.map((body) => ({ body, up: x.from, st: 'new', ts: now })) }
       return did({ ...s, net: { ...s.net, tab: 'orders', sel: o.id } }, now, who, `توجيه ${o.no} إلى ${count(to.length, 'party', true).ar}`, `Directive ${o.no} to ${count(to.length, 'party').en}`, { orders: [o, ...s.orders] })
     }
     case 'ordOp': {
@@ -141,18 +158,36 @@ export function network(s: State, a: { t: string }, now: number): State | null {
     case 'rollSet': {
       const r = s.rolls.find((y) => y.id === x.id), who = name(x.body)
       if (!r || !x.body.startsWith('f-')) return s
+      const f = defOf(r).fields.find((y) => y.id === (x.field ?? defOf(r).fields[0].id))!, title = defOf(r).name
+      if (f.auto) return stopped(no('report', `"${f.name.ar}" من المنصة ولا تُعدَّل`, `"${f.name.en}" comes from the platform and cannot be changed`), who)
       if (!Number.isInteger(x.v) || x.v < 0) return stopped(no('report', 'الرقم عدد صحيح لا يقل عن صفر', 'The number is a whole number, zero or more'), who)
-      return did(s, now, who, `${r.name.ar}: ${x.v}`, `${r.name.en}: ${x.v}`, { rolls: swap(s.rolls, r.id, { vals: { ...r.vals, [x.body]: x.v }, sent: { ...r.sent, [x.body]: now } }) })
+      return did(s, now, who, `${title.ar}، ${f.name.ar}: ${x.v}`, `${title.en}, ${f.name.en}: ${x.v}`, { rolls: swap(s.rolls, r.id, { vals: { ...r.vals, [x.body]: { ...r.vals[x.body], [f.id]: x.v } }, sent: { ...r.sent, [x.body]: now } }) })
     }
     case 'rollSend': {
       const r = s.rolls.find((y) => y.id === x.id), who = name(x.body)
-      if (!r) return s
-      const sum = totalOf(s, r, x.body, now), wait = partsOf(s, x.body, now).filter((b) => !r.sent[b])
+      if (!r || r.sent[x.body]) return s
+      const def = defOf(r), sum = totalOf(s, r, x.body, now), wait = partsIn(s, r, x.body, now).filter((b) => !r.sent[b]), why = x.why?.trim() ?? ''
       if (x.said !== undefined && x.said !== sum) return halt({ ...s, rolls: swap(s.rolls, r.id, { flags: { ...r.flags, [x.body]: { said: x.said, sum } } }) }, now, who, no('report', `مجموع الأجزاء ${sum}، والمكتوب ${x.said}. أرسل المحسوب.`, `The parts add up to ${sum}, not ${x.said}. Send that.`))
       if (wait.length) return stopped(no('report', `لم يصل رقم ${name(wait[0]).ar}. اطلبه أولًا.`, `The number from ${name(wait[0]).en} has not arrived. Ask for it first.`), who)
-      const flags = { ...r.flags }
-      delete flags[x.body]
-      return did(s, now, who, `رفع ${r.name.ar}: ${sum}`, `${r.name.en} sent up: ${sum}`, { rolls: swap(s.rolls, r.id, { sent: { ...r.sent, [x.body]: now }, flags }) })
+      const bad = problemsOf(s, r, x.body, why, now)
+      if (bad.length) return stopped(no('report', bad.map((b) => b.ar).join('. '), bad.map((b) => b.en).join('. ')), who)
+      const file = badFiles(x.files ?? [], false, def.to)
+      if (file) return stopped(file, who)
+      const flags = { ...r.flags }, back = { ...r.back }
+      delete flags[x.body]; delete back[x.body]
+      return did(s, now, who, `رفع ${def.name.ar}: ${sum}`, `${def.name.en} sent up: ${sum}`, { rolls: swap(s.rolls, r.id, { sent: { ...r.sent, [x.body]: now }, flags, back, why: why ? { ...r.why, [x.body]: why } : r.why, files: x.files?.length ? { ...r.files, [x.body]: x.files } : r.files }) })
+    }
+    case 'rollRule': {
+      const r = s.rolls.find((y) => y.id === x.id), who = name(x.as)
+      if (!r || !r.sent[x.body] || r.ok[x.body] || x.body.startsWith('f-')) return s
+      const reader = readerOf(r, x.body), title = defOf(r).name, note = x.note.trim()
+      if (x.as === x.body) return stopped(no('verify', `من أعد التقرير لا يقبله. القبول لدى ${name(reader).ar}.`, `Whoever sent the report does not accept it. ${name(reader).en} does.`), who)
+      if (x.as !== reader) return stopped(no('access', `المراجعة لدى ${name(reader).ar}`, `The review is with: ${name(reader).en}`), who)
+      if (x.ok) return did(s, now, who, `قبول ${title.ar} من ${name(x.body).ar}`, `${title.en} from ${name(x.body).en} accepted`, { rolls: swap(s.rolls, r.id, { ok: { ...r.ok, [x.body]: now } }) })
+      if (!note) return stopped(no('reason', 'اكتب الملاحظات التي تطلب تعديلها', 'Write the changes you advise'), who)
+      const sent = { ...r.sent }
+      delete sent[x.body]
+      return did(s, now, who, `إعادة ${title.ar} إلى ${name(x.body).ar}: ${note}`, `${title.en} returned to ${name(x.body).en}: ${say(note).en}`, { rolls: swap(s.rolls, r.id, { sent, back: { ...r.back, [x.body]: note } }) })
     }
     case 'reqNew': {
       const k = REQS[x.kind], who = name(x.from), text = x.text.trim()
@@ -221,7 +256,8 @@ export function seedNet(now: number): NetState {
   const e = (id: string, type: BodyType, ar: string, en: string): Body => ({ id, type, name: l(ar, en) })
   const q = (no: number, kind: ReqKind, from: string, to: string, text: string, days: number, p: Partial<Req> = {}): Req => ({ id: `rqs${no}`, no: `R-${no}`, kind, from, to, text, ts: ago(days), due: ago(days) + REQS[kind].days * DAY, hold: to, since: ago(days), st: 'open', trail: [{ ts: ago(days), who: l('مقدم الطلب', 'Requester'), what: l('أرسل الطلب', 'Sent the request') }], ...p })
   const w = (body: string, up: string, st: RowSt, days: number, proof?: string): Row => ({ body, up, st, ts: ago(days), proof })
-  const vals: Record<string, number> = { 'f-min': 5120, 'f-mal': 3860, 'f-tun': 940, 'f-ash': 1015, 'f-mlo': 310, 'f-del': 720, 'f-dei': 1480, 'f-pss': 4100, 'f-psu': 1130, 'f-a': 6900, 'f-b': 3300, 'f-c': 1250, 'f-ax1': 2800 }
+  const sent = (d: number, ...xs: string[]) => Object.fromEntries(xs.map((x) => [x, ago(d)]))
+  const roll = (id: string, def: string, ends: number, fields: string[], rows: Record<string, number[]>, p: Partial<Roll>): Roll => { const only = Object.keys(rows).map((k) => `f-${k}`); return { id, def, ends: now + ends * DAY, only, vals: Object.fromEntries(Object.entries(rows).map(([k, v]) => [`f-${k}`, Object.fromEntries(v.map((y, i) => [fields[i], y]))])), last: {}, ok: {}, back: {}, why: {}, files: {}, flags: {}, ...p, sent: { ...sent(1, ...only), ...p.sent } } }
   return {
     ext: [e('x-ins', 'authority', 'هيئة التأمين الصحي الشامل', 'Universal Health Insurance Authority'), e('x-acc', 'authority', 'هيئة الاعتماد والرقابة الصحية', 'Accreditation and oversight authority'), e('x-drug', 'authority', 'هيئة الدواء', 'Drug authority'), e('x-proc', 'authority', 'هيئة الشراء الموحد', 'Unified procurement authority'),
       e('x-fin', 'state', 'المالية', 'Finance'), e('x-plan', 'state', 'التخطيط والتعاون الدولي', 'Planning and international cooperation'), e('x-local', 'state', 'الإدارة المحلية (المحافظة)', 'Local administration (governorate)'), e('x-adm', 'oversight', 'الرقابة الإدارية', 'Administrative control'), e('x-aud', 'oversight', 'المحاسبات', 'Central auditing'),
@@ -235,8 +271,16 @@ export function seedNet(now: number): NetState {
     ],
     orders: [{ id: 'ors1', no: 'D-21', from: N(79), text: l('مراجعة مخزون مستلزمات مكافحة العدوى', 'Check infection control supplies'), ts: ago(5), due: now + 2 * DAY, rows: [
       w('dr-dma', N(79), 'given', 4), w('dr-dmb', N(79), 'done', 1, 'محضر جرد 12'), w('ds-b1', 'dr-dmb', 'ok', 2, 'محضر جرد 2'), w('ds-a3', 'dr-dma', 'ack', 3), w('ds-a1', 'dr-dma', 'given', 3), w('ds-a2', 'dr-dma', 'new', 4),
-      w('f-mal', 'ds-a1', 'done', 1, 'صورة الجرد وتوقيع المخزن'), w('f-tun', 'ds-a1', 'ok', 2, 'محضر جرد 3'), w('f-ash', 'ds-a1', 'ack', 2), w('f-mlo', 'ds-a1', 'ok', 2, 'محضر جرد 5')] }],
-    rolls: [{ id: 'rl1', name: l('الزيارات الشهرية', 'Monthly visits'), ends: ago(5), flags: {}, vals, sent: { ...Object.fromEntries(Object.keys(vals).map((k) => [k, ago(4)])), 'ds-a3': ago(2), 'ds-b1': ago(2), 'ds-b2': ago(2), 'dr-dmb': ago(1) } }],
+      w('f-mal', 'ds-a1', 'done', 1, 'صورة الجرد وتوقيع المخزن'), w('f-tun', 'ds-a1', 'ok', 2, 'محضر جرد 3'), w('f-ash', 'ds-a1', 'ack', 2), w('f-mlo', 'ds-a1', 'ok', 2, 'محضر جرد 5')] },
+      { id: 'ors2', no: 'D-20', from: N(6), text: l('مراجعة أرصدة أدوية الطوارئ في كل المستشفيات', 'Check emergency medicine stock in every hospital'), ts: ago(5), due: now + 2 * DAY, rows: [
+        w('dr-dma', N(6), 'done', 1, 'محضر جرد 14 مستشفى'), w('dr-dmb', N(6), 'given', 4), w('ds-a1', 'dr-dma', 'ok', 2, 'محضر جرد 2'), w('ds-a2', 'dr-dma', 'ok', 2, 'محضر جرد 3'), w('ds-a3', 'dr-dma', 'ok', 2, 'محضر جرد 5'), w('ds-b1', 'dr-dmb', 'ack', 3), w('ds-b2', 'dr-dmb', 'new', 4)] }],
+    rolls: [
+      roll('rl1', 'visits', -5, ['visits'], { min: [5120], mal: [3860], tun: [940], ash: [1015], mlo: [310], del: [720], dei: [1480], pss: [4100], psu: [1130], a: [6900], b: [3300], c: [1250], ax1: [2800] }, { sent: { ...sent(2, 'ds-a3', 'ds-b1', 'ds-b2'), ...sent(1, 'dr-dmb') } }),
+      roll('rl2', 'primary', -3, [], { tun: [], ash: [], del: [], min: [], pss: [], psu: [], c: [], b: [] }, { last: { 'dr-dma': { ok: 5110 }, 'dr-dmb': { ok: 3300 } }, sent: { ...sent(2, 'ds-a1', 'ds-a2', 'ds-a3', 'ds-b1', 'ds-b2'), ...sent(1, 'dr-dmb') }, ok: sent(1, 'ds-a1', 'ds-a2', 'ds-a3', 'ds-b1', 'ds-b2') }),
+      roll('rl3', 'stock', -6, ['items', 'out', 'exp'], { mal: [90, 6, 4], tun: [30, 2, 2], ash: [30, 3, 2], mlo: [30, 2, 1], del: [80, 9, 2], dei: [100, 8, 3], min: [120, 5, 3], pss: [120, 4, 3], a: [140, 5, 2], b: [110, 4, 4], psu: [40, 2, 1], c: [40, 1, 1], ax1: [90, 5, 2] }, { last: { 'ds-a1': { out: 12, exp: 9 }, 'ds-a2': { out: 20, exp: 4 }, 'dr-dmb': { out: 24, exp: 12 } }, sent: { ...sent(2, 'ds-a2', 'ds-a3', 'ds-b1', 'ds-b2'), ...sent(1, 'dr-dmb') }, ok: sent(1, 'ds-a2', 'ds-b1', 'ds-b2', 'dr-dmb') }),
+      roll('rl4', 'safety', 0, ['adm', 'inf', 'inc'], { mal: [760, 5, 4], dei: [310, 2, 1], min: [980, 6, 3], pss: [640, 4, 3], a: [820, 5, 3], b: [430, 3, 1], ax1: [320, 2, 1] }, { last: { 'dr-dma': { inf: 12, inc: 9 }, 'dr-dmb': { inf: 14, inc: 8 } } }),
+      roll('rl5', 'risk', 6, ['risks', 'plan', 'late'], { mal: [6, 5, 1], tun: [2, 2, 0], ash: [2, 2, 0], mlo: [1, 1, 0], del: [2, 1, 1], dei: [4, 3, 0], min: [9, 6, 2], pss: [5, 4, 0], a: [6, 6, 1], b: [4, 3, 1], psu: [2, 2, 0], c: [2, 2, 0], ax1: [4, 3, 0] }, { last: { 'dr-dma': { plan: 20, late: 4 } } }),
+    ],
     reqs: [q(105, 'transfer', 'dr-dma', 'dr-dmb', 'حالة قلب تحتاج إلى قسطرة', 0), q(104, 'loan', 'dr-dmb', 'dr-dma', 'فريق تمريض رعاية مركزة لمدة أسبوعين', 2), q(103, 'short', N(55), 'x-drug', 'نقص ميتفورمين في 3 منشآت', 4), q(102, 'visit', N(52), 'x-acc', 'زيارة اعتماد لمستشفى الشفاء التوضيحي', 6, { hold: N(52), since: ago(1) }), q(101, 'supply', N(101), 'x-proc', 'مستلزمات تعقيم', 12, { st: 'done' })],
     reviews: [
       { id: 'rvs1', no: 'A-11', by: 'x-aud', dept: N(100), title: l('صرف مستحقات الموردين', 'Supplier payments'), ts: ago(12), docs: [{ id: 'dcs1', name: 'كشف المدفوعات', due: ago(6), given: 'كشف 214' }, { id: 'dcs2', name: 'محاضر الاستلام', due: ago(1) }], finds: [{ id: 'fds1', text: 'فاتورتان دون محضر استلام', ts: ago(4), st: 'open' }, { id: 'fds2', text: 'تأخر تسجيل ثلاث دفعات', ts: ago(4), plan: { act: 'تسجيل الدفعة في يومها', owner: 'مدير الحسابات', due: now + 9 * DAY }, st: 'plan' }] },

@@ -1,3 +1,4 @@
+import { claimsIn, WAITING } from './claims'
 import { capNow, face } from './accounts'
 import { headFor, isMine, mayAsk, nearMe, postsFor } from './duty'
 import { ActingCard } from './picks'
@@ -6,14 +7,12 @@ import { say } from './say'
 import { Ideas } from './screensBuilt'
 import { useState } from 'react'
 import { dueList } from './care'
-import { GROUPS, REPORTS, reportProblems, typeOf, typesOf, type Directive, type Report } from './catalog'
+import { GROUPS, typeOf, typesOf } from './catalog'
 import { CONTROLS, type Control } from './controls'
 import { count } from './count'
 import { budgetLeft, holder, isLateTx, ROLES, VERBS, type Role, type Tx } from './flow'
 import { ITEMS } from './hospital'
-import { ORGS, type Attach } from './letters'
-import { FileField, FileList } from './screensMail'
-import { partiesOf } from './master'
+import { Orders, Reports } from './screensNet'
 import { LEVELS, nodeOf, NODES, OWNER, SEAT, SHIFT } from './org'
 import { chartOf, type HubTab } from './platform'
 import { placeName } from './people'
@@ -75,33 +74,6 @@ function NewTx() {
       <div className="card"><h3><T ar="الطريق" en="The route" /></h3>{y.steps.map((x, i) => <p key={i} className="small">{i + 1}. <T ar={`${ROLES[x.role].ar}: ${VERBS[x.verb].ar} · ${x.days ? `خلال ${count(x.days, 'day', true).ar}` : 'اليوم نفسه'}${x.over ? ` (فوق ${egp(x.over)} ج)` : ''}${x.coi ? ' · إقرار تعارض مصالح' : ''}`} en={`${ROLES[x.role].en}: ${VERBS[x.verb].en} · ${x.days ? `within ${count(x.days, 'day').en}` : 'same day'}${x.over ? ` (above EGP ${egp(x.over)})` : ''}${x.coi ? ' · conflict declaration' : ''}`} /></p>)}</div></div></div>
 }
 
-const R_ST: Record<Report['status'], [string, L]> = { due: ['yellow', l('مطلوب', 'Due')], sent: ['blue', l('تحت المراجعة', 'In review')], ok: ['green', l('مقبول', 'Accepted')], back: ['red', l('مُعاد', 'Returned')] }
-function ReportCard({ r }: { r: Report }) {
-  const { s, d } = useApp(), def = REPORTS.find((x) => x.id === r.def)!, [v, setV] = useState<Record<string, string>>(Object.fromEntries(Object.entries(r.values).map(([k, n]) => [k, String(n)]))), [why, setWhy] = useState(''), [files, setFiles] = useState<Attach[]>([]), fill = r.org === s.org && ['due', 'back'].includes(r.status), rule = def.to === s.org && r.status === 'sent', nums = Object.fromEntries(def.fields.map((f) => [f.id, v[f.id] ? +v[f.id] : NaN])), typed = def.fields.every((f) => v[f.id]), bad = fill && typed ? reportProblems(r, nums, why) : []
-  return <div className="card"><div className="row between"><h3><T x={def.name} /></h3><Pill tone={R_ST[r.status][0]} x={R_ST[r.status][1]} /></div><p className="small muted"><T x={ORGS[r.org].name} /><To /><T x={ORGS[def.to].name} /> · <T x={def.every} /> · <N>{day(r.due)}</N></p>{r.note ? <p className="small"><b>{r.note}</b></p> : null}
-    {def.fields.map((f) => fill && !f.auto ? <label key={f.id} className="field"><T ar={`${f.name.ar} (المرة السابقة ${r.last[f.id] ?? '-'})`} en={`${f.name.en} (last time ${r.last[f.id] ?? '-'})`} /><input inputMode="numeric" value={v[f.id] ?? ''} onChange={(e) => setV({ ...v, [f.id]: e.target.value.replace(/\D/g, '') })} /></label> : <div key={f.id} className="line small"><span><T x={f.name} />{f.auto ? <> <Pill x={l('من الخدمة مباشرة', 'Straight from the service')} /></> : null}</span><b><N>{r.values[f.id] ?? '-'}</N></b></div>)}
-    {bad.map((b, i) => <p key={i} className="small"><Icon n="warn" size={16} /> <T x={b} /></p>)}
-    {fill || rule ? <label className="field"><T x={fill ? l('شرح أي فرق كبير', 'Explain any big change') : l('سبب الإرجاع إن أرجعته', 'Reason, if returning')} /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
-    {fill ? <FileField xs={files} set={setFiles} to={def.to} /> : <FileList xs={r.files ?? []} />}
-    {fill ? <Btn kind="sm fill" ar="ارفع التقرير" en="Send the report" go={() => d({ t: 'reportSend', id: r.id, values: nums, why, files })} /> : null}
-    {rule ? <div className="row"><Btn kind="sm fill" ar="اقبل" en="Accept" go={() => d({ t: 'reportRule', id: r.id, ok: true, note: '' })} /><Btn kind="sm red" ar="أرجعه" en="Return" go={() => d({ t: 'reportRule', id: r.id, ok: false, note: why })} /></div> : null}</div>
-}
-function Reports() {
-  const { s } = useApp(), mine = s.reports.filter((r) => r.org === s.org || REPORTS.find((x) => x.id === r.def)!.to === s.org), rest = s.reports.filter((r) => !mine.includes(r))
-  return <><ActingCard /><p className="small"><b><T x={ORGS[s.org].name} /></b></p><p className="small muted"><T ar="اكتب الأرقام الناقصة، واشرح أي فرق." en="Fill in the missing numbers and explain any difference." /></p><StopCard />
-    <div className="grid wide">{mine.map((r) => <ReportCard key={r.id + r.status + s.org} r={r} />)}</div>{mine.length ? null : none}
-    {rest.length ? <div className="card"><h3><T ar="لدى جهات أخرى" en="With other parties" /></h3>{rest.map((r) => <div key={r.id} className="line small"><span><T x={REPORTS.find((x) => x.id === r.def)!.name} /> · <T x={ORGS[r.org].name} /></span><Pill tone={R_ST[r.status][0]} x={R_ST[r.status][1]} /></div>)}</div> : null}</>
-}
-const D_ST: Record<string, [string, L]> = { new: ['yellow', l('لم يستلم بعد', 'Not received')], ack: ['blue', l('استلم وينفّذ', 'Working on it')], done: ['yellow', l('أفاد بالتنفيذ، وينتظر التأكيد', 'Says done, awaiting check')], ok: ['green', l('تأكد التنفيذ', 'Confirmed')] }
-function DirectiveCard({ v }: { v: Directive }) {
-  const { s, d } = useApp(), [proof, setProof] = useState(''), go = (org: string, op: 'ack' | 'done' | 'ok' | 'back') => d({ t: 'directiveOp', id: v.id, org, op, proof }), hq = s.org === 'minister'
-  return <div className="card"><div className="row between"><h3><N>{v.no}</N></h3><span className="small muted"><T ar="آخره" en="Due" /> <N>{day(v.due)}</N></span></div><p><T x={v.text} /></p>{Object.entries(v.to).map(([org, x]) => <div key={org} className="line small"><span><b><T x={ORGS[org].name} /></b>{x.proof ? <><br /><span className="muted"><Icon n="clip" size={16} /> <T x={say(x.proof)} /></span></> : null}</span><span className="row"><Pill tone={D_ST[x.st][0]} x={D_ST[x.st][1]} />{org === s.org && x.st === 'new' ? <Btn kind="sm" ar="استلمت" en="Received" go={() => go(org, 'ack')} /> : null}{org === s.org && x.st === 'ack' ? <Btn kind="sm fill" ar="نفّذت" en="Done" go={() => go(org, 'done')} /> : null}{hq && x.st === 'done' ? <><Btn kind="sm fill" ar="أكّد" en="Confirm" go={() => go(org, 'ok')} /><Btn kind="sm" ar="الدليل ناقص" en="Not enough" go={() => go(org, 'back')} /></> : null}</span></div>)}
-    {v.to[s.org]?.st === 'ack' ? <label className="field"><T ar="دليل التنفيذ" en="Evidence" /><input value={proof} onChange={(e) => setProof(e.target.value)} /></label> : null}</div>
-}
-function Directives() {
-  const { s, d } = useApp(), [text, setText] = useState(''), [to, setTo] = useState<string[]>([])
-  return <><ActingCard /><StopCard />{s.org === 'minister' ? <div className="card green"><h3><T ar="توجيه جديد" en="New directive" /></h3><label className="field"><T ar="المطلوب" en="What is required" /><input value={text} onChange={(e) => setText(e.target.value)} /></label><div className="row">{partiesOf(s).filter((k) => k !== 'minister' && k !== 'uhia').map((k) => [k, ORGS[k]] as const).map(([k, x]) => <Btn key={k} kind="sm" x={x.name} pressed={to.includes(k)} go={() => setTo(to.includes(k) ? to.filter((y) => y !== k) : [...to, k])} />)}</div><Btn kind="sm fill" ar="أرسل" en="Send" go={() => { d({ t: 'directiveNew', text, to }); if (text.trim() && to.length) { setText(''); setTo([]) } }} /></div> : null}{s.directives.map((v) => <DirectiveCard key={v.id + s.org} v={v} />)}</>
-}
 function WhoOwns() {
   const { s } = useApp(), open = s.tx.filter((x) => holder(x)), by = [...new Set(open.map((x) => holder(x)!))].map((r) => ({ r, xs: open.filter((x) => holder(x) === r) })).sort((a, b) => b.xs.length - a.xs.length)
   return <><p className="muted"><T ar="المعاملات المفتوحة لدى كل جهة." en="Open requests at each body." /></p><div className="grid wide">{by.map(({ r, xs }) => <div key={r} className="card"><div className="row between"><h3><T x={ROLES[r]} /></h3><span className="num">{xs.length}</span></div><Seat r={r} />{xs.map((x) => <Row key={x.id} x={x} />)}</div>)}</div></>
@@ -121,7 +93,7 @@ export function Hub() {
   return <>
     <Tabs<HubTab> at={s.tab} go={(tab) => d({ t: 'hub', tab })} xs={[['mine', l('معاملاتي', 'My work'), mine.length], ['new', l('معاملة جديدة', 'New request')], ...((wide ? [['reports', l('التقارير', 'Reports')], ['orders', l('التوجيهات', 'Directives')], ['who', l('من المسئول؟', 'Who is responsible?')], ['org', l('الهيكل المعتمد', 'Approved structure')]] : []) as [HubTab, L][])]} />
     {['mine', 'new'].includes(s.tab) ? <><ActingCard />{c ? null : <p className="small"><b><T x={ROLES[s.role]} /></b> <Seat r={s.role} /></p>}</> : null}
-    {s.tab === 'new' ? x ? <Detail x={x} /> : <><StopCard /><NewTx /></> : s.tab === 'reports' ? <Reports /> : s.tab === 'orders' ? <Directives /> : s.tab === 'who' && !x ? <WhoOwns /> : s.tab === 'org' ? <Structure /> : x ? <Detail x={x} /> : <><StopCard />
+    {s.tab === 'new' ? x ? <Detail x={x} /> : <><StopCard /><NewTx /></> : s.tab === 'reports' ? <><StopCard /><Reports /></> : s.tab === 'orders' ? <><StopCard /><Orders /></> : s.tab === 'who' && !x ? <WhoOwns /> : s.tab === 'org' ? <Structure /> : x ? <Detail x={x} /> : <><StopCard />
       {mine.length || !c || c.lead ? <div className="card"><h3>{c && !c.lead ? <T ar="تنتظر تنفيذك" en="Waiting for you to do" /> : <T ar="تنتظر قرارك" en="Waiting for your decision" />}</h3>{mine.length ? mine.map((y) => <Row key={y.id} x={y} />) : none}</div> : null}
       {c ? <div className="card"><h3><T ar="طلباتي" en="My own requests" /></h3>{asked.length ? asked.map((y) => <Row key={y.id} x={y} />) : none}</div> : null}
       {other.length ? <div className="card"><h3>{c ? <T ar="للمتابعة" en="To follow" /> : <T ar="باقي المعاملات" en="Everything else" />}</h3>{other.slice(0, 15).map((y) => <Row key={y.id} x={y} />)}</div> : null}<Ideas /></>}
@@ -165,16 +137,16 @@ export function Controls() {
 // ---- Every viewpoint on the same data ----
 export function Views() {
   const { s, d } = useApp(), w = s.wf, open = s.tx.filter((x) => holder(x)), done = s.tx.filter((x) => x.status === 'done'), gap = FACILITIES.reduce((n, f) => n + Object.keys(SPECS).reduce((m, k) => m + Math.max(0, need(f, k) - w.have[f.id][k]), 0), 0)
-  const overdue = s.patients.filter((p) => s.charts[p.id]).reduce((n, p) => n + dueList(chartOf(s, p.id), p.age, NOW).filter((x) => x.state === 'late').length, 0), trips = done.reduce((n, x) => n + typeOf(x.type).cuts.filter((c) => ['trip', 'queue', 'carry', 'stamp'].includes(c)).length, 0), docs = Object.values(s.charts).reduce((n, c) => n + c.docs.length, 0), spent = s.tx.filter((x) => x.status !== 'refused').reduce((n, x) => n + (x.amount ?? 0), 0), held = s.claims.filter((c) => ['hold', 'asked', 'review'].includes(c.status)).length
+  const overdue = s.patients.filter((p) => s.charts[p.id]).reduce((n, p) => n + dueList(chartOf(s, p.id), p.age, NOW).filter((x) => x.state === 'late').length, 0), trips = done.reduce((n, x) => n + typeOf(x.type).cuts.filter((c) => ['trip', 'queue', 'carry', 'stamp'].includes(c)).length, 0), docs = Object.values(s.charts).reduce((n, c) => n + c.docs.length, 0), spent = s.tx.filter((x) => x.status !== 'refused').reduce((n, x) => n + (x.amount ?? 0), 0), held = claimsIn(s, WAITING).length
   const V: [L, [L, string | number][], Screen, (() => void)?][] = [
     [l('المريض', 'The patient'), [[l('خدمات متاحة', 'Services'), Object.keys(ITEMS).length + typesOf(s).filter((x) => x.side === 'patient').length], [l('فحوصات حان موعدها', 'Checks now due'), overdue], [l('وثائق صدرت من الملف', 'Documents from records'), docs]], 'me'],
     [l('مقدم الخدمة', 'The provider'), [[l('طلبات مفتوحة', 'Open orders'), Object.values(s.charts).reduce((n, c) => n + c.orders.filter((o) => o.status === 'new' || o.status === 'accepted').length, 0)], [l('تنبيهات حمراء', 'Red alerts'), s.alerts.filter((a) => a.level === 'red' && !a.closed).length]], 'hospital'],
     [l('الوزارة', 'The Ministry'), [[l('معاملات مفتوحة', 'Open requests'), open.length], [l('فات موعدها', 'Overdue'), open.filter((x) => isLateTx(x, NOW)).length], [l('خطوات ومشاوير أُلغيت', 'Trips and steps removed'), trips]], 'hub', () => d({ t: 'hub', tab: 'who' })],
     [l('المالية', 'Finance'), [[l('المتاح', 'Available'), egp(budgetLeft(s.tx))], [l('مرتبط به', 'Committed'), egp(spent)]], 'hub', () => d({ t: 'hub', role: 'budget', tab: 'mine' })],
     [dep(27), [[l('وظائف ناقصة', 'Posts short'), gap], [l('حقوق مستحقة لم تصل', 'Entitlements not delivered'), rightsDue(s.rights).length]], 'staff'],
-    [l('التأمين الصحي', 'Health insurance'), [[l('مطالبات', 'Claims'), s.claims.length], [l('موقوفة للمراجعة', 'Held for review'), held]], 'claims'],
+    [l('التأمين الصحي', 'Health insurance'), [[l('مطالبات', 'Claims'), s.claims.length], [l('تنتظر قرارًا', 'Waiting for a decision'), held]], 'claims'],
     [dep(28), [[l('ضوابط', 'Controls'), CONTROLS.length], [l('محاولات أُوقفت', 'Attempts stopped'), s.blocked.length], [l('ملفات فحص', 'Cases'), s.cases.length]], 'controls'],
-    [l('المجتمع', 'The public'), [[l('مشتريات منشورة بأسبابها', 'Purchases published with reasons'), s.tx.filter((x) => x.amount).length], [l('توجيهات تأكد تنفيذها', 'Directives confirmed'), s.directives.reduce((n, v) => n + Object.values(v.to).filter((x) => x.st === 'ok').length, 0)]], 'ministry'],
+    [l('المجتمع', 'The public'), [[l('مشتريات منشورة بأسبابها', 'Purchases published with reasons'), s.tx.filter((x) => x.amount).length], [l('توجيهات تأكد تنفيذها', 'Directives confirmed'), s.orders.reduce((n, o) => n + o.rows.filter((x) => x.st === 'ok').length, 0)]], 'ministry'],
   ]
   return <>
     <div className="grid wide">{V.map(([n, ks, to, pre]) => <button type="button" key={to + n.en} className="card pick" onClick={() => { pre?.(); d({ t: 'nav', to }) }}><h2><T x={n} /></h2>{ks.map(([k, v]) => <span key={k.en} className="line small"><T x={k} /><b><N>{v}</N></b></span>)}</button>)}</div>

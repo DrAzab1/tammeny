@@ -1,3 +1,4 @@
+import { claimsIn, WAITING } from './claims'
 import { useMemo, useState } from 'react'
 import { hostOf, NO_ACCESS, opens } from './access'
 import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from './accounts'
@@ -80,7 +81,7 @@ export function blocks(s: State, c: Cap): Block[] {
   }
   const wait = s.tx.filter((x) => isMine(c, x)).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [
-    c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: s.claims.filter((x) => ['hold', 'asked', 'review'].includes(x.status)).length, go: { to: 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
+    c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: claimsIn(s, WAITING).length, go: { to: 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
     { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
     c.kind === 'visitor' ? { i: 'visits', name: l('زيارات اليوم', 'Today’s visits'), n: s.todo.length, go: { to: 'login' } } : c.kind === 'pharm' ? { i: 'rx', name: l('روشتات تنتظر الصرف', 'To dispense'), n: null, go: { to: 'rx' } } : c.kind === 'lab' ? { i: 'samples', name: l('العينات', 'Samples'), n: null, go: { to: 'samples' } } : c.dept && c.kind !== 'desk' && opens(c, 'hospital') ? { i: 'hospital', name: l('مرضى القسم الآن', 'Patients here now'), n: here, go: { to: 'hospital', run: [{ t: 'hosp', dept: c.dept }] } } : c.kind === 'auditor' ? { i: 'audit', name: l('الحالات المفتوحة', 'Open cases'), n: s.cases.filter((x) => x.status === 'open').length, go: { to: 'audit' } } : c.lead && { i: 'staff', name: l('فريقي المباشر', 'My direct team'), n: teamOf(c.id).length, go: { to: 'tree', run: [{ t: 'tree', tab: 'tree', at: c.place }] } },
     opens(c, 'kpis') && { i: 'kpis', name: l('مؤشراتي', 'My indicators'), n: null, go: { to: 'kpis' } },

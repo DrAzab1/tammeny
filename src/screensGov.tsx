@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import qr from './assets/qr.svg'
 import { APP } from './config'
-import { PAID, patientOf } from './engine'
-import { reachedTarget } from './record'
+import { claimsIn, facClaims, homeClaims, PAID, TURNED, WAITING, type ClaimStatus, type HomeClaim } from './claims'
+import { patientOf } from './engine'
+import { areaSum, control, pct, priorities, shortUnits, unvisited } from './areas'
+import { DISTRICTS, districtName } from './places'
 import { l, type L, type Stamps } from './rules'
 import { Where } from './screensPlace'
-import { WHO, type Claim, type ClaimStatus, type Screen } from './state'
-import { hex } from './screensMap'
-import { Btn, clock, Kpi, LogList, N, Pill, Sample, T, useApp, useT } from './ui'
+import { REF_ST } from './screensCare2'
+import { WHO, type Screen } from './state'
+import { Btn, clock, Kpi, LogList, N, NOW, Pill, Sample, T, useApp, useT } from './ui'
 
 type Svc = { id: string; to: Screen; name: L; sub: L; live?: boolean; see?: { to: Screen; t: L }[] }
 export const SERVICES: Svc[] = [
@@ -50,11 +52,11 @@ export function Service() {
 }
 
 export function Unit() {
-  const { s, d } = useApp(), t = useT(), st = { booked: ['blue', l('محجوز', 'Booked')], arrived: ['green', l('وصل', 'Arrived')], noshow: ['red', l('لم يحضر', 'No-show')] } as const
+  const { s, d } = useApp(), t = useT(), refs = s.refs.filter((r) => r.spec === 'bpvisit')
   return <>
-    <div className="grid"><Kpi x={l('إحالات اليوم', 'Referrals today')} v={s.referrals.length} /><Kpi x={l('وصلوا', 'Arrived')} v={s.referrals.filter((r) => r.status === 'arrived').length} /><Kpi x={l('رائدات مخزونهن قليل', 'Visitors low on strips')} v={s.strips.filter((x) => x.n < 50 && !x.ordered).length} tone="yellow" /></div>
+    <div className="grid"><Kpi x={l('إحالات إلى الوحدة', 'Referrals to the unit')} v={refs.length} /><Kpi x={l('وصلوا', 'Arrived')} v={refs.filter((r) => r.status === 'arrived').length} /><Kpi x={l('رائدات مخزونهن قليل', 'Visitors low on strips')} v={s.strips.filter((x) => x.n < 50 && !x.ordered).length} tone="yellow" /></div>
     <div className="cols main">
-      <div className="card"><h2><T ar="الإحالات: الملف يصل قبل المريض" en="Referrals: the file arrives first" /></h2>{s.referrals.map((r) => <div key={r.id} className="line" style={{ flexWrap: 'wrap' }}><div className="grow"><b><T x={patientOf(s, r.pid).name} /></b><p className="small muted"><N>{r.slot}</N> · {t(r.reason)} · {t(r.from)}</p></div><Pill tone={st[r.status][0]} x={st[r.status][1]} /><Btn kind="sm" ar="الملف" en="File" go={() => d({ t: 'openFile', pid: r.pid, who: WHO.unit })} />{r.status === 'booked' ? <div className="row"><Btn kind="sm fill" ar="وصل" en="Arrived" go={() => d({ t: 'arrive', id: r.id })} /><Btn kind="sm red" ar="لم يحضر" en="No-show" go={() => d({ t: 'noshow', id: r.id })} /></div> : null}</div>)}</div>
+      <div className="card"><h2><T ar="الإحالات: الملف يصل قبل المريض" en="Referrals: the file arrives first" /></h2>{refs.map((r) => <div key={r.id} className="line" style={{ flexWrap: 'wrap' }}><div className="grow"><b><T x={patientOf(s, r.pid).name} /></b><p className="small muted"><N>{clock(r.at)}</N> · {r.info ? t(r.info) : null} · {r.by ? t(r.by) : null}</p></div><Pill tone={REF_ST[r.status][0]} x={REF_ST[r.status][1]} /><Btn kind="sm" ar="الملف" en="File" go={() => d({ t: 'openFile', pid: r.pid, who: WHO.unit })} />{r.status === 'booked' ? <div className="row"><Btn kind="sm fill" ar="وصل" en="Arrived" go={() => d({ t: 'refArrive', id: r.id })} /><Btn kind="sm red" ar="لم يحضر" en="No-show" go={() => d({ t: 'refPass', id: r.id })} /></div> : null}</div>)}</div>
       <div className="stack">
         <div className="card"><h2><T ar="الصيدلية" en="Pharmacy" /></h2>{s.packs.map((p) => <div key={p.id} className="card"><b>{t(patientOf(s, p.pid).name)}</b><span>{t(p.drug)}</span><span className="small muted">{t(p.by)}</span>{p.status === 'topack' ? <div className="row"><Btn kind="sm fill" ar="تم التجهيز" en="Mark packed" go={() => d({ t: 'pack', id: p.id })} /><Btn kind="sm red" ar="ناقص" en="Out of stock" go={() => d({ t: 'short', id: p.id })} /></div> : <Pill tone={p.status === 'packed' ? 'green' : 'yellow'} x={p.status === 'packed' ? l('جاهز مع الرائدة', 'Packed for the visitor') : l('في انتظار بديل من الطبيب', 'Waiting for the doctor')} />}</div>)}</div>
         <div className="card"><h2><T ar="شرائط السكر" en="Glucose strips" /></h2>{s.strips.map((x, i) => <div key={i} className="line"><T x={x.who} /><span className="row"><b>{x.n}</b>{x.ordered ? <Pill tone="green" x={l('طُلب', 'Ordered')} /> : x.n < 50 ? <Btn kind="sm" ar="اطلب" en="Reorder" go={() => d({ t: 'reorder', i })} /> : null}</span></div>)}</div>
@@ -64,7 +66,7 @@ export function Unit() {
 }
 
 const CS: Record<ClaimStatus, [string, L]> = {
-  pay: ['green', l('دفع', 'Pay')], payLogged: ['yellow', l('دفع مع تسجيل', 'Pay, logged')], hold: ['red', l('إيقاف', 'Hold')], reject: ['red', l('لا تُدفع', 'Not paid')],
+  pay: ['green', l('دفع', 'Pay')], draft: ['yellow', l('لم تُرسل', 'Not sent')], sent: ['blue', l('عند التأمين', 'With the insurer')], back: ['red', l('عادت للتصحيح', 'Returned to fix')], payLogged: ['yellow', l('دفع مع تسجيل', 'Pay, logged')], hold: ['red', l('إيقاف', 'Hold')], reject: ['red', l('لا تُدفع', 'Not paid')],
   asked: ['blue', l('في انتظار الرد', 'Waiting for answer')], review: ['blue', l('تحت الفحص', 'Under review')], paidAfter: ['green', l('دفع بعد المراجعة', 'Paid after review')], refused: ['red', l('مرفوضة بعد الفحص', 'Refused after review')],
 }
 const STAMPS: [keyof Stamps, L, (s: Stamps) => boolean][] = [['face', l('الوجه', 'Face'), (s) => s.face === 'face'], ['gps', l('المكان', 'Place'), (s) => s.gps === 'in'], ['time', l('الوقت', 'Time'), (s) => s.time === 'ok'], ['device', l('الجهاز', 'Device'), (s) => s.device === 'ok']]
@@ -77,10 +79,10 @@ export function Audit() {
     <div className="grid"><Kpi x={l('بلاغات مفتوحة', 'Open reports')} v={open.filter((c) => c.kind !== 'sample').length} tone="red" /><Kpi x={l('عينات مفتوحة', 'Open samples')} v={open.filter((c) => c.kind === 'sample').length} /><Kpi x={l('مخالفات مؤكدة', 'Violations confirmed')} v={s.cases.filter((c) => c.status === 'confirmed').length} /></div>
     <div className="row"><Btn kind="fill" ar="اسحب عينة عشوائية من المدفوع" en="Draw a random sample of paid claims" go={() => d({ t: 'drawSample' })} /><Btn ar="محاكاة: وصل بلاغ سري" en="Simulate: a confidential report arrives" go={() => d({ t: 'tip' })} /></div>
     <div className="cols main">
-      <div className="stack" data-focus>{s.cases.length ? [...s.cases].sort((a, b) => +(a.status !== 'open') - +(b.status !== 'open') || +(a.kind === 'sample') - +(b.kind === 'sample')).map((c) => { const x = s.claims.find((y) => y.id === c.claim); return <div key={c.id} className={`card ${c.status === 'open' && c.kind !== 'sample' ? 'edge-red' : ''}`}>
+      <div className="stack" data-focus>{s.cases.length ? [...s.cases].sort((a, b) => +(a.status !== 'open') - +(b.status !== 'open') || +(a.kind === 'sample') - +(b.kind === 'sample')).map((c) => { const x = homeClaims(s).find((y) => y.id === c.claim); return <div key={c.id} className={`card ${c.status === 'open' && c.kind !== 'sample' ? 'edge-red' : ''}`}>
         <div className="row between"><Pill tone={c.kind === 'sample' ? 'blue' : 'red'} x={KIND[c.kind]} /><Pill tone={c.status === 'open' ? 'yellow' : c.status === 'cleared' ? 'green' : 'red'} x={c.status === 'open' ? l('مفتوحة', 'Open') : c.status === 'cleared' ? l('لا مخالفة', 'No violation') : l('مخالفة مؤكدة', 'Violation confirmed')} /></div>
         <h2><T x={c.text} /></h2><p className="small muted"><T ar="مسجّل القراءة" en="Recorded by" />: <N>{c.by}</N></p>
-        {x ? STAMPS.map(([k, name, ok]) => <div key={k} className="line small"><T x={name} /><b>{ok(x.stamps) ? '✓' : k === 'face' && x.stamps.face !== 'none' ? t(l('بديل مسجّل', 'Logged fallback')) : '✗'}</b></div>) : <p className="small"><T ar={`كل مطالبات المسجّل: ${s.claims.filter((y) => y.by === c.by).length}، منها موقوف أو مرفوض: ${s.claims.filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} en={`This person's claims: ${s.claims.filter((y) => y.by === c.by).length}, held or refused: ${s.claims.filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} /></p>}
+        {x ? STAMPS.map(([k, name, ok]) => <div key={k} className="line small"><T x={name} /><b>{ok(x.stamps) ? '✓' : k === 'face' && x.stamps.face !== 'none' ? t(l('بديل مسجّل', 'Logged fallback')) : '✗'}</b></div>) : <p className="small"><T ar={`كل مطالبات المسجّل: ${homeClaims(s).filter((y) => y.by === c.by).length}، منها موقوف أو مرفوض: ${homeClaims(s).filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} en={`This person's claims: ${homeClaims(s).filter((y) => y.by === c.by).length}, held or refused: ${homeClaims(s).filter((y) => y.by === c.by && !PAID.includes(y.status)).length}`} /></p>}
         {c.status === 'open' ? <div className="row"><Btn kind="sm red" ar="مخالفة مؤكدة" en="Confirm violation" go={() => d({ t: 'caseResult', id: c.id, confirmed: true })} /><Btn kind="sm" ar="لا توجد مخالفة" en="No violation" go={() => d({ t: 'caseResult', id: c.id, confirmed: false })} /></div> : null}
       </div> }) : <div className="card center muted"><T ar="لا توجد حالات مفتوحة. اسحب عينة، أو انتظر بلاغًا" en="No cases yet. Draw a sample or wait for a report" /></div>}</div>
       <div className="stack"><Btn kind="fill full" ar="السجل المختوم" en="The sealed log" go={() => d({ t: 'nav', to: 'log' })} /><LogList /></div>
@@ -105,7 +107,7 @@ export function Questions() {
   return <><h1><T ar="أسئلة المسئولين" en="Questions officials ask" /></h1><div className="stack">{ASKED.map(([q, a], i) => <details key={i} className="card" open={i === 0}><summary><b><T x={q} /></b></summary><p><T x={a} /></p></details>)}</div></>
 }
 
-function ClaimPanel({ c }: { c: Claim }) {
+function ClaimPanel({ c }: { c: HomeClaim }) {
   const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [asking, setAsking] = useState(false), batch = s.readings.filter((r) => r.by === c.by), bad = !['pay', 'payLogged', 'paidAfter'].includes(c.status), asked = s.letters.find((x) => x.link === `claim:${c.id}`)
   return <div data-focus className={`card ${bad ? 'edge-red' : ''}`}>
     <div className="row between"><h2><N>{c.id}</N></h2><Pill tone={CS[c.status][0]} x={CS[c.status][1]} /></div>
@@ -123,41 +125,34 @@ function ClaimPanel({ c }: { c: Claim }) {
   </div>
 }
 export function Claims() {
-  const { s } = useApp(), t = useT(), [sel, setSel] = useState<string | null>(s.see), n = (...x: ClaimStatus[]) => s.claims.filter((c) => x.includes(c.status)).length, c = (s.story ? null : s.claims.find((x) => x.id === sel)) ?? (s.story?.id === 'fraud' ? s.claims.find((x) => x.id === 'C-104238') : null) ?? s.claims[0]
+  const { s, d } = useApp(), t = useT(), [sel, setSel] = useState<string | null>(s.see), n = (x: ClaimStatus[]) => claimsIn(s, x).length, home = homeClaims(s), bills = facClaims(s), c = (s.story ? null : home.find((x) => x.id === sel)) ?? (s.story?.id === 'fraud' ? home.find((x) => x.id === 'C-104238') : null) ?? home[0]
   return <>
-    <div className="grid"><Kpi x={l('المطالبات المعروضة', 'Claims shown')} v={s.claims.length} /><Kpi x={l('مدفوعة', 'Paid')} v={n('pay', 'payLogged', 'paidAfter')} tone="green" /><Kpi x={l('موقوفة أو تحت المراجعة', 'Held or under review')} v={n('hold', 'asked', 'review')} tone="red" /><Kpi x={l('لا تُدفع', 'Not paid')} v={n('reject', 'refused')} /></div>
+    <div className="grid"><Kpi x={l('كل المطالبات', 'All claims')} v={s.claims.length} /><Kpi x={l('مدفوعة', 'Paid')} v={n(PAID)} tone="green" /><Kpi x={l('تنتظر قرارًا', 'Waiting for a decision')} v={n(WAITING)} tone="red" /><Kpi x={l('لم تُقبل', 'Not accepted')} v={n(TURNED)} /></div>
     <div className="cols main">
       <div className="card"><h2><T ar="أربعة أختام لكل مطالبة" en="Four stamps on every claim" /></h2><div className="scroll"><table><thead><tr><th><T ar="المطالبة" en="Claim" /></th>{STAMPS.map(([k, x]) => <th key={k}><T x={x} /></th>)}<th><T ar="القرار" en="Decision" /></th></tr></thead>
-        <tbody>{s.claims.map((x) => <tr key={x.id} className={['hold', 'reject', 'refused'].includes(x.status) ? 'bad' : ''}><td><button type="button" className="btn sm" aria-pressed={x.id === c.id} onClick={() => setSel(x.id)}><N>{x.id}</N></button></td>{STAMPS.map(([k, , ok]) => <td key={k}>{ok(x.stamps) ? '✓' : k === 'face' && x.stamps.face !== 'none' ? '≈' : '✗'}</td>)}<td><span className={`pill ${CS[x.status][0]}`}>{t(CS[x.status][1])}</span></td></tr>)}</tbody></table></div></div>
+        <tbody>{home.map((x) => <tr key={x.id} className={['hold', 'reject', 'refused'].includes(x.status) ? 'bad' : ''}><td><button type="button" className="btn sm" aria-pressed={x.id === c.id} onClick={() => setSel(x.id)}><N>{x.id}</N></button></td>{STAMPS.map(([k, , ok]) => <td key={k}>{ok(x.stamps) ? '✓' : k === 'face' && x.stamps.face !== 'none' ? '≈' : '✗'}</td>)}<td><span className={`pill ${CS[x.status][0]}`}>{t(CS[x.status][1])}</span></td></tr>)}</tbody></table></div>
+        <div className="line"><T ar="مطالبات المنشآت" en="Facility claims" /><span className="row"><b><N>{bills.length}</N></b><Btn kind="sm" ar="افتحها" en="Open" go={() => { d({ t: 'hub', role: 'insurer' }); d({ t: 'nav', to: 'cover' }) }} /></span></div></div>
       <div className="stack"><ClaimPanel key={c.id} c={c} /><LogList /></div>
     </div>
   </>
 }
 
-type Dist = { id: string; name: L; v: number; x: number; y: number; why: L }
-const DIST: Dist[] = [
-  { id: 'ps', name: l('إدارة صحية توضيحية رابعة', 'Fourth sample health district'), v: 66, x: 218, y: 62, why: l('أجهزة الأسرة تعمل، وبعض الأسر تفوّت القياس الأسبوعي', 'Family devices work well; some families miss the weekly reading') },
-  { id: 'ml', name: l('إدارة صحية توضيحية', 'Sample health district'), v: 59, x: 84, y: 62, why: l('الزيارات منتظمة، مع نقص في الشرائط بوحدتين', 'Visits are regular; two units are short of strips') },
-  { id: 'dm', name: l('إدارة صحية توضيحية ثانية', 'Second sample health district'), v: 49, x: 151, y: 120, why: l('6 قرى بلا زيارة منذ 30 يومًا', '6 villages with no visit for 30 days') },
-]
+/** What holds a district back, read from its records. */
+function DistNote({ id }: { id: string }) {
+  const { s } = useApp(), v = unvisited(s, NOW, { dist: id }), u = shortUnits(s).filter((f) => s.facs.find((x) => x.id === f)?.district === id).length, miss = pct(areaSum(s, 'miss', { dist: id }), areaSum(s, 'fam', { dist: id }))
+  return <>{v ? <div className="line small"><T ar="قرى بلا زيارة منذ 30 يومًا" en="Villages unvisited 30+ days" /><b><N>{v}</N></b></div> : null}{u ? <div className="line small"><T ar="وحدات تنقصها الشرائط" en="Units short of strips" /><b><N>{u}</N></b></div> : null}<div className="line small"><T ar="أسر فاتها القياس هذا الأسبوع" en="Families that missed this week" /><b><N>{miss}%</N></b></div></>
+}
 export function Ministry() {
-  const { s, d } = useApp(), t = useT(), [sel, setSel] = useState('dm'), [cell, setCell] = useState(false), x = DIST.find((y) => y.id === sel)!, bp = reachedTarget(s.patients, s.readings), red = s.alerts.filter((a) => a.level === 'red')
+  const { s, d } = useApp(), rows = DISTRICTS.map((x) => ({ x, v: control(s, { dist: x.id }) })).sort((a, b) => a.v - b.v), [sel, setSel] = useState(rows[0].x.id), red = s.alerts.filter((a) => a.level === 'red'), todo = priorities(s, NOW)
   return <>
-    <div className="grid"><Kpi x={l('المسجلون في هذه التجربة', 'Enrolled in this demo')} v={s.patients.length} /><Kpi x={l('ضغطهم منضبط في آخر قراءة', 'BP on target at the last reading')} v={<N>{bp.ok} / {bp.n}</N>} tone="green" /><Kpi x={l('تنبيهات حمراء أُغلقت بإجراء', 'Red alerts closed with an action')} v={<N>{red.filter((a) => a.closed).length} / {red.length}</N>} go={() => d({ t: 'nav', to: 'doctor' })} /><Kpi x={l('مطالبات تحت المراجعة', 'Claims under review')} v={s.claims.filter((c) => ['hold', 'asked', 'review'].includes(c.status)).length} tone="red" go={() => d({ t: 'nav', to: 'claims' })} /><Kpi x={l('قرى بلا زيارة منذ 30 يومًا', 'Villages unvisited 30+ days')} v="6" sample tone="yellow" go={() => setSel('dm')} /></div>
+    <div className="grid"><Kpi x={l('المسجلون', 'Enrolled')} v={areaSum(s, 'reg').toLocaleString('en')} sample /><Kpi x={l('ضغطهم منضبط من بين من زرناهم', 'BP on target, of those visited')} v={<N>{control(s)}%</N>} tone="green" sample /><Kpi x={l('قرى بلا زيارة منذ 30 يومًا', 'Villages unvisited 30+ days')} v={unvisited(s, NOW)} sample tone="yellow" /><Kpi x={l('تنبيهات حمراء أُغلقت بإجراء', 'Red alerts closed with an action')} v={<N>{red.filter((a) => a.closed).length} / {red.length}</N>} go={() => d({ t: 'nav', to: 'doctor' })} /><Kpi x={l('مطالبات تنتظر قرارًا', 'Claims waiting for a decision')} v={claimsIn(s, WAITING).length} tone="red" go={() => d({ t: 'nav', to: 'claims' })} /></div>
     <div className="cols two">
-      <div className="card"><h2><T ar="الخريطة الصحية · رسم توضيحي" en="Health map · schematic" /></h2>
-        <svg viewBox="0 0 300 180" style={{ direction: 'ltr' }} role="img" aria-label={t(l('خريطة مناطق توضيحية', 'Map of sample areas'))}>{DIST.map((y) => <polygon key={y.id} points={hex([y.x, y.y])} fill={y.v < 50 ? '#c5302b' : '#0c6e5e'} fillOpacity={sel === y.id ? 1 : 0.55} stroke={sel === y.id ? '#11241f' : '#fff'} strokeWidth="2" />)}<polygon points={hex([84, 120 + 0])} fill="#c9d3cf" stroke="#fff" strokeWidth="2" transform="translate(-33 0)" /></svg>
-        <div className="row">{DIST.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={sel === y.id && !cell} go={() => { setSel(y.id); setCell(false) }} />)}<Btn kind="sm" ar="منطقة بعدد قليل" en="Area with few patients" pressed={cell} go={() => setCell(true)} /></div>
-        {cell ? <p className="pill yellow"><T ar="مخفية: العدد قليل وقد يكشف هوية المرضى" en="Hidden: too few patients, they could be identified" /></p> : <p><b>{t(x.name)} · {x.v}%</b> <Sample /><br />{t(x.why)}</p>}
-      </div>
-      <div className="stack">
-        <div className="card bars"><div className="row between"><h2><T ar="انضباط الضغط حسب المركز" en="BP control by district" /></h2><Sample /></div>{DIST.map((y) => <div key={y.id}><div className="row between"><span>{t(y.name)}</span><b>{y.v}%</b></div><div className="track"><i className={y.v < 50 ? 'red' : ''} style={{ width: `${y.v}%` }} /></div></div>)}</div>
-        <div className="card" data-focus={s.story?.id === 'letter' || undefined}><div className="row between"><h2><T ar="أولويات التدخل" en="Where to act next" /></h2><Sample /></div>{s.recs.map((r) => <div key={r.id} className="line" style={{ flexWrap: 'wrap' }}><span className="grow" style={{ minWidth: 200 }}><T x={r.text} /></span>{r.started ? <Btn kind="sm" ar="✓ صدر الخطاب، تابعه" en="✓ Letter sent, follow it" go={() => { d({ t: 'seat', org: 'primary', rank: 'manager' }); d({ t: 'nav', to: 'letters' }) }} /> : <Btn kind="sm fill" ar="اعتمد وأرسل خطابًا" en="Approve and send letter" go={() => d({ t: 'rec', id: r.id })} />}</div>)}</div>
-      </div>
+      <div className="card bars"><div className="row between"><h2><T ar="انضباط الضغط حسب الإدارة الصحية" en="BP control by health district" /></h2><Sample /></div>{rows.map(({ x, v }) => <button key={x.id} type="button" className="bar-btn" aria-pressed={sel === x.id} onClick={() => setSel(x.id)}><span className="row between"><T x={x.name} /><b><N>{v}%</N></b></span><span className="track"><i className={v < 50 ? 'red' : ''} style={{ width: `${v}%` }} /></span></button>)}
+        <h3><T x={districtName(sel)} /></h3><DistNote id={sel} /><div><Btn kind="sm" ar="افتح الخريطة الصحية" en="Open the health map" go={() => d({ t: 'nav', to: 'healthmap' })} /></div></div>
+      <div className="card" data-focus={s.story?.id === 'letter' || undefined}><div className="row between"><h2><T ar="أولويات التدخل" en="Where to act next" /></h2><Sample /></div>{todo.map((r) => <div key={r.id} className="line" style={{ flexWrap: 'wrap' }}><span className="grow" style={{ minWidth: 200 }}><b><T x={r.place} /></b><br /><T x={r.text} /><br /><span className="small muted"><T x={r.ask} /></span></span>{s.recs.includes(r.id) ? <Btn kind="sm" ar="✓ صدر الخطاب، تابعه" en="✓ Letter sent, follow it" go={() => { d({ t: 'seat', org: 'primary', rank: 'manager' }); d({ t: 'nav', to: 'letters' }) }} /> : <Btn kind="sm fill" ar="اعتمد وأرسل خطابًا" en="Approve and send letter" go={() => d({ t: 'rec', id: r.id })} />}</div>)}{todo.length ? null : <p className="small muted"><T ar="لا يوجد" en="None" /></p>}</div>
     </div>
   </>
 }
-
 
 export function Finale() {
   const { s } = useApp(), t = useT(), n = SERVICES.length - 1, on = (id: string) => s.touched.includes(id)

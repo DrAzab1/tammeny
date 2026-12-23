@@ -3,6 +3,7 @@ import { say } from './say'
 import { useState } from 'react'
 import { SAMPLE_STEPS, slotsFor, specsOpen, type Ref, type Sample, type SampleStep } from './care2'
 import { priceOf } from './care'
+import { facClaims } from './claims'
 import { count } from './count'
 import { billGaps, billLine, checks, preOf, preState, REFUSALS, resendBy, type Bill, type BillField, type Refusal } from './cover'
 import { dxName, findDx, knownDx } from './dx'
@@ -43,13 +44,13 @@ function Before() {
       {ok ? <Btn kind="fill" ar="ابدأ الخدمة" en="Start the service" go={() => { d({ t: 'hosp', pid, tab: 'ask' }); d({ t: 'nav', to: 'hospital' }) }} /> : null}</div></div>
 }
 
-const BILL: Record<Bill['status'], [string, L]> = { draft: ['yellow', l('لم تُرسل', 'Not sent')], sent: ['blue', l('عند التأمين', 'With the insurer')], paid: ['green', l('دُفعت', 'Paid')], back: ['red', l('عادت للتصحيح', 'Returned to fix')] }
+const BILL: Partial<Record<Bill['status'], [string, L]>> = { draft: ['yellow', l('لم تُرسل', 'Not sent')], sent: ['blue', l('عند التأمين', 'With the insurer')], pay: ['green', l('دُفعت', 'Paid')], back: ['red', l('عادت للتصحيح', 'Returned to fix')] }
 const FIX: Record<BillField, L> = { pre: l('اربط الموافقة', 'Link the approval'), dx: l('اختر التشخيص', 'Pick the diagnosis'), why: l('اكتب السبب', 'Write the reason'), face: l('وثّق الهوية', 'Verify identity'), gps: l('أكّد المنشأة', 'Confirm the facility'), time: l('أكّد الوقت', 'Confirm the time'), device: l('سجّل الجهاز', 'Record the device') }
 function BillCard({ b }: { b: Bill }) {
   const { s, d } = useApp(), [open, setOpen] = useState<BillField | null>(null), [v, setV] = useState(''), gaps = billGaps(s, b), mine = b.status === 'draft' || b.status === 'back', back = b.status === 'back' && b.refusal ? REFUSALS[b.refusal] : null
   const tap = (f: BillField) => { if (f === 'dx' || f === 'why') { setOpen(f); setV('') } else d({ t: 'billFix', id: b.id, field: f }) }
   const save = (x: string) => { d({ t: 'billFix', id: b.id, field: open!, v: x }); if (x.trim()) setOpen(null) }
-  return <div className={`card ${b.status === 'back' ? 'edge-red' : ''}`} data-bill={b.id}><div className="row between"><h3><T x={billLine(s, b)} /></h3><Pill tone={BILL[b.status][0]} x={BILL[b.status][1]} /></div>
+  return <div className={`card ${b.status === 'back' ? 'edge-red' : ''}`} data-bill={b.id}><div className="row between"><h3><T x={billLine(s, b)} /></h3><Pill tone={BILL[b.status]![0]} x={BILL[b.status]![1]} /></div>
     <p className="small muted"><N>{b.id}</N> · <T ar={`${b.amount} ج`} en={`EGP ${b.amount}`} /> · <N>{day(b.ts)}</N>{dxName(b.dx) ? <> · <T x={dxName(b.dx)!} /></> : null}</p>
     {back ? <div className="card red"><b><T x={back.name} /></b>{b.note ? <span>{b.note}</span> : null}<span className="small"><T x={resendBy(b, NOW)} /></span><div className="row"><Btn kind="sm" x={FIX[back.fix]} go={() => tap(back.fix)} /></div></div> : null}
     {mine ? gaps.map((g) => <div key={g.field} className="line small"><span>✗ <T x={g.msg} /></span><Btn kind="sm" x={FIX[g.field]} go={() => tap(g.field)} /></div>) : null}
@@ -72,10 +73,10 @@ function BillRule({ b }: { b: Bill }) {
 type CoverTab = 'before' | 'bills' | 'ins'
 export function CoverScreen() {
   const { s, d } = useApp(), ins = s.role === 'insurer', [tab, setTab] = useState<CoverTab>('before'), at = ins ? 'ins' : tab === 'ins' ? 'before' : tab
-  const pre = s.tx.filter((x) => x.type === 'approval' && x.item && holder(x) === 'insurer'), sent = s.bills.filter((b) => b.status === 'sent'), fix = s.bills.filter((b) => b.status === 'draft' || b.status === 'back')
+  const pre = s.tx.filter((x) => x.type === 'approval' && x.item && holder(x) === 'insurer'), sent = facClaims(s).filter((b) => b.status === 'sent'), fix = facClaims(s).filter((b) => b.status === 'draft' || b.status === 'back')
   const xs = ([['before', l('قبل الخدمة', 'Before the service')], ['bills', l('المطالبات', 'Claims'), fix.length], ['ins', l('قرار التأمين', 'Insurer’s decision'), pre.length + sent.length]] as [CoverTab, L, number?][]).filter(([k]) => !s.job || (s.job === 'insurer') === (k === 'ins'))
   return <><Tabs<CoverTab> at={at} go={(k) => { setTab(k); d({ t: 'hub', role: k === 'ins' ? 'insurer' : 'hospital' }) }} xs={xs} /><StopCard />
-    {at === 'before' ? <Before /> : at === 'bills' ? <div className="grid wide">{[...fix, ...s.bills.filter((b) => !fix.includes(b))].map((b) => <BillCard key={b.id} b={b} />)}</div>
+    {at === 'before' ? <Before /> : at === 'bills' ? <div className="grid wide">{[...fix, ...facClaims(s).filter((b) => !fix.includes(b))].map((b) => <BillCard key={b.id} b={b} />)}</div>
       : pre.length + sent.length ? <><h2><T ar="موافقات مسبقة" en="Pre-authorizations" /></h2>{pre.length ? <div className="grid wide">{pre.map((x) => <PreCard key={x.id} x={x} />)}</div> : <None x={l('لا توجد طلبات الآن', 'No requests now')} />}<h2><T ar="مطالبات وصلت" en="Claims received" /></h2><div className="grid wide">{sent.map((b) => <BillRule key={b.id} b={b} />)}</div></> : <None x={l('لا يوجد ما ينتظر قرارًا', 'Nothing is waiting for a decision')} />}</>
 }
 
@@ -112,10 +113,10 @@ function NewRef() {
   return <div className="cols two"><div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('التخصص', 'Specialty')} v={spec} set={setSpec} opts={specs.map((k) => [k, ITEMS[k].name])} /><DxPick v={dx} set={setDx} /><Why v={why} set={setWhy} /></div>
     <div className="stack"><h3><T ar="منشآت بها أماكن" en="Facilities with room" /></h3><Slots spec={spec} v={at} set={setSlot} /><Btn kind="fill" ar="احجز وأرسل الملف" en="Book and send the file" disabled={!at} go={() => { d({ t: 'refBook', pid, slot: at, dx, why }); setWhy('') }} /></div></div>
 }
-const REF_ST: Record<Ref['status'], [string, L]> = { booked: ['blue', l('في انتظار المريض', 'Waiting for the patient')], arrived: ['green', l('وصل المريض', 'Patient seen')], missed: ['red', l('لم يصل · تواصل معه', 'Did not arrive · call them')] }
+export const REF_ST: Record<Ref['status'], [string, L]> = { booked: ['blue', l('في انتظار المريض', 'Waiting for the patient')], arrived: ['green', l('وصل المريض', 'Patient seen')], missed: ['red', l('لم يصل · تواصل معه', 'Did not arrive · call them')] }
 function RefCard({ r }: { r: Ref }) {
   const { s, d } = useApp(), [open, setOpen] = useState(false), [slot, setSlot] = useState(''), st = REF_ST[r.status], xs = slotsFor(s, r.spec, NOW)
-  return <div className={`card ${r.status === 'missed' ? 'edge-red' : ''}`}><div className="row between"><h3><T x={nameOf(s, r.pid)} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><T x={ITEMS[r.spec].name} /> · <T x={facOf(s, r.fac)!.name} /></p><p className="small muted"><N>{day(r.at)}{r.status === 'booked' ? ` · ${clock(r.at)}` : ''}</N> · {dxName(r.dx) ? <T x={dxName(r.dx)!} /> : null} · <T ar="من" en="From" /> <T x={facOf(s, r.from)!.name} /></p>
+  return <div className={`card ${r.status === 'missed' ? 'edge-red' : ''}`}><div className="row between"><h3><T x={nameOf(s, r.pid)} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><T x={ITEMS[r.spec].name} /> · <T x={facOf(s, r.fac)!.name} /></p><p className="small muted"><N>{day(r.at)}{r.status === 'booked' ? ` · ${clock(r.at)}` : ''}</N> · {dxName(r.dx) ? <T x={dxName(r.dx)!} /> : null} · <T ar="من" en="From" /> <T x={r.by ?? facOf(s, r.from)!.name} /></p>{r.info ? <p className="small"><T x={r.info} /></p> : null}
     {r.status === 'booked' ? <div className="row"><Btn kind="sm fill" ar="وصل المريض" en="Patient arrived" go={() => d({ t: 'refArrive', id: r.id })} /><Btn kind="sm" x={l('محاكاة: مرّ الموعد ولم يصل', 'Simulate: the slot passed, no arrival')} go={() => d({ t: 'refPass', id: r.id })} /></div> : null}
     {r.status === 'missed' ? open ? <><Slots spec={r.spec} v={slot || xs[0]?.id} set={setSlot} /><Btn kind="fill" ar="احجز الموعد الجديد" en="Book the new slot" disabled={!xs.length} go={() => { d({ t: 'refAgain', id: r.id, slot: slot || xs[0].id }); setOpen(false) }} /></> : <Btn kind="sm fill" ar="احجز موعدًا آخر" en="Book another slot" go={() => setOpen(true)} /> : null}</div>
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CUTS, GROUPS, REPORTS, TYPES, typeOf } from './catalog'
+import { CUTS, GROUPS, TYPES, typeOf } from './catalog'
 import { CONTROLS, isStop } from './controls'
 import { reduce } from './engine'
 import { act, hands, holder, INVOICED, LIMITS, ROLES, start, type Role, type Tx } from './flow'
@@ -117,25 +117,6 @@ describe('unified record', () => {
     const s = run(inEr(), { t: 'order', item: 'cPsych', why: '' }, { t: 'hosp', dept: 'psych' }, { t: 'orderOp', id: '@', op: 'accept' })
     expect(s.log.at(-1)!.what.en).toMatch(/hidden/)
     expect(s.charts.p1.entries.at(-1)!.secret).toBe(true)
-  })
-})
-
-describe('reports and directives', () => {
-  it('the platform fills some numbers, and only the owner can send', () => {
-    const v = { reg: 11240, seen: 9310, ok: 5400 }
-    expect(run(fresh(), { t: 'seat', org: 'disA1' }, { t: 'reportSend', id: 'rp1', values: v, why: '' }).stop?.control).toBe('access')
-    const s = run(fresh(), { t: 'seat', org: 'dirA' }, { t: 'reportSend', id: 'rp1', values: v, why: '' })
-    expect(s.reports.find((r) => r.id === 'rp1')!.status).toBe('sent')
-    expect(run(s, { t: 'reportRule', id: 'rp1', ok: true, note: '' }).stop?.control).toBe('access')
-    expect(run(s, { t: 'seat', org: 'primary' }, { t: 'reportRule', id: 'rp1', ok: true, note: '' }).reports[0].status).toBe('ok')
-    for (const d of REPORTS) for (const f of d.fields) if (f.within) expect(d.fields.some((g) => g.id === f.within)).toBe(true)
-  })
-  it('a directive needs receipt, evidence and an outside confirmation', () => {
-    let s = run(fresh(), { t: 'seat', org: 'minister' }, { t: 'directiveNew', text: 'x', to: ['dirA'] })
-    const id = s.directives[0].id, op = (o: string, p: object) => { s = run(s, { t: 'seat', org: o }, { t: 'directiveOp', id, org: 'dirA', ...p } as Action) }
-    op('dirA', { op: 'ack' }); op('dirA', { op: 'done' }); expect(s.stop?.control).toBe('evidence')
-    op('dirA', { op: 'done', proof: 'محضر' }); op('dirA', { op: 'ok' }); expect(s.stop?.control).toBe('verify')
-    op('minister', { op: 'ok' }); expect(s.directives[0].to.dirA.st).toBe('ok')
   })
 })
 

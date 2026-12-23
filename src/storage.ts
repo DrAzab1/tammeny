@@ -4,7 +4,7 @@ import { syncLadder } from './seats'
 import { initial, type Lang, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = 'tammeny-demo-v14'
+const KEY = 'tammeny-demo-v15'
 
 /** Where the data is kept. The demo uses the browser; a real deployment gives a server version of the same three calls. */
 export interface Store { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }

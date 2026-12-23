@@ -2,19 +2,21 @@ import { useState } from 'react'
 import { Bars } from './Bars'
 import { Results } from './ResultsCard'
 import { DOCS } from './care'
+import { areaSum, control, unvisited } from './areas'
+import { claimsIn, PAID, TURNED, WAITING } from './claims'
 import { count } from './count'
 import { dep } from './org'
 import { finalLevel, l, type L, type Level } from './rules'
-import { Btn, Kpi, LEVEL, N, Pill, T, To, useApp } from './ui'
+import { Btn, Kpi, LEVEL, N, NOW, Pill, T, To, useApp } from './ui'
 
 /** The end of the guided tour: numbers counted live from what happened in this demo, on this device. */
 export function Overview() {
   const { s, d } = useApp()
   const done = s.readings.filter((r) => r.done), by = (k: Level) => done.filter((r) => finalLevel(r) === k).length
   const docs = Object.values(s.charts).reduce((n, c) => n + c.docs.length, 0)
-  const paid = s.claims.filter((c) => ['pay', 'payLogged', 'paidAfter'].includes(c.status)).length
-  const held = s.claims.filter((c) => ['hold', 'asked', 'review'].includes(c.status)).length
-  const refused = s.claims.filter((c) => ['reject', 'refused'].includes(c.status)).length
+  const paid = claimsIn(s, PAID).length
+  const held = claimsIn(s, WAITING).length
+  const refused = claimsIn(s, TURNED).length
   const open = s.tx.filter((x) => x.status === 'open' || x.status === 'returned').length, closedTx = s.tx.filter((x) => x.status === 'done').length
   return <>
     <div className="row no-print"><Btn kind="sm fill" ar="طباعة صفحة واحدة أو حفظها PDF" en="Print one page or save as PDF" go={() => window.print()} /></div>
@@ -28,6 +30,8 @@ export function Overview() {
       <Kpi x={l('محاولات أوقفتها الضوابط', 'Attempts stopped by controls')} v={s.blocked.length} tone={s.blocked.length ? 'red' : ''} go={() => d({ t: 'nav', to: 'controls' })} />
     </div>
     <Results />
+    <h2><T ar="من سجلات المناطق" en="From the area records" /></h2>
+    <div className="grid"><Kpi x={l('المسجلون', 'Enrolled')} v={areaSum(s, 'reg').toLocaleString('en')} sample go={() => d({ t: 'nav', to: 'ministry' })} /><Kpi x={l('ضغطهم منضبط من بين من زرناهم', 'BP on target, of those visited')} v={<N>{control(s)}%</N>} tone="green" sample go={() => d({ t: 'nav', to: 'healthmap' })} /><Kpi x={l('قرى بلا زيارة منذ 30 يومًا', 'Villages unvisited 30+ days')} v={unvisited(s, NOW)} tone="yellow" sample go={() => d({ t: 'nav', to: 'ministry' })} /></div>
     <div className="cols two">
       <div className="card"><h3><T ar="القراءات المنزلية حسب النتيجة" en="Home readings by result" /></h3>
         {done.length ? <Bars unit={l('قراءة', 'readings')} rows={(['green', 'yellow', 'red'] as Level[]).map((k) => ({ x: LEVEL[k], v: by(k), tone: k }))} /> : <p className="small muted"><T ar="لا توجد قراءات بعد. شغّل الجولة أو جرّب دور الرائدة." en="No readings yet. Run the tour or try the visitor role." /></p>}</div>

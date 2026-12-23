@@ -86,7 +86,7 @@ describe('what an account may do', () => {
   it('hides a small group from management', () => { expect([hide(0), typeof hide(4), hide(10)]).toEqual([0, 'object', 10]) })
   it('finds a user for every action that needs one', () => {
     const s = initial('both', T0)
-    for (const t of Object.keys(ACTS) as Action['t'][]) if (ACTS[t] !== 'all' && !['ordNew', 'ordOp', 'reqOp', 'actLink', 'actCost', 'actLine', 'actOk', 'dealAmendOk', 'dealStep', 'dealShift', 'indSet', 'directiveOp', 'me', 'openFile', 'letterOp'].includes(t)) expect(userFor(s, { t } as Action), t).not.toBeNull()
+    for (const t of Object.keys(ACTS) as Action['t'][]) if (ACTS[t] !== 'all' && !['ordNew', 'ordOp', 'reqOp', 'actLink', 'actCost', 'actLine', 'actOk', 'dealAmendOk', 'dealStep', 'dealShift', 'indSet', 'rollSet', 'rollSend', 'rollRule', 'me', 'openFile', 'letterOp'].includes(t)) expect(userFor(s, { t } as Action), t).not.toBeNull()
   })
 })
 

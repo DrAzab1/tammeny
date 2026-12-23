@@ -16,7 +16,7 @@ const MEDS = { yes: l('تناول الدواء', 'Took medicine'), missed: l('ن
 /** One record for one person: everything the platform knows, and everyone who looked. */
 export function PatientFile() {
   const { s, d } = useApp(), t = useT(), [sure, setSure] = useState(false), p = patientOf(s, s.filePid), c = chartOf(s, p.id), tests = latestTests(c), planned = c.orders.filter((o) => isOpenOrder(o) && o.due)
-  const readings = s.readings.filter((r) => r.pid === p.id && r.done), alerts = s.alerts.filter((x) => x.pid === p.id), refs = s.referrals.filter((x) => x.pid === p.id), packs = s.packs.filter((x) => x.pid === p.id)
+  const readings = s.readings.filter((r) => r.pid === p.id && r.done), alerts = s.alerts.filter((x) => x.pid === p.id), refs = s.refs.filter((x) => x.pid === p.id), packs = s.packs.filter((x) => x.pid === p.id)
   const moves = p.id === 'p4' ? s.sessions : [], msgs = s.msgs.filter((m) => m.pid === p.id), views = s.views.filter((v) => v.pid === p.id)
   const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
   return <>
@@ -36,7 +36,7 @@ export function PatientFile() {
       <div className="stack">
         <div className="card"><h2><T ar="الأدوية والإحالات" en="Medicines and referrals" /></h2>
           {packs.map((x) => <div key={x.id} className="line small"><span>{t(x.drug)}</span><Pill tone={x.status === 'packed' ? 'green' : 'yellow'} x={x.status === 'packed' ? l('جاهز', 'Packed') : x.status === 'short' ? l('ناقص', 'Out of stock') : l('قيد التجهيز', 'Being packed')} /></div>)}
-          {refs.map((x) => <div key={x.id} className="line small"><span><N>{x.slot}</N> · {t(x.reason)}</span><Pill tone={x.status === 'arrived' ? 'green' : x.status === 'noshow' ? 'red' : 'blue'} x={x.status === 'arrived' ? l('وصل الوحدة', 'Arrived') : x.status === 'noshow' ? l('لم يحضر', 'No-show') : l('محجوز', 'Booked')} /></div>)}
+          {refs.map((x) => <div key={x.id} className="line small"><span><N>{day(x.at)}</N> · <T x={ITEMS[x.spec].name} />{x.info ? <> · {t(x.info)}</> : null}</span><Pill tone={x.status === 'arrived' ? 'green' : x.status === 'missed' ? 'red' : 'blue'} x={x.status === 'arrived' ? l('وصل', 'Arrived') : x.status === 'missed' ? l('لم يحضر', 'No-show') : l('محجوز', 'Booked')} /></div>)}
           {packs.length + refs.length ? null : none}</div>
         {moves.length ? <div className="card"><h2><T ar="العلاج الطبيعي" en="Physiotherapy" /></h2>{moves.slice(-4).reverse().map((x) => <div key={x.ts} className="line small"><span>{t(EXERCISES.find((e) => e.id === x.ex)!.name)} · {t(l(`ألم ${x.pain}/10`, `pain ${x.pain}/10`))}</span><b><N>{x.best}°</N></b></div>)}</div> : null}
         <div className="card"><h2><T ar="الرسائل" en="Messages" /></h2>{msgs.length ? msgs.slice(-3).map((m) => <p key={m.id} className="small"><T x={m.text} /></p>) : none}</div>

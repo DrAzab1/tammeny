@@ -65,8 +65,6 @@ export function completeness(stamps: Stamp[]): number {
   return vs.length ? Math.round((100 * ok) / vs.length) : 0
 }
 
-export const UNITS: Record<string, L> = { a: l('مستشفى (أ) التوضيحي', 'Sample hospital (A)'), b: l('مستشفى (ب) التوضيحي', 'Sample hospital (B)'), c: l('مركز طب أسرة (ج) التوضيحي', 'Sample family health centre (C)') }
-
 /** One illustrative day of stamps for three facilities, the same on every visit. Unit B is slower at the doctor and the pharmacy. */
 export function sampleDay(start: number): Stamp[] {
   let seed = 20261221

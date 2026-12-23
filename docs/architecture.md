@@ -18,7 +18,7 @@ One reducer (`engine.ts`) handles every action in this order:
 | Accounts and permissions | `accounts.ts`, `access.ts`, `powers.ts` |
 | Mail and circulars | `letters.ts`, `mail.ts`, `files.ts` |
 | Patient record | `hospital.ts` (chart, orders), `emr.ts` (bedside), `clinical.ts` (every limit and dose), `dx.ts` (ICD-10 list), `emrSeed.ts` (sample patients) |
-| Prescriptions, referrals, samples, claims | `rx.ts`, `care2.ts`, `cover.ts` |
+| Prescriptions, referrals, samples, claims | `rx.ts`, `care2.ts`, `cover.ts`, `claims.ts` |
 | Requests, plan, relations, workforce | `flow.ts`, `catalog.ts`, `plan.ts`, `relations.ts`, `hr.ts`, `workforce.ts` |
 | Controls and legal basis | `controls.ts`, `probes.ts`, `legal.ts` |
 | Storage | `storage.ts` (the `Store` interface), `files.ts` (attachments) |
@@ -66,6 +66,19 @@ New bedside records carry `id`, `by`, `at`, `upd`, `v` and `unit`: who made it, 
 | AuditEvent | `log`, `views`, `Opening` |
 
 The names follow FHIR. The shapes do not yet, so an interface layer is needed before exchanging data.
+
+### One source for each fact
+
+| Fact | Kept in | Read by |
+|---|---|---|
+| Enrolment, screening, control, visits per area | `areas` (`areas.ts`) | health map, priorities, overview, indicators, primary care report |
+| Directives | `orders` (`relations.ts`) | directives tab, follow-up, mail |
+| Periodic reports | `rolls` (`relations.ts`) | reports tab, requests page |
+| Referrals, including the unit's own follow-ups | `refs` (`care2.ts`) | referrals, unit, patient file, results |
+| Insurance claims, home visit or facility | `claims` (`claims.ts`) | insurer, facility cover screen, overview, results |
+| Service times | `stamps` (`stamps.ts`) | indicators |
+
+A screen never keeps its own copy of a figure. `areas.test.ts` checks that the screens agree and that changing one record changes all of them.
 
 ## Access
 

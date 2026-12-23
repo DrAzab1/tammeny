@@ -1,4 +1,4 @@
-import { seedDirectives, seedReports, typeOf } from './catalog'
+import { typeOf } from './catalog'
 import { isStop } from './controls'
 import { act, holder, start, type Role, type StartInput, type Tx } from './flow'
 import { seedCharts } from './hospital'
@@ -59,5 +59,5 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('estimate', 'citizen', { title: 'تكلفة عملية', pid: 'f1' }, 0, 0, { fac: 'mal' })
   own('scan', 'citizen', { title: 'أشعة على الصدر', pid: 'f1' }, 1, 0, { fac: 'min' })
   own('copy', 'citizen', { title: 'نسخة من الملف', pid: 'p1' }, 0, 0, { fac: 'mal' })
-  return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, reports: seedReports(now), directives: seedDirectives(now), stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
+  return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }

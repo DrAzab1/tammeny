@@ -1,3 +1,4 @@
+import { homeClaims } from './claims'
 import { describe, expect, it } from 'vitest'
 import { reduce } from './engine'
 import { canSee, ccFor, ORGS } from './letters'
@@ -75,13 +76,13 @@ describe('visit', () => {
     const off = run(visit({ reading: 'yellow', online: false }), { t: 'finish' })
     expect([off.queue.length, off.alerts[0].pid]).toEqual([1, 'p5'])
     const on = run(off, { t: 'sim', patch: { online: true } }, { t: 'sim', patch: { online: true } })
-    expect([on.queue.length, on.alerts.filter((a) => a.rid).length, on.claims.filter((c) => c.rid).length]).toEqual([0, 1, 1])
+    expect([on.queue.length, on.alerts.filter((a) => a.rid).length, homeClaims(on).filter((c) => c.rid).length]).toEqual([0, 1, 1])
   })
   it('refused consent stores no patient', () => expect(run(initial(), { t: 'addPatient', name: 'x', age: 40, nid: '1', consent: false }).patients).toHaveLength(initial().patients.length))
   it('four normal visits in a row are not called fraud', () => {
     let s = run(initial(), ...signIn, { t: 'sim', patch: { reading: 'green' } })
     for (const pid of ['p1', 'p2', 'p3', 'p4']) s = run(s, { t: 'openVisit', pid }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'finish' })
-    expect(s.claims.filter((c) => c.rid).every((c) => c.status === 'pay')).toBe(true)
+    expect(homeClaims(s).filter((c) => c.rid).every((c) => c.status === 'pay')).toBe(true)
   })
 })
 
@@ -127,7 +128,7 @@ describe('doctor, unit and claims', () => {
     const s = run(visit({ reading: 'green' }), { t: 'finish' }, { t: 'noReply', pid: 'p1' })
     expect(s.todo).not.toContain('p1')
     expect(run(s, { t: 'noReply', pid: 'p1' }).todo[0]).toBe('p1')
-    expect(run(initial(), { t: 'noshow', id: 'r2' }).todo[0]).toBe('p2')
+    expect(run(initial(), { t: 'refPass', id: 'r2' }).todo[0]).toBe('p2')
   })
 })
 
@@ -179,7 +180,7 @@ describe('stories', () => {
     expect([s.packs[0].drug.en, s.alerts.find((a) => a.rid)!.closed, s.claims[0].status]).toEqual(['Losartan 100 mg', true, 'pay'])
   })
   it('fraud: all nine stopped, the reviewed one refused and reported', () => {
-    const c = play('fraud').claims.filter((x) => x.rid)
+    const c = homeClaims(play('fraud')).filter((x) => x.rid)
     expect([c.length, c.filter((x) => x.status === 'hold').length, c.find((x) => x.id === 'C-104238')!.status]).toEqual([9, 8, 'refused'])
     expect(play('fraud').cases.some((x) => x.kind === 'referral' && x.claim === 'C-104238')).toBe(true)
   })

@@ -36,7 +36,7 @@ export const ACTS: Record<Action['t'], Who> = {
   // Home visits
   loginPw: ['visitor'], loginFace: ['visitor'], askReset: ['visitor'], unlock: ['visitor'], sessionEnd: ['visitor'], openVisit: ['visitor'], postpone: ['visitor'], addPatient: ['visitor'], callDoctor: ['visitor', 'patient'], ambulance: ['visitor', 'patient'], verified: ['visitor', 'patient'], windowExpired: ['visitor', 'patient'], measure: ['visitor', 'patient'], repeat: ['visitor', 'patient'], symptom: ['visitor', 'patient'], noSymptoms: ['visitor', 'patient'], meds: ['visitor', 'patient'], finish: ['visitor', 'patient'], consent: ['visitor', 'patient'],
   // Care, each within the profession
-  docContact: ['doctor'], docDose: ['doctor'], docRefer: ['doctor'], docAmbulance: ['doctor'], docClose: ['doctor'], arrive: ['doctor', 'nurse', 'desk', 'visitor'], noshow: ['doctor', 'nurse', 'desk', 'visitor'], openFile: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'],
+  docContact: ['doctor'], docDose: ['doctor'], docRefer: ['doctor'], docAmbulance: ['doctor'], docClose: ['doctor'], openFile: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'],
   order: ['doctor'], orderOp: CARE, leaveHosp: ['doctor'], arriveHosp: ['doctor', 'nurse', 'desk'], glass: ['doctor', 'nurse'], allergy: ['doctor', 'nurse'], stopMed: ['doctor'], oldPaper: ['doctor', 'desk'], unknown: ['doctor', 'nurse', 'desk'], merge: ['desk'],
   refBook: ['doctor'], refArrive: ['doctor', 'nurse', 'desk', 'visitor'], refPass: ['doctor', 'nurse', 'desk', 'visitor'], refAgain: ['doctor', 'nurse', 'desk', 'visitor'], smTake: ['nurse', 'doctor', 'lab', 'visitor'], smStep: ['lab', 'nurse', 'visitor'], smAgain: ['nurse', 'doctor', 'lab', 'visitor'],
   rxGive: ['pharm'], rxAlt: ['pharm'], rxTo: ['patient', 'pharm', 'doctor'], rxHome: ['patient', 'pharm', 'doctor'], pack: ['pharm', 'stock'], short: ['pharm', 'stock'], alternative: ['pharm'], reorder: ['pharm', 'stock', 'visitor'],
@@ -46,8 +46,8 @@ export const ACTS: Record<Action['t'], Who> = {
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
   letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
-  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, reqNew: [...LEAD, 'office'], reqOp: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
-  reportSend: [...LEAD, 'office'], reportRule: LEAD, directiveNew: ['minister'], directiveOp: [...LEAD, 'office'], rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
+  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
+  rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   flowSave: NET, flowSubmit: NET, flowReview: NET, flowPublish: NET,
   // Structure, master data and audit
@@ -60,7 +60,7 @@ const txOf = (s: State, id: unknown) => (id === '@' ? (s.tx.find((x) => holder(x
 const outside = (b: unknown) => typeof b === 'string' && b.startsWith('x-')
 const mine = (c: Cap, b: unknown) => outside(b) || c.body === b
 /** Internal audit opens a record only while a case about it is open. */
-export const caseFor = (s: State, pid: string) => s.cases.some((c) => c.status === 'open' && (c.pid === pid || s.readings.some((r) => r.pid === pid && s.claims.some((k) => k.id === c.claim && k.rid === r.id))))
+export const caseFor = (s: State, pid: string) => s.cases.some((c) => c.status === 'open' && (c.pid === pid || s.readings.some((r) => r.pid === pid && s.claims.some((k) => k.id === c.claim && k.kind === 'home' && k.rid === r.id))))
 
 /** The level decides too: two managers of different rank do not open or approve the same things. */
 const MAPS: Screen[] = ['healthmap', 'svc-map', 'ministry', 'overview'], PLANS = ['actNew', 'actLink', 'actCost', 'actLine', 'planSend', 'dealNew', 'dealOffer', 'dealAmend', 'dealExt', 'dealStep', 'dealPay', 'dealShift', 'spend', 'indSet'], PLACING = ['seatNew', 'seatHere', 'seatScore']
@@ -97,10 +97,9 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
-    case 'directiveOp': return x.op === 'ok' || x.op === 'back' ? c.org === 'minister' : x.org === c.org
-    case 'directiveNew': return c.org === 'minister'
     case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return !!r?.order && heads(c.id, c.place) && (mine(c, x.from) || (!!p && within(p, c.place))) }
-    case 'ordOp': case 'reqOp': return mine(c, x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': return mine(c, x.as)
+    case 'rollSet': case 'rollSend': return mine(c, x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return mine(c, `n${x.as as number}`)
     default: return true
   }
@@ -118,10 +117,9 @@ function named(s: State, a: Action): string | null {
     case 'endRule': return s.ends.find((e) => e.id === x.id)?.to ?? null
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
-    case 'directiveOp': return writerFor(x.op === 'ok' || x.op === 'back' ? 'minister' : (x.org as string), 'manager')
-    case 'directiveNew': return 'minister@top'
     case 'ordNew': return lead(x.from)
-    case 'ordOp': case 'reqOp': return lead(x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': return lead(x.as)
+    case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
     case 'preAsk': case 'billSend': case 'billFix': return 'accounts@f:mal'
     default: return null

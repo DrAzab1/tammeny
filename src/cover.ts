@@ -1,4 +1,5 @@
 import { priceOf } from './care'
+import { facClaims, type Bill, type Claim } from './claims'
 import type { Stop } from './controls'
 import { dxName } from './dx'
 import { count } from './count'
@@ -17,8 +18,7 @@ export const PLANS: Record<string, Plan> = {
 }
 export interface Cover { plan: string; until: number }
 export type BillField = 'pre' | 'dx' | 'why' | 'face' | 'gps' | 'time' | 'device'
-export interface Bill { id: string; pid: string; item: string; oid: string; fac?: string; pre?: string; dx?: string; why?: string; stamps: Stamps; amount: number; ts: number; status: 'draft' | 'sent' | 'paid' | 'back'; tries: number; refusal?: Refusal; note?: string; due?: number }
-export interface CoverState { covers: Record<string, Cover>; bills: Bill[] }
+export interface CoverState { covers: Record<string, Cover> }
 export type CoverAction = { t: 'preAsk'; pid: string; item: string; dx: string; why: string } | { t: 'preRule'; id: string; ok: boolean; note?: string }
   | { t: 'billSend'; id: string } | { t: 'billFix'; id: string; field: BillField; v?: string } | { t: 'billRule'; id: string; ok: boolean; why?: Refusal; note?: string }
 /** What an insurer can say no to, in plain words, with the field that settles it. */
@@ -31,6 +31,7 @@ export const REFUSALS = {
 export type Refusal = keyof typeof REFUSALS
 export const RESEND_DAYS = 14
 
+export type { Bill } from './claims'
 export const covered = (s: State, pid: string, now: number) => (s.covers[pid]?.until ?? 0) > now
 export const outside = (s: State, pid: string, item: string) => !!PLANS[s.covers[pid]?.plan]?.out.includes(item)
 export const needsPre = (s: State, pid: string, item: string) => outside(s, pid, item) || priceOf(item) > (PLANS[s.covers[pid]?.plan]?.limit ?? 0)
@@ -74,8 +75,8 @@ export function billGaps(s: State, b: Bill): { field: BillField; control: string
 /** Built from the order, the record and the pre-authorization. Nobody types it. */
 export function assemble(s: State, pid: string, oid: string, now: number): Bill | null {
   const o = chartOf(s, pid).orders.find((x) => x.id === oid)
-  if (!o || !covered(s, pid, now) || !['lab', 'img', 'op'].includes(ITEMS[o.item].kind) || s.bills.some((b) => b.oid === oid && b.pid === pid)) return null
-  return { id: `B-${2041 + s.bills.length}`, pid, item: o.item, oid, fac: s.patients.find((p) => p.id === pid)?.fac, pre: preState(preOf(s, pid, o.item)) === 'ok' ? preOf(s, pid, o.item)!.id : undefined, dx: o.dx, why: o.why, stamps: { face: 'face', gps: 'in', time: 'ok', device: 'ok' }, amount: priceOf(o.item), ts: now, status: 'draft', tries: 0 }
+  if (!o || !covered(s, pid, now) || !['lab', 'img', 'op'].includes(ITEMS[o.item].kind) || facClaims(s).some((b) => b.oid === oid && b.pid === pid)) return null
+  return { kind: 'facility', id: `B-${2041 + facClaims(s).length}`, pid, item: o.item, oid, fac: s.patients.find((p) => p.id === pid)?.fac, pre: preState(preOf(s, pid, o.item)) === 'ok' ? preOf(s, pid, o.item)!.id : undefined, dx: o.dx, why: o.why, stamps: { face: 'face', gps: 'in', time: 'ok', device: 'ok' }, amount: priceOf(o.item), ts: now, status: 'draft', tries: 0 }
 }
 /** Runs after every action: each service finished just now gets its claim. */
 export function billNew(prev: State, next: State, now: number): State {
@@ -83,13 +84,13 @@ export function billNew(prev: State, next: State, now: number): State {
   let s = next
   for (const [pid, c] of Object.entries(next.charts)) {
     if (prev.charts[pid] === c || !prev.charts[pid]) continue
-    for (const o of c.orders) if (o.status === 'done' && !prev.charts[pid].orders.some((y) => y.id === o.id && y.status === 'done')) { const b = assemble(s, pid, o.id, now); if (b) s = { ...s, bills: [b, ...s.bills] } }
+    for (const o of c.orders) if (o.status === 'done' && !prev.charts[pid].orders.some((y) => y.id === o.id && y.status === 'done')) { const b = assemble(s, pid, o.id, now); if (b) s = { ...s, claims: [...s.claims.filter((c) => c.kind === 'home'), b, ...facClaims(s)] } }
   }
   return s
 }
 
 export function cover(s: State, a: { t: string }, now: number): State | null {
-  const x = a as CoverAction, who = ROLES[s.role], stopped = (r: Stop) => halt(s, now, who, r), bill = 'id' in x ? s.bills.find((b) => b.id === x.id || (x.id === '@' && b === s.bills[0])) : undefined
+  const x = a as CoverAction, who = ROLES[s.role], stopped = (r: Stop) => halt(s, now, who, r), bill = 'id' in x ? facClaims(s).find((b, i) => b.id === x.id || (x.id === '@' && !i)) : undefined
   switch (x.t) {
     case 'preAsk': {
       if (s.role !== 'hospital' && s.role !== 'unit') return stopped(no('access', 'المنشأة هي التي تطلب الموافقة المسبقة', 'The facility asks for the pre-authorization'))
@@ -109,7 +110,7 @@ export function cover(s: State, a: { t: string }, now: number): State | null {
       if ((x.field === 'dx' && !dxName(v)) || (x.field === 'why' && !v)) return stopped(no('reason', 'اختر التشخيص واكتب السبب الطبي', 'Pick the diagnosis and write the medical reason'))
       if (x.field === 'pre' && preState(pre) !== 'ok') return stopped(no('preauth', 'لا توجد موافقة مسبقة. اطلبها من شاشة التغطية.', 'There is no pre-authorization. Ask for it on the cover screen.'))
       const p: Partial<Bill> = x.field === 'dx' ? { dx: v } : x.field === 'why' ? { why: v } : x.field === 'pre' ? { pre: pre!.id } : { stamps: { ...bill.stamps, ...({ face: { face: 'fingerprint' }, gps: { gps: 'in' }, time: { time: 'ok' }, device: { device: 'ok' } } as const)[x.field] } }
-      return did(s, now, who, `استكمال المطالبة ${bill.id}`, `Claim ${bill.id} completed`, { bills: swap(s.bills, bill.id, p) })
+      return did(s, now, who, `استكمال المطالبة ${bill.id}`, `Claim ${bill.id} completed`, { claims: swap<Claim>(s.claims, bill.id, p) })
     }
     case 'billSend': {
       if (!bill || (bill.status !== 'draft' && bill.status !== 'back')) return s
@@ -117,15 +118,15 @@ export function cover(s: State, a: { t: string }, now: number): State | null {
       if (bill.status === 'back' && bill.due! < now) return stopped(no('deadline', `فات موعد إعادة إرسال ${bill.id}. قدّم اعتراضًا.`, `The time to resend ${bill.id} has passed. File an appeal.`))
       const g = billGaps(s, bill)
       if (g.length) return stopped({ control: g[0].control, msg: l(g.map((y) => y.msg.ar).join(' '), g.map((y) => y.msg.en).join(' ')) })
-      return did(s, now, who, `إرسال المطالبة ${bill.id}: ${ITEMS[bill.item].name.ar}`, `Claim ${bill.id} sent: ${ITEMS[bill.item].name.en}`, { bills: swap(s.bills, bill.id, { status: 'sent', tries: bill.tries + 1, due: undefined }) })
+      return did(s, now, who, `إرسال المطالبة ${bill.id}: ${ITEMS[bill.item].name.ar}`, `Claim ${bill.id} sent: ${ITEMS[bill.item].name.en}`, { claims: swap<Claim>(s.claims, bill.id, { status: 'sent', tries: bill.tries + 1, due: undefined }) })
     }
     case 'billRule': {
       if (!bill || bill.status !== 'sent') return s
       if (s.role !== 'insurer') return stopped(no('sod', 'من أرسل المطالبة لا يقررها. القرار لجهة التأمين.', 'Whoever sent the claim does not decide it. The insurer does.'))
-      if (x.ok) return did(s, now, who, `قبول المطالبة ${bill.id} ودفعها`, `Claim ${bill.id} accepted and paid`, { bills: swap(s.bills, bill.id, { status: 'paid' }) })
+      if (x.ok) return did(s, now, who, `قبول المطالبة ${bill.id} ودفعها`, `Claim ${bill.id} accepted and paid`, { claims: swap<Claim>(s.claims, bill.id, { status: 'pay' }) })
       if (!x.why) return stopped(no('reason', 'اختر سبب الرفض ليعرف المستشفى ما يصححه', 'Pick a reason, so the facility knows what to fix'))
       const r = REFUSALS[x.why]
-      return did(s, now, who, `إعادة المطالبة ${bill.id}: ${r.name.ar}`, `Claim ${bill.id} returned: ${r.name.en}`, { bills: swap(s.bills, bill.id, { status: 'back', refusal: x.why, note: x.note?.trim() || undefined, due: now + RESEND_DAYS * DAY }) })
+      return did(s, now, who, `إعادة المطالبة ${bill.id}: ${r.name.ar}`, `Claim ${bill.id} returned: ${r.name.en}`, { claims: swap<Claim>(s.claims, bill.id, { status: 'back', refusal: x.why, note: x.note?.trim() || undefined, due: now + RESEND_DAYS * DAY }) })
     }
     default: return null
   }
@@ -134,16 +135,18 @@ export const billLine = (s: State, b: Bill): L => { const n = nameOf(s, b.pid), 
 export const resendBy = (b: Bill, now: number): L => { const d = Math.max(0, Math.ceil((b.due! - now) / DAY)); return d ? l(`أعد الإرسال خلال ${count(d, 'day', true).ar}`, `Resend within ${count(d, 'day').en}`) : l('انتهت المهلة', 'The time has passed') }
 
 export function seedCover(now: number): CoverState {
-  const good: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }, b = (id: number, pid: string, item: string, days: number, dx: string, why: string, p: Partial<Bill>): Bill => ({ id: `B-${id}`, pid, item, oid: `s${id}`, fac: { p1: 'tun', p2: 'tun', p3: 'ash', p5: 'del', f1: 'psu', f2: 'psu' }[pid], dx, why, stamps: good, amount: priceOf(item), ts: now - days * DAY, status: 'paid', tries: 1, ...p })
   return {
     covers: { p1: { plan: 'base', until: now + 200 * DAY }, p2: { plan: 'base', until: now + 90 * DAY }, p3: { plan: 'base', until: now + 300 * DAY }, p4: { plan: 'base', until: now - 12 * DAY }, p5: { plan: 'base', until: now + 40 * DAY }, f1: { plan: 'wide', until: now + 250 * DAY }, f2: { plan: 'wide', until: now + 250 * DAY }, c1: { plan: 'base', until: now + 300 * DAY } },
-    bills: [
-      b(2040, 'p3', 'us', 1, 'O13', '', { status: 'draft', tries: 0, stamps: { ...good, face: 'none' } }),
-      b(2039, 'p2', 'kidney', 4, 'I10', 'متابعة', { status: 'back', refusal: 'why', due: now + 9 * DAY }),
-      b(2038, 'p5', 'hba1c', 6, 'I10', 'متابعة السكر كل 3 شهور', { status: 'back', refusal: 'dx', due: now + 7 * DAY }),
-      b(2037, 'f1', 'xray', 7, 'J18', 'سعال مستمر وحرارة', { status: 'sent' }),
-      b(2036, 'p1', 'kidney', 30, 'N18', 'متابعة وظائف الكلى', {}), b(2035, 'p2', 'hba1c', 33, 'E11', 'متابعة السكر كل 3 شهور', {}), b(2034, 'f2', 'hba1c', 35, 'E11', 'متابعة السكر كل 3 شهور', {}),
-      b(2033, 'p3', 'us', 60, 'O13', 'متابعة نمو الجنين', { tries: 2, refusal: 'why' }),
-    ],
   }
+}
+export function seedBills(now: number): Bill[] {
+  const good: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }, b = (id: number, pid: string, item: string, days: number, dx: string, why: string, p: Partial<Bill>): Bill => ({ kind: 'facility', id: `B-${id}`, pid, item, oid: `s${id}`, fac: { p1: 'tun', p2: 'tun', p3: 'ash', p5: 'del', f1: 'psu', f2: 'psu' }[pid], dx, why, stamps: good, amount: priceOf(item), ts: now - days * DAY, status: 'pay', tries: 1, ...p })
+  return [
+    b(2040, 'p3', 'us', 1, 'O13', '', { status: 'draft', tries: 0, stamps: { ...good, face: 'none' } }),
+    b(2039, 'p2', 'kidney', 4, 'I10', 'متابعة', { status: 'back', refusal: 'why', due: now + 9 * DAY }),
+    b(2038, 'p5', 'hba1c', 6, 'I10', 'متابعة السكر كل 3 شهور', { status: 'back', refusal: 'dx', due: now + 7 * DAY }),
+    b(2037, 'f1', 'xray', 7, 'J18', 'سعال مستمر وحرارة', { status: 'sent' }),
+    b(2036, 'p1', 'kidney', 30, 'N18', 'متابعة وظائف الكلى', {}), b(2035, 'p2', 'hba1c', 33, 'E11', 'متابعة السكر كل 3 شهور', {}), b(2034, 'f2', 'hba1c', 35, 'E11', 'متابعة السكر كل 3 شهور', {}),
+    b(2033, 'p3', 'us', 60, 'O13', 'متابعة نمو الجنين', { tries: 2, refusal: 'why' }),
+  ]
 }

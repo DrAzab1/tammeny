@@ -1,4 +1,3 @@
-import type { Attach } from './letters'
 import { INVOICED, parseStep, type TxType } from './flow'
 import { OWNER } from './org'
 import { l, type L } from './rules'
@@ -161,36 +160,23 @@ export interface ReportDef { id: string; name: L; to: string; every: L; fields: 
 const F = (id: string, ar: string, en: string, p: Partial<Field> = {}): Field => ({ id, name: l(ar, en), ...p })
 const MONTH = l('كل شهر', 'Monthly'), WEEK = l('كل أسبوع', 'Weekly'), QUARTER = l('كل 3 شهور', 'Quarterly')
 export const REPORTS: ReportDef[] = [
-  { id: 'primary', name: l('أداء الرعاية الأساسية', 'Primary care performance'), to: 'primary', every: MONTH, fields: [F('reg', 'مسجلين', 'Enrolled', { auto: true }), F('seen', 'تمت زيارتهم', 'Visited', { auto: true, within: 'reg' }), F('ok', 'ضغطهم منضبط', 'BP under control', { within: 'seen' })] },
+  { id: 'visits', name: l('الزيارات الشهرية', 'Monthly visits'), to: 'primary', every: MONTH, fields: [F('visits', 'الزيارات', 'Visits')] },
+  { id: 'primary', name: l('أداء الرعاية الأساسية', 'Primary care performance'), to: 'primary', every: MONTH, fields: [F('reg', 'مسجلين', 'Enrolled', { auto: true }), F('seen', 'تمت زيارتهم', 'Visited', { auto: true, within: 'reg' }), F('ok', 'ضغطهم منضبط', 'BP under control', { auto: true, within: 'seen' })] },
   { id: 'stock', name: l('رصيد الأدوية والمستلزمات', 'Medicine and supply stock'), to: 'primary', every: WEEK, fields: [F('items', 'أصناف أساسية', 'Essential items', { auto: true }), F('out', 'أصناف ناقصة', 'Out of stock', { within: 'items' }), F('exp', 'قاربت على الانتهاء', 'Near expiry', { within: 'items' })] },
   { id: 'safety', name: l('سلامة المرضى والعدوى', 'Patient safety and infection'), to: 'curative', every: MONTH, fields: [F('adm', 'دخول المستشفى', 'Admissions', { auto: true }), F('inf', 'عدوى مكتسبة', 'Hospital infections', { within: 'adm' }), F('inc', 'حوادث سلامة', 'Safety incidents', { within: 'adm' })] },
   { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'audit', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
 ]
-export interface Report { id: string; def: string; org: string; due: number; status: 'due' | 'sent' | 'ok' | 'back'; last: Record<string, number>; values: Record<string, number>; why?: string; note?: string; files?: Attach[] }
 
 /** Numbers are checked before anyone reads them: complete, possible, and explained when they jump. */
-export function reportProblems(x: Report, values: Record<string, number>, why: string): L[] {
-  const def = REPORTS.find((d) => d.id === x.def)!, out: L[] = []
+export function reportProblems(id: string, auto: Record<string, number>, last: Record<string, number>, values: Record<string, number>, why: string): L[] {
+  const def = REPORTS.find((d) => d.id === id)!, out: L[] = []
   for (const f of def.fields) {
     const v = values[f.id]
     if (!Number.isInteger(v) || v < 0) { out.push(l(`"${f.name.ar}" تحتاج إلى رقم صحيح`, `"${f.name.en}" needs a whole number`)); continue }
-    if (f.auto && v !== x.values[f.id]) out.push(l(`"${f.name.ar}" من المنصة ولا تُعدَّل`, `"${f.name.en}" comes from the platform and cannot be changed`))
+    if (f.auto && v !== auto[f.id]) out.push(l(`"${f.name.ar}" من المنصة ولا تُعدَّل`, `"${f.name.en}" comes from the platform and cannot be changed`))
     if (f.within && v > values[f.within]) out.push(l(`"${f.name.ar}" أكبر من "${def.fields.find((y) => y.id === f.within)!.name.ar}"`, `"${f.name.en}" is above "${def.fields.find((y) => y.id === f.within)!.name.en}"`))
-    const was = x.last[f.id]
+    const was = last[f.id]
     if (!f.auto && was && Math.abs(v - was) / was > 0.5 && !why.trim()) out.push(l(`"${f.name.ar}" تغيّرت من ${was} إلى ${v}. اكتب السبب`, `"${f.name.en}" went from ${was} to ${v}. Explain why`))
   }
   return out
 }
-
-// ---- Directives ----
-export interface Directive { id: string; no: string; text: L; ts: number; due: number; to: Record<string, { st: 'new' | 'ack' | 'done' | 'ok'; proof?: string }> }
-export function seedReports(now: number): Report[] {
-  const D = 86_400_000, r = (id: string, def: string, org: string, days: number, status: Report['status'], last: Report['last'], values: Report['values']): Report => ({ id, def, org, due: now + days * D, status, last, values })
-  return [
-    r('rp1', 'primary', 'dirA', 3, 'due', { ok: 5200 }, { reg: 11240, seen: 9310 }), r('rp2', 'stock', 'disA1', -2, 'due', { out: 12, exp: 9 }, { items: 180 }), r('rp3', 'safety', 'dirB', 6, 'due', { inf: 14, inc: 8 }, { adm: 2210 }),
-    r('rp4', 'primary', 'dirB', 2, 'sent', { ok: 3300 }, { reg: 5240, seen: 4900, ok: 3458 }), r('rp5', 'stock', 'disA2', 1, 'ok', { out: 20, exp: 4 }, { items: 180, out: 17, exp: 5 }), r('rp6', 'risk', 'dirA', 12, 'due', { plan: 20, late: 4 }, { risks: 26 }),
-  ]
-}
-export const seedDirectives = (now: number): Directive[] => [
-  { id: 'dv1', no: '2026/41', ts: now - 5 * 86_400_000, due: now + 2 * 86_400_000, text: l('مراجعة أرصدة أدوية الطوارئ في كل المستشفيات', 'Check emergency medicine stock in every hospital'), to: { dirA: { st: 'done', proof: 'محضر جرد 14 مستشفى' }, dirB: { st: 'ok', proof: 'محضر جرد' }, disA1: { st: 'ack' }, disA2: { st: 'new' } } },
-]

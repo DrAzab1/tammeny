@@ -1,17 +1,20 @@
 import { gate, shown } from './access'
 import { FOLLOW_UP, RULES } from './config'
 import { count } from './count'
-import { ORGS } from './letters'
 import { post, settleLetters } from './mail'
 import { syncSites } from './people'
+import { priceOf } from './care'
+import type { Ref } from './care2'
+import { homeClaims, PAID, type HomeClaim } from './claims'
 import { note, type Chart } from './hospital'
 import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
 import { settle } from './master'
+import { priorities } from './areas'
 import { after, before, extra, refused } from './modules'
 import { medsOf } from './record'
 import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
-import { freshAuth, initial, OK, PLACE, REC_TO, WHO, type Action, type Case, type Claim, type ClaimStatus, type Msg, type Reading, type State, type Toast } from './state'
+import { freshAuth, initial, OK, PLACE, WHO, type Action, type Case, type Msg, type Reading, type State, type Toast } from './state'
 
 const FIRST: Record<Level, Vitals> = {
   green: { sys: 128, dia: 82, glu: 118, ox: 97 },
@@ -20,7 +23,6 @@ const FIRST: Record<Level, Vitals> = {
 }
 const SECOND = { down: { sys: 158, dia: 96, glu: 142, ox: 97 }, still: { sys: 184, dia: 110, glu: 142, ox: 97 } }
 
-export const PAID: ClaimStatus[] = ['pay', 'payLogged', 'paidAfter']
 export const patientOf = (s: State, pid: string) => s.patients.find((p) => p.id === pid)!
 const at = <T extends { id: string }>(xs: T[], id: string, f: (x: T) => T) => xs.map((x) => (x.id === id ? f(x) : x))
 const add = (xs: string[], x: string) => (xs.includes(x) ? xs : [...xs, x])
@@ -66,10 +68,10 @@ function base(s0: State, a: Action, now: number): State {
     if (level === 'green') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. قراءتك ممتازة، استمر على علاجك.`, `Your BP is ${bp}. On target, keep taking your medicine.`)
     if (level === 'yellow') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. ${r.preg ? 'ستراجعه الطبيبة اليوم' : 'سيراجعه الطبيب خلال 48 ساعة'}.`, `Your BP is ${bp}. A doctor will review it ${r.preg ? 'today' : 'within 48 hours'}.`)
     if (level === 'red' && !r.ambulance) msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك اليوم ${bp} وهذا مرتفع. ستتصل بك الدكتورة منى خلال نصف ساعة. ابقَ جالسًا ومستريحًا.`, `Your BP today is ${bp}, which is high. Dr. Mona will call within 30 minutes. Stay seated and rest.`)
-    if (s.claims.some((c) => c.rid === rid)) return
+    if (homeClaims(s).some((c) => c.rid === rid)) return
     const stamps: Stamps = { ...r.stamps, time: hasPattern(s.readings.filter((x) => x.by === r.by).map((x) => x.ts)) ? 'pattern' : 'ok' }
-    const id = `C-${104238 + s.claims.filter((c) => c.rid).length}`
-    set({ claims: [{ id, rid, site: r.by.startsWith('F') ? PLACE.ps : PLACE.minya, by: r.by, stamps, status: decide(stamps), reason: reasonFor(stamps), fac: patientOf(s, r.pid).fac, ts: r.ts }, ...s.claims] })
+    const id = `C-${104238 + homeClaims(s).filter((c) => c.rid).length}`
+    set({ claims: [{ kind: 'home', amount: priceOf('bpvisit'), id, rid, site: r.by.startsWith('F') ? PLACE.ps : PLACE.minya, by: r.by, stamps, status: decide(stamps), reason: reasonFor(stamps), fac: patientOf(s, r.pid).fac, ts: r.ts }, ...s.claims] })
     touch('claims'); touch('map')
   }
   const current = () => s.readings.find((r) => r.id === s.active?.rid)
@@ -93,8 +95,8 @@ function base(s0: State, a: Action, now: number): State {
     if (patientOf(s, pid).withdrawn) { toast('yellow', 'سحب المريض موافقته. لا قياسات جديدة', 'This patient withdrew consent. No new readings'); return true }
     return false
   }
-  const claim = (id: string, p: Partial<Claim>) => set({ claims: at(s.claims, id, (c) => ({ ...c, ...p })) })
-  const getClaim = (id: string) => s.claims.find((c) => c.id === id)!
+  const claim = (id: string, p: Partial<HomeClaim>) => set({ claims: at(s.claims, id, (c) => (c.kind === 'home' ? { ...c, ...p } : c)) })
+  const getClaim = (id: string) => homeClaims(s).find((c) => c.id === id)!
 
   switch (a.t) {
     case 'nav': {
@@ -194,7 +196,7 @@ function base(s0: State, a: Action, now: number): State {
       patchReading((x) => ({ ...x, done: true }))
       if (source === 'visitor') { const rest = { ...s.postponed }; delete rest[pid]; set({ done: add(s.done, pid), todo: s.todo.filter((x) => x !== pid), postponed: rest, screen: 'visits' }) }
       set({ active: null })
-      const st = s.claims.find((x) => x.rid === r.id)?.status
+      const st = homeClaims(s).find((x) => x.rid === r.id)?.status
       if (!s.sim.online) toast('yellow', 'حُفظت على الجهاز، وستُرسل عند عودة الإنترنت', 'Saved on the device. It will sync when the network returns')
       else if (st === 'hold') toast('yellow', 'حُفظت للعلاج، لكن المطالبة موقوفة للمراجعة', 'Saved for care, but the claim is held for review')
       else if (st === 'reject') toast('yellow', 'حُفظت للعلاج فقط، ولن يدفعها التأمين', 'Saved for care only. Insurance will not pay it')
@@ -230,7 +232,8 @@ function base(s0: State, a: Action, now: number): State {
       const al = alertAct(a.aid, `إحالة للوحدة ${a.slot}`, `Referred to the unit ${a.slot}`)
       if (!al) break
       const id = uid('r')
-      set({ referrals: [{ id, pid: al.pid, from: WHO.mona, reason: al.info, slot: a.slot, status: 'booked' }, ...s.referrals] })
+      const from = patientOf(s, al.pid).fac ?? 'tun', [hh, mm] = a.slot.split(':').map(Number), day = new Date(now).setHours(hh, mm, 0, 0), ref: Ref = { id, pid: al.pid, spec: 'bpvisit', slot: '', fac: from, from, ts: now, at: day > now ? day : day + 86_400_000, dx: 'I10', why: al.info.ar, info: al.info, by: WHO.mona, status: 'booked' }
+      set({ refs: [...s.refs, ref] })
       msg(id, al.pid, 'sms', `موعدك في الوحدة الصحية الساعة ${a.slot}. ملفك سيصل قبلك.`, `Your slot at the health unit is ${a.slot}. Your file gets there first.`)
       touch('hospital'); break
     }
@@ -267,12 +270,6 @@ function base(s0: State, a: Action, now: number): State {
       msg(uid('m'), a.pid, 'sms', 'مرّت 7 أيام دون قياس. قِس الآن، وإن احتجت مساعدة ستتصل بك الوحدة.', 'No reading for 7 days. Please measure now; the health unit will call if you need help.')
       toast('yellow', 'أُرسلت رسالة، ثم مكالمة، ثم تتصل الوحدة', 'SMS sent, then a call, then the health unit calls'); break
 
-    case 'arrive': set({ referrals: at(s.referrals, a.id, (r) => ({ ...r, status: 'arrived' })) }); log(WHO.unit, 'وصل مريض محال، وفُتح ملفه', 'Referred patient arrived, file opened'); break
-    case 'noshow': {
-      const r = s.referrals.find((x) => x.id === a.id)!
-      set({ referrals: at(s.referrals, a.id, (x) => ({ ...x, status: 'noshow' })), done: s.done.filter((x) => x !== r.pid), todo: front(s.todo, r.pid), patients: at(s.patients, r.pid, (p) => ({ ...p, tag: l('لم يحضر إلى الوحدة', 'Missed the unit slot'), tone: 'yellow' })) })
-      toast('yellow', 'عاد إلى قائمة الرائدة تلقائيًا', "Returned to the visitor's list automatically"); break
-    }
     case 'pack': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'packed' })) }); log(WHO.unit, 'تجهيز علاج لخط سير الرائدة', "Medicine packed for the visitor's route"); touch('supply'); break
     case 'short': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'short' })) }); toast('yellow', 'وصل الطبيبَ طلبٌ لاختيار بديل', 'The doctor was asked for an alternative'); touch('supply'); break
     case 'alternative': set({ packs: at(s.packs, a.id, (p) => ({ ...p, status: 'topack', drug: l(`بديل معتمد لـ ${p.drug.ar}`, `Approved alternative to ${p.drug.en}`) })) }); log(WHO.mona, 'اعتماد بديل لدواء ناقص', 'Alternative approved for a missing medicine'); break
@@ -309,7 +306,7 @@ function base(s0: State, a: Action, now: number): State {
     }
     // Internal Audit never decides a payment: it checks samples and looks into reports.
     case 'drawSample': {
-      const left = s.claims.filter((c) => PAID.includes(c.status) && !s.cases.some((x) => x.kind === 'sample' && x.claim === c.id))
+      const left = homeClaims(s).filter((c) => PAID.includes(c.status) && !s.cases.some((x) => x.kind === 'sample' && x.claim === c.id))
       if (!left.length) { toast('info', 'سُحبت كل المطالبات المدفوعة في عينات', 'Every paid claim has already been sampled'); break }
       const mix = (id: string) => { let h = now % 9973; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h }
       const picked = [...left].sort((x, y) => mix(x.id) - mix(y.id)).slice(0, 2)
@@ -326,7 +323,7 @@ function base(s0: State, a: Action, now: number): State {
       log(WHO.audit, `${x.text.ar}: ${a.confirmed ? 'مخالفة مؤكدة' : 'لا توجد مخالفة'}`, `${x.text.en}: ${a.confirmed ? 'violation confirmed' : 'no violation'}`)
       if (a.confirmed) {
         // Widen the check to this person's other paid claims.
-        s.claims.filter((c) => c.by === x.by && c.id !== x.claim && PAID.includes(c.status) && !s.cases.some((y) => y.kind === 'sample' && y.claim === c.id)).forEach((c) => openCase('sample', c.by, l(`توسيع الفحص: ${c.id}`, `Wider check: ${c.id}`), c.id))
+        homeClaims(s).filter((c) => c.by === x.by && c.id !== x.claim && PAID.includes(c.status) && !s.cases.some((y) => y.kind === 'sample' && y.claim === c.id)).forEach((c) => openCase('sample', c.by, l(`توسيع الفحص: ${c.id}`, `Wider check: ${c.id}`), c.id))
         toast('red', 'تأكدت المخالفة: إحالة إلى التحقيق الإداري، وإخطار هيئة التأمين', 'Violation confirmed: sent for disciplinary review, and the insurer was told')
       } else if (x.kind === 'referral' && x.claim) { claim(x.claim, { status: 'review' }); toast('green', 'لا توجد مخالفة، وعادت المطالبة إلى هيئة التأمين لتقرر فيها', 'No violation. The claim returns to the insurer to decide') }
       else toast('green', 'لا توجد مخالفة، وأُغلقت الحالة', 'No violation. Case closed')
@@ -343,12 +340,12 @@ function base(s0: State, a: Action, now: number): State {
       set({ msgs }); break
     }
     case 'rec': {
-      const r = s.recs.find((x) => x.id === a.id)!
-      if (r.started) break
-      set({ recs: at(s.recs, a.id, (x) => ({ ...x, started: true })) })
-      s = post(s, { from: 'primary', to: REC_TO[a.id], subject: r.text, body: l('بناءً على مؤشرات المنصة، برجاء التنفيذ والإفادة.', 'Based on the platform indicators, please act and report back.'), urgent: true, link: 'ministry' }, now)
-      log(WHO.ministry, 'اعتماد توصية وإرسال خطاب بالتنفيذ', 'Recommendation approved and a letter sent')
-      toast('green', `صدر خطاب رسمي إلى ${ORGS[REC_TO[a.id]].name.ar}`, `An official letter went to ${ORGS[REC_TO[a.id]].name.en}`); touch('letters'); break
+      const r = priorities(s, now).find((x) => x.id === a.id)
+      if (!r || s.recs.includes(r.id)) break
+      set({ recs: [...s.recs, r.id] })
+      s = post(s, { from: 'primary', to: r.to, subject: l(`${r.place.ar}: ${r.text.ar}`, `${r.place.en}: ${r.text.en}`), body: l(`المطلوب: ${r.ask.ar}. برجاء التنفيذ والإفادة.`, `Needed: ${r.ask.en}. Please act and report back.`), urgent: true, link: 'ministry' }, now)
+      log(WHO.ministry, 'اعتماد أولوية وإرسال خطاب بالتنفيذ', 'Priority approved and a letter sent')
+      toast('green', `صدر خطاب رسمي إلى ${r.place.ar}`, `An official letter went to ${r.place.en}`); touch('letters'); break
     }
     case 'big': set({ big: a.on }); break
     case 'openFile': {
