@@ -22,6 +22,8 @@ import { EMPLOYEES, rightsDue } from './rights'
 import { dep } from './org'
 import { BY_CONTROL, BY_TYPE } from './legal'
 import { LawTag } from './screensLegal'
+import { WHY } from './near'
+import { facOf } from './places'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs, TX_ST } from './screensHospital'
 import { PlacePick, Where } from './screensPlace'
@@ -54,6 +56,7 @@ function Detail({ x }: { x: Tx }) {
   return <div className="stack" data-focus>
     <div className="row"><Btn kind="sm" ar="كل المعاملات" en="All requests" go={() => d({ t: 'hub', sel: null })} /></div>
     <div className="card"><div className="row between"><h1><T x={type.name} /></h1><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N>EGP {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={nodeOf(OWNER[x.type]).name} /></p>{x.unit ? <p className="small"><T ar="الجهة الطالبة:" en="Requested by:" /> <T x={placeName(x.unit)} /></p> : <Where fac={x.fac} ts={x.ts} body={x.body} />}
+      {x.away ? <p className="small"><Pill tone="blue" x={l(`زائر · ${WHY[x.away.why].ar}`, `Visitor · ${WHY[x.away.why].en}`)} /> <T ar="مسجل في:" en="Registered at:" /> <T x={facOf(s, x.away.home)!.name} /></p> : null}
       <div className="row small">{x.steps.map((y, i) => <span key={i} className={`pill ${i < x.at || x.status === 'done' ? 'green' : i === x.at && h ? 'yellow' : 'gray'}`}>{i + 1}. {t(i === x.at && h ? whoNow(s, x) : ROLES[y.role])} · {t(VERBS[y.verb])}</span>)}</div>
       {h ? <p><b><T ar={`المسئول الآن: ${whoNow(s, x).ar}`} en={`Responsible now: ${whoNow(s, x).en}`} /></b> · <T ar="آخر موعد" en="due" /> <N>{day(x.due)}</N> {x.escalated ? <Pill tone="red" x={l('صُعّد', 'Escalated')} /> : null}</p> : null}</div>
     <StopCard />

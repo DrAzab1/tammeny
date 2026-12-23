@@ -75,8 +75,8 @@ export const hide = (n: number): L | number => (n > 0 && n < 10 ? l('أقل من
 /** At most five blocks, chosen by the kind of work. */
 export function blocks(s: State, c: Cap): Block[] {
   if (c.pid) {
-    const ch = s.charts[c.pid], file = (tab: 'services' | 'home' | 'record' | 'privacy'): Entry['run'] => [{ t: 'whom', whom: 'self' }, { t: 'me', tab }]
-    return [{ i: 'me', name: l('احجز خدمة', 'Book a service'), n: null, go: { to: 'me', run: file('services') } }, { i: 'papers', name: l('مواعيدي ووثائقي', 'Dates and documents'), n: null, go: { to: 'me', run: file('home') } }, { i: 'heart', name: l('ملفي', 'My record'), n: null, go: { to: 'me', run: file('record') } }, { i: 'sms', name: l('رسائلي', 'My messages'), n: s.msgs.filter((m) => m.pid === c.pid).length, go: { to: 'sms' } }, { i: 'privacy', name: l('من فتح ملفي', 'Who opened my record'), n: s.views.filter((v) => v.pid === c.pid).length || (ch ? null : 0), go: { to: 'me', run: file('privacy') } }]
+    const file = (tab: 'where' | 'services' | 'home' | 'record' | 'privacy'): Entry['run'] => [{ t: 'whom', whom: 'self' }, { t: 'me', tab }]
+    return [{ i: 'pin', name: l('أقرب مكان', 'Nearest place'), n: null, go: { to: 'me', run: file('where') } }, { i: 'me', name: l('احجز خدمة', 'Book a service'), n: null, go: { to: 'me', run: file('services') } }, { i: 'papers', name: l('مواعيدي ووثائقي', 'Dates and documents'), n: null, go: { to: 'me', run: file('home') } }, { i: 'heart', name: l('ملفي', 'My record'), n: null, go: { to: 'me', run: file('record') } }, { i: 'sms', name: l('رسائلي', 'My messages'), n: s.msgs.filter((m) => m.pid === c.pid).length, go: { to: 'sms' } }]
   }
   const wait = s.tx.filter((x) => isMine(c, x)).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [

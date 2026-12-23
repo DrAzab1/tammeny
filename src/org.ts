@@ -139,7 +139,7 @@ const OWNS = `
 60 clinic refer oplist estimate copy fix sick report tele explain
 67 bed transport
 57 second approval state appeal device disability research
-86 unitvisit homevisit palliative death
+86 unitvisit dental homevisit palliative death
 70 labtest
 58 scan
 61 rehab

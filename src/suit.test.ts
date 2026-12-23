@@ -6,6 +6,8 @@ import { reduce } from './engine'
 import { holder } from './flow'
 import { ORGS } from './letters'
 import { actorOf, mailOf, waiting } from './mail'
+import { near } from './near'
+import { isSample } from './places'
 import { menuOf, stepsOf } from './roles'
 import { blocks } from './screensRoles'
 import { initial, type State } from './state'
@@ -25,7 +27,7 @@ describe('examples fit the post', () => {
     for (const id of DEMO.lead) expect(blocks(as(id), capNow(as(id))!).some((b) => typeof b.n === 'number' && b.n > 0), id).toBe(true)
   })
   it('keeps each clinical request with the profession that does it', () => {
-    expect(work('dentist@f:tun')).toEqual([]); expect(work('famdoc@f:tun')).not.toContain('childvacc'); expect(work('unurse@f:tun')).toContain('childvacc'); expect(work('visitor@f:tun')).toEqual(['homevisit'])
+    expect(work('dentist@f:tun')).toEqual(['dental']); expect(work('famdoc@f:tun')).not.toContain('childvacc'); expect(work('unurse@f:tun')).toContain('childvacc'); expect(work('visitor@f:tun')).toEqual(['homevisit'])
     expect(work('nurse@f:mal/obgyn')).toEqual([]); expect(work('radtech@f:min')).toEqual(['scan']); expect(work('desk@f:mal')).toEqual(['clinic']); expect(work('accounts@f:mal')).toEqual(['estimate'])
     const s = as('dentist@f:tun'), v = s.tx.find((x) => x.type === 'childvacc' && holder(x))!, r = reduce(s, { t: 'txAct', id: v.id, op: 'ok', p: {} }, T0); expect([r.stop?.control, r.pass]).toEqual(['access', 'unurse@f:tun'])
   })
@@ -52,5 +54,18 @@ describe('examples fit the post', () => {
     expect([may('desk@f:mal', 'leave'), may('desk@f:mal', 'purchase'), may('desk@f:mal', 'decision'), may('hhead@f:mal', 'purchase'), may('minister@top', 'decision'), may('minister@top', 'leave')]).toEqual([true, false, false, true, true, false])
     const s = as('desk@f:mal'), r = reduce(s, { t: 'txStart', type: 'purchase', p: { title: 'x', amount: 5, vendor: 'y' } }, T0); expect([r.stop?.control, r.tx.length]).toEqual(['access', s.tx.length])
     const mine = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة يومين', fac: 'mal' } }, T0); expect(mine.tx[0].owner).toBe('desk@f:mal')
+  })
+})
+describe('nearest place', () => {
+  const me = (pid: string) => reduce(as(`pt:${pid}`), { t: 'me', pid, tab: 'where' }, T0), D = 86_400_000
+  it('starts from the registered unit, and skips units without the service', () => {
+    const s = me('g1'); expect(near(s, 'g1', typeOf('dental'), T0)[0].fac.id).toBe('tun'); expect(near(s, 'p3', typeOf('dental'), T0)[0].fac.id).not.toBe('ash'); expect(near(s, 'p3', typeOf('childvacc'), T0)[0]).toMatchObject({ own: true })
+    for (const x of near(s, 'g1', typeOf('clinic'), T0)) expect(isSample(x.fac.gov) && x.km <= 100).toBe(true)
+  })
+  it('follows the person while away, and comes back by itself', () => {
+    const s = reduce(me('g1'), { t: 'away', to: { district: 'b2', why: 'holiday', until: T0 + 7 * D } }, T0), r = reduce(s, { t: 'txStart', type: 'dental', p: { title: 'خلع', pid: 'g1' } }, T0)
+    expect(near(s, 'g1', typeOf('dental'), T0)[0].fac.id).toBe('c'); expect(r.tx[0]).toMatchObject({ fac: 'c', away: { why: 'holiday', home: 'tun' } }); expect(r.patients.find((p) => p.id === 'g1')!.fac).toBe('tun')
+    expect(near(s, 'g1', typeOf('dental'), T0 + 8 * D)[0].fac.id).toBe('tun'); expect(reduce(s, { t: 'away', to: null }, T0).away).toEqual({})
+    expect(reduce(me('g1'), { t: 'away', to: { district: 'b2', why: 'holiday', until: T0 + 200 * D } }, T0).stop?.control).toBe('access')
   })
 })

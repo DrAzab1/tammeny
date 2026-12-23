@@ -84,7 +84,9 @@ export function offersOf(type: TxType): string[] | null {
   const who = new Set(type.steps.map((x) => x.role))
   return who.has('hospital') ? ['hospital', 'center'] : who.has('unit') ? ['unit', 'office', 'center'] : null
 }
-export function gives(f: Fac, type: TxType): boolean { const x = offersOf(type); return (!x || x.includes(f.type) || x.includes(kindOfType(f.type))) && (type.side !== 'patient' || f.services.includes(type.group)) }
+/** Sample units without a clinic for the service, so the closest unit is not always the answer. */
+const LACKS: Record<string, string[]> = { ash: ['dental'], psu: ['dental'] }
+export function gives(f: Fac, type: TxType): boolean { if (LACKS[f.id]?.includes(type.id)) return false; const x = offersOf(type); return (!x || x.includes(f.type) || x.includes(kindOfType(f.type))) && (type.side !== 'patient' || f.services.includes(type.group)) }
 /** The closest facility that gives the service: the person's own, then the same district, then the same governorate. */
 export function nearest(facs: Fac[], home: string | undefined, type: TxType): Fac | undefined {
   const h = facs.find((x) => x.id === home), far = (f: Fac) => (f.id === h?.id ? 0 : f.district === h?.district ? 1 : f.gov === h?.gov ? 2 : 3)

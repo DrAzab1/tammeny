@@ -32,7 +32,7 @@ export const ACTS: Record<Action['t'], Who> = {
   nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
   // The citizen
-  me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], txStart: 'all', txAct: 'all',
+  me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], txStart: 'all', txAct: 'all',
   // Home visits
   loginPw: ['visitor'], loginFace: ['visitor'], askReset: ['visitor'], unlock: ['visitor'], sessionEnd: ['visitor'], openVisit: ['visitor'], postpone: ['visitor'], addPatient: ['visitor'], callDoctor: ['visitor', 'patient'], ambulance: ['visitor', 'patient'], verified: ['visitor', 'patient'], windowExpired: ['visitor', 'patient'], measure: ['visitor', 'patient'], repeat: ['visitor', 'patient'], symptom: ['visitor', 'patient'], noSymptoms: ['visitor', 'patient'], meds: ['visitor', 'patient'], finish: ['visitor', 'patient'], consent: ['visitor', 'patient'],
   // Care, each within the profession
@@ -114,7 +114,7 @@ function named(s: State, a: Action): string | null {
     case 'hosp': return x.dept ? workerIn(x.dept as string) : x.person && s.acct && !s.acct.startsWith('pt:') ? colleague(s.acct, x.person as number) : null
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
     case 'endRule': return s.ends.find((e) => e.id === x.id)?.to ?? null
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }

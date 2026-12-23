@@ -90,6 +90,7 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem; } th, td { text
 .story .btn { border-color: #7fd9bd; color: #c9f5e6; } .story .btn.fill { background: var(--gold); border-color: var(--gold); color: #1d1402; }
 .has-story .wrap { padding-bottom: 250px; }
 .node { opacity: .28; transition: opacity .6s; } .node.on { opacity: 1; }
+.near { display: grid; gap: 6px; text-align: start; width: 100%; }
 @media (max-width: 560px) { .bar h2 { font-size: 1rem; } .set-btn { padding: 0 10px; } .set-btn span { display: none; } }
 .lang-btn { border-color: var(--teal); color: var(--teal); } .bar.dark .lang-btn { border-color: #7fd6c2; color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

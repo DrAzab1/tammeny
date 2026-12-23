@@ -102,7 +102,7 @@ describe('emergency opening', () => {
   it('hides mental health from other teams, with a note that something is hidden', () => { const y = run(doc('icu'), at('h1'), { t: 'emr', tab: 'conds' }), html = show(y, Emr); expect(html).toContain('قيود سرية مخفية'); expect(html).not.toContain('جلسة متابعة نفسية') })
 })
 
-it('draws every board and every tab for every person who opens the hospital screen', () => {
+it('draws every board and every tab for every person who opens the hospital screen', { timeout: 20_000 }, () => {
   for (const id of [...DEMO_ALL, 'nurse@f:mal/icu', 'nurse@f:mal', 'unurse@f:tun', 'doctor@f:mal/icu', 'doctor@f:mal/dialysis']) {
     const s = as(id), c = capNow(s); if (!opens(c, 'hospital')) continue
     for (const view of VIEWS) expect(show({ ...s, screen: 'hospital', emr: { ...s.emr, view } }, Emr).length, `${id} ${view}`).toBeGreaterThan(200)

@@ -39,6 +39,8 @@ export interface Tx {
   unit?: string
   /** The account of the member of staff who asked. */
   owner?: string
+  /** Asked for while staying away from home: the reason, and the unit where the person is registered. */
+  away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
 export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict' }

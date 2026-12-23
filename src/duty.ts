@@ -10,6 +10,7 @@ const list = (rows: string): Record<string, string[]> => Object.fromEntries(rows
 const UNIT = list(`
 unitvisit birthfix death: unurse
 homevisit: famdoc visitor
+dental: dentist
 refer labtest scan explain refill palliative pregnancy planning: famdoc
 childvacc newborn screen: unurse`)
 const HOSPITAL = list(`
@@ -48,7 +49,7 @@ export function isMine(c: Cap, x: Tx): boolean {
   const h = holder(x)
   if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
   const posts = postsFor(x), at = placeOf(x)
-  if (posts) return posts.includes(parse(c.id).post.id)
+  if (posts) return posts.includes(parse(c.id).post.id) && (!at || at === c.place)
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */

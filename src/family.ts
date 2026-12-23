@@ -2,6 +2,8 @@ import type { IconName } from './Icon'
 import type { Stop } from './controls'
 import { note } from './hospital'
 import { did, halt, nameOf, no, tell } from './kit'
+import { validAway, WHY, type Away } from './near'
+import { districtName } from './places'
 import { chartOf } from './platform'
 import { l, type L } from './rules'
 import type { State } from './state'
@@ -18,7 +20,7 @@ export const WHOM: Record<Whom, { i: IconName; name: L }> = {
 export interface Kin { a: string; b: string; rel: Rel }
 export interface FamilyState { user: string; whom: Whom | null; need: Need | null; kin: Kin[]; agents: Record<string, string[]>; sos: { ts: number; op: SosOp }[] }
 export type SosOp = 'call' | 'share' | 'notify'
-export type FamilyAction = { t: 'whom'; whom: Whom | null; pid?: string } | { t: 'need'; need: Need | null } | { t: 'agent'; pid: string; who: string; on: boolean } | { t: 'sos'; op: SosOp }
+export type FamilyAction = { t: 'whom'; whom: Whom | null; pid?: string } | { t: 'need'; need: Need | null } | { t: 'agent'; pid: string; who: string; on: boolean } | { t: 'sos'; op: SosOp } | { t: 'away'; to: Away | null }
 const BACKWARDS: Record<Rel, Rel> = { child: 'parent', parent: 'child', spouse: 'spouse', other: 'other' }
 export const relatives = (s: State, of: string, rel?: Rel): { pid: string; rel: Rel }[] => s.kin.flatMap((k) => (k.a === of ? [{ pid: k.b, rel: k.rel }] : k.b === of ? [{ pid: k.a, rel: BACKWARDS[k.rel] }] : [])).filter((x) => !rel || x.rel === rel)
 const minor = (s: State, pid: string) => (s.patients.find((p) => p.id === pid)?.age ?? 99) < 18
@@ -48,6 +50,8 @@ export const SOS: Record<SosOp, { i: IconName; name: L; done: L }> = {
   notify: { i: 'nearest', name: l('أبلغ أقرب طوارئ', 'Tell the nearest emergency unit'), done: l('استعدّ أقرب قسم طوارئ لاستقباله (محاكاة).', 'The nearest emergency unit is getting ready (simulated).') },
 }
 
+/** Choosing a relative on the "where" page stays on that page. */
+const stay = (s: State, whom: Whom): State['meTab'] => (s.meTab === 'where' && whom !== 'street' ? 'where' : 'services')
 export function family(s: State, a: { t: string }, now: number): State | null {
   const x = a as FamilyAction | { t: 'me'; pid?: string; tab?: State['meTab'] }
   switch (x.t) {
@@ -55,12 +59,19 @@ export function family(s: State, a: { t: string }, now: number): State | null {
     case 'me': return x.pid ? { ...s, stop: null, user: x.pid, me: x.pid, whom: null, need: null, meTab: x.tab ?? s.meTab } : null
     case 'whom': {
       if (x.whom === null) return { ...s, stop: null, whom: null, need: null, me: s.user }
-      if (x.whom === 'self' || x.whom === 'street') return { ...s, stop: null, whom: x.whom, need: null, me: s.user, meTab: 'services' }
+      if (x.whom === 'self' || x.whom === 'street') return { ...s, stop: null, whom: x.whom, need: null, me: s.user, meTab: stay(s, x.whom) }
       const list = relatives(s, s.user, x.whom), pid = x.pid && list.some((y) => y.pid === x.pid) ? x.pid : list[0]?.pid
       if (!pid) return tell(s, 'yellow', 'لا يوجد أحد بهذه الصلة. اطلب إضافته من الوحدة الصحية.', 'Nobody with this relation is on file. Ask your health unit.')
-      return { ...s, stop: null, whom: x.whom, need: null, me: pid, meTab: 'services' }
+      return { ...s, stop: null, whom: x.whom, need: null, me: pid, meTab: stay(s, x.whom) }
     }
     case 'need': return { ...s, stop: null, need: x.need }
+    case 'away': {
+      const away = { ...s.away }
+      delete away[s.user]
+      if (!x.to) return did(s, now, nameOf(s, s.user), 'العودة إلى العنوان المسجل', 'Back at the registered address', { away })
+      if (!validAway(x.to, now)) return halt(s, now, nameOf(s, s.user), no('access', 'اختر المكان والسبب ومدة لا تزيد على 90 يومًا', 'Choose a place, a reason and a stay of up to 90 days'))
+      return did(s, now, nameOf(s, s.user), `مكان مؤقت: ${districtName(x.to.district).ar} (${WHY[x.to.why].ar})`, `Temporary place: ${districtName(x.to.district).en} (${WHY[x.to.why].en})`, { away: { ...away, [s.user]: x.to } })
+    }
     case 'agent': {
       if (s.user !== x.pid) return halt(s, now, nameOf(s, s.user), no('access', 'صاحب الملف وحده يختار من يتصرف نيابة عنه', 'Only the file’s owner chooses who may act for them'))
       const now2 = s.agents[x.pid] ?? [], n = nameOf(s, x.who), agents = { ...s.agents, [x.pid]: x.on ? [...new Set([...now2, x.who])] : now2.filter((y) => y !== x.who) }

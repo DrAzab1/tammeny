@@ -22,7 +22,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   const mk = (type: string, by: Role, p: StartInput, steps: number, ago: number) => {
     const at = now - ago * 86_400_000, r = start(typeOf(type), by, p, tx, `s${tx.length}`, `M-2026/${String(101 + tx.length).padStart(4, '0')}`, at)
     if (isStop(r)) throw new Error(r.msg.en)
-    const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu' }[p.pid], typeOf(type))! : facOf(places, 'mal')!
+    const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu', h5: 'tun', h7: 'tun' }[p.pid], typeOf(type))! : facOf(places, 'mal')!
     tx.unshift({ ...advance(r, steps, tx, at), fac: f.id, body: affiliationAt(f, at).body })
   }
   mk('purchase', 'emp', { title: 'أجهزة ضغط للعيادات الخارجية', amount: 85_000, vendor: 'المورد أ' }, 99, 20)
@@ -33,7 +33,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   mk('leave', 'emp', { title: 'إجازة 5 أيام' }, 0, 3)
   tx[0].owner = 'desk@f:mal'
   mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب' }, 1, 1)
-  mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة ونصف', pid: 'f1' }, 0, 0)
+  mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة', pid: 'h5' }, 0, 0)
   // One request for each post that handles requests, so every desk opens on its own work. They follow the first ones.
   const own = (type: string, by: Role, p: StartInput, steps: number, ago: number, at: { fac?: string; unit?: string }) => { const n = tx.length; mk(type, by, p, steps, ago); const x = tx.shift()!; tx.push({ ...x, id: `s${n}`, fac: at.fac, unit: at.unit, body: at.fac ? affiliationAt(facOf(places, at.fac)!, now).body : undefined }) }
   own('decision', 'emp', { title: 'تنظيم حجز أسرّة الرعاية المركزة' }, 2, 2, { unit: 'n1' })
@@ -52,6 +52,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('auditrec', 'emp', { title: 'توصية جرد المخازن كل 3 شهور' }, 1, 5, { fac: 'mal' })
   own('change', 'emp', { title: 'إضافة خانة سبب الإجازة' }, 1, 2, { unit: 'n27' })
   own('homevisit', 'citizen', { title: 'متابعة بعد الخروج', pid: 'p1' }, 1, 1, { fac: 'tun' })
+  own('dental', 'citizen', { title: 'خلع ضرس', pid: 'h7' }, 0, 0, { fac: 'tun' })
   own('refill', 'citizen', { title: 'علاج الضغط الشهري', pid: 'p1' }, 0, 0, { fac: 'tun' })
   own('oplist', 'citizen', { title: 'عملية فتق', pid: 'p1' }, 0, 1, { fac: 'mal' })
   own('clinic', 'citizen', { title: 'عيادة القلب', pid: 'p1' }, 0, 0, { fac: 'mal' })

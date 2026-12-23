@@ -15,18 +15,21 @@ export const GROUPS: Record<string, L> = {
   legal: l('قانونية واتفاقيات', 'Legal and agreements'), tech: l('أنظمة وبيانات', 'Systems and data'), lead: l('قيادة ومتابعة', 'Leadership and follow-up'),
 }
 
+/** Services that only some kinds of facility give, when the route alone does not say it. */
+const OFFERS: Record<string, string[]> = { dental: ['unit', 'center'] }
 export const TYPES: TxType[] = []
 /** id | Arabic | English | steps | removed steps */
 function add(side: TxType['side'], group: string, rows: string, p: Partial<TxType> = {}) {
   for (const row of rows.trim().split('\n')) {
     const [id, ar, en, steps, cuts] = row.split('|').map((x) => x.trim())
-    TYPES.push({ id, side, group, name: l(ar, en), steps: steps.split(' ').map(parseStep), cuts: cuts.split(' '), ...p })
+    TYPES.push({ id, side, group, name: l(ar, en), steps: steps.split(' ').map(parseStep), cuts: cuts.split(' '), ...(OFFERS[id] ? { offers: OFFERS[id] } : {}), ...p })
     if (p.invoice) INVOICED.add(id)
   }
 }
 add('patient', 'visit', `
 clinic | حجز موعد في عيادة | Book a clinic | hospital.check.1 hospital.issue.1 | queue id
 unitvisit | حجز في الوحدة الصحية | Book at the health unit | unit.issue.1 | queue book
+dental | كشف أو علاج أسنان | Dental visit | unit.issue.1 | queue book
 tele | استشارة عن بعد | Remote consultation | hospital.check.1 hospital.act.1 | trip queue
 second | رأي طبي ثانٍ | Second opinion | hospital.check.2 council.decide.5 | carry repeat
 homevisit | زيارة منزلية لكبار السن | Home visit for older people | unit.check.1 unit.act.3 | trip

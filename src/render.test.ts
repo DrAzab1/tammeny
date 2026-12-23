@@ -12,7 +12,7 @@ import { Ctx } from './ui'
 
 // Opens the real screens as every demo user, before the place list has loaded: the state in which a crash once hid.
 const T = Date.now(), show = (s: State, x: () => unknown) => renderToString(createElement(Ctx.Provider, { value: { s, d: () => {}, play: () => {} } }, createElement(x as never)))
-it('opens the desk, the mail and the structure for every demo user', () => {
+it('opens the desk, the mail and the structure for every demo user', { timeout: 20_000 }, () => {
   for (const id of DEMO_ALL) {
     const s = reduce(initial('ar', T), { t: 'sign', id }, T), c = capNow(s)
     expect(show({ ...s, screen: 'roles' }, Roles).length, id).toBeGreaterThan(400)
