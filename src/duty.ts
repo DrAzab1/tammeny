@@ -1,0 +1,78 @@
+import type { Cap } from './accounts'
+import type { TxType } from './flow'
+import { holder, type Tx } from './flow'
+import { nodeOf } from './org'
+import { leadOf, parse } from './people'
+
+// One part, such as "the health unit", is several people. This table says which of them does the work,
+// so a request reaches the post that handles it and nobody else.
+const list = (rows: string): Record<string, string[]> => Object.fromEntries(rows.trim().split('\n').map((r) => { const [types, posts] = r.split(':'); return types.trim().split(' ').map((x) => [x, posts.trim().split(' ')] as const) }).flat())
+const UNIT = list(`
+unitvisit birthfix death: unurse
+homevisit: famdoc visitor
+refer labtest scan explain refill palliative pregnancy planning: famdoc
+childvacc newborn screen: unurse`)
+const HOSPITAL = list(`
+clinic transport donate: desk
+tele explain sick second state disability: consult doctor
+refer bed death newborn: ward consult doctor
+oplist: consult
+labtest: chemist
+scan: radtech
+approval estimate: accounts
+birthfix copy fix delegate report: records
+mental addiction: social
+rehab palliative device: physio
+incident infection capa auditrec: quality
+gap shift: hhead hdep
+repair move expiry: hhead hdep`)
+/** The steps where the same request goes to a different post: "type.step". */
+const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1': ['visitor'] }
+
+const postsAt = (x: Tx, i: number): string[] | null => {
+  const r = x.steps[i]?.role
+  return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (HOSPITAL[x.type] ?? ['desk']) : null
+}
+/** The posts that carry out the step this request waits for. Null when the whole part shares it. */
+export const postsFor = (x: Tx): string[] | null => (holder(x) && holder(x) === x.steps[x.at]?.role ? postsAt(x, x.at) : null)
+/** Where the request was made: a department at headquarters, or the facility it is about. */
+const placeOf = (x: Tx) => x.unit ?? (x.fac ? `f:${x.fac}` : null)
+/** The sector above a place: up the structure for a department, primary care for a health unit, curative care for the rest. */
+const sectorFor = (at: string): string => {
+  if (/^n\d+$/.test(at)) for (let n: number | null = +at.slice(1); n; n = nodeOf(n).parent) if (nodeOf(n).level === 'sector') return `n${n}`
+  if (/^n\d+$/.test(at)) return 'n5'
+  return at.startsWith('f:') && parse(leadOf(at)).post.id === 'uhead' ? 'n3' : 'n1'
+}
+/** Whether this waiting request is this person's own work. */
+export function isMine(c: Cap, x: Tx): boolean {
+  const h = holder(x)
+  if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
+  const posts = postsFor(x), at = placeOf(x)
+  if (posts) return posts.includes(parse(c.id).post.id)
+  return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
+}
+/** The head who approves it: the direct one, where the request was made. */
+export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x); return !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+/** Parts that many people share, so holding one of them is no reason to see every request. */
+const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
+/** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */
+export function nearMe(c: Cap, x: Tx): boolean {
+  if (x.owner === c.id) return true
+  if (c.kind === 'minister') return !!x.unit?.startsWith('n')
+  if (placeOf(x) === c.place && ((c.lead && parse(c.id).post.id !== 'ward') || x.steps.some((_, i) => postsAt(x, i)?.includes(parse(c.id).post.id)))) return true
+  return !x.pid && c.roles.some((r) => !WIDE.includes(r) && x.steps.some((st) => st.role === r))
+}
+
+/** What any member of staff may ask for: their own affairs, and a safety or system report. */
+const PERSONAL = 'leave second2 train travel2 advance settle grievance promote clear accessreq bug incident'.split(' ')
+const BY_KIND: Partial<Record<Cap['kind'], string[]>> = {
+  doctor: ['infection', 'research'], nurse: ['infection'], lab: ['infection'], allied: ['infection', 'research'],
+  stock: ['purchase', 'repair', 'issue', 'move', 'count', 'expiry', 'scrap'], pharm: ['purchase', 'issue', 'move', 'expiry'],
+}
+/** The requests this account may start. A manager starts any of them, the Minister only those of that level. */
+export function mayAsk(c: Cap, type: TxType): boolean {
+  if (type.side === 'patient') return true
+  if (c.kind === 'minister') return ['decision', 'committee', 'project', 'protocol', 'grant', 'investigate'].includes(type.id)
+  if (c.lead || c.kind === 'aide' || PERSONAL.includes(type.id) || BY_KIND[c.kind]?.includes(type.id)) return true
+  return !c.place.startsWith('f:') && type.steps.some((x) => !WIDE.includes(x.role) && c.roles.includes(x.role))
+}

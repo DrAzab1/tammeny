@@ -201,7 +201,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', f = x.p.fac ? facOf(s, x.p.fac) : nearest(s.facs, home, type)
       if (x.p.fac && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const r = start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now)
-      return tx(isStop(r) || !f ? r : { ...r, fac: f.id, body: affiliationAt(f, now).body }, by, true)
+      return tx(isStop(r) || !f ? r : { ...r, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && x.p.unit ? x.p.unit : undefined, owner: by !== 'citizen' && s.acct ? s.acct : undefined }, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)

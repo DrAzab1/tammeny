@@ -122,7 +122,7 @@ describe('doctor, unit and claims', () => {
     expect(w.cases.filter((c) => c.kind === 'sample').map((c) => c.claim)).toEqual([id])
     expect(run(w, { t: 'caseResult', id: s.cases[0].id, confirmed: false }).cases).toEqual(w.cases)
   })
-  it('a letter from the separate insurance authority copies the line above the receiver', () => expect(ccFor('uhia', 'disA1')).toEqual(['dirA', 'minister']))
+  it('a letter from the separate insurance authority copies the line above the receiver', () => expect([ccFor('uhia', 'disA1'), ccFor('uhia', 'dirA')]).toEqual([['dirA'], ['minister']]))
   it('a no-show and two missed calls go back to the visitor', () => {
     const s = run(visit({ reading: 'green' }), { t: 'finish' }, { t: 'noReply', pid: 'p1' })
     expect(s.todo).not.toContain('p1')

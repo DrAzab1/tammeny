@@ -1,11 +1,12 @@
+import { userFor } from './access'
 import { colleague, face, fileOwner, playerOf, workerIn, writerFor } from './accounts'
-import { ROLES, type Role } from './flow'
+import { holder, ROLES, type Role } from './flow'
 import { DEPTS } from './hospital'
 import { partiesOf } from './master'
 import { inRole } from './roles'
 import { l } from './rules'
 import type { Screen, State } from './state'
-import { T, useApp, useT } from './ui'
+import { Btn, T, useApp, useT } from './ui'
 
 const PEOPLE: Screen[] = ['hospital', 'svc-hospital', 'master', 'me', 'hub', 'letters', 'hr']
 export const VISIT: Screen[] = ['login', 'visits', 'verify', 'reading', 'family']
@@ -24,6 +25,13 @@ function players(s: State): string[] {
 export function Acting() {
   const { s, d } = useApp(), t = useT(), xs = [...new Set([...(s.acct ? [s.acct] : []), ...players(s)])]
   return <label className="field"><T ar="أنت داخل باسم" en="You are signed in as" /><select value={s.acct ?? ''} onChange={(e) => d({ t: 'sign', id: e.target.value, quiet: true })}>{xs.map((id) => { const f = face(s, id); return <option key={id} value={id}>{t(l(`${f.title.ar} · ${f.unit.ar} · ${f.name.ar}`, `${f.title.en} · ${f.unit.en} · ${f.name.en}`))}</option> })}</select></label>
+}
+/** Moves an open request on in the demo: enter as the person who holds it, or let its date pass. */
+export function TxSim({ close }: { close: () => void }) {
+  const { s, d } = useApp(), x = s.tx.find((y) => y.id === s.sel), h = x && holder(x)
+  if (!x || !h) return null
+  const id = userFor(s, { t: 'txAct', id: x.id, op: 'ok', p: {} }), f = id ? face(s, id) : null
+  return <div className="stack"><b><T ar="هذه المعاملة" en="This request" /></b>{id && f && id !== s.acct ? <div><Btn kind="sm" x={l(`ادخل بحساب المسئول: ${f.title.ar}`, `Sign in as the person responsible: ${f.title.en}`)} go={() => { d({ t: 'sign', id, quiet: true }); d({ t: 'nav', to: 'hub' }); d({ t: 'hub', sel: x.id }); close() }} /></div> : null}{x.escalated ? null : <div><Btn kind="sm" ar="محاكاة: فات الموعد" en="Simulate: deadline passed" go={() => { d({ t: 'txLate', id: x.id }); close() }} /></div>}</div>
 }
 /** The same choice on the page itself, only for someone who did not come in through a role. */
 export const ActingCard = () => { const { s } = useApp(); return inRole(s) || s.story ? null : <div className="card"><Acting /></div> }

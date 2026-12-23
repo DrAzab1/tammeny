@@ -6,7 +6,7 @@ import { count, NOUNS, type NounId } from './count'
 import { reduce } from './engine'
 import { activeMeds, isOpenOrder } from './hospital'
 import { sampleDay, stampsUnder } from './kpi'
-import { ORGS } from './letters'
+import { ORGS, partyOf } from './letters'
 import { fromUrl } from './link'
 import { affiliationAt, crumb, DISTRICTS, districtLabel, facOf, facsByBody, GOVS , districtsOf, isSample, kindOfType } from './places'
 import { loadRef } from './ref'
@@ -158,7 +158,8 @@ describe('part 5: place of service', () => {
     expect([r.tx[0].fac, r.tx[0].body]).toEqual(['mal', 'curative'])
     expect(crumb(r, r.tx[0].fac, NOW)!.en).toBe('Sample governorate › Sample health district › Al-Amal Sample Hospital · Curative medicine sector')
     expect(run(s, { ...clinic, p: { ...clinic.p, fac: 'ash' } } as Action).stop?.control).toBe('access')
-    for (const x of [...s.tx, ...s.claims]) expect(facOf(s, x.fac), x.id).toBeDefined()
+    for (const x of [...s.tx.filter((y) => !y.unit), ...s.claims]) expect(facOf(s, x.fac), x.id).toBeDefined()
+    for (const x of s.tx.filter((y) => y.unit)) expect(partyOf(x.unit!), x.id).toBeTruthy()
   })
 })
 

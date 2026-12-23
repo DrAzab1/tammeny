@@ -76,12 +76,13 @@ med('ferrous', 'حديد', 'Iron', '60 مجم يوميًا', '60 mg daily')
 med('salbutamol', 'سالبوتامول استنشاق', 'Salbutamol inhaled', 'بختان كل 6 ساعات', '2 puffs every 6 hours')
 ITEMS.metformin.renal = 1.5
 
-export interface OrderSet { id: string; name: L; dx: string; items: string[] }
+/** `at` names the departments that use the set. */
+export interface OrderSet { id: string; name: L; dx: string; items: string[]; at: string[] }
 export const ORDER_SETS: OrderSet[] = [
-  { id: 'chest', name: l('ألم في الصدر', 'Chest pain'), dx: 'R07', items: ['ecg', 'troponin', 'kidney', 'xray', 'aspirin'] },
-  { id: 'infection', name: l('التهاب رئوي', 'Pneumonia'), dx: 'J18', items: ['cbc', 'crp', 'culture', 'xray', 'ceftriaxone', 'para'] },
-  { id: 'preop', name: l('التحضير لعملية', 'Before an operation'), dx: 'K80', items: ['cbc', 'inr', 'kidney', 'ecg', 'crossmatch'] },
-  { id: 'pregbp', name: l('ضغط الحمل', 'High blood pressure in pregnancy'), dx: 'O13', items: ['cbc', 'kidney', 'liver', 'urine', 'fetal'] },
+  { id: 'chest', name: l('ألم في الصدر', 'Chest pain'), dx: 'R07', items: ['ecg', 'troponin', 'kidney', 'xray', 'aspirin'], at: ['er', 'icu', 'ward', 'unit', 'opd', 'clinic', 'cardio'] },
+  { id: 'infection', name: l('التهاب رئوي', 'Pneumonia'), dx: 'J18', items: ['cbc', 'crp', 'culture', 'xray', 'ceftriaxone', 'para'], at: ['er', 'icu', 'ward', 'unit', 'opd', 'clinic'] },
+  { id: 'preop', name: l('التحضير لعملية', 'Before an operation'), dx: 'K80', items: ['cbc', 'inr', 'kidney', 'ecg', 'crossmatch'], at: ['ward', 'obgyn', 'or', 'opd'] },
+  { id: 'pregbp', name: l('ضغط الحمل', 'High blood pressure in pregnancy'), dx: 'O13', items: ['cbc', 'kidney', 'liver', 'urine', 'fetal'], at: ['obgyn', 'unit'] },
 ]
 export const DIETS: Record<string, L> = { usual: l('طعام عادي', 'Usual food'), salt: l('قليل الملح', 'Low salt'), sugar: l('مناسب لمرضى السكر', 'Diabetic'), renal: l('قليل البوتاسيوم والفوسفور والملح', 'Low potassium, phosphate and salt'), light: l('سوائل ثم طعام خفيف', 'Fluids, then light food'), none: l('لا طعام ولا شراب', 'Nothing by mouth'), milk: l('رضاعة طبيعية', 'Breastfeeding') }
 

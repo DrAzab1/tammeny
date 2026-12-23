@@ -97,9 +97,10 @@ function Lists() {
 
 /** Ready groups of orders. Every check still runs on each order. */
 export function OrderSets({ pid }: { pid: string }) {
-  const { s, d } = useApp(), c = chartOf(s, pid), preg = !!patientOf(s, pid)?.pregnant, [id, setId] = useState(''), set = ORDER_SETS.find((x) => x.id === id), [off, setOff] = useState<string[]>([]), [why, setWhy] = useState(''), [dx, setDx] = useState(''), items = set?.items.filter((x) => !off.includes(x)) ?? []
+  const { s, d } = useApp(), c = chartOf(s, pid), preg = !!patientOf(s, pid)?.pregnant, [id, setId] = useState(''), sets = ORDER_SETS.filter((x) => x.at.includes(s.dept)), set = sets.find((x) => x.id === id), [off, setOff] = useState<string[]>([]), [why, setWhy] = useState(''), [dx, setDx] = useState(''), items = set?.items.filter((x) => !off.includes(x)) ?? []
   const soft = (x: string) => warnings(x, c, preg, NOW).filter((w) => !w.hard), hard = (x: string) => warnings(x, c, preg, NOW).filter((w) => w.hard)
-  return <section className="card"><h2><T ar="مجموعات طلبات جاهزة" en="Ready order sets" /></h2><div className="row">{ORDER_SETS.map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={id === x.id} go={() => { setId(id === x.id ? '' : x.id); setOff(x.items.filter((y) => hard(y).length)); setDx(x.dx); setWhy('') }} />)}</div>
+  if (!sets.length) return null
+  return <section className="card"><h2><T ar="مجموعات طلبات جاهزة" en="Ready order sets" /></h2><div className="row">{sets.map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={id === x.id} go={() => { setId(id === x.id ? '' : x.id); setOff(x.items.filter((y) => hard(y).length)); setDx(x.dx); setWhy('') }} />)}</div>
     {set ? <>{set.items.map((x) => <label key={x} className="check"><input type="checkbox" checked={!off.includes(x)} disabled={!!hard(x).length} onChange={() => setOff(off.includes(x) ? off.filter((y) => y !== x) : [...off, x])} /><span><b><T x={ITEMS[x].name} /></b> {ITEMS[x].dose ? <T x={ITEMS[x].dose!} /> : null}{[...hard(x), ...soft(x)].map((w, i) => <span key={i} className={`warn ${w.hard ? 'danger' : ''}`}><T x={w.msg} /></span>)}</span></label>)}
       {items.some(needsReason) ? <DxPick v={dx} set={setDx} /> : null}{items.some((x) => needsReason(x) || soft(x).length) ? <label className="field"><T ar="السبب الطبي" en="Medical reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
       <p className="muted"><T x={NOT_ADVICE} /></p><Btn kind="fill" ar={`اطلب ${items.length}`} en={`Order ${items.length}`} go={() => d({ t: 'orderSet', items: items.map((y) => ({ id: y, why })), dx, why })} /></> : null}</section>
@@ -121,7 +122,7 @@ function Record() {
 export function Emr() {
   const { s, d } = useApp(), c = capNow(s)
   if (s.story || !c || c.pid) return <Hospital />
-  const unit = sideOf(s) === 'unit', { view } = s.emr, xs: [EmrView, L][] = [['work', l('عملي اليوم', 'My work today')], ...((unit ? [['queue', l('دور اليوم', 'Today’s queue')], ['lists', l('قوائم المتابعة', 'Follow-up lists')]] : ['doctor', 'nurse', 'desk'].includes(c.kind) ? [['er', l('الطوارئ', 'Emergency')], ['beds', l('الأسرّة', 'Beds')]] : []) as [EmrView, L][]), ['file', l('الملف المفتوح', 'Open record')]], at = xs.some(([k]) => k === view) ? view : 'work'
+  const unit = sideOf(s) === 'unit', { view } = s.emr, xs: [EmrView, L][] = [['work', l('عملي اليوم', 'My work today')], ...((c.dept === 'dental' ? [] : unit ? [['queue', l('دور اليوم', 'Today’s queue')], ['lists', l('قوائم المتابعة', 'Follow-up lists')]] : ['doctor', 'nurse', 'desk'].includes(c.kind) ? [['er', l('الطوارئ', 'Emergency')], ['beds', l('الأسرّة', 'Beds')]] : []) as [EmrView, L][]), ['file', l('الملف المفتوح', 'Open record')]], at = xs.some(([k]) => k === view) ? view : 'work'
   return <><p className="muted"><T x={face(s, c.id).unit} /> · <b><T x={deptName(s.dept)} /></b> · <T ar="بيانات توضيحية" en="Illustrative data" /></p>
     <Tabs<EmrView> at={at} go={(v) => d({ t: 'emr', view: v })} xs={xs} />{at === 'file' ? <Record /> : <><StopCard />{at === 'er' ? <ErBoard /> : at === 'beds' ? <BedBoard /> : at === 'queue' ? <Queue /> : at === 'lists' ? <Lists /> : <Work />}</>}</>
 }

@@ -1,3 +1,5 @@
+import { capNow, face } from './accounts'
+import { headFor, isMine, mayAsk, nearMe, postsFor } from './duty'
 import { ActingCard } from './picks'
 import { Icon } from './Icon'
 import { say } from './say'
@@ -14,6 +16,7 @@ import { FileField, FileList } from './screensMail'
 import { partiesOf } from './master'
 import { LEVELS, nodeOf, NODES, OWNER, SEAT, SHIFT } from './org'
 import { chartOf, type HubTab } from './platform'
+import { placeName } from './people'
 import { PROBES } from './probes'
 import { EMPLOYEES, rightsDue } from './rights'
 import { dep } from './org'
@@ -22,7 +25,8 @@ import { LawTag } from './screensLegal'
 import { l, type L } from './rules'
 import { Pick, StopCard, Tabs, TX_ST } from './screensHospital'
 import { PlacePick, Where } from './screensPlace'
-import type { Screen } from './state'
+import { postById } from './posts'
+import type { Screen, State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, To, useApp, useT } from './ui'
 import { CANDIDATES, FACILITIES, facility, fit, moves, need, SPECS, type Fit } from './workforce'
 
@@ -32,6 +36,8 @@ const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
 /** Where a role sits in the approved structure, or an honest note that it is not there. */
 const Seat = ({ r }: { r: Role }) => { const n = SEAT[r]; return <span className="small muted">{n ? <T ar={`في الهيكل: ${LEVELS[nodeOf(n).level].ar} · ${nodeOf(n).name.ar}`} en={`In the structure: ${nodeOf(n).name.en}`} /> : <T ar="دور يتحدد حسب المعاملة" en="Role depends on the request" />}</span> }
 
+/** Who holds a request now, by the name of the post and not of the part. */
+const whoNow = (s: State, x: Tx): L => { const id = headFor(x), p = postsFor(x)?.[0]; return id ? face(s, id).title : p ? postById(p).name : ROLES[holder(x)!] }
 function Act({ x, role }: { x: Tx; role: Role }) {
   const { d } = useApp(), [note, setNote] = useState(''), [file, setFile] = useState<{ name: string; hash: string }>(), [inv, setInv] = useState(''), [amount, setAmount] = useState(''), [coi, setCoi] = useState<'none' | 'conflict'>(), st = x.steps[x.at], back = x.status === 'returned'
   const go = (op: 'ok' | 'return' | 'refuse') => d({ t: 'txAct', id: x.id, op, p: { note, file, invoice: inv, invoiceAmount: amount ? +amount : undefined, coi } })
@@ -44,25 +50,25 @@ function Act({ x, role }: { x: Tx; role: Role }) {
     <Seat r={role} /></div>
 }
 function Detail({ x }: { x: Tx }) {
-  const { s, d } = useApp(), t = useT(), type = typeOf(x.type), h = holder(x), [tone, n] = TX_ST[x.status], hide = type.secret && !['audit', 'gov', 'hospital'].includes(s.role)
+  const { s, d } = useApp(), t = useT(), type = typeOf(x.type), h = holder(x), me = capNow(s), [tone, n] = TX_ST[x.status], hide = type.secret && !['audit', 'gov', 'hospital'].includes(s.role)
   return <div className="stack" data-focus>
     <div className="row"><Btn kind="sm" ar="كل المعاملات" en="All requests" go={() => d({ t: 'hub', sel: null })} /></div>
-    <div className="card"><div className="row between"><h1><T x={type.name} /></h1><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N>EGP {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={nodeOf(OWNER[x.type]).name} /></p><Where fac={x.fac} ts={x.ts} body={x.body} />
-      <div className="row small">{x.steps.map((y, i) => <span key={i} className={`pill ${i < x.at || x.status === 'done' ? 'green' : i === x.at && h ? 'yellow' : 'gray'}`}>{i + 1}. {t(ROLES[y.role])} · {t(VERBS[y.verb])}</span>)}</div>
-      {h ? <p><b><T ar={`المسئول الآن: ${ROLES[h].ar}`} en={`Responsible now: ${ROLES[h].en}`} /></b> · <T ar="آخر موعد" en="due" /> <N>{day(x.due)}</N> {x.escalated ? <Pill tone="red" x={l('صُعّد', 'Escalated')} /> : null}</p> : null}</div>
+    <div className="card"><div className="row between"><h1><T x={type.name} /></h1><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N>EGP {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={nodeOf(OWNER[x.type]).name} /></p>{x.unit ? <p className="small"><T ar="الجهة الطالبة:" en="Requested by:" /> <T x={placeName(x.unit)} /></p> : <Where fac={x.fac} ts={x.ts} body={x.body} />}
+      <div className="row small">{x.steps.map((y, i) => <span key={i} className={`pill ${i < x.at || x.status === 'done' ? 'green' : i === x.at && h ? 'yellow' : 'gray'}`}>{i + 1}. {t(i === x.at && h ? whoNow(s, x) : ROLES[y.role])} · {t(VERBS[y.verb])}</span>)}</div>
+      {h ? <p><b><T ar={`المسئول الآن: ${whoNow(s, x).ar}`} en={`Responsible now: ${whoNow(s, x).en}`} /></b> · <T ar="آخر موعد" en="due" /> <N>{day(x.due)}</N> {x.escalated ? <Pill tone="red" x={l('صُعّد', 'Escalated')} /> : null}</p> : null}</div>
     <StopCard />
-    {h === s.role ? <Act key={`${x.id}${x.at}${x.status}`} x={x} role={h} /> : h ? <div className="card yellow"><p><T ar={`هذه الخطوة ليست لديك. يمكنك تجربتها بدور: ${ROLES[h].ar}`} en={`This step is not yours. Try it as: ${ROLES[h].en}`} /></p><div className="row"><Btn kind="sm fill" x={l(`أكمل بدور ${ROLES[h].ar}`, `Continue as: ${ROLES[h].en}`)} go={() => d({ t: 'hub', role: h, sel: x.id })} /><Btn kind="sm red" ar="جرّب اعتمادها من موقعك" en="Try to approve it anyway" go={() => d({ t: 'txAct', id: x.id, op: 'ok', p: {} })} /></div></div> : null}
-    {h && !x.escalated ? <Btn kind="sm" ar="محاكاة: فات الموعد" en="Simulate: deadline passed" go={() => d({ t: 'txLate', id: x.id })} /> : null}
+    {h && (me ? isMine(me, x) : h === s.role) ? <Act key={`${x.id}${x.at}${x.status}`} x={x} role={h} /> : h && !me ? <div className="card yellow"><p><T ar={`هذه الخطوة ليست لديك. يمكنك تجربتها بدور: ${ROLES[h].ar}`} en={`This step is not yours. Try it as: ${ROLES[h].en}`} /></p><div className="row"><Btn kind="sm fill" x={l(`أكمل بدور ${ROLES[h].ar}`, `Continue as: ${ROLES[h].en}`)} go={() => d({ t: 'hub', role: h, sel: x.id })} /><Btn kind="sm red" ar="جرّب اعتمادها من موقعك" en="Try to approve it anyway" go={() => d({ t: 'txAct', id: x.id, op: 'ok', p: {} })} /></div></div> : null}
+    {h && !x.escalated && !me ? <Btn kind="sm" ar="محاكاة: فات الموعد" en="Simulate: deadline passed" go={() => d({ t: 'txLate', id: x.id })} /> : null}
     <div className="cols two"><div className="card"><h3><T ar="من فعل ماذا ومتى" en="Who did what, and when" /></h3>{x.trail.map((e, i) => <div key={i} className="line small"><span><b>{type.secret && e.role === 'citizen' ? t(l('مقدم الطلب (سري)', 'Requester (confidential)')) : e.role === 'system' ? t(l('النظام', 'System')) : t(ROLES[e.role])}</b>: {hide ? '•••' : t(e.what)}</span><N>{day(e.ts)}</N></div>)}</div></div></div>
 }
-const Row = ({ x }: { x: Tx }) => { const { d } = useApp(), h = holder(x), [tone, n] = TX_ST[x.status]; return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {typeOf(x.type).secret ? <T ar="سري" en="confidential" /> : <T x={say(x.title)} />}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T x={ROLES[h]} /></> : null}</span><Where fac={x.fac} ts={x.ts} body={x.body} /></span><span className="row">{isLateTx(x, NOW) ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone={tone} x={n} />}<Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: x.id })} /></span></div> }
+const Row = ({ x }: { x: Tx }) => { const { s, d } = useApp(), h = holder(x), [tone, n] = TX_ST[x.status]; return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {typeOf(x.type).secret ? <T ar="سري" en="confidential" /> : <T x={say(x.title)} />}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar="لدى" en="With" /> <T x={whoNow(s, x)} /></> : null}</span>{x.unit ? null : <Where fac={x.fac} ts={x.ts} body={x.body} />}</span><span className="row">{isLateTx(x, NOW) ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone={tone} x={n} />}<Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: x.id })} /></span></div> }
 
 function NewTx() {
-  const { s, d } = useApp(), [q, setQ] = useState(''), [type, setType] = useState('purchase'), [title, setTitle] = useState(''), [amount, setAmount] = useState(''), [vendor, setVendor] = useState(''), y = typeOf(type), [fac, setFac] = useState('mal'), xs = typesOf(s).filter((x) => x.side === 'staff' && (!q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase())))
-  return <div className="cols two"><div className="stack"><label className="field"><T ar={`ابحث في ${count(typesOf(s).filter((x) => x.side === 'staff').length, 'request', true).ar}`} en={`Search ${typesOf(s).filter((x) => x.side === 'staff').length} procedures`} /><input value={q} onChange={(e) => setQ(e.target.value)} /></label>{[...new Set(xs.map((x) => x.group))].map((g) => <div key={g} className="card"><h3><T x={GROUPS[g]} /></h3><div className="row">{xs.filter((x) => x.group === g).map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={type === x.id} go={() => setType(x.id)} />)}</div></div>)}</div>
-    <div className="stack"><div className="card green"><h2><T x={y.name} /></h2><LawTag ids={BY_TYPE[type]} /><p className="small"><T ar={`صاحب الخدمة: ${nodeOf(OWNER[type]).name.ar}`} en={`Service owner: ${nodeOf(OWNER[type]).name.en}`} /></p><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+  const { s, d } = useApp(), [q, setQ] = useState(''), [type, setType] = useState(''), [title, setTitle] = useState(''), [amount, setAmount] = useState(''), [vendor, setVendor] = useState(''), me = capNow(s), own = me?.place.startsWith('f:') ? me.place.slice(2) : null, [fac, setFac] = useState(own ?? 'mal'), mine = typesOf(s).filter((x) => x.side === 'staff' && (!me || mayAsk(me, x))), y = typeOf(mine.some((x) => x.id === type) ? type : (mine.find((x) => x.id === 'leave') ?? mine[0]).id), xs = mine.filter((x) => !q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase()))
+  return <div className="cols two"><div className="stack"><label className="field"><T ar={`ابحث في ${count(mine.length, 'request', true).ar}`} en={`Search ${mine.length} procedures`} /><input value={q} onChange={(e) => setQ(e.target.value)} /></label>{[...new Set(xs.map((x) => x.group))].map((g) => <div key={g} className="card"><h3><T x={GROUPS[g]} /></h3><div className="row">{xs.filter((x) => x.group === g).map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={y.id === x.id} go={() => setType(x.id)} />)}</div></div>)}</div>
+    <div className="stack"><div className="card green"><h2><T x={y.name} /></h2><LawTag ids={BY_TYPE[y.id]} /><p className="small"><T ar={`صاحب الخدمة: ${nodeOf(OWNER[y.id]).name.ar}`} en={`Service owner: ${nodeOf(OWNER[y.id]).name.en}`} /></p><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
       {y.money ? <><label className="field"><T ar={`المبلغ (المتاح ${egp(budgetLeft(s.tx))})`} en={`Amount (${egp(budgetLeft(s.tx))} available)`} /><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} /></label><label className="field"><T ar="المورد" en="Supplier" /><input value={vendor} onChange={(e) => setVendor(e.target.value)} /></label></> : null}
-      <PlacePick v={fac} set={setFac} /><Btn kind="fill" ar="ابدأ المعاملة" en="Start" disabled={!fac} go={() => d({ t: 'txStart', type, p: { title, amount: amount ? +amount : undefined, vendor, fac } })} /></div>
+      <PlacePick v={fac} set={setFac} /><Btn kind="fill" ar="ابدأ المعاملة" en="Start" disabled={!fac} go={() => d({ t: 'txStart', type: y.id, p: { title, amount: amount ? +amount : undefined, vendor, fac, unit: me && !own ? me.place : undefined } })} /></div>
       <div className="card"><h3><T ar="الطريق" en="The route" /></h3>{y.steps.map((x, i) => <p key={i} className="small">{i + 1}. <T ar={`${ROLES[x.role].ar}: ${VERBS[x.verb].ar} · ${x.days ? `خلال ${count(x.days, 'day', true).ar}` : 'اليوم نفسه'}${x.over ? ` (فوق ${egp(x.over)} ج)` : ''}${x.coi ? ' · إقرار تعارض مصالح' : ''}`} en={`${ROLES[x.role].en}: ${VERBS[x.verb].en} · ${x.days ? `within ${count(x.days, 'day').en}` : 'same day'}${x.over ? ` (above EGP ${egp(x.over)})` : ''}${x.coi ? ' · conflict declaration' : ''}`} /></p>)}</div></div></div>
 }
 
@@ -108,12 +114,14 @@ function Structure() {
       <div className="stack">{q ? <div className="card">{NODES.filter((y) => hit(y.n)).map((y) => <Line key={y.n} n={y.n} />)}{NODES.some((y) => hit(y.n)) ? null : none}</div> : kids(null).map((y) => <details key={y.n} className="card"><summary><b><T x={y.name} /></b></summary><Line n={y.n} />{kids(y.n).map((z) => <div key={z.n} className="branch"><Line n={z.n} />{kids(z.n).length ? <div className="branch">{kids(z.n).map((w) => <Line key={w.n} n={w.n} />)}</div> : null}</div>)}</details>)}</div></div></>
 }
 export function Hub() {
-  const { s, d } = useApp(), x = s.tx.find((y) => y.id === s.sel), mine = s.tx.filter((y) => holder(y) === s.role), other = s.tx.filter((y) => holder(y) !== s.role)
+  const { s, d } = useApp(), x = s.tx.find((y) => y.id === s.sel), c = capNow(s), mine = s.tx.filter((y) => (c ? isMine(c, y) : holder(y) === s.role)), asked = c ? s.tx.filter((y) => y.owner === c.id && !mine.includes(y)) : [], other = s.tx.filter((y) => !mine.includes(y) && !asked.includes(y) && (!c || nearMe(c, y))), wide = !c || c.lead || ['aide', 'office', 'auditor', 'structure'].includes(c.kind)
   return <>
-    <Tabs<HubTab> at={s.tab} go={(tab) => d({ t: 'hub', tab })} xs={[['mine', l('معاملاتي', 'My work'), mine.length], ['new', l('معاملة جديدة', 'New request')], ['reports', l('التقارير', 'Reports')], ['orders', l('التوجيهات', 'Directives')], ['who', l('من المسئول؟', 'Who is responsible?')], ['org', l('الهيكل المعتمد', 'Approved structure')]]} />
-    {['mine', 'new'].includes(s.tab) ? <><ActingCard /><p className="small"><b><T x={ROLES[s.role]} /></b> <Seat r={s.role} /></p></> : null}
+    <Tabs<HubTab> at={s.tab} go={(tab) => d({ t: 'hub', tab })} xs={[['mine', l('معاملاتي', 'My work'), mine.length], ['new', l('معاملة جديدة', 'New request')], ...((wide ? [['reports', l('التقارير', 'Reports')], ['orders', l('التوجيهات', 'Directives')], ['who', l('من المسئول؟', 'Who is responsible?')], ['org', l('الهيكل المعتمد', 'Approved structure')]] : []) as [HubTab, L][])]} />
+    {['mine', 'new'].includes(s.tab) ? <><ActingCard />{c ? null : <p className="small"><b><T x={ROLES[s.role]} /></b> <Seat r={s.role} /></p>}</> : null}
     {s.tab === 'new' ? x ? <Detail x={x} /> : <><StopCard /><NewTx /></> : s.tab === 'reports' ? <Reports /> : s.tab === 'orders' ? <Directives /> : s.tab === 'who' && !x ? <WhoOwns /> : s.tab === 'org' ? <Structure /> : x ? <Detail x={x} /> : <><StopCard />
-      <div className="card"><h3><T ar="تنتظر قرارك" en="Waiting for you" /></h3>{mine.length ? mine.map((y) => <Row key={y.id} x={y} />) : none}</div><div className="card"><h3><T ar="باقي المعاملات" en="Everything else" /></h3>{other.slice(0, 15).map((y) => <Row key={y.id} x={y} />)}</div><Ideas /></>}
+      {mine.length || !c || c.lead ? <div className="card"><h3>{c && !c.lead ? <T ar="تنتظر تنفيذك" en="Waiting for you to do" /> : <T ar="تنتظر قرارك" en="Waiting for your decision" />}</h3>{mine.length ? mine.map((y) => <Row key={y.id} x={y} />) : none}</div> : null}
+      {c ? <div className="card"><h3><T ar="طلباتي" en="My own requests" /></h3>{asked.length ? asked.map((y) => <Row key={y.id} x={y} />) : none}</div> : null}
+      {other.length ? <div className="card"><h3>{c ? <T ar="للمتابعة" en="To follow" /> : <T ar="باقي المعاملات" en="Everything else" />}</h3>{other.slice(0, 15).map((y) => <Row key={y.id} x={y} />)}</div> : null}<Ideas /></>}
   </>
 }
 

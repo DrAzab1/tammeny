@@ -1,6 +1,8 @@
 import { capNow } from './accounts'
 import type { IconName } from './Icon'
 import { ITEMS } from './hospital'
+import type { EmrTab } from './emr'
+import { parse } from './people'
 import { rightsOf } from './powers'
 import { below } from './relations'
 import { l, type L } from './rules'
@@ -12,7 +14,7 @@ export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
 export type Next = { step: number } | { end: true } | { key: string } | null
-export interface RoleState { job: JobId | null; group: GroupId | null; steps: Partial<Record<JobId, number[]>>; next: Next; see: string | null; via: Via | null }
+export interface RoleState { job: JobId | null; group: GroupId | null; steps: Record<string, number[]>; next: Next; see: string | null; via: Via | null }
 export type RoleAction = { t: 'job'; id: JobId | null; group?: GroupId | null } | { t: 'step'; n: number } | { t: 'tested' } | { t: 'leave' }
 export const seedRoles = (): RoleState => ({ job: null, group: null, steps: {}, next: null, see: null, via: null })
 export interface Entry { i: IconName; name: L; to: Screen; run?: Action[] }
@@ -94,6 +96,69 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [flows, controls], team: [log, go('security', 'أمن المعلومات', 'Security', 'security'), between, legal], requests: [go('master', 'البيانات الأساسية', 'Master data', 'master', { t: 'hub', role: 'master' })] } },
   ] },
 ]
+// ---- What each post does first ----
+const file = (dept: string, pid: string, tab: EmrTab): Action[] => [hosp(dept, pid, 'sum'), { t: 'emr', view: 'file', tab }]
+const work = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')]), act = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')], { by: does('txAct') })
+const readMail = step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), write = step('جهّز مذكرة عرض', 'Prepare a brief', 'letters', [], { by: does('letterNew') }), answer = (ar: string, en: string) => step(ar, en, 'letters', [], { by: does('letterOp') })
+const approve = work('راجع ما ينتظر اعتمادك', 'Review what awaits your approval'), indicators = step('افتح المؤشرات', 'Open the indicators', 'kpis'), staffing = step('راجع العجز في التخصصات', 'Review staff shortages', 'staff'), monthly = step('راجع التقارير الدورية', 'Review the periodic reports', 'between', [{ t: 'net', tab: 'reports', sel: null }])
+const deals = step('راجع الاتفاقيات القائمة', 'Review current agreements', 'plan', [{ t: 'pl', tab: 'deals' }]), units = step('تابع الجهات التابعة', 'Follow the units below', 'between', [{ t: 'net', tab: 'map' }])
+/** By account first, for a department with its own work, and then by post. */
+const START: Record<string, [Step, Step, Step]> = {
+  vice: [answer('أبدِ رأيك فيما أُحيل إليك', 'Give your opinion on what was referred'), step('تابع القطاعات في نطاقك', 'Follow the sectors in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('حدّد أولويات التدخل', 'See where to act first', 'ministry')],
+  assistant: [answer('تابع تنفيذ الملف المسند إليك', 'Follow the file assigned to you'), indicators, write],
+  aide: [write, readMail, units],
+  advisor: [answer('اكتب رأيك الفني', 'Write your technical opinion'), step('راجع الأساس القانوني', 'Check the legal basis', 'legal'), step('افتح الخريطة الصحية', 'Open the health map', 'healthmap')],
+  'head@n5': [approve, step('راجع موقف الخطة والتمويل', 'Review the plan and its funding', 'plan', [{ t: 'pl', tab: 'gap' }]), circular],
+  'head@n1': [approve, staffing, orders],
+  'head@n13': [approve, answer('أعد مقترح توزيع الأجهزة', 'Draft the placement of machines'), orders],
+  'head@n57': [act('اعرض طلبات العلاج على اللجنة', 'Decide on treatment requests'), answer('حدّد موعد الجلسة القادمة', 'Set the next session'), indicators],
+  'head@n36': [deals, answer('راجع مذكرة التفاهم', 'Review the memorandum'), approve],
+  'head@n109': [answer('رد على استفسار المستحقات', 'Answer the entitlements question'), approve, team],
+  'head@n112': [answer('اعتمد قائمة طعام المرضى', 'Approve the patients’ menu'), approve, team],
+  under: [approve, step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), orders],
+  dhead: [answer('رد على الخطابات الواردة', 'Answer incoming letters'), monthly, orders],
+  hhead: [approve, answer('تابع الردود المطلوبة من الأقسام', 'Follow the answers due from departments'), circular],
+  uhead: [approve, answer('اعتمد خطابات الوحدة', 'Sign the unit’s letters'), circular],
+  dhr: [approve, staffing, team], matron: [readMail, staffing, team], depcare: [approve, staffing, indicators], depprev: [approve, indicators, readMail], dprim: [approve, monthly, indicators], dnurse: [approve, staffing, team], dpharm: [approve, readMail, indicators], hdep: [approve, indicators, readMail],
+  'spec@n100': [work('راجع توفر البند', 'Check the budget line'), step('افتح بنود الخطة', 'Open the plan’s lines', 'plan', [{ t: 'pl', tab: 'tree' }]), answer('رد على طلب تأكيد الرصيد', 'Answer the balance request')],
+  'spec@n109': [act('راجع طلب نقل', 'Review a transfer request'), step('راجع العجز والتكليف', 'Review shortage and placement', 'staff'), answer('أعد رد المستحقات', 'Draft the entitlements reply')],
+  spec: [work('افتح معاملاتك', 'Open your requests'), readMail, step('جهّز خطابًا للاعتماد', 'Prepare a letter for signature', 'letters', [], { by: does('letterNew') })],
+  gspec: [answer('سجّل الوارد', 'Register incoming letters'), step('جهّز خطابًا للاعتماد', 'Prepare a letter for signature', 'letters', [], { by: does('letterNew') }), work('تابع طلبات المديرية', 'Follow the directorate’s requests')],
+  clerk: [answer('سجّل الوارد', 'Register incoming letters'), step('جهّز خطابًا للاعتماد', 'Prepare a letter for signature', 'letters', [], { by: does('letterNew') }), work('تابع معاملات الإدارة', 'Follow the department’s requests')],
+  stat: [step('راجع التقارير المطلوبة', 'Review the reports due', 'between', [{ t: 'net', tab: 'reports', sel: null }]), step('ارفع التقرير الشهري', 'Submit the monthly report', 'between', [{ t: 'net', tab: 'reports', sel: null }], { by: does('rollSend') }), answer('رد على طلب البيان', 'Answer the data request')],
+  dprev: [readMail, step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), indicators], visits: [readMail, step('راجع تغطية القرى', 'Review village coverage', 'healthmap'), indicators],
+  structure: [step('افتح هيكل الوزارة', 'Open the Ministry structure', 'tree', [{ t: 'tree', tab: 'tree' }]), step('راجع الوظائف وصلاحياتها', 'Review posts and their rights', 'tree', [{ t: 'tree', tab: 'levels' }]), act('راجع تعديل نموذج', 'Review a form change')],
+  dentist: [step('افتح مرضى عيادة الأسنان', 'Open the dental patients', 'hospital', [hosp('dental', 'h6', 'sum')]), step('سجّل الكشف وخطة العلاج', 'Record the examination and plan', 'hospital', file('dental', 'h6', 'notes'), { by: does('noteNew') }), step('اطلب إجراء أسنان', 'Order a dental procedure', 'hospital', [hosp('dental', 'h6', 'ask')], { by: does('order') })],
+  ward: [step('راجع مرضى القسم', 'Review the ward patients', 'hospital', [hosp('obgyn', 'p3', 'sum')]), step('راجع خطة العلاج واكتب ملاحظتك', 'Review the plan and add your note', 'hospital', file('obgyn', 'p3', 'notes'), { by: does('noteNew', 'noteAdd') }), step('راجع نتائج التحاليل', 'Review the test results', 'hospital', file('obgyn', 'p3', 'labs'))],
+  consult: [step('افتح ملف مريض', 'Open a patient’s record', 'hospital', [hosp('ward', 'h2', 'sum')]), step('راجع تقرير العملية', 'Review the operation report', 'hospital', file('ward', 'h2', 'ops')), step('اكتب قرارك العلاجي', 'Write your treatment decision', 'hospital', file('ward', 'h2', 'notes'), { by: does('noteNew', 'noteAdd') })],
+  resident: [step('افتح مرضى القسم', 'Open the ward patients', 'hospital', [hosp('ward', 'h2', 'sum')]), step('سجّل ملاحظة المتابعة', 'Write a progress note', 'hospital', file('ward', 'h2', 'notes'), { by: does('noteNew', 'noteAdd') }), step('راجع العلامات الحيوية', 'Review the vital signs', 'hospital', file('ward', 'h2', 'vit'))],
+  'doctor@f:mal/er': [step('افتح لوحة الطوارئ', 'Open the emergency board', 'hospital', [hosp('er', 'u0', 'sum'), { t: 'emr', view: 'er' }]), step('افتح الحالة الأشد خطورة', 'Open the most urgent case', 'hospital', file('er', 'u0', 'sum')), step('اطلب تحليلًا أو أشعة', 'Order a test or a scan', 'hospital', [hosp('er', 'u0', 'ask')], { by: does('order') })],
+  unurse: [step('افتح مرضى اليوم', 'Open today’s patients', 'hospital', [hosp('unit', 'h5', 'sum')]), step('أعطِ التطعيم المستحق', 'Give the vaccine due', 'hospital', file('unit', 'h5', 'prog'), { by: does('vaccGive') }), step('سجّل القياسات', 'Record the readings', 'hospital', file('unit', 'p2', 'vit'), { by: does('vitals') })],
+  radtech: [step('افتح طلبات الأشعة', 'Open the imaging orders', 'hospital', [hosp('rad', 'p3', 'ask')]), step('سجّل نتيجة الفحص', 'Record the scan result', 'hospital', [hosp('rad', 'p3', 'ask')], { by: (a) => a.t === 'orderOp' && (a.op === 'result' || a.op === 'critical') }), answer('أرسل شهادة المعايرة', 'Send the calibration certificate')],
+  desk: [act('أكّد حجز موعد', 'Confirm a booking'), step('سجّل وصول محوّل', 'Record a referred arrival', 'refer', [], { by: does('refArrive', 'refPass') }), answer('أعد بيان ساعات الزحام', 'Draft the busy hours statement')],
+  accounts: [step('جهّز مطالبة', 'Prepare a claim', 'cover', [], { by: does('billFix', 'billSend') }), act('احسب تكلفة خدمة', 'Work out the cost of a service'), answer('رد على هيئة التأمين', 'Answer the insurer')],
+  records: [act('أجب طلب نسخة من ملف', 'Answer a request for a copy'), readMail, step('تحقق من وثيقة', 'Check a document', 'checkdoc')],
+  quality: [act('حلّل حادثة سلامة', 'Analyse a safety incident'), readMail, step('تحقق من وثيقة', 'Check a document', 'checkdoc')],
+  store: [work('افتح طلبات المخزن', 'Open the store requests'), step('راجع الأرصدة', 'Review the stock', 'unit'), readMail], engineer: [work('افتح طلبات الصيانة', 'Open the repair requests'), readMail, step('راجع الأرصدة', 'Review the stock', 'unit')],
+  ...Object.fromEntries((['physio', 'diet', 'infect', 'social', 'blood'] as const).map((k) => [k, [step('افتح الطلبات المحوّلة إليك', 'Open the orders sent to you', 'hospital', [at(k)]), step('سجّل النتيجة', 'Record the result', 'hospital', [at(k)], { by: does('orderOp') }), readMail] as [Step, Step, Step]])),
+}
+/** The names and buttons of a menu change with the post: a ward doctor has no unit patients, and a dentist no heart readings. */
+const HIDE: Record<string, Screen[]> = { dentist: ['doctor', 'samples', 'cover'], ward: ['doctor'], consult: ['doctor', 'cover'], doctor: ['doctor', 'cover'], resident: ['doctor', 'cover'], radtech: ['cover'], desk: ['checkdoc'], blood: ['samples'], infect: ['refer'], diet: ['refer', 'samples'], physio: ['samples'] }
+const PATIENTS: Record<string, L> = { dentist: l('مرضى عيادة الأسنان', 'Dental patients'), ward: l('مرضى القسم', 'Ward patients'), consult: l('مرضى القسم', 'Ward patients'), doctor: l('مرضى القسم', 'Ward patients'), resident: l('مرضى القسم', 'Ward patients'), unurse: l('مرضى الوحدة', 'Unit patients'), physio: l('طلبات العلاج الطبيعي', 'Physiotherapy orders'), diet: l('طلبات التغذية', 'Nutrition orders'), infect: l('حالات العزل', 'Isolation cases') }
+const MORE: Record<string, Entry[]> = {
+  desk: [refer], accounts: [cover], stat: [go('kpis', 'التقارير الدورية', 'Periodic reports', 'between', { t: 'net', tab: 'reports' })], structure: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')], 'spec@n100': [plan], 'spec@n109': [go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff')],
+  'head@n36': [plan], 'head@n5': [plan], under: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], 'head@n1': [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], store: [go('unit', 'أرصدة المخزن', 'Stock', 'unit')],
+}
+/** Everything this person can reach from their page, in the order of the headings. */
+export function menuOf(s: State): Entry[] {
+  const j = jobOf(s.job), c = capNow(s), all = j ? (Object.keys(HEADS) as Head[]).flatMap((h) => j.menu[h] ?? []) : []
+  if (!c || c.pid) return all
+  const post = parse(c.id).post.id, off = HIDE[post] ?? [], more = [...(MORE[c.id] ?? []), ...(MORE[post] ?? [])]
+  return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
+}
+/** The example that fits the post, when it differs from the job. */
+const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
+export const examplesOf = (s: State): string[] => { const c = capNow(s); return (c && !c.pid && (EXAMPLE[c.id] ?? EXAMPLE[parse(c.id).post.id])) || (jobOf(s.job)?.stories ?? []) }
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
@@ -101,10 +166,12 @@ export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) 
 export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree'], lead: ['letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
-/** The three steps for the person signed in. Whoever has no unit below starts with the team instead of a directive. */
+/** Ticks belong to the person signed in, or to the role when nobody is. */
+export const stepKey = (s: Pick<State, 'acct' | 'job'>): string => s.acct ?? s.job ?? ''
+/** The three steps for the person signed in: those of the post first, then those of the job. Whoever has no unit below starts with the team instead of a directive. */
 export function stepsOf(s: State): Step[] {
-  const xs = jobOf(s.job)?.start ?? [], c = capNow(s)
-  if (!c || s.job !== 'manager') return xs
+  const c = capNow(s), xs = (c && !c.pid && (START[c.id] ?? START[parse(c.id).post.id])) || (jobOf(s.job)?.start ?? [])
+  if (!c || !c.lead) return xs
   const r = rightsOf(c.id)
   return xs.map((x) => (x !== orders || (r.order && below(s, c.body, Date.now()).length) ? x : r.circ ? circular : team))
 }
@@ -136,15 +203,15 @@ export function roles(s: State, a: { t: string }): State | null {
 /** Ticks a step and points to the first one still open. */
 function passed(s: State, n: number | null): State {
   if (n === null || !s.job) return s
-  const had = s.steps[s.job] ?? [], now = had.includes(n) ? had : [...had, n], left = [1, 2, 0].map((k) => (n + k) % 3).filter((k) => !now.includes(k))
-  return { ...s, steps: { ...s.steps, [s.job]: now }, next: left.length ? { step: left[0] } : { end: true } }
+  const key = stepKey(s), had = s.steps[key] ?? [], now = had.includes(n) ? had : [...had, n], left = [1, 2, 0].map((k) => (n + k) % 3).filter((k) => !now.includes(k))
+  return { ...s, steps: { ...s.steps, [key]: now }, next: left.length ? { step: left[0] } : { end: true } }
 }
 /** After every action: a step it completes gets its tick, and one next button is offered. */
 export function journey(prev: State, next: State, a: { t: string }): State {
   if (a.t === 'nav') return { ...next, next: null, see: null, via: prev.screen === 'roles' || prev.screen === 'services' || prev.screen === 'about' ? prev.screen : next.via }
   if (next === prev || next.stop || (next.toast && next.toast !== prev.toast && next.toast.tone === 'red') || next.story || a.t === 'step' || a.t === 'job') return next
   const x = a as { t: string } & Record<string, unknown>, n = stepsOf(next).findIndex((y) => y.by?.(x))
-  if (n >= 0 && next.via === 'roles' && !next.steps[next.job!]?.includes(n)) return passed(next, n)
+  if (n >= 0 && next.via === 'roles' && !next.steps[stepKey(next)]?.includes(n)) return passed(next, n)
   const key = followOf(next, x)
   return key ? { ...next, next: { key } } : next
 }

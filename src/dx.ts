@@ -11,6 +11,8 @@ N18 | قصور مزمن في الكلى | Chronic kidney disease
 O13 | ضغط الحمل | High blood pressure in pregnancy
 Z34 | متابعة حمل طبيعي | Normal pregnancy follow-up
 O80 | ولادة طبيعية | Normal birth
+K02 | تسوس الأسنان | Tooth decay
+K05 | التهاب اللثة | Gum disease
 M17 | خشونة الركبة | Knee osteoarthritis
 M54 | ألم أسفل الظهر | Low back pain
 R07 | ألم في الصدر | Chest pain

@@ -98,6 +98,8 @@ function base(s0: State, a: Action, now: number): State {
 
   switch (a.t) {
     case 'nav': {
+      // Home is the entry page for everyone: it signs the demo user out, and every record stays as it is.
+      if (a.to === 'home' && !s.story && (s.acct || s.job || s.door)) return { ...s, stop: null, acct: null, job: null, group: null, door: null, pass: null, screen: 'home', next: null, see: null, via: null }
       const needsLogin = ['visits', 'verify', 'reading'].includes(a.to) && s.auth.step !== 'in'
       const noVisit = ['verify', 'reading'].includes(a.to) && s.active?.source !== 'visitor'
       set({ screen: needsLogin ? 'login' : noVisit ? 'visits' : a.to === 'reading' && !s.active?.method ? 'verify' : a.to }); break

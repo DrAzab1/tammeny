@@ -35,8 +35,12 @@ export interface Tx {
   status: 'open' | 'returned' | 'done' | 'refused'; ts: number; due: number; escalated: boolean; files: { name: string; hash: string }[]; invoice?: string; trail: Trail[]
   /** Where the service is given, and the body it belonged to. Fixed once the request is closed. */
   fac?: string; body?: string
+  /** The department that asked, when it is not a facility. */
+  unit?: string
+  /** The account of the member of staff who asked. */
+  owner?: string
 }
-export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string; fac?: string }
+export interface StartInput { title: string; amount?: number; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict' }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })

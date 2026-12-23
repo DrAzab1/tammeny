@@ -1,9 +1,12 @@
 import { capNow, capOf, colleague, DEMO_ALL, fileOwner, placeOfBody, playerOf, workerIn, writerFor, type Cap, type Kind } from './accounts'
+import { typeOf } from './catalog'
+import { headFor, isMine, mayAsk, postsFor } from './duty'
 import { holder, type Role } from './flow'
 import { halt, no } from './kit'
 import { heldBy, partyOf, placeOfParty, type Letter } from './letters'
 import { count } from './count'
 import { leadOf, limitOf, make, nameOfPerson } from './people'
+import { postById } from './posts'
 import { heads, rightsOf } from './powers'
 import { l } from './rules'
 import { grantFor, within } from './seats'
@@ -90,7 +93,8 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'hr': return !x.me || x.me === c.emp
     case 'me': return !x.pid || x.pid === c.pid
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h)) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'txStart': return mayAsk(c, typeOf(x.type as string))
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
     case 'directiveOp': return x.op === 'ok' || x.op === 'back' ? c.org === 'minister' : x.org === c.org
@@ -110,7 +114,7 @@ function named(s: State, a: Action): string | null {
     case 'hosp': return x.dept ? workerIn(x.dept as string) : x.person && s.acct && !s.acct.startsWith('pt:') ? colleague(s.acct, x.person as number) : null
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? playerOf(h) : null }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
     case 'endRule': return s.ends.find((e) => e.id === x.id)?.to ?? null
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }

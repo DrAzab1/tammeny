@@ -4,7 +4,7 @@ import { syncLadder } from './seats'
 import { initial, type Lang, type State } from './state'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = 'tammeny-demo-v12'
+const KEY = 'tammeny-demo-v13'
 
 /** Where the data is kept. The demo uses the browser; a real deployment gives a server version of the same three calls. */
 export interface Store { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
@@ -22,7 +22,7 @@ export function load(): State {
     const saved = JSON.parse(raw) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
     register(saved); syncSites(saved.facs); syncLadder(saved)
-    return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now())
+    return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now())
   } catch { return fresh }
 }
 export function clear() { try { store.remove(KEY) } catch { /* nothing to clear */ } }

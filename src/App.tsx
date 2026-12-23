@@ -17,7 +17,7 @@ import { opens } from './access'
 import { capNow, face } from './accounts'
 import { About } from './screensAbout'
 import { Home, Services, Stories } from './screensHome'
-import { Acting, hasPeople, hasSim, VISIT } from './picks'
+import { Acting, hasPeople, hasSim, TxSim, VISIT } from './picks'
 import { inRole } from './roles'
 import { Icon } from './Icon'
 import { Controls, Hub, Staff, Views } from './screensHub'
@@ -93,6 +93,7 @@ function Presenter({ close }: { close: () => void }) {
     {opt('online', l('النت', 'Network'), [[true, l('متصل', 'Online')], [false, l('مقطوع', 'Offline')]])}
     <div className="row"><Btn kind="sm" ar="الجلسة انتهت" en="End session" go={() => { d({ t: 'sessionEnd' }); close() }} /></div>
     {s.supervisor.length ? <div className="card yellow"><b><T ar="تنبيهات المشرف" en="Supervisor alerts" /></b>{s.supervisor.map((x, i) => <T key={i} x={x} />)}</div> : null}</> : null}
+    {s.screen === 'hub' && s.sel ? <TxSim close={close} /> : null}
     {s.screen === 'claims' ? <Btn ar="وصلت دفعة قراءات مشبوهة" en="A suspicious batch arrives" go={() => { d({ t: 'fraudBatch' }); close() }} /> : null}
   </Sheet>
 }
@@ -134,7 +135,9 @@ export default function App() {
   useEffect(() => { if (!s.toast) return; const i = setTimeout(() => raw({ t: 'toast', toast: null }), 5000); return () => clearTimeout(i) }, [s.toast])
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setPanel(null) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
 
-  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = cap?.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !story && !opens(cap, s.screen)
+  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = !cap ? l('الدخول', 'Sign in') : cap.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !story && !opens(cap, s.screen)
+  // Dates read the page language while they are drawn, so it is set before the page and not after it.
+  if (typeof document !== 'undefined') document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar'
   const View = VIEW[s.screen], back = backOf(s), dark = OFFICIAL.includes(s.screen), en = s.lang === 'en', patient = s.job === 'patient' || s.screen === 'me'
   const title = s.screen === 'roles' ? cap ? desk : DOORS.find((x) => x.id === s.door)?.name ?? l('من أنت؟', 'Who are you?') : TITLE[s.screen] ?? APP.platform
   const goBack = () => d({ t: 'nav', to: back! })
@@ -145,7 +148,8 @@ export default function App() {
     <header ref={barRef} className={`bar ${dark ? 'dark' : ''}`}>
       <div className="bar-1">{back && !story ? <button type="button" className="back" aria-label={en ? 'Back' : 'رجوع'} onClick={goBack}><Icon n="back" flip={!en} /></button> : <span className="logo" aria-hidden="true"><Pulse /></span>}
         <h2 className="grow"><T x={title} />{who && s.screen !== 'roles' ? <span className="whoami">{en ? `${who.name.en} · ${who.title.en}` : `${who.name.ar} · ${who.title.ar}`}</span> : null}</h2>
-        <button type="button" className="menu-btn" aria-expanded={panel === 'menu'} onClick={() => setPanel('menu')}><Icon n="menu" size={22} /><span>{en ? 'Menu' : 'القائمة'}</span></button></div>
+        <button type="button" className="menu-btn lang-btn" lang={en ? 'ar' : 'en'} aria-label={en ? 'العربية: تغيير اللغة' : 'English: change the language'} onClick={() => d({ t: 'lang', lang: en ? 'ar' : 'en' })}><Icon n="globe" size={22} /><span>{en ? 'العربية' : 'English'}</span></button>
+        <button type="button" className="menu-btn set-btn" aria-expanded={panel === 'menu'} aria-label={en ? 'Menu' : 'القائمة'} onClick={() => setPanel('menu')}><Icon n="menu" size={22} /><span>{en ? 'Menu' : 'القائمة'}</span></button></div>
       {!story && (up || sos || sim) ? <div className="bar-2">{up ? <p className="crumb"><button type="button" onClick={() => d({ t: 'nav', to: up[1] })}><T x={up[0]} /></button><span aria-hidden="true">›</span><span><T x={title} /></span></p> : null}<span className="grow" />
         {sim ? <button type="button" className="btn sm with" aria-expanded={panel === 'sim'} onClick={() => setPanel('sim')}><Icon n="sim" size={18} /><T ar="المحاكاة" en="Simulation" /></button> : null}
         {sos ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}><Icon n="sos" size={20} /><T ar="طوارئ" en="Emergency" /></button> : null}</div> : null}

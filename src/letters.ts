@@ -67,11 +67,13 @@ export function take(regs: Regs, party: string, k: Book, now: number): [string, 
   return [`${key.slice(0, -2)}/${String(n).padStart(4, '0')}`, { ...regs, [key]: n }]
 }
 
-/** Everyone between the two parties in the reporting line gets a copy, so nobody is bypassed. */
+/** Everyone between the two parties in the reporting line gets a copy, so nobody is bypassed.
+ *  The Minister's office is copied only on letters to or from a unit directly under it: daily work stays at its own level. */
 export function ccFor(from: string, to: string): string[] {
   const a = [from, ...chain(from)], b = [to, ...chain(to)]
   const common = a.find((x) => b.includes(x)), upTo = (xs: string[]) => (common ? xs.slice(0, xs.indexOf(common)) : xs)
-  return [...upTo(a), ...upTo(b)].filter((x) => x !== from && x !== to)
+  const near = [from, to].some((x) => chain(x)[0] === 'minister')
+  return [...upTo(a), ...upTo(b)].filter((x) => x !== from && x !== to && (x !== 'minister' || near))
 }
 /** Levels left out when a letter jumps up or down its own reporting line. */
 export const skipped = (from: string, to: string): string[] => (chain(from).includes(to) || chain(to).includes(from) ? ccFor(from, to) : [])
