@@ -25,7 +25,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
   openings: ['office', ...LEAD],
-  money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
+  money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
 export const ACTS: Record<Action['t'], Who> = {
@@ -47,7 +47,7 @@ export const ACTS: Record<Action['t'], Who> = {
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
   letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
-  ordNew: LEAD, ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revReject: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
+  ordNew: LEAD, ordJudge: LEAD, ordDue: 'all', svcStop: ['exec'], svcBack: ['exec'], ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revReject: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
   rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],
@@ -116,7 +116,9 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'letterOp': { const m = letterOf(s, x.id); return !m || inBox(s, c, m) }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return !m || (['ok', 'back'].includes(x.op as string) ? m.to === c.id : x.op === 'end' ? m.from === c.id : m.open.includes(c.id) || m.undone.includes(c.id)) }
     case 'ordNew': { const p = placeOfBody(x.from as string); if (c.kind === 'aide') return !!p && !!grantFor(s, c.id, p, Date.now()); return !!r?.order && heads(c.id, c.place) && (mine(c, x.from) || (!!p && within(p, c.place))) }
-    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': return mine(c, x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': case 'ordJudge': return mine(c, x.as)
+    case 'svcStop': return c.place === `f:${x.fac as string}`
+    case 'svcBack': { const p = s.pauses.find((y) => y.id === x.id); return !p || c.place === `f:${p.fac}` }
     case 'rollSet': case 'rollSend': return mine(c, x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return mine(c, `n${x.as as number}`)
     default: return true
@@ -136,7 +138,9 @@ function named(s: State, a: Action): string | null {
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
     case 'ordNew': return lead(x.from)
-    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': return lead(x.as)
+    case 'ordOp': case 'reqOp': case 'rollRule': case 'dataSend': case 'ordJudge': return lead(x.as)
+    case 'svcStop': return leadOf(`f:${x.fac as string}`)
+    case 'svcBack': { const p = s.pauses.find((y) => y.id === x.id); return p ? leadOf(`f:${p.fac}`) : null }
     case 'rollSet': case 'rollSend': return lead(x.body)
     case 'actLink': case 'actCost': case 'actLine': case 'actOk': case 'dealAmendOk': case 'dealStep': case 'dealShift': case 'indSet': return x.as === 6 ? 'minister@top' : make('head', `n${x.as as number}`)
     case 'lineMove': return 'head@n100'
@@ -155,7 +159,7 @@ export function userFor(s: State, a: Action): string | null {
 }
 export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
 /** Who to sign in as for a screen this account cannot open. */
-const HOSTS: Partial<Record<Screen, string>> = { me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', stock: 'store@f:mal', 'svc-supply': 'store@f:mal', money: 'spec@n100', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
+const HOSTS: Partial<Record<Screen, string>> = { brief: 'minister@top', me: 'pt:p1', hospital: 'famdoc@f:tun', visits: 'visitor@f:tun', login: 'visitor@f:tun', hub: 'spec@n100', letters: 'under@gov:dma', tree: 'structure@n107', hr: 'nurse@f:mal/obgyn', cover: 'reviewer@b:uhia', refer: 'famdoc@f:tun', samples: 'chemist@f:mal', rx: 'pharm@f:mal', stock: 'store@f:mal', 'svc-supply': 'store@f:mal', money: 'spec@n100', unit: 'pharm@f:mal', between: 'under@gov:dma', flows: 'structure@n107', staff: 'under@gov:dma', kpis: 'under@gov:dma' }
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
 
 /** Before every action. A story changes to the right user by itself. Anyone else is stopped, and told who can do it. */

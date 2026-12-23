@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Stops } from './screensDecide'
 import { opens } from './access'
 import { capNow } from './accounts'
 import { count } from './count'
@@ -79,6 +80,7 @@ export function StockScreen() {
     {missing.length ? <div className="card yellow"><b><T ar="نفد:" en="Run out:" /></b> <T x={l(missing.map((k) => ITEMS[k].name.ar).join('، '), missing.map((k) => ITEMS[k].name.en).join(', '))} /></div> : null}
     <div className="cols main"><div className="card" data-focus><h2><T ar="الأصناف" en="Items" /></h2><label className="field"><T ar="ابحث عن صنف" en="Find an item" /><input value={q} onChange={(e) => setQ(e.target.value)} /></label>{hit.length ? (all ? hit : hit.slice(0, 10)).map((b) => <Lot key={b.id} b={b} mine={mine} />) : none}{hit.length > 10 && !all ? <Btn kind="sm" ar={`اعرض الكل (${hit.length})`} en={`Show all (${hit.length})`} go={() => setAll(true)} /> : null}</div>
       <div className="stack">{asks.length ? <div className="card"><h3><T ar="طلبات الرائدات" en="Visitors’ requests" /></h3>{asks.map((b) => <div key={b.id} className="line small"><span><T x={b.who!} /> · <T x={goodName(STRIP)} /></span>{mine ? <Btn kind="sm" ar="سلّم 100" en="Hand over 100" go={() => d({ t: 'stripSend', id: b.id })} /> : <Pill tone="yellow" x={l('ينتظر التسليم', 'Waiting')} />}</div>)}</div> : null}
+        <Stops at={at} />
         {due.length ? <div className="card"><h3><T ar="مشتريات تنتظر الاستلام" en="Purchases to receive" /></h3>{due.map((x) => <div key={x.id} className="line small"><span><T x={x.goods!.name} /> · <N>{x.no}</N></span><Btn kind="sm" ar="افتح" en="Open" go={() => { d({ t: 'hub', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /></div>)}</div> : null}
         <div className="card"><h2><T ar="الأجهزة" en="Devices" /></h2>{devices.length ? devices.map((x) => <div key={x.id} className="stack"><div className="line small"><span><b><T x={x.name} /></b> · <N>{x.qty}</N><br /><span className="muted"><T x={x.keeper} /></span></span><Pill tone={STATE[x.state][0]} x={STATE[x.state][1]} /></div>{own === at && c && ['stock', 'exec'].includes(c.kind) ? <div className="row">{(Object.keys(STATE) as Asset['state'][]).filter((k) => k !== x.state).map((k) => <Btn key={k} kind="sm" x={STATE[k][1]} go={() => d({ t: 'assetSet', id: x.id, state: k })} />)}</div> : null}</div>) : none}</div>
         <div className="card"><h2><T ar="آخر الحركات" en="Latest movements" /></h2>{moves.length ? moves.map((m) => <div key={m.id} className="line small"><span><T x={KIND[m.kind]} /> · <T x={m.item ? goodName(m.item) : (s.assets.find((x) => x.id === m.batch)?.name ?? l('جهاز', 'Device'))} /> · <N>{m.qty}</N>{m.why ? ` · ${m.why}` : ''}</span><N>{day(m.ts)}</N></div>) : none}</div></div></div></>

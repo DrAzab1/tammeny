@@ -36,7 +36,8 @@ const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and d
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
-const orders = step('أصدر توجيهًا', 'Issue a directive', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
+const brief = go('brief', 'الموجز التنفيذي', 'Executive brief', 'brief')
+const orders = step('أصدر قرارًا', 'Issue a decision', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 
 export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job[] }[] = [
   { id: 'citizen', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), line: l('احجز، وتابع ملفك، واطلب وثيقة', 'Book, follow your record, request a document'), jobs: [
@@ -80,13 +81,13 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
       menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل الوزارة', 'Ministry structure', 'tree')] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
-      start: [step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
-      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), go('overview', 'لوحة عامة', 'Overview', 'overview')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, money], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
+      start: [step('اقرأ الموجز التنفيذي', 'Read the executive brief', 'brief'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
+      menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), brief], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, money], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
       start: [step('افتح البلاغات', 'Open the reports', 'audit', [{ t: 'aud', tab: 'cases' }]), step('ابدأ مراجعة من الخطة', 'Start a review from the plan', 'audit', [{ t: 'aud', tab: 'plan' }], { by: does('audStart') }), test],
-      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit', { t: 'aud', tab: 'cases' }), go('plan', 'خطة المراجعة', 'Audit plan', 'audit', { t: 'aud', tab: 'plan' })], team: [log, controls, legal, money], requests: [letters], file: mine('W-12') } },
+      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit', { t: 'aud', tab: 'cases' }), go('plan', 'خطة المراجعة', 'Audit plan', 'audit', { t: 'aud', tab: 'plan' })], team: [log, controls, legal, brief], requests: [letters], file: mine('W-12') } },
     { id: 'privacy', i: 'lock', name: l('خصوصية البيانات', 'Data privacy'), stories: ['transfer'],
       start: [step('افتح مراجعات الفتح الطارئ', 'Open the emergency openings', 'openings'), step('سجّل نتيجة المراجعة', 'Record the outcome', 'openings', [], { by: does('endRule') }), test],
       menu: { today: [openings], team: [controls, legal], requests: [letters] } },
@@ -156,13 +157,13 @@ export function menuOf(s: State): Entry[] {
   return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
-const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['money', 'plan'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
+const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'money'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
 export const examplesOf = (s: State): string[] => { const c = capNow(s); return (c && !c.pid && (EXAMPLE[c.id] ?? EXAMPLE[parse(c.id).post.id])) || (jobOf(s.job)?.stories ?? []) }
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['state', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

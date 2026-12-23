@@ -28,6 +28,8 @@ export const LEGAL: LegalRule[] = [
   R('existing', 'chapter', 'لا تجاوز لاعتمادات الباب', 'No spending above the chapter’s allocation', [LAW(6, 2022, '36')]),
   R('existing', 'marriage', 'شهادة فحص الزواج برمز تحقق', 'A premarital certificate with a check code', [LAW(143, 1994, '31 مكررًا')]),
   R('existing', 'posts', 'الصلاحية بحسب المنصب', 'Authority follows the post', [LAW(81, 2016, '2')]),
+  R('existing', 'publish', 'تقارير الأداء تُنشر دوريًا', 'Performance reports are published regularly', [LAW(6, 2022, '4')]),
+  R('existing', 'perform', 'تقرير أداء سنوي عن الأهداف', 'A yearly performance report on the goals', [LAW(6, 2022, '64')]),
 
   R('amend', 'careData', 'بيانات العلاج تُستخدم للعلاج دون ورقة في كل مرة', 'Care data is used for care without a form each time', [LAW(151, 2020, '12')], ['2', '4']),
   R('amend', 'sharing', 'الطبيب المعالج يرى الملف في أي منشأة', 'The treating doctor sees the record in any facility', [LAW(13, 2025, '6')], ['5']),
@@ -48,6 +50,7 @@ export const LEGAL: LegalRule[] = [
   R('new', 'once', 'لا يُطلب مستند موجود لدى الدولة', 'No request for a document the state already holds', [], ['17']),
   R('new', 'deadline', 'لكل طلب مدة ومسئول وتصعيد', 'Every request has a time limit, an owner and an escalation', [], ['18']),
   R('new', 'agreement', 'لكل علاقة بين جهتين اتفاق معلن', 'Every relation between two bodies has a published agreement', [], ['21']),
+  R('new', 'review', 'لكل قرار مستهدف وموعد مراجعة', 'Every decision has a target and a review date', [], ['22']),
   R('new', 'paperless', 'الوثيقة الإلكترونية تكفي وحدها', 'The electronic document is enough on its own', [], ['19']),
 ]
 export const legalOf = (id: string): LegalRule => LEGAL.find((x) => x.id === id)!
@@ -57,7 +60,7 @@ export const BY_SCREEN: Record<string, string[]> = {
   me: ['whoOpened', 'secrecy', 'once'], hospital: ['record', 'secrecy', 'emergencyCare', 'sharing', 'careData'], visits: ['record', 'remote'], doctor: ['remote'], family: ['remote'], physio: ['remote'],
   rx: ['record'], refer: ['referral', 'sharing'], samples: ['record'], cover: ['falseClaim', 'claimTime'], claims: ['falseClaim', 'claimTime'],
   staff: ['placement'], hub: ['deadline'], flows: ['posts', 'deadline'], tree: ['posts'], log: ['correction', 'retention', 'whoOpened'], audit: ['auditFree', 'glass'], checkdoc: ['esign', 'marriage', 'paperless'],
-  between: ['agreement'], healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
+  between: ['agreement', 'review'], brief: ['perform', 'review'], published: ['publish'], healthmap: ['research'], kpis: ['research'], plan: ['commit', 'chapter'], money: ['commit', 'chapter'], stock: ['buying'], security: ['breach', 'council', 'retention'],
 }
 export const BY_TYPE: Record<string, string[]> = {
   bed: ['emergencyCare'], tele: ['remote'], refer: ['referral', 'sharing'], second: ['sharing'], mental: ['secrecy'], addiction: ['secrecy'], delegate: ['secrecy'], fix: ['correction'], report: ['record', 'esign'], copy: ['record'],

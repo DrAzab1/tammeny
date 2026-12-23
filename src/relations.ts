@@ -3,7 +3,8 @@ import { areaSum } from './areas'
 import { REPORTS, reportProblems } from './catalog'
 import { badFiles, placeOfParty, type Attach } from './letters'
 import { say } from './say'
-import type { Stop } from './controls'
+import { isStop, type Stop } from './controls'
+import { decided, seedCards, type Decision, type DraftCard } from './decide'
 import { count } from './count'
 import { DAY, did, halt, no, swap } from './kit'
 import { NODES, nodeOf } from './org'
@@ -30,7 +31,9 @@ export interface Rel { id: string; a: string; b: string; type: RelType; from: nu
 export type RowSt = 'new' | 'ack' | 'given' | 'done' | 'ok'
 export const ROW_ST: Record<RowSt, [string, L]> = { new: ['yellow', l('لم يؤكد الاستلام', 'Not acknowledged')], ack: ['blue', l('تم الاستلام', 'Acknowledged')], given: ['blue', l('كُلّف به', 'Assigned')], done: ['yellow', l('ينتظر التحقق', 'To be verified')], ok: ['green', l('تم التحقق', 'Verified')] }
 export interface Row { body: string; up: string; st: RowSt; proof?: string; ts: number }
-export interface Order { id: string; no: string; from: string; text: L; ts: number; due: number; rows: Row[] }
+export interface Order { id: string; no: string; from: string; text: L; ts: number; due: number; rows: Row[]
+  /** The decision behind it. Without one it is information only, and nobody is asked to carry it out. */
+  card?: Decision; info?: boolean }
 /** One reporting model: facilities enter or the platform fills, each level adds up its parts, and the level above accepts or returns. */
 type By<T> = Record<string, T>
 export interface Roll { id: string; def: string; ends: number; only: string[]; vals: By<By<number>>; last: By<By<number>>; sent: By<number>; ok: By<number>; back: By<string>; why: By<string>; files: By<Attach[]>; flags: By<{ said: number; sum: number }> }
@@ -44,7 +47,7 @@ export interface Review { id: string; no: string; by: string; dept: string; titl
 export type NetTab = 'map' | 'orders' | 'reports' | 'reqs' | 'reviews' | 'edit' | 'cards' | 'shared'
 export interface NetState { ext: Body[]; rels: Rel[]; orders: Order[]; rolls: Roll[]; reqs: Req[]; reviews: Review[]; net: { tab: NetTab; body: string; rel: string | null; sel: string | null } }
 export type NetAction = { t: 'net'; tab?: NetTab; body?: string; rel?: string | null; sel?: string | null }
-  | { t: 'ordNew'; from: string; text: string; to: string[] } | { t: 'ordOp'; id: string; body: string; op: 'ack' | 'give' | 'done' | 'ok' | 'back'; as: string; proof?: string }
+  | { t: 'ordNew'; from: string; text: string; to: string[]; card?: DraftCard } | { t: 'ordOp'; id: string; body: string; op: 'ack' | 'give' | 'done' | 'ok' | 'back'; as: string; proof?: string }
   | { t: 'rollSet'; id: string; body: string; v: number; field?: string } | { t: 'rollSend'; id: string; body: string; said?: number; why?: string; files?: Attach[] }
   | { t: 'rollRule'; id: string; body: string; ok: boolean; note: string; as: string }
   | { t: 'reqNew'; kind: ReqKind; from: string; to: string; text: string } | { t: 'reqOp'; id: string; op: 'ask' | 'reply' | 'done' | 'refuse'; as: string; text: string }
@@ -131,8 +134,10 @@ export function network(s: State, a: { t: string }, now: number): State | null {
       const text = x.text.trim(), can = below(s, x.from, now), to = x.to.filter((b) => can.includes(b)), who = name(x.from)
       if (x.to.length !== to.length) return stopped(no('access', 'إحدى الجهات لا تتبعك فنيًا. اختر من القائمة.', 'You do not supervise one of these. Choose from the list.'), who)
       if (!text || !to.length) return stopped(no('reason', 'اكتب التوجيه واختر جهة واحدة على الأقل', 'Write the directive and choose at least one body'), who)
-      const o: Order = { id: `or${s.seq + 1}`, no: `D-${20 + s.orders.length}`, from: x.from, text: l(text, text), ts: now, due: now + 7 * DAY, rows: to.map((body) => ({ body, up: x.from, st: 'new', ts: now })) }
-      return did({ ...s, net: { ...s.net, tab: 'orders', sel: o.id } }, now, who, `توجيه ${o.no} إلى ${count(to.length, 'party', true).ar}`, `Directive ${o.no} to ${count(to.length, 'party').en}`, { orders: [o, ...s.orders] })
+      const card = x.card ? decided(s, x.card, to, now) : undefined
+      if (card && isStop(card)) return stopped(card, who)
+      const o: Order = { id: `or${s.seq + 1}`, no: `D-${18 + s.orders.length}`, ...(card ? { card } : { info: true }), from: x.from, text: l(text, text), ts: now, due: now + 7 * DAY, rows: to.map((body) => ({ body, up: x.from, st: 'new', ts: now })) }
+      return did({ ...s, net: { ...s.net, tab: 'orders', sel: o.id } }, now, who, `${card ? 'قرار' : 'للعلم'} ${o.no} إلى ${count(to.length, 'party', true).ar}`, `${card ? 'Decision' : 'Information'} ${o.no} to ${count(to.length, 'party').en}`, { orders: [o, ...s.orders] })
     }
     case 'ordOp': {
       const o = s.orders.find((y) => y.id === x.id || (x.id === '@' && y === s.orders[0])), row = o?.rows.find((r) => r.body === x.body), who = name(x.as)
@@ -145,7 +150,8 @@ export function network(s: State, a: { t: string }, now: number): State | null {
         return x.op === 'ok' ? did(s, now, who, `توجيه ${o.no}: تحقق من تنفيذ ${mine.ar}`, `Directive ${o.no}: verified at ${mine.en}`, put({ st: 'ok' })) : did(s, now, who, `توجيه ${o.no}: إعادة إلى ${mine.ar}`, `Directive ${o.no}: sent back to ${mine.en}`, put({ st: 'ack' }))
       }
       if (x.as !== row.body) return stopped(no('access', `هذه الخطوة لدى ${mine.ar}`, `This step belongs to ${mine.en}`), who)
-      if (x.op === 'ack') return row.st === 'new' ? did(s, now, who, `توجيه ${o.no}: تأكيد الاستلام`, `Directive ${o.no}: acknowledged`, put({ st: 'ack' })) : s
+      if (x.op === 'ack') return row.st === 'new' ? did(s, now, who, `توجيه ${o.no}: تأكيد الاستلام`, `Directive ${o.no}: acknowledged`, put({ st: o.info ? 'ok' : 'ack' })) : s
+      if (o.info) return s
       if (x.op === 'give') {
         const next = partsOf(s, row.body, now).filter((b) => !o.rows.some((r) => r.body === b))
         if (row.st !== 'ack' || !next.length) return s
@@ -276,11 +282,11 @@ export function seedNet(now: number): NetState {
       r('ct1', 'x-proc', N(101), 'contract', ['requests', 'data'], 10), r('ov1', 'x-adm', N(101), 'oversight', ['requests', 'reports'], 5), r('ov2', 'x-aud', N(100), 'oversight', ['requests', 'reports'], 5),
       r('old1', N(54), 'dr-dmb', 'admin', ['requests', 'data'], 7, now - 1500 * DAY, start),
     ],
-    orders: [{ id: 'ors1', no: 'D-21', from: N(79), text: l('مراجعة مخزون مستلزمات مكافحة العدوى', 'Check infection control supplies'), ts: ago(5), due: now + 2 * DAY, rows: [
+    orders: seedCards([{ id: 'ors1', no: 'D-21', from: N(79), text: l('مراجعة مخزون مستلزمات مكافحة العدوى', 'Check infection control supplies'), ts: ago(5), due: now + 2 * DAY, rows: [
       w('dr-dma', N(79), 'given', 4), w('dr-dmb', N(79), 'done', 1, 'محضر جرد 12'), w('ds-b1', 'dr-dmb', 'ok', 2, 'محضر جرد 2'), w('ds-a3', 'dr-dma', 'ack', 3), w('ds-a1', 'dr-dma', 'given', 3), w('ds-a2', 'dr-dma', 'new', 4),
       w('f-mal', 'ds-a1', 'done', 1, 'صورة الجرد وتوقيع المخزن'), w('f-tun', 'ds-a1', 'ok', 2, 'محضر جرد 3'), w('f-ash', 'ds-a1', 'ack', 2), w('f-mlo', 'ds-a1', 'ok', 2, 'محضر جرد 5')] },
       { id: 'ors2', no: 'D-20', from: N(6), text: l('مراجعة أرصدة أدوية الطوارئ في كل المستشفيات', 'Check emergency medicine stock in every hospital'), ts: ago(5), due: now + 2 * DAY, rows: [
-        w('dr-dma', N(6), 'done', 1, 'محضر جرد 14 مستشفى'), w('dr-dmb', N(6), 'given', 4), w('ds-a1', 'dr-dma', 'ok', 2, 'محضر جرد 2'), w('ds-a2', 'dr-dma', 'ok', 2, 'محضر جرد 3'), w('ds-a3', 'dr-dma', 'ok', 2, 'محضر جرد 5'), w('ds-b1', 'dr-dmb', 'ack', 3), w('ds-b2', 'dr-dmb', 'new', 4)] }],
+        w('dr-dma', N(6), 'done', 1, 'محضر جرد 14 مستشفى'), w('dr-dmb', N(6), 'given', 4), w('ds-a1', 'dr-dma', 'ok', 2, 'محضر جرد 2'), w('ds-a2', 'dr-dma', 'ok', 2, 'محضر جرد 3'), w('ds-a3', 'dr-dma', 'ok', 2, 'محضر جرد 5'), w('ds-b1', 'dr-dmb', 'ack', 3), w('ds-b2', 'dr-dmb', 'new', 4)] }], now),
     rolls: [
       roll('rl1', 'visits', -5, ['visits'], { min: [5120], mal: [3860], tun: [940], ash: [1015], mlo: [310], del: [720], dei: [1480], pss: [4100], psu: [1130], a: [6900], b: [3300], c: [1250], ax1: [2800] }, { sent: { ...sent(2, 'ds-a3', 'ds-b1', 'ds-b2'), ...sent(1, 'dr-dmb') } }),
       roll('rl2', 'primary', -3, [], { tun: [], ash: [], del: [], min: [], pss: [], psu: [], c: [], b: [] }, { last: { 'dr-dma': { ok: 5110 }, 'dr-dmb': { ok: 3300 } }, sent: { ...sent(2, 'ds-a1', 'ds-a2', 'ds-a3', 'ds-b1', 'ds-b2'), ...sent(1, 'dr-dmb') }, ok: sent(1, 'ds-a1', 'ds-a2', 'ds-a3', 'ds-b1', 'ds-b2') }),

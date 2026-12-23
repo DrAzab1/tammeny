@@ -270,7 +270,7 @@ describe('bodies and relations', () => {
     expect(below(s, 'n55', T0)).toHaveLength(2)
     expect(below(s, 'n100', T0)).toEqual([])
     expect(run(s, { t: 'ordNew', from: 'n100', text: 'x', to: ['dr-dma'] }).stop?.control).toBe('access')
-    let y = run(s, { t: 'ordNew', from: 'n55', text: 'جرد الأدوية', to: ['dr-dmb'] }, op('dr-dmb', 'ack', 'dr-dmb'), op('dr-dmb', 'give', 'dr-dmb'))
+    let y = run(s, { t: 'ordNew', from: 'n55', text: 'جرد الأدوية', to: ['dr-dmb'], card: { problem: 'نقص', ind: 'out', opts: [{ name: 'أ', cost: 0 }, { name: 'ب', cost: 1 }], pick: 0, why: 'أسرع', post: 'dr-dmb', line: 'ln15', target: 10, days: 30 } }, op('dr-dmb', 'ack', 'dr-dmb'), op('dr-dmb', 'give', 'dr-dmb'))
     expect(y.orders[0].rows.map((r) => r.body)).toEqual(['dr-dmb', 'ds-b1', 'ds-b2'])
     expect(run(y, op('dr-dmb', 'done', 'dr-dmb', 'x')).stop?.control).toBe('evidence')
     y = run(y, op('ds-b1', 'ack', 'ds-b1'), op('ds-b1', 'done', 'ds-b1', 'محضر'))

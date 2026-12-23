@@ -192,3 +192,22 @@ Assumed values to replace: purposes, arbiters, the five days to settle, the data
 - Emergency openings go to the data protection officer. Only an unjustified one becomes an audit case.
 
 Assumed values to replace: the body that follows risk (Monitoring and evaluation), risk scores, the plan, the 30-day limit for a read-only file, and who else may verify a qualification.
+
+## Decisions, executive brief and public page
+
+- `decide.ts` holds the decision card on an order: problem, indicator, value when issued, options with cost, choice and reason, accountable post, budget line, target, review date and every later verdict. An order without an indicator goes out as information only.
+- On the review date only the issuer decides: continue, amend (with a new target) or stop, each with a reason.
+- Indicators are read from the records each time (`measures`). None is typed in.
+- `brief.ts` builds the executive brief: four blocks, three figures each at most, and the records behind each figure. With no records it says there is no data. The Minister, the Minister's aides and oversight can open it.
+- The same file builds the public page: eight tables, no names, groups under 10 hidden, each dated and downloadable as CSV.
+- A paused service (`pauses`) leaves the nearest-place search until it returns.
+
+Assumed values, to be replaced by the Ministry:
+
+| Value | Where | Now |
+| --- | --- | --- |
+| Days before an unmoved indicator is flagged | `STILL` | 14 |
+| Days given for a needed action in the brief | `WITHIN` | 7 |
+| Review periods offered | `REVIEW_IN` | 30, 60, 90 days |
+| Smallest group shown | `FEW` | 10 |
+| Seeded decisions D-18 to D-21, their costs and targets | `seedCards` | invented |

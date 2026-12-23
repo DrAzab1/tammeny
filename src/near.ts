@@ -1,6 +1,7 @@
 import type { TxType } from './flow'
 import { DISTRICTS, facOf, gives, isSample, kindOfType, type Fac } from './places'
 import { l, type L } from './rules'
+import { pausedAt } from './decide'
 import type { State } from './state'
 
 // Where to go for a service: the closest facilities to the registered address, or to where the person is staying.
@@ -34,7 +35,7 @@ export interface Near { fac: Fac; km: number; own: boolean; open: boolean; hours
 /** Sample facilities within reach that give the service, the closest first. */
 export function near(s: State, pid: string, type: TxType, now: number): Near[] {
   const home = s.patients.find((p) => p.id === pid)?.fac ?? 'tun', x = awayOf(s, now), h = AT[home] ?? CENTRE[facOf(s, home)?.district ?? 'a1'] ?? AT.tun, from = x ? CENTRE[x.district] : [h[0] - 1, h[1] + 1], d = new Date(now)
-  return s.facs.filter((f) => isSample(f.gov) && AT[f.id] && gives(f, type)).map((f) => {
+  return s.facs.filter((f) => isSample(f.gov) && AT[f.id] && gives(f, type) && !pausedAt(s, f.id, type.id)).map((f) => {
     const hours = HOURS[kindOfType(f.type)] ?? HOURS.unit
     return { fac: f, km: Math.max(1, Math.round(Math.hypot(AT[f.id][0] - from[0], AT[f.id][1] - from[1]) * 1.2)), own: f.id === home, open: d.getDay() !== 5 && d.getHours() >= hours[0] && d.getHours() < hours[1], hours }
   }).filter((x) => x.km <= 100).sort((a, b) => a.km - b.km)

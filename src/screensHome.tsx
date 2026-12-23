@@ -16,7 +16,7 @@ export function Home() {
     <h2><T ar="من أنت؟" en="Who are you?" /></h2>
     <Doors />
     <button type="button" className="btn with" onClick={() => play('tour')}><Icon n="play" size={20} /><T ar="شاهد جولة في 3 دقائق" en="Watch a 3-minute tour" /></button>
-    <div className="quiet"><button type="button" onClick={() => d({ t: 'nav', to: 'services' })}><T ar="كل الخدمات" en="All services" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'about' })}><T ar="عن المنصة" en="About the platform" /></button></div>
+    <div className="quiet"><button type="button" onClick={() => d({ t: 'nav', to: 'services' })}><T ar="كل الخدمات" en="All services" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'published' })}><T ar="ما ننشره للناس" en="What we publish" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'about' })}><T ar="عن المنصة" en="About the platform" /></button></div>
   </>
 }
 
@@ -63,6 +63,8 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'checkdoc', i: 'checkdoc', name: l('التحقق من وثيقة', 'Check a document'), sub: l('تأكد من الوثيقة برمزها', 'Confirm a document by its code') },
   ] },
   { name: l('البيانات والمؤشرات', 'Data and indicators'), xs: [
+    { to: 'brief', i: 'brief', name: l('الموجز التنفيذي', 'Executive brief'), sub: l('المريض والخدمة والمال والقرار', 'Patient, service, money and decisions') },
+    { to: 'published', i: 'published', name: l('ما ننشره للناس', 'What we publish'), sub: l('أرقام مجمعة دون أسماء', 'Totals with no names') },
     { to: 'healthmap', i: 'healthmap', name: l('الخريطة الصحية', 'Health map'), sub: l('وقائية وعلاجية ووبائية ومالية', 'Prevention, treatment, epidemics and finance') },
     { to: 'kpis', i: 'kpis', name: l('مؤشرات الأداء', 'Performance indicators'), sub: l('تُحسب من أوقات الخدمة', 'Calculated from service times') },
     { to: 'ministry', i: 'ministry', name: l('أولويات التدخل', 'Where to act'), sub: l('المراكز التي تحتاج إلى تدخل', 'Districts that need action') },

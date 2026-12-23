@@ -231,7 +231,7 @@ summary { cursor: pointer; min-height: 44px; align-content: center; } details[op
 .base { background: var(--teal-d); color: #fff; border-radius: 14px; padding: 16px; display: grid; gap: 12px; text-align: center; } .base > div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; } .base > div > span { background: #ffffff1c; border-radius: 10px; padding: 8px 14px; display: flex; gap: 8px; align-items: center; } .base .en { text-align: center !important; }
 .old { margin: 18px auto 0; border: 2px dashed var(--gold); border-radius: 12px; padding: 12px 18px; display: grid; justify-items: center; text-align: center; position: relative; } .old::before { content: ''; position: absolute; inset-block-end: 100%; block-size: 18px; border-inline-start: 3px dashed var(--gold); }
 @media (max-width: 760px) { .plan-cols > .sticky { order: -1; } .mods { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
-@media print { .brief { border: 0; } .wrap:has(.brief) > *:not(:has(.brief)), .wrap:has(.brief) .side > :first-child, .cols:has(.brief) > .stack:first-child, .stack:has(> .brief) > *:not(.brief) { display: none !important; } }
+@media print { .brief { border: 0; } .wrap:has(.brief) > *:not(:has(.brief)):not(.brief), .wrap:has(.brief) .side > :first-child, .cols:has(.brief) > .stack:first-child, .stack:has(> .brief) > *:not(.brief) { display: none !important; } }
 
 .core-dot .en, .mods .en, .chain:not(.tall) .en, .center .en { text-align: center !important; }
 
@@ -323,3 +323,10 @@ td .btn { white-space: nowrap; }
 .walk .link-btn { text-align: start; }
 .btn.keep { white-space: nowrap; }
 .svc-card .need { display: block; } .svc-card .line { align-items: flex-start; } .svc-card .line > b { flex: 0 0 34%; } .svc-card .line > span { flex: 1; min-width: 0; } .svc-card .svc-card { border-top: 1px solid var(--line); }
+
+/* The executive brief: four blocks on one printed page. */
+.a4 { display: grid; gap: 18px; } .figs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } .fig { align-content: start; gap: 6px; } .fig .parts { display: grid; width: 100%; } .fig .parts .line { gap: 12px; padding: 4px 0; } .fig .num, .fig b { direction: inherit; unicode-bidi: plaintext; } .ask { background: #f8faf8; border-inline-start: 4px solid var(--teal); padding: 8px 12px; border-radius: 8px; }
+.opt { display: grid; gap: 8px; grid-template-columns: auto 1fr 130px; align-items: center; } @media (max-width: 560px) { .opt { grid-template-columns: 1fr; } }
+.pub { width: 100%; border-collapse: collapse; } .pub th, .pub td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } .pub-h { display: none; }
+@media (max-width: 699px) { .pub thead { display: none; } .pub tr { display: grid; padding: 10px 0; border-bottom: 1px solid var(--line); } .pub td { display: grid; grid-template-columns: 42% 1fr; gap: 10px; border: 0; padding: 4px 0; } .pub-h { display: block; } }
+@media print { @page { size: A4; margin: 10mm; } .a4 { gap: 8px; padding: 0; font-size: 11pt; } .a4 .figs { grid-template-columns: repeat(3, 1fr); gap: 6px; } .a4 .card { padding: 6px 10px; } .a4 .num { font-size: 1.2rem; } .a4 h1 { font-size: 1.3rem; } .a4 h2 { font-size: 1.05rem; } .a4 .ask { padding: 4px 8px; } .a4 .lawtag { display: none; } }

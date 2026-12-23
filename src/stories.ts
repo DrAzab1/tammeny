@@ -165,6 +165,17 @@ STORIES.push(
     ],
   },
   {
+    id: 'state', title: l('من رقم أحمر إلى نتيجة منشورة', 'From a red figure to a published result'), sub: l('قرار له بند ومستهدف وموعد مراجعة', 'A decision with money, a target and a review date'),
+    steps: [
+      { cap: l('في الموجز التنفيذي رقم أحمر: مناطق تنقصها شرائط السكر.', 'The executive brief shows a red figure: areas short of glucose strips.'), run: [{ t: 'hub', role: 'minister' }, { t: 'nav', to: 'brief' }] },
+      { cap: l('قرار الوزير له بند ومسئول ومستهدف وموعد مراجعة.', 'The Minister decides: money, an owner, a target and a review date.'), run: [{ t: 'ordNew', from: 'n6', text: 'توفير شرائط السكر في المناطق الناقصة', to: ['dr-dma'], card: { problem: 'مناطق تنقصها شرائط السكر', ind: 'strips', opts: [{ name: 'تسليم الشرائط من مخازن الوحدات', cost: 4_000 }, { name: 'شراء كمية جديدة', cost: 80_000 }], pick: 0, why: 'الرصيد موجود في المخازن', post: 'dr-dma', line: 'ln1', target: 2, days: 30 } }, { t: 'nav', to: 'between' }] },
+      { cap: l('سلّم مخزن الوحدة 100 شريط إلى الرائدة.', 'The unit’s store hands 100 strips to the visitor.'), run: [{ t: 'ordOp', id: '@', body: 'dr-dma', op: 'ack', as: 'dr-dma' }, { t: 'reorder', id: 'tun-strip351' }, { t: 'stripSend', id: 'tun-strip351' }, { t: 'nav', to: 'stock' }] },
+      { cap: l('جاء موعد المراجعة. تحرك المؤشر، فاستمر القرار.', 'The review date comes. The indicator moved, so the decision continues.'), run: [{ t: 'ordDue', id: '@' }, { t: 'ordJudge', id: '@', as: 'n6', say: 'go', why: 'تحقق المستهدف' }, { t: 'net', tab: 'orders' }, { t: 'nav', to: 'between' }] },
+      { cap: l('النتيجة منشورة للناس دون أسماء.', 'The result is published, with no names.'), run: [{ t: 'nav', to: 'published' }] },
+      END,
+    ],
+  },
+  {
     id: 'plan', title: l('من الخطة إلى التمويل', 'From plan to funding'), sub: l('من فجوة التمويل إلى مؤشر يتحرك', 'From a funding gap to an indicator that moves'),
     steps: [
       { cap: l('نشاط في الهدف الأول ينقصه تمويل.', 'An activity under the first goal is short of funds.'), run: [{ t: 'pl', tab: 'gap' }, { t: 'nav', to: 'plan' }] },

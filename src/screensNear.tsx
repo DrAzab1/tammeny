@@ -39,7 +39,7 @@ function Place({ x, on, go }: { x: Near; on: boolean; go: () => void }) {
 export function NearPick({ type, v, set }: { type: TxType; v: string; set: (id: string) => void }) {
   const { s } = useApp(), xs = near(s, s.me, type, NOW).slice(0, 3)
   return <div className="stack"><h3><T ar="أقرب الأماكن" en="Nearest places" /></h3>{xs.map((x) => <Place key={x.fac.id} x={x} on={v === x.fac.id} go={() => set(x.fac.id)} />)}
-    {xs.length ? <p className="small muted"><T ar="المسافات والمواعيد أمثلة. العيادات مغلقة يوم الجمعة." en="Distances and hours are examples. Clinics close on Friday." /></p> : null}
+    {xs.length ? <p className="small muted"><T ar="المسافات والمواعيد أمثلة. العيادات مغلقة يوم الجمعة." en="Distances and hours are examples. Clinics close on Friday." /></p> : <p className="small"><T ar="لا يوجد مكان قريب يقدم الخدمة الآن" en="No nearby place gives this service now" /></p>}
     <details><summary className="small"><b><T ar="اختر مكانًا آخر" en="Choose another place" /></b></summary><PlacePick key={v} v={v} set={set} type={type} /></details></div>
 }
 /** "Where do I go?": the place, the service, and the closest facility, on one page. */

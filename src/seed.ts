@@ -61,5 +61,8 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('estimate', 'citizen', { title: 'تكلفة عملية', pid: 'f1' }, 0, 0, { fac: 'mal' })
   own('scan', 'citizen', { title: 'أشعة على الصدر', pid: 'f1' }, 1, 0, { fac: 'min' })
   own('copy', 'citizen', { title: 'نسخة من الملف', pid: 'p1' }, 0, 0, { fac: 'mal' })
+  own('complaint', 'citizen', { title: 'انتظار طويل في العيادة', pid: 'h7', about: 'clinic' }, 0, 9, { fac: 'min' })
+  own('complaint', 'citizen', { title: 'تأخر صرف العلاج', pid: 'h5', about: 'refill' }, 0, 1, { fac: 'pss' })
+  own('purchase', 'emp', { title: 'مضخة مياه', amount: 60_000, vendor: 'المورد د', line: 'ln17', qty: 1, why: 'عطل المضخة القديمة' }, 1, 4, { fac: 'min' })
   return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }
