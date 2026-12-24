@@ -5,7 +5,7 @@ import { capNow } from './accounts'
 import { count } from './count'
 import { holder } from './flow'
 import { ITEMS } from './hospital'
-import { amounts, buyLeft, carried, chain, costOf, goodName, openLines, stockOf, STRIP, type Asset, type Batch, type NodeK, type Wanted } from './money'
+import { amounts, buyLeft, carried, chain, costOf, DUE_L, goodName, openLines, stockOf, STRIP, type Asset, type Batch, type NodeK, type Wanted } from './money'
 import { facOf } from './places'
 import { SOURCES } from './plan'
 import { l, type L } from './rules'
@@ -18,10 +18,10 @@ import { UN } from './profile/main/units'
 const none = <p className="small muted"><T ar="لا توجد بيانات بعد" en="No data yet" /></p>
 const digits = (v: string) => v.replace(/\D/g, ''), DAY = 86_400_000
 export const lineName = (s: State, id: string): L => { const y = s.lines.find((x) => x.id === id)!, a = s.acts.find((x) => x.id === y.act)!; return l(`${a.name.ar} · ${y.chapter.ar} · ${SOURCES[y.source].ar}`, `${a.name.en} · ${y.chapter.en} · ${SOURCES[y.source].en}`) }
-/** Approved, committed, paid and left. The same four figures wherever a line is shown. */
+/** Approved, not yet received, committed, paid and left. The same figures wherever a line is shown, and they add up. */
 export function FourAmounts({ id }: { id: string }) {
   const { s } = useApp(), y = s.lines.find((x) => x.id === id)!, m = amounts(s, y, s.tx), row = (x: L, v: number, b = false) => <div className="line small"><T x={x} />{b ? <b><N>{v.toLocaleString('en')}</N></b> : <N>{v.toLocaleString('en')}</N>}</div>
-  return <div>{row(l('المعتمد', 'Approved'), m.approved)}{m.got < m.approved ? row(l('وصل من التمويل', 'Received from the funder'), m.got) : null}{row(l('المرتبط به', 'Committed'), m.committed)}{row(l('المدفوع', 'Paid'), m.paid)}{row(l('المتاح {money.by}', 'Left, in {pounds}'), m.left, true)}{m.waiting ? row(l('طلبات لم تُعتمد', 'Requests not yet approved'), m.waiting) : null}</div>
+  return <div>{row(l('المعتمد', 'Approved'), m.approved)}{m.due ? row(DUE_L, m.due) : null}{row(l('المرتبط به', 'Committed'), m.committed)}{row(l('المدفوع', 'Paid'), m.paid)}{row(l('المتاح {money.by}', 'Left, in {pounds}'), m.left, true)}{m.waiting ? row(l('طلبات لم تُعتمد', 'Requests not yet approved'), m.waiting) : null}</div>
 }
 
 // ---- What a request for money must say ----

@@ -72,3 +72,14 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   file: { try: l('إرفاق ملف مريض بخطاب عادي', 'Attaching a patient file to an ordinary letter'), run: () => go({ t: 'sign', id: 'hhead@f:mal' }, { t: 'letterNew', to: 'disA1', subject: 'x', body: 'x', urgent: false, files: [{ id: 'x', name: 'x.pdf', size: 1, type: 'pdf', by: l('x', 'x'), ts: T0, pt: true }] }) },
   log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('انكسرت السلسلة عند السطر 2', 'The chain broke at row 2') : null } },
 }
+
+/** Tries every control once, a little at a time so the page stays free. A probe that breaks counts as a failure. */
+export async function firstTest(go: () => boolean): Promise<Record<string, boolean>> {
+  const got: Record<string, boolean> = {}
+  for (const [id, p] of Object.entries(PROBES)) {
+    if (!go()) break
+    await new Promise((r) => setTimeout(r, 0))
+    try { got[id] = !!(await p.run()) } catch { got[id] = false }
+  }
+  return got
+}

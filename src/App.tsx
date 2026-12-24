@@ -129,6 +129,8 @@ export default function App() {
   // The patient bar sticks right under this header, whose height changes with the screen.
   const barRef = useRef<HTMLElement>(null)
   useEffect(() => { const el = barRef.current; if (!el) return; const o = new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${el.offsetHeight}px`)); o.observe(el); return () => o.disconnect() }, [])
+  // The story bar and the next button sit over the page. Its end leaves as much space as they really take.
+  useEffect(() => { const el = document.querySelector<HTMLElement>('.story, .nextbar'); if (!el) return; const o = new ResizeObserver(() => document.documentElement.style.setProperty('--foot', `${Math.ceil(innerHeight - el.getBoundingClientRect().top)}px`)); o.observe(el); return () => o.disconnect() })
   useEffect(() => { document.documentElement.style.fontSize = s.big ? '118%' : '' }, [s.big])
   useEffect(() => { document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar' }, [s.lang])
   useEffect(() => { window.scrollTo(0, 0); if (history.state?.screen !== s.screen) history[history.state ? 'pushState' : 'replaceState']({ screen: s.screen }, '') }, [s.screen, s.job, s.group])

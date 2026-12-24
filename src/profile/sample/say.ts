@@ -2,6 +2,22 @@ import { l, type L } from '../../rules'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
 const TEXT: Record<string, string> = {
+  'أجهزة تحليل السكر التراكمي للوحدات': 'HbA1c analysers for the units',
+  'ثلاجات تطعيمات للوحدات': 'Vaccine fridges for the units',
+  'الموعد بعيد عن الحاجة': 'The date is too far away',
+  'إلغاء الموعد دون إبلاغ': 'The appointment was cancelled without notice',
+  'الصنف غير متوفر عند الزيارة': 'The medicine was not available on the visit',
+  'صرف نصف الكمية فقط': 'Only half the quantity was dispensed',
+  'الزيارة لم تتم في وقتها': 'The visit did not happen on time',
+  'لم يصل اتصال قبل الزيارة': 'No call came before the visit',
+  'الانتظار طويل يوم التطعيم': 'A long wait on vaccination day',
+  'تأجيل التطعيم إلى يوم آخر': 'The vaccination was moved to another day',
+  'التقرير تأخر عن موعده': 'The report came late',
+  'التقرير ينقصه تاريخ الدخول': 'The report has no admission date',
+  'جهاز الأسنان متوقف': 'The dental equipment is not working',
+  'لا يوجد طبيب أسنان في اليوم المحدد': 'No dentist on the set day',
+  'موعد الأشعة بعيد': 'The scan date is too far away',
+  'نتيجة الأشعة تأخرت': 'The scan result came late',
   'أجهزة ضغط للعيادات الخارجية': 'Blood pressure monitors for outpatient clinics',
   'إجازة 5 أيام': '5 days’ leave',
   'ترخيص مركز أشعة خاص': 'Licence for a private imaging centre',

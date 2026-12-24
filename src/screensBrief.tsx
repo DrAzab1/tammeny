@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { capNow } from './accounts'
 import { brief, csv, published, type Block, type Fig, type Table } from './brief'
+import { firstTest } from './profile/sample/probes'
 import { l } from './rules'
 import type { State } from './state'
 import { Btn, day, N, NOW, Pill, Rows, T, useApp } from './ui'
@@ -19,7 +20,7 @@ function Records({ f }: { f: Fig }) {
 function Part({ b, open, set }: { b: Block; open: string | null; set: (id: string | null) => void }) {
   const f = b.figs.find((x) => `${b.id}:${x.id}` === open)
   return <section className="stack"><h2><T x={b.name} /></h2><div className="figs">{b.figs.map((x) => { const id = `${b.id}:${x.id}`; return <Figure key={id} f={x} on={open === id} go={() => set(open === id ? null : id)} /> })}</div>
-    {b.ask ? <p className="ask"><b><T ar="المطلوب:" en="Needed:" /></b> <T x={b.ask.what} /> · <T x={b.ask.who} /> · <span className={b.ask.by < NOW ? 'red-ink' : ''}><T ar="حتى" en="by" /> <N>{day(b.ask.by)}</N></span></p> : <p className="ask"><T ar="لا يوجد ما يحتاج إلى قرار" en="Nothing needs a decision" /></p>}
+    {b.ask ? <p className="ask"><b>{b.ask.mine ? <T ar="المطلوب:" en="Needed:" /> : <T ar="للمتابعة:" en="To follow up:" />}</b> <T x={b.ask.what} /> · <T x={b.ask.who} /> · <span className={b.ask.by < NOW ? 'red-ink' : ''}><T ar="حتى" en="by" /> <N>{day(b.ask.by)}</N></span></p> : <p className="ask"><T ar="لا يوجد ما يحتاج إلى قرار" en="Nothing needs a decision" /></p>}
     {f ? <Records f={f} /> : null}</section>
 }
 export function Brief() {
@@ -34,7 +35,9 @@ function save(x: Table, lang: 'ar' | 'en') {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 export function Published() {
-  const { s } = useApp(), xs = published(s, NOW), [at, setAt] = useState(s.story?.id === 'state' ? 'decisions' : xs[0].id), x = xs.find((y) => y.id === at)!
+  const { s, d } = useApp(), xs = published(s, NOW), [at, setAt] = useState(s.story?.id === 'state' ? 'decisions' : xs[0].id), x = xs.find((y) => y.id === at)!, untested = Object.keys(s.tests).length < x.rows.length
+  // The first time the controls are opened, each one is tried on a copy and its result is recorded.
+  useEffect(() => { if (at !== 'controls' || !untested) return; let on = true; void firstTest(() => on).then((got) => { if (on) d({ t: 'ctlRun', got }) }); return () => { on = false } }, [at, untested, d])
   return <><h1><T ar="ما ننشره للناس" en="What we publish" /></h1><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
     <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><div className="row between"><h2><T x={x.name} /></h2><Btn kind="sm" ar="نزّل الجدول" en="Download the table" go={() => save(x, s.lang === 'en' ? 'en' : 'ar')} /></div><p className="small"><T ar="بتاريخ" en="As of" /> <N>{day(NOW)}</N></p>

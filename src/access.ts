@@ -55,7 +55,7 @@ export const ACTS: Record<Action['t'], Who> = {
   mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],
   flowSave: [...LEAD, 'office', 'structure'], flowSubmit: [...LEAD, 'office', 'structure'], flowReview: ['office', ...LEAD], flowPublish: LEAD,
   // Structure, master data and audit
-  mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'], aud: 'all', audStart: ['auditor'], flowAdvise: ['auditor'], ctlTest: 'all', passGive: [...LEAD, 'office'], passEnd: [...LEAD, 'office'], passOpen: NET,
+  mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'], aud: 'all', audStart: ['auditor'], flowAdvise: ['auditor'], ctlTest: 'all', ctlRun: 'all', passGive: [...LEAD, 'office'], passEnd: [...LEAD, 'office'], passOpen: NET,
 }
 
 type Any = { t: string } & Record<string, unknown>

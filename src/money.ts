@@ -37,14 +37,16 @@ export function isCommitted(x: Tx): boolean {
   const v = x.steps.some((y) => y.verb === 'approve') ? 'approve' : 'decide'
   return x.steps.some((y, i) => y.verb === v && i < x.at) && !x.steps.slice(x.at).some((y) => y.verb === v)
 }
-export interface Amounts { approved: number; got: number; committed: number; paid: number; left: number; waiting: number }
-/** Approved, committed, paid and left, all read from the line and the requests on it. */
+export interface Amounts { approved: number; got: number; /** Signed for, and not received from the funder yet. */ due: number; committed: number; paid: number; left: number; waiting: number }
+/** Approved = not yet received + committed + paid + left, all read from the line and the requests on it. */
 export function amounts(f: Pick<Fund, 'deals'>, y: Line, all: Tx[]): Amounts {
   const xs = all.filter((x) => x.line === y.id && x.status !== 'refused'), add = (zs: Tx[], g: (x: Tx) => number) => zs.reduce((n, x) => n + g(x), 0)
   const approved = whole(y.amount), got = y.deal ? Math.min(approved, whole(f.deals.find((d) => d.id === y.deal)?.got ?? 0)) : approved
   const committed = add(xs.filter(isCommitted), (x) => x.amount!), paid = whole(y.spent) + add(xs, (x) => x.paid ?? 0)
-  return { approved, got, committed, paid, left: got - committed - paid, waiting: add(xs.filter((x) => x.paid === undefined && !isCommitted(x)), (x) => x.amount ?? 0) }
+  return { approved, got, due: approved - got, committed, paid, left: got - committed - paid, waiting: add(xs.filter((x) => x.paid === undefined && !isCommitted(x)), (x) => x.amount ?? 0) }
 }
+/** The words for money that is signed for and has not arrived. */
+export const DUE_L = l('لم يُستلم بعد', 'Not yet received')
 export const amountsOf = (s: Fund & { tx: Tx[] }, id: string): Amounts => amounts(s, s.lines.find((y) => y.id === id)!, s.tx)
 export const total = (s: Fund & { tx: Tx[] }, k: keyof Amounts): number => s.lines.reduce((n, y) => n + amounts(s, y, s.tx)[k], 0)
 export const openLines = (f: Fund): Line[] => f.lines.filter((y) => f.acts.find((a) => a.id === y.act)?.st === 'approved')

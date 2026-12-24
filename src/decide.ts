@@ -39,6 +39,12 @@ export const shortAreas = (s: State): AreaRec[] => { const f = new Set(carried(s
 export interface Wait { fac: string; r: Result }
 /** The middle wait until the first diagnosis in each facility with enough visits, the longest first. */
 export const waits = (s: State): Wait[] => [...new Set(s.stamps.map((x) => x.unit))].filter((u) => { const f = facOf(s, u); return !!f && isSample(f.gov) }).map((fac) => ({ fac, r: measure(s.stamps, KPIS[0], fac) })).filter((x) => x.r.n >= FEW).sort((a, b) => b.r.median - a.r.median)
+/** The same wait for each district: one row, from all the visits to its facilities. */
+export function areaWaits(s: State): { district: string; r: Result }[] {
+  const by = new Map<string, string[]>()
+  for (const u of new Set(s.stamps.map((x) => x.unit))) { const f = facOf(s, u); if (f && isSample(f.gov)) by.set(f.district, [...(by.get(f.district) ?? []), u]) }
+  return [...by].map(([district, us]) => ({ district, r: measure(s.stamps.filter((x) => us.includes(x.unit)), KPIS[0]) })).filter((x) => x.r.n >= FEW).sort((a, b) => b.r.median - a.r.median)
+}
 export const lateComplaints = (s: State, now: number) => s.tx.filter((x) => x.type === 'complaint' && isLateTx(x, now))
 export const stopped = (s: State): Pause[] => s.pauses.filter((x) => !x.back)
 export const pausedAt = (s: State, fac: string, type: string) => stopped(s).some((x) => x.fac === fac && x.type === type)

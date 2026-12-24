@@ -20,7 +20,7 @@ export interface Advice { type: string; by: string; ts: number; note: string }
 export interface FilePass { id: string; rev: string; ts: number; until: number; seen: number[] }
 export type AudTab = 'cases' | 'plan' | 'late'
 export interface AssureState { risks: Risk[]; audits: AuditItem[]; advice: Advice[]; tests: Record<string, { ts: number; ok: boolean }>; passes: FilePass[]; aud: AudTab }
-export type AssureAction = { t: 'aud'; tab: AudTab } | { t: 'audStart'; id: string; who: 1 | 2 } | { t: 'flowAdvise'; type: string; note: string } | { t: 'ctlTest'; id: string; ok: boolean }
+export type AssureAction = { t: 'aud'; tab: AudTab } | { t: 'audStart'; id: string; who: 1 | 2 } | { t: 'flowAdvise'; type: string; note: string } | { t: 'ctlTest'; id: string; ok: boolean } | { t: 'ctlRun'; got: Record<string, boolean> }
   | { t: 'passGive'; rev: string; days: number } | { t: 'passOpen'; id: string } | { t: 'passEnd'; id: string }
 
 export const scoreOf = (r: Risk) => r.like * r.effect
@@ -56,6 +56,11 @@ export function assure(s: State, a: { t: string }, now: number): State | null {
       if (x.ok) return { ...s, tests }
       const c = controlOf(x.id).name, out = did(s, now, unit, `اختبار فاشل: ${c.ar}. ارتفعت درجة الخطر المرتبط`, `Failed test: ${c.en}. The linked risk was raised`, { tests, risks: s.risks.map((r) => (hit.includes(r) ? { ...r, like: Math.min(5, r.like + 1) } : r)) })
       return hit.length ? tell(out, 'red', `ارتفع الخطر: ${hit[0].name.ar}`, `Risk raised: ${hit[0].name.en}`) : out
+    }
+    case 'ctlRun': {
+      // The first test of every control, run when the public table is opened. A later test by hand is never overwritten.
+      const tests = { ...Object.fromEntries(Object.entries(x.got).filter(([id]) => CONTROLS.some((c) => c.id === id)).map(([id, ok]) => [id, { ts: now, ok }])), ...s.tests }
+      return { ...s, tests }
     }
     case 'passGive': {
       const v = s.reviews.find((y) => y.id === x.rev), who = dep(U.office)

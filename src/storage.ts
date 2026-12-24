@@ -5,7 +5,7 @@ import { initial, type Lang, type State } from './state'
 import { PROFILE } from './profile/id'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = `tammeny-demo-v21${PROFILE === 'main' ? '' : `-${PROFILE}`}`
+const KEY = `tammeny-demo-v22${PROFILE === 'main' ? '' : `-${PROFILE}`}`
 
 /** Where the data is kept. The demo uses the browser; a real deployment gives a server version of the same three calls. */
 export interface Store { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
