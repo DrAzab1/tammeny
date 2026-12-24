@@ -29,7 +29,7 @@ export interface Cap { id: string; kind: Kind; job: JobId; tier: Tier | null; pl
 const DESK: Record<string, Role[]> = { desk: ['hospital', 'emp'], records: ['hospital', 'emp'], accounts: ['hospital', 'pay', 'emp'] }
 const KIND: Record<string, Kind> = {
   minister: 'minister', auditor: 'auditor', structure: 'structure', reviewer: 'insurer', visitor: 'visitor', desk: 'desk', records: 'desk', accounts: 'desk', store: 'stock', engineer: 'stock',
-  ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
+  ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', cpharm: 'pharm', hpharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
 }
 const TIER_KIND: Record<Tier, Kind> = { authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
 function rolesOf(id: string): Role[] {

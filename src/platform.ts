@@ -1,3 +1,4 @@
+import { rvBlock } from './review'
 import { DOCS, docStatus, dueList, requestType } from './care'
 import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
@@ -99,6 +100,8 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       // The record may have changed since the order was placed, so the same checks run again before anything is given.
       const o = c.orders.find((y) => y.id === (x.id === '@' ? c.orders.at(-1)?.id : x.id)), w = o && ['accept', 'check', 'result', 'critical'].includes(x.op) ? warnings(o.item, c, preg, now) : [], bad = w.find((y) => y.hard) ?? (o?.why?.trim() ? undefined : w.find((y) => y.control === 'allergy'))
       if (bad) return chart({ control: bad.control, msg: bad.msg })
+      const rev = o && ITEMS[o.item].kind === 'med' && ['accept', 'result'].includes(x.op) ? rvBlock(s, s.hospPid, o, now) : null
+      if (rev) return chart(rev)
       return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
     }
     case 'leaveHosp': return chart(discharge(c, s.dept, x.p, now))

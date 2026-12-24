@@ -1,4 +1,4 @@
-export { CLINICAL, FOLLOW_UP, EMERGENCY, RULES } from './profile/main/clinical'
+export { CLINICAL, FOLLOW_UP, EMERGENCY, RULES, CRITICAL, CRITICAL_TIME, DOSE_TIME, REVIEW, CONSULT_HOURS } from './profile/main/clinical'
 // Everything the owner may want to change lives here.
 export const APP = {
   platform: { ar: 'المنصة الطبية الموحدة', en: 'Unified Medical Platform' },

@@ -24,12 +24,12 @@ function Part({ b, open, set }: { b: Block; open: string | null; set: (id: strin
     {f ? <Records f={f} /> : null}</section>
 }
 export function Brief() {
-  const { s } = useApp(), xs = brief(s, NOW), [open, set] = useState<string | null>(s.story?.id === 'state' ? 'service:short' : null)
-  return <div className="card brief a4"><div className="row between"><div><h2 className="h1"><T ar="الموجز التنفيذي" en="Executive brief" /></h2><p className="small muted"><N>{day(NOW)}</N> · <T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p></div><span className="no-print"><Btn kind="sm" ar="اطبع في صفحة واحدة" en="Print on one page" go={() => window.print()} /></span></div>
+  const { s, d } = useApp(), xs = brief(s, NOW), [open, set] = useState<string | null>(s.story?.id === 'state' ? 'service:short' : null)
+  return <div className="card brief a4"><div className="row between"><div><h2 className="h1"><T ar="الموجز التنفيذي" en="Executive brief" /></h2><p className="small muted"><N>{day(NOW)}</N> · <T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p></div><span className="no-print row"><Btn kind="sm fill" ar="لوحة القيادة" en="Leadership dashboard" go={() => d({ t: 'nav', to: 'dash' })} /><Btn kind="sm" ar="اطبع في صفحة واحدة" en="Print on one page" go={() => window.print()} /></span></div>
     {xs.map((b) => <Part key={b.id} b={b} open={open} set={set} />)}</div>
 }
 
-function save(x: Table, lang: 'ar' | 'en') {
+export function save(x: Table, lang: 'ar' | 'en') {
   const url = URL.createObjectURL(new Blob([csv(x, lang)], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a')
   a.href = url; a.download = `tammeny-demo-${x.id}.csv`; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)

@@ -58,6 +58,7 @@ export const ITEMS: Record<string, Item> = {
   vaccine: { name: l('تطعيم', 'Vaccination'), to: 'vacc', group: G.med, kind: 'vacc', ok: l('تم، وسُجّلت الجرعة التالية', 'Given; next dose booked') },
   cCardio: ref('قلب', 'Cardiology', 'cardio'), cDiet: ref('تغذية علاجية', 'Nutrition', 'diet'), cPsych: ref('صحة نفسية', 'Mental health', 'psych'), cDental: ref('أسنان', 'Dental', 'dental'), cSocial: ref('خدمة اجتماعية', 'Social work', 'social'),
   cPhysio: ref('علاج طبيعي', 'Physiotherapy', 'physio'), cInfect: ref('مكافحة عدوى وعزل', 'Infection control, isolation', 'infect'), cOnco: ref('أورام', 'Oncology', 'onco'), cOb: ref('نساء وتوليد', 'Obstetrics', 'obgyn'),
+  cWard: ref('باطنة وجراحة', 'Medicine and surgery', 'ward'), cIcu: ref('رعاية مركزة', 'Intensive care', 'icu'), cEr: ref('طوارئ', 'Emergency medicine', 'er'), cNicu: ref('حديثو الولادة', 'Newborn care', 'nicu'), cOr: ref('تخدير وجراحة', 'Anaesthesia and surgery', 'or'), cKidney: ref('كلى', 'Kidney', 'dialysis'),
   cath: act('قسطرة قلب', 'Cardiac catheterisation', 'cardio', l('تم فتح الشريان', 'Artery opened'), { checks: SAFE }),
   surgery: act('عملية جراحية', 'Surgery', 'or', l('تمت بنجاح', 'Completed'), { checks: SAFE }),
   dialyse: act('جلسة غسيل كلوي', 'Dialysis session', 'dialysis', l('تمت الجلسة', 'Session completed')),
@@ -66,7 +67,7 @@ export const ITEMS: Record<string, Item> = {
   toEr: bed('تحويل للطوارئ', 'Refer to emergency', 'er'), toOpd: bed('تحويل لعيادة المستشفى', 'Refer to hospital clinic', 'opd'), toWard: bed('دخول القسم الداخلي', 'Admit to ward', 'ward'), toIcu: bed('نقل للرعاية المركزة', 'Move to intensive care', 'icu'), toNicu: bed('نقل للحضّانة', 'Move to neonatal unit', 'nicu'),
 }
 
-export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; dx?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean; notBefore?: number; due?: number }
+export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; dx?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean; notBefore?: number; due?: number; /** A consultation with its own question and answer. `keep`: the consultant goes on following. */ cons?: boolean; keep?: boolean }
 /** `old` marks something copied from paper that no doctor has confirmed yet. */
 export interface Entry { ts: number; site: Site; dept: string; kind: EntryKind; text: L; secret?: boolean; old?: boolean }
 export interface Med { id: string; name: L; dose: L; from: number; site: Site; stopped?: number }
@@ -86,7 +87,7 @@ export const activeMeds = (c: Chart) => c.meds.filter((m) => !m.stopped)
 /** Care teams see a patient who is with them or was sent to them. Administrative staff never see medical data. */
 export function access(c: Chart, dept: string): 'full' | 'limited' | 'none' {
   if (DEPTS[dept].kind === 'admin') return 'limited'
-  const sent = c.orders.some((o) => ITEMS[o.item].to === dept && (isOpenOrder(o) || (o.status === 'done' && c.at !== null)))
+  const sent = c.orders.some((o) => ITEMS[o.item].to === dept && (isOpenOrder(o) || (o.status === 'done' && c.at !== null && (!o.cons || o.keep))))
   return c.glass.includes(dept) || c.at === dept || sent ? 'full' : 'none'
 }
 
@@ -135,6 +136,7 @@ export function place(c: Chart, item: string, dept: string, why: string, pregnan
 }
 
 export function orderOps(o: Order, c: Chart, dept: string): OrderOp[] {
+  if (o.cons) return []
   const it = ITEMS[o.item], mine = dept === it.to, sender = dept === o.from || (dept === c.at && DEPTS[dept].kind === 'care')
   if (o.status === 'new') return [...(sender && it.consent && !o.consent ? (['consent', 'decline'] as const) : []), ...(mine ? (['accept', 'reject'] as const) : [])]
   if (o.status === 'accepted' && mine) return [...(o.checks.length < (it.checks?.length ?? 0) ? (['check'] as const) : []), 'result', ...(it.critical ? (['critical'] as const) : [])]

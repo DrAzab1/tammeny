@@ -339,3 +339,21 @@ td .btn { white-space: nowrap; }
 .linkbtn { min-height: 44px; border: 0; background: none; color: var(--teal); font-weight: 700; text-decoration: underline; padding: 0 8px; }
 /* On a phone the title already names the page, so the path keeps only its way back, and the person's name is never cut. */
 @media (max-width: 560px) { .crumb > :not(:first-child) { display: none; } .whoami { white-space: normal; line-height: 1.35; } }
+
+.sign-f { display: grid; gap: 4px; align-content: start; } .sign-s { min-height: 28px; } .sign-s .pill, .pill:has(> svg) { display: inline-flex; align-items: center; gap: 4px; }
+.hour.done { min-width: 116px; max-width: 220px; justify-items: start; text-align: start; } .hour.done span:first-child { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; } .hour small { font-size: 1rem; overflow-wrap: anywhere; }
+.alertbar > div { display: flex; align-items: center; gap: 10px; max-width: 1180px; margin: 6px auto 0; padding: 8px 12px; border-radius: 12px; background: var(--yel-bg); color: var(--yel-ink); } .alertbar > .red { background: var(--red); color: #fff; } .alertbar .btn, .bar.dark .alertbar .btn { background: #fff; color: var(--ink); border-color: transparent; } .alertbar .grow { min-width: 0; overflow-wrap: anywhere; }
+.tab-i { position: relative; display: inline-block; } .tab-n { position: absolute; inset-inline-start: 14px; top: -8px; }
+.adv { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; }
+
+/* The leadership dashboard: two states, told apart by colour, pattern and words. */
+.dash-f { position: sticky; top: var(--bar, 64px); z-index: 4; display: flex; gap: 8px; align-items: end; overflow-x: auto; padding: 8px 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; } .dash-f .field { min-width: 148px; flex: 1; margin: 0; } .dash-f .btn { flex: none; white-space: nowrap; }
+.wrap > .doors, .wrap > .dash-f, .wrap > .path { min-width: 0; } .doors { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .doors .btn { height: auto; min-height: 56px; white-space: normal; min-width: 0; padding-inline: 8px; } @media (max-width: 599px) { .doors .btn { flex-direction: column; gap: 4px; text-align: center; } }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; } .path button { min-height: 44px; }
+.dash-rows { display: grid; gap: 4px; margin-top: 8px; } .dash-rows h4 { margin: 0; } .dash-row { display: grid; gap: 6px; width: 100%; padding: 10px 8px; text-align: start; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; color: inherit; cursor: pointer; min-height: 44px; } button.dash-row:hover { background: #f4f8f7; } div.dash-row { cursor: default; }
+.dash-row .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .dash-row .top b { overflow-wrap: anywhere; } .pct { white-space: nowrap; font-weight: 700; }
+.two-tone { display: flex; gap: 2px; height: 16px; } .two-tone i { display: block; height: 100%; border-radius: 4px; background: #00856f; min-width: 3px; } .two-tone i.bad, .key i.bad { background: repeating-linear-gradient(135deg, #b5473a 0 5px, #d98b80 5px 8px); }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; } .key span { display: inline-flex; align-items: center; gap: 6px; } .key i { width: 22px; height: 14px; border-radius: 4px; background: #00856f; }
+@media (min-width: 900px) { button.dash-row, div.dash-row { grid-template-columns: minmax(260px, 34%) 1fr; align-items: center; gap: 20px; } .dash-row .top { align-items: center; } }
+@media print { .two-tone i, .key i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dash-row { padding: 4px 0; } }
+.door-card { display: grid; gap: 6px; align-content: start; text-align: start; font: inherit; color: inherit; cursor: pointer; } .door-card:hover { background: #f4f8f7; }

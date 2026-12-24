@@ -1,6 +1,7 @@
 import { G, ITEMS, type Chart, type Item } from './hospital'
 import { l, type L } from './rules'
 import type { Patient } from './state'
+import { CRITICAL } from './config'
 
 // PROVISIONAL. Every limit, dose, interval, score and schedule in this file is an example for the demo.
 // A CLINICIAN MUST APPROVE ALL OF IT before any real use. No other file holds a clinical number.
@@ -33,7 +34,15 @@ export function warnScore(v: Record<Sign, number> & { awake: boolean; air: boole
 
 /** The score is for adults from 16 who are not pregnant. Everyone else has no score, so any sign outside the limits calls the doctor. */
 export const scoreFor = (p: Patient | undefined, v: Parameters<typeof warnScore>[0]) => (groupOfAge(p) === 'adult' && (!p || p.id.startsWith('u') || p.age >= 16) ? warnScore(v) : null)
-export const alarms = (p: Patient | undefined, v: Parameters<typeof warnScore>[0]): Sign[] => (scoreFor(p, v) ? [] : (Object.keys(SIGNS) as Sign[]).filter((k) => k !== 'pain' && outOf(groupOfAge(p), k, v[k])))
+export const alarms = (p: Patient | undefined, v: Parameters<typeof warnScore>[0]): Sign[] => (scoreFor(p, v) ? criticalSigns(p, v) : (Object.keys(SIGNS) as Sign[]).filter((k) => k !== 'pain' && outOf(groupOfAge(p), k, v[k])))
+/** One sign on its own. The score adds signs together, so a single dangerous value can hide in it. This never does. */
+export function signState(p: Patient | undefined, k: Sign, v: number): 'ok' | 'out' | 'crit' {
+  const g = groupOfAge(p), e = CRITICAL[g]?.[k]
+  return e && v > 0 && ((e[0] !== null && v <= e[0]) || (e[1] !== null && v >= e[1])) ? 'crit' : outOf(g, k, v) ? 'out' : 'ok'
+}
+export const criticalSigns = (p: Patient | undefined, v: Record<Sign, number>): Sign[] => (Object.keys(SIGNS) as Sign[]).filter((k) => signState(p, k, v[k]) === 'crit')
+/** Not fully awake counts like a critical value, for the same groups. */
+export const drowsy = (p: Patient | undefined, v: { awake: boolean }) => !v.awake && !!CRITICAL[groupOfAge(p)]
 
 // ---- Laboratory ----
 export interface Test { name: L; unit: string; lo: number; hi: number; crit?: [number, number] }
@@ -107,3 +116,5 @@ export const VACCINES: { id: string; m: number; name: L }[] = [
 export const TARGETS: { dx: string; test: string | 'bp'; name: L; max: number }[] = [{ dx: 'E11', test: 'a1c', name: l('السكر التراكمي أقل من 7%', 'HbA1c below 7%'), max: 7 }, { dx: 'I10', test: 'bp', name: l('الضغط أقل من 140/90', 'Pressure below 140/90'), max: 140 }]
 export const FOLLOW = { pregnancy: 30, chronic: 60, vaccine: 14 }
 export const stillActive = (c: Chart) => c.meds.filter((m) => !m.stopped)
+/** What to say beside a number while the form is being filled. A number no device can show, like the "1" of "120", is not judged. */
+export const judge = (p: Patient | undefined, k: Sign, text: string): ReturnType<typeof signState> | null => (text.trim() === '' || +text < POSSIBLE[k][0] || +text > POSSIBLE[k][1] ? null : signState(p, k, +text))

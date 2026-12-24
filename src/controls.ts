@@ -45,6 +45,7 @@ export const CONTROLS: Control[] = [
   C('onefund', 'admin', 'prevent', 'النشاط لا يُموَّل مرتين', 'An activity is not funded twice', 'مصدران يدفعان التكلفة نفسها', 'Two sources pay the same cost', 100),
   C('purpose', 'admin', 'prevent', 'المال لغرضه فقط', 'Money stays with its purpose', 'صرف تمويل نشاط على نشاط آخر', 'Money for one activity spent on another', 100),
   C('extok', 'admin', 'prevent', 'موافقات القرض قبل التوقيع', 'Loan approvals before signing', 'توقيع قرض لم توافق عليه الجهات المختصة', 'Signing a loan the responsible bodies never approved', 36),
+  C('clinpharm', 'care', 'prevent', 'مراجعة الدواء قبل تجهيزه', 'Medicine reviewed before preparation', 'دواء يُصرف قبل مراجعة الصيدلي الإكلينيكي', 'Medicine dispensed before the clinical pharmacist’s review', ['الصيدلية', 'Pharmacy']),
   C('circ', 'admin', 'prevent', 'التعميم في حدود النطاق', 'Circulars stay in scope', 'تعميم على جهات لا تتبع من أصدره', 'A circular to units the issuer does not head', 6),
   C('sentlock', 'admin', 'prevent', 'الخطاب المُرسل لا يُعدّل', 'A sent letter is locked', 'تغيير نص خطاب بعد إرساله', 'Changing a letter after it was sent', ['الجهة صاحبة البريد', 'The unit that owns the mailbox']),
   C('answered', 'admin', 'prevent', 'لا إغلاق قبل الرد', 'No closing before a reply', 'إغلاق خطاب لم يرد عليه أحد', 'Closing a letter nobody answered', ['الجهة صاحبة البريد', 'The unit that owns the mailbox']),

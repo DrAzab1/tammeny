@@ -1,8 +1,10 @@
-import { capNow, face } from './accounts'
-import { FOLLOW, ORDER_SETS, POSSIBLE, PREOP, REGIMEN, RESULT, alarms, scoreFor, SIGNS, VACCINES, type Sign } from './clinical'
-import { EMERGENCY } from './config'
+import { capNow, face, workerIn } from './accounts'
+import { FOLLOW, ORDER_SETS, POSSIBLE, PREOP, REGIMEN, RESULT, alarms, criticalSigns, drowsy, scoreFor, SIGNS, VACCINES, type Sign } from './clinical'
+import { CRITICAL_TIME, DOSE_TIME, EMERGENCY } from './config'
 import { DX, knownDx, needsReason } from './dx'
 import { access, activeMeds, DEPTS, isOpenOrder, ITEMS, note, place, waitingAck, warnings, type Chart, type Med } from './hospital'
+import { conLate, conMine } from './consult'
+import { isReviewer, rvLate, rvRows } from './review'
 import { DAY, did, halt, nameOf, no, swap, tell } from './kit'
 import { bossOf, make, nameOfPerson, parse, titleOf } from './people'
 import { chartOf } from './platform'
@@ -24,7 +26,7 @@ export type NoteKind = 'adm' | 'prog' | 'cons' | 'op' | 'nurse' | 'dis'
 export interface ClinicalNote extends Meta { kind: NoteKind; f: string[]; adds: { by: string; at: number; text: string }[] }
 export interface Condition extends Meta { code: string; since: number; end?: number; why?: string }
 export type DoseState = 'given' | 'late' | 'refused' | 'held'
-export interface MedicationAdministration { id: string; med: string; due: number; st?: DoseState; by?: string; at?: number; second?: string; why?: string }
+export interface MedicationAdministration { id: string; med: string; due: number; st?: DoseState; by?: string; at?: number; second?: string; why?: string; fixes?: { by: string; at: number; was: DoseState; st: DoseState; why: string }[] }
 export interface Task { id: string; name: L; due: number; every?: number; done?: { by: string; at: number } }
 export interface Handover extends Meta { to: string; f: [string, string, string, string] }
 /** The parts of an operation that the order itself does not hold. Consent and the three safety stops stay on the order. */
@@ -40,19 +42,21 @@ export interface Clin {
 export interface Bed { id: string; dept: string; n: number; iso?: boolean; st: 'free' | 'busy' | 'clean'; pid?: string; out?: number }
 export const STEPS: L[] = [l('الاستقبال', 'Reception'), l('القياسات', 'Vital signs'), l('الطبيب', 'Doctor'), l('الصيدلية', 'Pharmacy')]
 export interface Queued { pid: string; at: number; ts: number[]; why: L; done?: boolean }
+/** A critical vital sign: checked first, then with the doctor until it is acknowledged, like a critical laboratory result. `obs` keeps every reading behind it. */
+export interface Crit { id: string; pid: string; dept: string; by: string; at: number; obs: string[]; x: L; st: 'check' | 'sent' | 'seen' | 'clear'; sure?: boolean; to: string; sent?: number; up?: string; seenBy?: string; seenAt?: number }
 /** One emergency opening of a record, and its review. */
 export interface Opening { id: string; pid: string; by: string; dept: string; why: string; at: number; until: number; due: number; to: string; up?: boolean; st: 'open' | 'ok' | 'bad'; note?: string; seen?: number }
 export interface FollowUp { id: string; pid: string; due: number; what: L; done?: boolean }
 export type EmrTab = 'sum' | 'visits' | 'conds' | 'notes' | 'vit' | 'meds' | 'labs' | 'imgs' | 'ops' | 'nurse' | 'docs' | 'orders' | 'prog' | 'family' | 'end'
-export type EmrView = 'work' | 'er' | 'beds' | 'file' | 'queue' | 'lists'
-export interface EmrState { clin: Record<string, Clin>; beds: Bed[]; line: Queued[]; ends: Opening[]; ups: FollowUp[]; emr: { view: EmrView; tab: EmrTab } }
+export type EmrView = 'work' | 'cons' | 'er' | 'beds' | 'file' | 'queue' | 'lists'
+export interface EmrState { clin: Record<string, Clin>; beds: Bed[]; line: Queued[]; ends: Opening[]; ups: FollowUp[]; crits: Crit[]; emr: { view: EmrView; tab: EmrTab } }
 export type EmrAction =
-  | { t: 'emr'; view?: EmrView; tab?: EmrTab; pid?: string } | { t: 'vitals'; v: Record<Sign, number> & { awake: boolean; air: boolean } } | { t: 'noteNew'; kind: NoteKind; f: string[] } | { t: 'noteAdd'; id: string; text: string }
+  | { t: 'emr'; view?: EmrView; tab?: EmrTab; pid?: string } | { t: 'vitals'; v: Record<Sign, number> & { awake: boolean; air: boolean } } | { t: 'critSure'; id: string } | { t: 'critSeen'; id: string } | { t: 'doseFix'; id: string; st: DoseState; why: string } | { t: 'noteNew'; kind: NoteKind; f: string[] } | { t: 'noteAdd'; id: string; text: string }
   | { t: 'condAdd'; code: string } | { t: 'condEnd'; id: string; why: string } | { t: 'orderSet'; items: { id: string; why: string }[]; dx: string; why: string } | { t: 'diet'; id: string } | { t: 'triage'; level: number }
   | { t: 'dose'; id: string; five: number; how: 'give' | 'refused' | 'held'; second?: string; why?: string } | { t: 'taskNew'; name: string; hours: number } | { t: 'taskDone'; id: string } | { t: 'risk'; fall: number[]; skin: number[] } | { t: 'fluid'; in: number; out: number } | { t: 'careNew'; name: string } | { t: 'careEnd'; i: number } | { t: 'handover'; to: string; f: [string, string, string, string] }
   | { t: 'preop'; i: number } | { t: 'opNote'; text: string } | { t: 'wake'; text: string } | { t: 'bedMove'; pid: string; bed: string } | { t: 'bedReady'; bed: string } | { t: 'bedOut'; bed: string; days: number }
   | { t: 'lineNext'; pid: string } | { t: 'vaccGive'; id: string; note?: string } | { t: 'weigh'; kg: number } | { t: 'upDone'; id: string } | { t: 'endRule'; id: string; ok: boolean; note: string }
-export const EMR_ACTS: EmrAction['t'][] = ['emr', 'vitals', 'noteNew', 'noteAdd', 'condAdd', 'condEnd', 'orderSet', 'diet', 'triage', 'dose', 'taskNew', 'taskDone', 'risk', 'fluid', 'careNew', 'careEnd', 'handover', 'preop', 'opNote', 'wake', 'bedMove', 'bedReady', 'bedOut', 'lineNext', 'vaccGive', 'weigh', 'upDone', 'endRule']
+export const EMR_ACTS: EmrAction['t'][] = ['emr', 'vitals', 'critSure', 'critSeen', 'doseFix', 'noteNew', 'noteAdd', 'condAdd', 'condEnd', 'orderSet', 'diet', 'triage', 'dose', 'taskNew', 'taskDone', 'risk', 'fluid', 'careNew', 'careEnd', 'handover', 'preop', 'opNote', 'wake', 'bedMove', 'bedReady', 'bedOut', 'lineNext', 'vaccGive', 'weigh', 'upDone', 'endRule']
 
 export const blankClin = (now: number, p: Partial<Clin> = {}): Clin => ({ bed: null, dr: null, since: now, why: l('لم يُسجل بعد', 'Not recorded yet'), vit: [], labs: [], imgs: [], notes: [], conds: [], doses: [], tasks: [], io: [], care: [], hand: [], prog: {}, priv: [], ...p })
 const NONE = blankClin(0)
@@ -77,7 +81,9 @@ const signs = (xs: Sign[]): L => l(xs.map((k) => SIGNS[k].name.ar).join('، '), 
 export const isNew = (o: { ts: number }, now: number) => now - o.ts < 12 * HR
 /** Doses still to be given. A stopped medicine leaves the sheet by itself. */
 export const openDoses = (c: Clin, ch: Chart) => c.doses.filter((d) => !d.st && activeMeds(ch).some((m) => m.id === d.med)).sort((a, b) => a.due - b.due)
-export const lateDose = (d: MedicationAdministration, now: number) => !d.st && d.due < now - HR
+export const lateDose = (d: MedicationAdministration, now: number) => !d.st && d.due < now - DOSE_TIME.late * 60_000
+/** The critical value still open for this patient, if any. Their name carries the mark until a doctor has seen it. */
+export const critOf = (s: State, pid: string) => s.crits.find((c) => c.pid === pid && (c.st === 'check' || c.st === 'sent'))
 /** Confidential entries open only for the team treating that condition. Everyone else is told that something is hidden. */
 export const seesPrivate = (k: 'psych' | 'repro', dept: string) => (k === 'psych' ? dept === 'psych' : dept === 'obgyn' || dept === 'unit')
 const plain = (x: string) => x.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
@@ -95,17 +101,20 @@ export const erNext = (s: State, pid: string): L => {
   const c = clinOf(s, pid), ch = chartOf(s, pid)
   return !c.triage ? l('تصنيف الحالة', 'Triage') : !c.notes.some((n) => NOTES[n.kind].who === 'doctor' && n.at >= c.since) ? l('كشف الطبيب', 'Doctor to see') : ch.orders.some(waitingAck) ? l('نتيجة حرجة تنتظر الطبيب', 'Critical result for the doctor') : ch.orders.some((o) => isOpenOrder(o)) ? l('في انتظار النتائج', 'Waiting for results') : l('قرار دخول أو خروج', 'Admit or discharge')
 }
-export interface Job { pid: string; tab: EmrTab; x: L; tone: 'red' | 'yellow' | 'blue' | 'gray'; due?: number }
+export interface Job { pid: string; tab: EmrTab; view?: EmrView; x: L; tone: 'red' | 'yellow' | 'blue' | 'gray'; due?: number }
 /** Everything waiting for this person in this department, most urgent first. */
 export function workOf(s: State, now: number): Job[] {
   const c = capNow(s), dept = s.dept, out: Job[] = []
   if (!c || c.pid) return out
+  // The clinical pharmacist reviews and does not dispense, so the list is their own.
+  if (isReviewer(c.id)) return rvRows(s, now).filter((r) => r.r.st === 'wait').map((r) => ({ pid: r.pid, tab: 'meds' as const, x: l(`مراجعة: ${ITEMS[r.o.item].name.ar}`, `Review: ${ITEMS[r.o.item].name.en}`), tone: rvLate(r.r, now) || r.r.urgent ? 'red' as const : 'yellow' as const, due: r.r.due }))
   for (const p of s.patients) {
     const ch = s.charts[p.id], k = clinOf(s, p.id)
     if (!ch) continue
-    for (const o of ch.orders) if (isOpenOrder(o) && ITEMS[o.item].to === dept && !o.due) out.push({ pid: p.id, tab: 'orders', x: l(`طلب: ${ITEMS[o.item].name.ar}`, `Order: ${ITEMS[o.item].name.en}`), tone: 'yellow' })
+    for (const o of ch.orders) if (isOpenOrder(o) && ITEMS[o.item].to === dept && !o.due && !o.cons) out.push({ pid: p.id, tab: 'orders', x: l(`طلب: ${ITEMS[o.item].name.ar}`, `Order: ${ITEMS[o.item].name.en}`), tone: 'yellow' })
     if (ch.at !== dept) continue
-    const w = scoreOf(s, p.id)
+    const w = scoreOf(s, p.id), z = critOf(s, p.id)
+    if (z && (c.kind === 'doctor' ? z.st === 'sent' : c.kind === 'nurse' && z.st === 'check')) out.push({ pid: p.id, tab: c.kind === 'doctor' ? 'sum' : 'vit', x: l(`قيمة حرجة: ${z.x.ar}`, `Critical value: ${z.x.en}`), tone: 'red' })
     if (c.kind === 'doctor') {
       for (const o of ch.orders) if (waitingAck(o)) out.push({ pid: p.id, tab: 'orders', x: l(`نتيجة حرجة: ${ITEMS[o.item].name.ar}`, `Critical result: ${ITEMS[o.item].name.en}`), tone: 'red' }); else if (o.status === 'done' && ITEMS[o.item].test && isNew(o, now) && !o.id.startsWith('h')) out.push({ pid: p.id, tab: 'labs', x: l(`نتيجة جديدة: ${ITEMS[o.item].name.ar}`, `New result: ${ITEMS[o.item].name.en}`), tone: 'blue' })
       const consent = ch.orders.filter((o) => o.status === 'new' && ITEMS[o.item].consent && !o.consent)
@@ -119,7 +128,14 @@ export function workOf(s: State, now: number): Job[] {
     }
     if (w && w.level !== 'green' && ['doctor', 'nurse'].includes(c.kind)) out.push({ pid: p.id, tab: 'vit', x: l(`درجة الإنذار ${w.n}`, `Warning score ${w.n}`), tone: w.level })
     const off = alarmsOf(s, p.id)
-    if (off.length && ['doctor', 'nurse'].includes(c.kind)) out.push({ pid: p.id, tab: 'vit', x: l(`علامات خارج الحد: ${signs(off).ar}`, `Signs outside the limits: ${signs(off).en}`), tone: 'red' })
+    if (off.length && !z && ['doctor', 'nurse'].includes(c.kind)) out.push({ pid: p.id, tab: 'vit', x: l(`علامات خارج الحد: ${signs(off).ar}`, `Signs outside the limits: ${signs(off).en}`), tone: 'red' })
+  }
+  if (c.kind === 'doctor') {
+    for (const q of s.cons) {
+      if (!q.ans && conMine(q, c.id)) out.push({ pid: q.pid, tab: 'sum', view: 'cons', x: l(`استشارة: ${q.q}`, `Consultation: ${q.q}`), tone: conLate(q, now) || q.urg === 'now' ? 'red' : 'yellow', due: q.due })
+      else if (q.ans && !q.end && q.from === dept && q.ans.by !== c.id) out.push({ pid: q.pid, tab: 'sum', view: 'cons', x: l(`رأي استشاري: ${DEPTS[q.dept].name.ar}`, `Consultant opinion: ${DEPTS[q.dept].name.en}`), tone: 'blue' })
+    }
+    for (const r of rvRows(s, now)) if (r.o.from === dept && (r.r.st === 'ask' || (r.r.st === 'no' && r.r.lines.at(-1)!.at > now - DAY))) out.push({ pid: r.pid, tab: 'orders', x: l(`${r.r.st === 'ask' ? 'سؤال من الصيدلي الإكلينيكي' : 'رفضها الصيدلي الإكلينيكي'}: ${ITEMS[r.o.item].name.ar}`, `${r.r.st === 'ask' ? 'Question from the clinical pharmacist' : 'Refused by the clinical pharmacist'}: ${ITEMS[r.o.item].name.en}`), tone: 'yellow' })
   }
   if (DEPTS[dept].site === 'unit') for (const q of s.line) if (!q.done && c.kind === (['desk', 'nurse', 'doctor', 'pharm'] as const)[q.at]) out.push({ pid: q.pid, tab: q.at === 1 ? 'vit' : 'sum', x: l(`في الدور: ${q.why.ar}`, `In the queue: ${q.why.en}`), tone: 'yellow', due: undefined })
   const R = { red: 0, yellow: 1, blue: 2, gray: 3 }
@@ -147,15 +163,23 @@ export function hoursOf(med: string, from: number, to: number): number[] {
 }
 const sheet = (m: Med, from: number, to: number): MedicationAdministration[] => hoursOf(m.id, from, to).map((due) => ({ id: `${m.id}-${due}`, med: m.id, due }))
 const AHEAD = DAY
+/** A medicine that has just arrived starts soon. Hours too close to that first dose are left out, so two never fall together. */
+const firstSheet = (m: Med, now: number): MedicationAdministration[] => { const r = REGIMEN[m.id], first = now + DOSE_TIME.first * 60_000; return r ? [{ id: `${m.id}-${first}`, med: m.id, due: first }, ...sheet(m, first + (r.every / 2) * HR, now + AHEAD)] : [] }
 const inWard = (c: Chart) => !!c.at && DEPTS[c.at].site === 'hosp' && DEPTS[c.at].kind === 'care' && c.at !== 'opd'
 
 /** Runs before every action: the sheet moves forward, emergency openings close, and late reviews go up. */
 export function emrTick(s: State, now: number): State {
-  let clin = s.clin, charts = s.charts, ends = s.ends, log = s.log
+  let clin = s.clin, charts = s.charts, ends = s.ends, log = s.log, crits = s.crits
+  for (const c of s.crits) {
+    // Nobody pressed either button: the doctor is told anyway, and sees that it was not confirmed.
+    if (c.st === 'check' && now - c.at >= CRITICAL_TIME.confirm * 60_000) crits = swap(crits, c.id, { st: 'sent', sent: c.at + CRITICAL_TIME.confirm * 60_000 })
+    const x = crits.find((y) => y.id === c.id)!, up = x.st === 'sent' && !x.up && now - x.sent! >= CRITICAL_TIME.ack * 60_000 ? bossOf(x.to) : null
+    if (up) { crits = swap(crits, c.id, { up }); log = [...log, { ts: now, who: l('المنصة', 'The platform'), what: l(`قيمة حرجة لم يطّلع عليها الطبيب، وصُعّدت إلى ${titleOf(up).ar}`, `A critical value nobody opened went up to ${titleOf(up).en}`) }] }
+  }
   for (const [pid, c] of Object.entries(s.clin)) {
     const ch = s.charts[pid]
     if (!ch || !inWard(ch)) continue
-    const last = Math.max(now, ...c.doses.map((d) => d.due)) , more = last > now + AHEAD / 2 ? [] : activeMeds(ch).flatMap((m) => sheet(m, last, now + AHEAD)).filter((d) => !c.doses.some((y) => y.id === d.id))
+    const last = Math.max(now, ...c.doses.map((d) => d.due)) , more = last > now + AHEAD / 2 ? [] : activeMeds(ch).flatMap((m) => sheet(m, Math.max(last, Math.max(0, ...c.doses.filter((d) => d.med === m.id).map((d) => d.due)) + ((REGIMEN[m.id]?.every ?? 0) / 2) * HR), now + AHEAD)).filter((d) => !c.doses.some((y) => y.id === d.id))
     if (more.length) clin = { ...clin, [pid]: { ...c, doses: [...c.doses, ...more] } }
   }
   for (const e of s.ends) {
@@ -163,7 +187,7 @@ export function emrTick(s: State, now: number): State {
     if (e.until <= now && ch?.glass.includes(e.dept) && !ends.some((y) => y.id !== e.id && y.pid === e.pid && y.dept === e.dept && y.until > now)) { charts = { ...charts, [e.pid]: note({ ...ch, glass: ch.glass.filter((d) => d !== e.dept) }, e.dept, l('انتهى وقت الفتح الطارئ وأُغلق الملف', 'Emergency access ended and the record closed'), now) } }
     if (e.st === 'open' && e.due <= now && !e.up) { const to = reviewer(bossOf(e.to), e.by); ends = swap(ends, e.id, { up: true, to: to ?? e.to }); log = [...log, { ts: now, who: l('المنصة', 'The platform'), what: l(`تأخرت مراجعة فتح طارئ وصُعّدت إلى ${titleOf(to ?? e.to).ar}`, `A late emergency review went up to ${titleOf(to ?? e.to).en}`) }] }
   }
-  return clin === s.clin && charts === s.charts && ends === s.ends ? s : { ...s, clin, charts, ends, log }
+  return clin === s.clin && charts === s.charts && ends === s.ends && crits === s.crits ? s : { ...s, clin, charts, ends, crits, log }
 }
 /** Never the person who opened the record, and never their direct manager. */
 export function reviewer(from: string | null, by: string): string | null { let x = from; while (x && (x === by || x === bossOf(by))) x = bossOf(x); return x }
@@ -188,7 +212,7 @@ export function emrAfter(prev: State, next: State, a: { t: string } & Record<str
     let k = s.clin[id] ?? blankClin(now), beds = s.beds
     const k0 = k, unit = ch.at ?? s.dept, meta = (n: string): Meta => ({ id: `${n}${s.seq}-${id}`, by: c && !c.pid ? c.id : 'chemist@f:mal', at: now, upd: now, v: 1, unit })
     for (const o of ch.orders) if (o.status === 'done' && was?.orders.some((y) => y.id === o.id && y.status !== 'done') && RESULT[o.item]) k = { ...k, labs: [...k.labs, { ...meta('lb'), val: o.critical ? RESULT[o.item].bad : RESULT[o.item].ok }] }
-    if (inWard(ch)) for (const m of activeMeds(ch)) if (!was || !activeMeds(was).some((y) => y.id === m.id)) k = { ...k, doses: [...k.doses, ...sheet(m, now, now + AHEAD).filter((d) => !k.doses.some((y) => y.id === d.id))] }
+    if (inWard(ch)) for (const m of activeMeds(ch)) if (!was || !activeMeds(was).some((y) => y.id === m.id)) k = { ...k, doses: [...k.doses, ...firstSheet(m, now).filter((d) => !k.doses.some((y) => y.id === d.id))] }
     if (was && was.at !== ch.at) {
       if (!was.at && ch.at) k = { ...k, since: now, triage: undefined, before: activeMeds(ch).map((m) => m.id), dr: null, bed: null, op: undefined }
       const bed = beds.find((b) => b.pid === id)
@@ -252,9 +276,22 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       const bad = need('both'); if (bad) return bad
       const wrong = (Object.keys(SIGNS) as Sign[]).find((q) => !(q === 'sys' || q === 'dia') || x.v.sys ? !(x.v[q] >= POSSIBLE[q][0] && x.v[q] <= POSSIBLE[q][1]) : false)
       if (wrong || (x.v.sys && x.v.dia >= x.v.sys)) return refuse('evidence', `قراءة غير ممكنة: ${SIGNS[wrong ?? 'dia'].name.ar}. أعد القياس`, `Not possible: ${SIGNS[wrong ?? 'dia'].name.en}. Measure again`)
-      const v: Observation = { ...meta('ob'), ...x.v }, st = ok('تسجيل علامات حيوية', 'Vital signs recorded', { vit: [...k.vit, v] }), sc = scoreFor(p, v), off = alarms(p, v)
+      const v: Observation = { ...meta('ob'), ...x.v }, sc = scoreFor(p, v), off = alarms(p, v), hot = criticalSigns(p, v), sleepy = drowsy(p, v), open = critOf(s, pid)
+      const what = l([...hot.map((q) => `${SIGNS[q].name.ar} ${v[q]}`), ...(sleepy ? ['غير واعٍ تمامًا'] : [])].join('، '), [...hot.map((q) => `${SIGNS[q].name.en} ${v[q]}`), ...(sleepy ? ['not fully awake'] : [])].join(', ')), bad3 = hot.length > 0 || sleepy
+      // The second reading decides a value that was waiting to be checked. Both stay in the record.
+      const crits: Crit[] = open ? swap(s.crits, open.id, { obs: [...open.obs, v.id], ...(bad3 ? { x: what, ...(open.st === 'check' ? { st: 'sent' as const, sure: true, sent: now } : {}) } : open.st === 'check' ? { st: 'clear' as const } : {}) }) : bad3 ? [{ id: `cv${s.seq + 1}`, pid, dept, by: me, at: now, obs: [v.id], x: what, st: 'check', to: k.dr ?? workerIn(dept) }, ...s.crits] : s.crits
+      const st = { ...ok('تسجيل علامات حيوية', 'Vital signs recorded', { vit: [...k.vit, v] }), crits }
+      if (bad3) return open ? tell(st, 'red', `أُبلغ الطبيب: ${what.ar}`, `Doctor notified: ${what.en}`) : tell(st, 'red', `قيمة حرجة: ${what.ar}. أعد القياس أو أكّدها`, `Critical value: ${what.en}. Measure again or confirm it`)
       if (off.length) return tell(st, 'red', `خارج حدود الفئة: ${signs(off).ar}. ظهرت في قائمة الطبيب`, `Outside the limits: ${signs(off).en}. It is on the doctor’s list`)
       return sc && sc.level !== 'green' ? tell(st, sc.level, `درجة الإنذار ${sc.n}. ظهرت في قائمة الطبيب`, `Warning score ${sc.n}. It is on the doctor’s list`) : tell(st, 'green', 'سُجلت العلامات الحيوية', 'Vital signs recorded')
+    }
+    case 'critSure': {
+      const bad = need('both'), c = s.crits.find((y) => y.pid === pid && y.st === 'check' && (y.id === x.id || x.id === '@')); if (bad || !c) return bad ?? s
+      return tell({ ...ok(`قيمة حرجة مؤكدة: ${c.x.ar}`, `Critical value confirmed: ${c.x.en}`, {}), crits: swap(s.crits, c.id, { st: 'sent', sure: true, sent: now }) }, 'red', 'أُبلغ الطبيب', 'Doctor notified')
+    }
+    case 'critSeen': {
+      const bad = need('doctor'), c = s.crits.find((y) => y.pid === pid && y.st === 'sent' && (y.id === x.id || x.id === '@')); if (bad || !c) return bad ?? s
+      return tell({ ...ok(`اطّلع الطبيب على قيمة حرجة: ${c.x.ar}`, `Critical value seen by the doctor: ${c.x.en}`, {}), crits: swap(s.crits, c.id, { st: 'seen', seenBy: me, seenAt: now }) }, 'green', 'سُجل اطلاعك ووقته', 'Recorded, with your name and the time')
     }
     case 'noteNew': {
       const t = NOTES[x.kind], bad = need(t.who); if (bad) return bad
@@ -293,7 +330,7 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
     case 'diet': return need('doctor') ?? ok('تعديل التغذية', 'Diet changed', { diet: x.id })
     case 'triage': return need('both') ?? ok(`تصنيف الطوارئ: ${x.level}`, `Triage level: ${x.level}`, { triage: x.level })
     case 'dose': {
-      const bad = need('nurse'), d = k.doses.find((y) => y.id === x.id), m = d && activeMeds(ch).find((y) => y.id === d.med), why = x.why?.trim() ?? ''; if (bad) return bad
+      const bad = need('nurse'), d = k.doses.find((y) => y.id === x.id) ?? (x.id[0] === '@' ? openDoses(k, ch).find((y) => y.med === x.id.slice(1)) : undefined), m = d && activeMeds(ch).find((y) => y.id === d.med), why = x.why?.trim() ?? ''; if (bad) return bad
       if (!d || d.st) return s
       if (!m) return refuse('checklist', 'أوقف الطبيب هذا الدواء', 'The doctor stopped this medicine')
       if (x.how !== 'give') return why ? ok(`جرعة لم تُعطَ: ${m.name.ar}`, `Dose not given: ${m.name.en}`, { doses: swap(k.doses, d.id, { st: x.how, by: me, at: now, why }) }) : refuse('reason', 'اكتب سبب عدم إعطاء الجرعة', 'Write why the dose was not given')
@@ -301,11 +338,19 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       if (hard) return refuse(hard.control, hard.msg.ar, hard.msg.en)
       if (hand && !why) return refuse('allergy', `${hand.msg.ar}، واكتب نتيجة المراجعة`, `${hand.msg.en}, and write what you found`)
       if (x.five < 5) return refuse('checklist', 'أكّد المريض والدواء والجرعة والطريق والوقت', 'Confirm the patient, medicine, dose, route and time')
-      if (d.due > now + HR) return refuse('checklist', 'لم يحن وقت هذه الجرعة بعد', 'It is too early for this dose')
+      if (d.due > now + DOSE_TIME.early * 60_000) return refuse('checklist', 'لم يحن وقت هذه الجرعة بعد', 'It is too early for this dose')
       if (REGIMEN[m.id]?.high && (!x.second || x.second === me)) return refuse('twoperson', 'دواء عالي الخطورة: يلزم تأكيد زميل آخر', 'High-risk medicine: a colleague must confirm')
       const late = lateDose(d, now)
       if (late && !why) return refuse('reason', 'الجرعة متأخرة. اكتب السبب', 'The dose is late. Write the reason')
       return tell(ok(`إعطاء ${m.name.ar}`, `${m.name.en} given`, { doses: swap(k.doses, d.id, { st: late ? 'late' : 'given', by: me, at: now, second: x.second, why: why || undefined }) }), 'green', 'سُجلت الجرعة باسمك ووقتها', 'Dose recorded with your name and the time')
+    }
+    case 'doseFix': {
+      // A recorded dose is never unticked. The first entry stays, and the correction sits beside it.
+      const bad = need('nurse'), d = k.doses.find((y) => y.id === x.id); if (bad || !d?.st) return bad ?? s
+      if (!x.why.trim()) return refuse('reason', 'اكتب سبب التصحيح', 'Write why it is being corrected')
+      const was = d.fixes?.at(-1)?.st ?? d.st
+      if (was === x.st) return refuse('dup', 'هذه هي الحالة المسجلة بالفعل', 'This is already what is recorded')
+      return tell(ok(`تصحيح جرعة مسجلة: ${ITEMS[d.med].name.ar}`, `Recorded dose corrected: ${ITEMS[d.med].name.en}`, { doses: swap(k.doses, d.id, { fixes: [...(d.fixes ?? []), { by: me, at: now, was, st: x.st, why: x.why.trim() }] }) }), 'green', 'أُضيف التصحيح، وبقي التسجيل الأول', 'Correction added. The first entry stays')
     }
     case 'taskNew': return need('both') ?? (x.name.trim() ? ok(`مهمة تمريض: ${x.name.trim()}`, `Nursing task: ${x.name.trim()}`, { tasks: [...k.tasks, { id: `tk${s.seq + 1}`, name: l(x.name.trim(), x.name.trim()), due: now + x.hours * HR }] }) : refuse('reason', 'اكتب المهمة', 'Write the task'))
     case 'taskDone': {

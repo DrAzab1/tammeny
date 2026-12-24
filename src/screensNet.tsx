@@ -1,3 +1,4 @@
+import { figureOf } from './dash'
 import { capNow } from './accounts'
 import { PassBox } from './screensAssure'
 import { BothSides, Cards, SharedServices } from './screensAgree'
@@ -56,7 +57,7 @@ function RowLine({ o, r, depth }: { o: Order; r: Row; depth: number }) {
     {kids.map((k) => <RowLine key={k.body} o={o} r={k} depth={depth + 1} />)}</>
 }
 export function Orders() {
-  const { s, d } = useApp(), o = s.orders.find((x) => x.id === s.net.sel) ?? s.orders[0], asked = s.net.sel?.startsWith('new:') ? s.net.sel.slice(4) : null, [open, setOpen] = useState(!!asked), [kind, setKind] = useState<'card' | 'info'>('card'), [f, setF] = useState<Form>(blank(asked ?? 'strips', 'ln1')), own = capNow(s)?.body ?? '', [from, setFrom] = useState(own && below(s, own, NOW).length ? own : node(asked ? 6 : 79)), [text, setText] = useState(''), can = below(s, from, NOW), [to, setTo] = useState<string[]>([])
+  const { s, d } = useApp(), o = s.orders.find((x) => x.id === s.net.sel) ?? s.orders[0], asked = s.net.sel?.startsWith('new:') ? s.net.sel.slice(4) : null, [open, setOpen] = useState(!!asked), [kind, setKind] = useState<'card' | 'info'>('card'), [f, setF] = useState<Form>(() => { const g = asked ? figureOf(asked) : null; return { ...blank(asked ?? 'strips', g && !asked!.startsWith('dash|perf') ? 'ln16' : 'ln1'), ...(g ? { problem: s.lang === 'en' ? g.name.en : g.name.ar } : {}) } }), own = capNow(s)?.body ?? '', [from, setFrom] = useState(own && below(s, own, NOW).length ? own : node(asked ? 6 : 79)), [text, setText] = useState(''), can = below(s, from, NOW), [to, setTo] = useState<string[]>(() => { const g = asked ? figureOf(asked)?.gov : null; return g && can.includes(`dr-${g}`) ? [`dr-${g}`] : [] })
   // A step can ask for a new decision while this page is already open.
   useEffect(() => { if (s.net.sel?.startsWith('new:')) setOpen(true) }, [s.net.sel])
   const senders = NODES.filter((x) => below(s, node(x.n), NOW).length), top = o.rows.filter((r) => r.up === o.from), n = (st: string[]) => o.rows.filter((r) => st.includes(r.st)).length

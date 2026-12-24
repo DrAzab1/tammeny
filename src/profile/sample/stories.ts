@@ -106,6 +106,21 @@ export const STORIES: Story[] = deep([
     ],
   },
   {
+    id: 'critical', title: l('قيمة حرجة في القسم', 'A critical value on the ward'), sub: l('من قياس التمريض إلى الاستشارة ثم الجرعة', 'From the nurse’s reading to the consultation and the dose'),
+    steps: [
+      { cap: l('سجّلت الممرضة ضغط الأستاذ محمود: 200/125. كل علاماته الأخرى طبيعية.', 'The nurse records Mr. Mahmoud’s blood pressure: 200/125. His other signs are normal.'), run: [{ t: 'sign', id: 'nurse@f:mal' }, { t: 'nav', to: 'hospital' }, { t: 'emr', pid: 'h2', tab: 'vit', view: 'file' }, { t: 'vitals', v: { sys: 200, dia: 125, hr: 84, rr: 16, ox: 98, temp: 37, pain: 1, awake: true, air: true } }] },
+      { cap: l('أكدت القيمة، فأُبلغ الطبيب المعالج في اللحظة نفسها.', 'She confirms the value, and the treating doctor is told at once.'), run: [{ t: 'critSure', id: '@' }] },
+      { cap: l('اطّلع الطبيب عليها، وسُجّل اسمه والوقت.', 'The doctor sees it. The name and time are recorded.'), run: [{ t: 'sign', id: 'doctor@f:mal' }, { t: 'nav', to: 'hospital' }, { t: 'emr', pid: 'h2', tab: 'sum', view: 'file' }, { t: 'critSeen', id: '@' }] },
+      { cap: l('طلب استشارة قلب، والسؤال مكتوب والرد مطلوب الآن.', 'The doctor asks cardiology a written question, and needs the answer now.'), run: [{ t: 'conNew', kind: 'other', dept: 'cardio', q: 'ضغط 200/125 بعد جراحة. ما العلاج المناسب؟', sum: 'اليوم الأول بعد استئصال المرارة، ولا تاريخ لضغط مرتفع', urg: 'now' }] },
+      { cap: l('أجاب استشاري القلب برأي موقّع وتوصيتين.', 'The cardiology consultant answers with a signed opinion and two recommendations.'), run: [{ t: 'sign', id: 'consult@f:mal/cardio' }, { t: 'nav', to: 'hospital' }, { t: 'emr', view: 'cons' }, { t: 'conTake', id: '@' }, { t: 'conAnswer', id: '@', op: 'ارتفاع ضغط بعد الجراحة دون علامات تأثر بالقلب', adv: ['بدء أملوديبين 5 مجم يوميًا', 'إعادة قياس الضغط كل ساعة'], keep: false }] },
+      { cap: l('كتب الطبيب الدواء. أمام الصيدلي الإكلينيكي الحساسية والكلى والأدوية الحالية.', 'The doctor prescribes. The clinical pharmacist sees allergies, kidney function and current medicines.'), run: [{ t: 'sign', id: 'doctor@f:mal' }, { t: 'conDid', id: '@', i: 0, ok: true, why: '' }, { t: 'nav', to: 'hospital' }, { t: 'hosp', dept: 'ward', pid: 'h2' }, { t: 'order', item: 'amlodipine', why: 'ضغط مرتفع' }, { t: 'sign', id: 'cpharm@f:mal' }, { t: 'nav', to: 'review' }] },
+      { cap: l('وافق الصيدلي الإكلينيكي، فأصبح التجهيز ممكنًا.', 'The clinical pharmacist approves, so it can be prepared.'), run: [{ t: 'rvOp', pid: 'h2', id: '@', op: 'ok', text: '' }] },
+      { cap: l('جهّزت الصيدلية الدواء وصرفته، فظهر للممرضة تذكير بالجرعة.', 'The pharmacy prepares and dispenses it, and the nurse gets a reminder.'), run: [{ t: 'sign', id: 'pharm@f:mal' }, { t: 'rxMake', pid: 'h2', id: '@' }, { t: 'rxGive', pid: 'h2', id: '@' }, { t: 'sign', id: 'nurse@f:mal' }, { t: 'nav', to: 'hospital' }, { t: 'emr', pid: 'h2', tab: 'meds', view: 'file' }] },
+      { cap: l('أعطت الجرعة، وظهرت العلامة باسمها والوقت.', 'She gives the dose. The check mark shows her name and the time.'), run: [{ t: 'dose', id: '@amlodipine', five: 5, how: 'give' }] },
+      END,
+    ],
+  },
+  {
     id: 'wedding', title: l('شهادة المقبلين على الزواج', 'Premarital certificate'), sub: l('الفحوصات السارية من الملف، والناقص بطلب واحد', 'Valid tests from the record, the rest in one request'),
     steps: [
       { cap: l('يحتاج كريم إلى الشهادة، وفي ملفه 5 فحوصات سارية.', 'Karim needs the certificate, and his record holds 5 valid tests.'), run: [{ t: 'me', pid: 'g1', tab: 'home' }, { t: 'nav', to: 'me' }] },
@@ -173,6 +188,17 @@ STORIES.push(
       { cap: l('سلّم مخزن الوحدة 100 شريط إلى الرائدة.', 'The unit’s store hands 100 strips to the visitor.'), run: [{ t: 'ordOp', id: '@', body: 'dr-dma', op: 'ack', as: 'dr-dma' }, { t: 'reorder', id: 'tun-strip351' }, { t: 'stripSend', id: 'tun-strip351' }, { t: 'nav', to: 'stock' }] },
       { cap: l('جاء موعد المراجعة. تحرك المؤشر، فاستمر القرار.', 'The review date comes. The indicator moved, so the decision continues.'), run: [{ t: 'ordDue', id: '@' }, { t: 'ordJudge', id: '@', as: 'n6', say: 'go', why: 'تحقق المستهدف' }, { t: 'net', tab: 'orders' }, { t: 'nav', to: 'between' }] },
       { cap: l('النتيجة منشورة للناس دون أسماء.', 'The result is published, with no names.'), run: [{ t: 'nav', to: 'published' }] },
+      END,
+    ],
+  },
+  {
+    id: 'machines', title: l('جهاز متوقف حتى قرار {leader}', 'From a stopped machine to a decision'), sub: l('من نسبة عالية إلى إصلاح متأخر ثم قرار', 'From a high share to a late repair, then a decision'),
+    steps: [
+      { cap: l('لوحة القيادة: ماكينات الغسيل الكلوي، ونسبة المتوقف منها في كل {governorate}.', 'The dashboard: dialysis machines, and the share stopped in each {governorate}.'), run: [{ t: 'sign', id: 'minister@top' }, { t: 'nav', to: 'dash' }, { t: 'dash', door: 'dev', item: 'dial', sort: 'share' }] },
+      { cap: l('داخل {governorate}، إدارة صغيرة نصف ماكيناتها متوقف. العدد وحده كان يخفيها.', 'Inside it, half the machines of one small district have stopped. Counts alone would hide it.'), run: [{ t: 'dash', gov: 'dma' }] },
+      { cap: l('في المستشفى 3 ماكينات تأخر إصلاحها عن موعده.', 'In the hospital, three machines are past their repair date.'), run: [{ t: 'dash', dist: 'a2', fac: 'dei' }] },
+      { cap: l('قرار {leader} له مستهدف: ألا يزيد المتوقف على 15%.', '{Leader} decides, with a target: no more than 15% stopped.'), run: [{ t: 'ordNew', from: 'n6', text: 'إصلاح ماكينات الغسيل الكلوي المتوقفة', to: ['dr-dma'], card: { problem: 'نصف ماكينات الغسيل الكلوي لا يعمل', ind: 'dash|dev||dial|dma|a2|dei', opts: [{ name: 'إصلاح وحدة المياه', cost: 60_000 }, { name: 'نقل المرضى إلى مستشفى آخر', cost: 90_000 }], pick: 0, why: 'العطل واحد في 3 ماكينات', post: 'dr-dma', line: 'ln16', target: 15, days: 30 } }, { t: 'nav', to: 'between' }] },
+      { cap: l('عادت الماكينات الثلاث إلى العمل، فتحقق المستهدف.', 'The three machines work again, and the target is reached.'), run: [{ t: 'devBack', id: 'ft-dei-dial-1' }, { t: 'devBack', id: 'ft-dei-dial-2' }, { t: 'devBack', id: 'ft-dei-dial-3' }, { t: 'sign', id: 'minister@top' }, { t: 'net', tab: 'orders' }, { t: 'nav', to: 'between' }] },
       END,
     ],
   },

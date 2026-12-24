@@ -6,6 +6,7 @@ import { facOf } from './places'
 import { chartOf } from './platform'
 import { l, type L } from './rules'
 import { ALT, SAME, stockOf } from './money'
+import { rvBlock, rvOf } from './review'
 import type { State } from './state'
 
 // A prescription is the doctor's medicine order itself, seen from the pharmacy and from the patient. Stock is illustrative.
@@ -48,8 +49,10 @@ export function rx(s: State, a: { t: string }, now: number): State | null {
       return did(s, now, who, said.ar, said.en, { rx: info({ same: true, short: undefined }), charts: { ...s.charts, [pid]: note(chartOf(s, pid), 'pharm', said, now) } })
     }
     default: {
-      const w = rxWarnings(s, r, now), hard = w.find((y) => y.hard), soft = w.find((y) => !y.hard)
+      const w = rxWarnings(s, r, now), hard = w.find((y) => y.hard), soft = w.find((y) => !y.hard), rev = rvBlock(s, pid, r.o, now)
       if (hard) return stopped({ control: hard.control, msg: hard.msg })
+      if (rev) return stopped(rev)
+      if (r.o.status === 'new' && rvOf(s, pid, r.o, now)) return stopped({ control: 'clinpharm', msg: l('جهّز الدواء أولًا', 'Prepare the medicine first') })
       if (soft && !r.o.why?.trim()) return stopped({ control: soft.control, msg: l(`${soft.msg.ar}. أعد الروشتة إلى الطبيب ليكتب السبب.`, `${soft.msg.en}. Send it back to the doctor for a written reason.`) })
       if (stockOf(s, r.pharm, r.info.same ? r.o.item + ALT : r.o.item, now) < 1) return tell({ ...s, stop: null, rx: info({ short: true }) }, 'yellow', `${n.ar} غير متوفر هنا. اختر البديل أو صيدلية أخرى.`, `${n.en} is out of stock here. Choose the alternative or another pharmacy.`)
       const one = r.o.status === 'new' ? orderStep(chartOf(s, pid), r.o.id, 'accept', 'pharm', s.person, '', now) : chartOf(s, pid)

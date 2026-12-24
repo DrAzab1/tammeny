@@ -31,7 +31,7 @@ const does = (...ts: string[]): Step['by'] => (a) => ts.includes(a.t)
 const hosp = (dept: string, pid: string, tab: 'sum' | 'ask'): Action => ({ t: 'hosp', dept, pid, tab }), at = (dept: string): Action => ({ t: 'hosp', dept, tab: 'ask' }), hub = (role: State['role'], tab: State['tab'] = 'mine', sel: string | null = null): Action => ({ t: 'hub', role, tab, sel })
 const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee file', 'hr', { t: 'hr', me, view: 'me' })]
 const letters = go('letters', 'البريد', 'Mail', 'letters')
-const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
+const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), review = go('done', 'تنتظر المراجعة', 'To review', 'review'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and devices', 'stock'), money = go('money', 'أين ذهب المال؟', 'Where did the money go?', 'money')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
@@ -55,7 +55,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('hospital', 'مرضى القسم', 'Ward patients', 'hospital', hosp('obgyn', 'p3', 'sum'))], patients: [samples, refer], requests: [letters], file: mine('W-02') } },
     { id: 'pharm', i: 'pharm', name: l('صيدلي', 'Pharmacist'), stories: ['rescue'],
       start: [step('افتح الروشتات المنتظرة', 'Open waiting prescriptions', 'rx'), step('اصرف روشتة', 'Dispense a prescription', 'rx', [], { by: does('rxGive') }), step('راجع دواءً ناقصًا', 'Review a missing medicine', 'unit')],
-      menu: { today: [go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm')), stock], requests: [letters], file: mine('W-05') } },
+      menu: { today: [review, go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm')), stock], requests: [letters], file: mine('W-05') } },
     { id: 'lab', i: 'lab', name: l('معمل', 'Laboratory'), stories: ['chest'],
       start: [step('استلم عينة', 'Receive a sample', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'received' }), step('سجّل النتيجة', 'Record the result', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'result' }), step('راجع عينة بها خطوة ناقصة', 'Review a sample with a missing step', 'samples', [], { see: 'S-0997' })],
       menu: { today: [samples], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('lab'))], requests: [letters], file: mine('W-11') } },
@@ -132,6 +132,8 @@ const START: Record<string, [Step, Step, Step]> = {
   dentist: [step('افتح مرضى عيادة الأسنان', 'Open the dental patients', 'hospital', [hosp('dental', 'h6', 'sum')]), step('سجّل الكشف وخطة العلاج', 'Record the examination and plan', 'hospital', file('dental', 'h6', 'notes'), { by: does('noteNew') }), step('اطلب إجراء أسنان', 'Order a dental procedure', 'hospital', [hosp('dental', 'h6', 'ask')], { by: does('order') })],
   ward: [step('راجع مرضى القسم', 'Review the ward patients', 'hospital', [hosp('obgyn', 'p3', 'sum')]), step('راجع خطة العلاج واكتب ملاحظتك', 'Review the plan and add your note', 'hospital', file('obgyn', 'p3', 'notes'), { by: does('noteNew', 'noteAdd') }), step('راجع نتائج التحاليل', 'Review the test results', 'hospital', file('obgyn', 'p3', 'labs'))],
   consult: [step('افتح ملف مريض', 'Open a patient’s record', 'hospital', [hosp('ward', 'h2', 'sum')]), step('راجع تقرير العملية', 'Review the operation report', 'hospital', file('ward', 'h2', 'ops')), step('اكتب قرارك العلاجي', 'Write your treatment decision', 'hospital', file('ward', 'h2', 'notes'), { by: does('noteNew', 'noteAdd') })],
+  cpharm: [step('افتح ما ينتظر المراجعة', 'Open what waits for review', 'review'), step('راجع روشتة', 'Review a prescription', 'review', [], { by: does('rvOp') }), readMail],
+  hpharm: [step('تابع المراجعات المتأخرة', 'Follow late reviews', 'review'), step('حدّد ما يُراجع خارج الأقسام', 'Set what is reviewed outside the wards', 'review', [], { by: does('rvSet') }), readMail],
   resident: [step('افتح مرضى القسم', 'Open the ward patients', 'hospital', [hosp('ward', 'h2', 'sum')]), step('سجّل ملاحظة المتابعة', 'Write a progress note', 'hospital', file('ward', 'h2', 'notes'), { by: does('noteNew', 'noteAdd') }), step('راجع العلامات الحيوية', 'Review the vital signs', 'hospital', file('ward', 'h2', 'vit'))],
   'doctor@f:mal/er': [step('افتح لوحة الطوارئ', 'Open the emergency board', 'hospital', [hosp('er', 'u0', 'sum'), { t: 'emr', view: 'er' }]), step('افتح الحالة الأشد خطورة', 'Open the most urgent case', 'hospital', file('er', 'u0', 'sum')), step('اطلب تحليلًا أو أشعة', 'Order a test or a scan', 'hospital', [hosp('er', 'u0', 'ask')], { by: does('order') })],
   unurse: [step('افتح مرضى اليوم', 'Open today’s patients', 'hospital', [hosp('unit', 'h5', 'sum')]), step('أعطِ التطعيم المستحق', 'Give the vaccine due', 'hospital', file('unit', 'h5', 'prog'), { by: does('vaccGive') }), step('سجّل القياسات', 'Record the readings', 'hospital', file('unit', 'p2', 'vit'), { by: does('vitals') })],
@@ -158,14 +160,14 @@ export function menuOf(s: State): Entry[] {
   return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
-const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'money'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
+const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], cpharm: ['critical'], hpharm: ['critical'], nurse: ['critical', 'chest'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'machines'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
 export const examplesOf = (s: State): string[] => { const c = capNow(s); return (c && !c.pid && (EXAMPLE[c.id] ?? EXAMPLE[parse(c.id).post.id])) || (jobOf(s.job)?.stories ?? []) }
 deep(JOB_GROUPS)
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['state', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

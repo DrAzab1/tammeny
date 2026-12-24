@@ -1,5 +1,6 @@
 import { areaSum, control, LOW_STRIPS, pct, tooFew, unvisited, type AreaRec } from './areas'
 import type { Stop } from './controls'
+import { figureOf } from './dash'
 import { count } from './count'
 import { holder, isLateTx } from './flow'
 import { DAY, did, halt, no, swap } from './kit'
@@ -62,7 +63,7 @@ const FIXED: Measure[] = [
   { id: 'out', name: l('أصناف نفدت في المنشآت', 'Items run out in facilities'), lower: true, now: (s) => rolls(s, 'stock', 'out') },
 ]
 export const measures = (s: State): Measure[] => [...FIXED, ...s.acts.filter((a) => a.st === 'approved').map((a): Measure => ({ id: a.id, name: a.ind.name, lower: a.ind.target < a.ind.base, now: (x) => x.acts.find((y) => y.id === a.id)?.ind.at ?? 0 }))]
-export const measureOf = (s: State, id: string) => measures(s).find((x) => x.id === id)
+export const measureOf = (s: State, id: string) => measures(s).find((x) => x.id === id) ?? figureOf(id) ?? undefined
 export const value = (m: Measure, n: number) => `${n.toLocaleString('en')}${m.pct ? '%' : ''}`
 
 // ---- The state of a decision ----

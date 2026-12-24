@@ -17,6 +17,7 @@ export const NOUNS = {
   request: noun('معاملة واحدة | معاملتان | معاملتين | معاملات | معاملة | معاملة | request | requests'),
   service: noun('خدمة واحدة | خدمتان | خدمتين | خدمات | خدمة | خدمة | service | services'),
   day: noun('يوم واحد | يومان | يومين | أيام | يومًا | يوم | day | days'),
+  dose: noun('جرعة واحدة | جرعتان | جرعتين | جرعات | جرعة | جرعة | dose | doses'),
   minute: noun('دقيقة واحدة | دقيقتان | دقيقتين | دقائق | دقيقة | دقيقة | minute | minutes'),
   step: noun('خطوة واحدة | خطوتان | خطوتين | خطوات | خطوة | خطوة | step | steps'),
   file: noun('ملف واحد | ملفان | ملفين | ملفات | ملفًا | ملف | file | files'),

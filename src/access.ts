@@ -16,6 +16,8 @@ import type { Action, Screen, State } from './state'
 import { HOSTS } from './profile/main/hosts'
 import { UN } from './profile/main/units'
 
+import { conActor } from './consult'
+import { isReviewer } from './review'
 // The one table of permissions: post + unit + capacity. The reducer reads it before every action,
 // so hiding a button is never what protects the data.
 export type Who = 'all' | Kind[]
@@ -25,10 +27,10 @@ const STAFF: Kind[] = [...CARE, 'visitor', 'stock', ...LEAD, ...DESKS], PLAN: Ki
 /** Who opens each screen. A screen that is not listed is open to everyone. No manager opens a screen with named patients. */
 export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
-  hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
+  hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
   openings: ['office', ...LEAD],
-  money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
+  money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], dash: [...LEAD, 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
 export const ACTS: Record<Action['t'], Who> = {
@@ -43,8 +45,8 @@ export const ACTS: Record<Action['t'], Who> = {
   docContact: ['doctor'], docDose: ['doctor'], docRefer: ['doctor'], docAmbulance: ['doctor'], docClose: ['doctor'], openFile: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'],
   order: ['doctor'], orderOp: CARE, leaveHosp: ['doctor'], arriveHosp: ['doctor', 'nurse', 'desk'], glass: ['doctor', 'nurse'], allergy: ['doctor', 'nurse'], stopMed: ['doctor'], oldPaper: ['doctor', 'desk'], unknown: ['doctor', 'nurse', 'desk'], merge: ['desk'],
   refBook: ['doctor'], refArrive: ['doctor', 'nurse', 'desk', 'visitor'], refPass: ['doctor', 'nurse', 'desk', 'visitor'], refAgain: ['doctor', 'nurse', 'desk', 'visitor'], smTake: ['nurse', 'doctor', 'lab', 'visitor'], smStep: ['lab', 'nurse', 'visitor'], smAgain: ['nurse', 'doctor', 'lab', 'visitor'],
-  rxGive: ['pharm'], rxAlt: ['pharm'], rxTo: ['patient', 'pharm', 'doctor'], rxHome: ['patient', 'pharm', 'doctor'], pack: ['pharm', 'stock'], short: ['pharm', 'stock'], alternative: ['pharm'], reorder: ['pharm', 'stock', 'visitor'],
-  emr: CARE, vitals: ['doctor', 'nurse'], noteNew: ['doctor', 'nurse'], noteAdd: ['doctor', 'nurse'], condAdd: ['doctor'], condEnd: ['doctor'], orderSet: ['doctor'], diet: ['doctor'], triage: ['doctor', 'nurse'], dose: ['nurse'], taskNew: ['doctor', 'nurse'], taskDone: ['nurse'], risk: ['nurse'], fluid: ['nurse'], careNew: ['nurse'], careEnd: ['nurse'], handover: ['nurse'],
+  rxGive: ['pharm'], rxMake: ['pharm'], rvOp: ['pharm'], rvSet: ['pharm'], rvAnswer: ['doctor'], rvUrgent: ['doctor'], conNew: ['doctor'], conTake: ['doctor'], conAnswer: ['doctor'], conDid: ['doctor'], dash: [...LEAD, 'auditor'], devAsk: ['exec', 'stock'], devBack: ['exec', 'stock'], alertOpen: 'all', sound: 'all', tick: 'all', rxAlt: ['pharm'], rxTo: ['patient', 'pharm', 'doctor'], rxHome: ['patient', 'pharm', 'doctor'], pack: ['pharm', 'stock'], short: ['pharm', 'stock'], alternative: ['pharm'], reorder: ['pharm', 'stock', 'visitor'],
+  emr: CARE, vitals: ['doctor', 'nurse'], critSure: ['doctor', 'nurse'], critSeen: ['doctor'], doseFix: ['nurse'], noteNew: ['doctor', 'nurse'], noteAdd: ['doctor', 'nurse'], condAdd: ['doctor'], condEnd: ['doctor'], orderSet: ['doctor'], diet: ['doctor'], triage: ['doctor', 'nurse'], dose: ['nurse'], taskNew: ['doctor', 'nurse'], taskDone: ['nurse'], risk: ['nurse'], fluid: ['nurse'], careNew: ['nurse'], careEnd: ['nurse'], handover: ['nurse'],
   preop: ['doctor', 'nurse'], opNote: ['doctor'], wake: ['nurse'], bedMove: ['doctor', 'nurse', 'desk'], bedReady: ['nurse', 'desk'], bedOut: ['doctor', 'nurse'], lineNext: CARE, vaccGive: ['doctor', 'nurse'], weigh: ['doctor', 'nurse'], upDone: ['doctor', 'nurse'], endRule: ['office', ...LEAD],
   // Insurance
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
@@ -99,6 +101,8 @@ export function may(s: State, c: Cap, a: Action): boolean {
   switch (x.t) {
     case 'rec': return !!r?.map && r.order
     case 'wfApprove': return !!r?.sign
+    case 'rvOp': return isReviewer(c.id)
+    case 'devAsk': case 'devBack': { const f = s.faults.find((y) => y.id === x.id); return !f || c.place === `f:${f.place}` }
     case 'hub': return !x.role || c.roles.includes(x.role as Role)
     case 'seat': return (!x.org || x.org === c.org) && (!x.rank || x.rank === c.rank || c.rank === 'manager')
     case 'hosp': return (!x.dept || x.dept === c.dept) && (!x.person || c.id === colleague(c.id, x.person as number))
@@ -140,6 +144,11 @@ function named(s: State, a: Action): string | null {
     case 'me': return `pt:${x.pid as string}`
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'physioSave': case 'familyStart': return x.pid ? `pt:${x.pid as string}` : null
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
+    case 'rvOp': return 'cpharm@f:mal'
+    case 'rvSet': return 'hpharm@f:mal'
+    case 'devAsk': case 'devBack': { const f = s.faults.find((y) => y.id === x.id); return f ? leadOf(`f:${f.place}`) : null }
+    case 'rvAnswer': case 'rvUrgent': case 'conNew': case 'critSeen': return workerIn(s.charts[s.hospPid]?.at ?? s.dept)
+    case 'conTake': case 'conAnswer': case 'conDid': return conActor(s, x)
     case 'endRule': return s.ends.find((e) => e.id === x.id)?.to ?? null
     case 'letterOp': { const m = letterOf(s, x.id); return m ? writerFor(['draft', 'approval', 'returned', 'replied', 'asked'].includes(m.status) ? m.from : heldBy(m).party, 'manager') : null }
     case 'circOp': { const m = s.circs.find((y) => y.id === x.id); return m ? (['ok', 'back'].includes(x.op as string) ? m.to : x.op === 'end' ? m.from : (m.open[0] ?? m.undone[0])) ?? null : null }
@@ -163,11 +172,12 @@ export function userFor(s: State, a: Action): string | null {
   const first = named(s, a)
   return [first, ...DEMO_ALL].find((id) => id && may(s, capOf(s, id), a)) ?? null
 }
-export const opens = (c: Cap | null, to: Screen) => !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
+export const opens = (c: Cap | null, to: Screen) => to === 'review' ? !!c && isReviewer(c.id) : !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
 
 /** Before every action. A story changes to the right user by itself. Anyone else is stopped, and told who can do it. */
 export function gate(s: State, a: Action, now: number): { s: State; end: boolean } {
+  if (a.t === 'tick') return { s, end: true } // time passed, and nobody did anything
   const open = { s: s.pass ? { ...s, pass: null } : s, end: false }, c = capNow(s)
   if (s.story) {
     const free = a.t === 'nav' ? opens(c, a.to) : a.t === 'openFile' ? !!c && may(s, c, a) : ACTS[a.t] === 'all' && !named(s, a) ? true : !!c && may(s, c, a)

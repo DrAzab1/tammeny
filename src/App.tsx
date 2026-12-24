@@ -11,6 +11,7 @@ import { Home, Services, Stories } from './screensHome'
 import { Acting, hasPeople, hasSim, TxSim, VISIT } from './picks'
 import { inRole } from './profile/main/roles'
 import { Icon } from './Icon'
+import { AlertBar, AlertCount, chime } from './AlertBar'
 import { clearFiles } from './files'
 import { type Action, type Lang, type Screen, type Sim, type State } from './state'
 import { adopt, isSave, load, save } from './storage'
@@ -27,9 +28,9 @@ import { VILLAGE } from './profile/main/places'
 const TITLE: Partial<Record<Screen, L>> = {
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
   family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(U.audit), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
-  openings: l('الفتح الطارئ للملفات', 'Emergency openings'), hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
+  dash: l('لوحة القيادة', 'Leadership dashboard'), openings: l('الفتح الطارئ للملفات', 'Emergency openings'), hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
 }
-Object.assign(TITLE, { brief: l('الموجز التنفيذي', 'Executive brief'), published: l('ما ننشره للناس', 'What we publish'), rollout: l('خطة التطبيق', 'Implementation plan'), cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: dep(U.staff), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), services: l('كل الخدمات', 'All services'), stories: l('القصص', 'Stories'), tree: l('هيكل {ministry}', '{ministry.a} structure'), 'svc-claims': l('مطالبات التأمين', 'Insurance claims'), legal: l('الأساس القانوني', 'Legal basis'), 'svc-supply': l('الإمداد والتموين', 'Supply chain'), stock: l('رصيد المخازن والأجهزة', 'Stock and devices'), money: l('أين ذهب المال؟', 'Where did the money go?') } satisfies Partial<Record<Screen, L>>)
+Object.assign(TITLE, { brief: l('الموجز التنفيذي', 'Executive brief'), published: l('ما ننشره للناس', 'What we publish'), rollout: l('خطة التطبيق', 'Implementation plan'), cover: l('التغطية والمطالبات', 'Cover and claims'), rx: l('الروشتات', 'Prescriptions'), review: l('مراجعة الروشتات', 'Prescription review'), refer: l('الإحالات', 'Referrals'), samples: l('العينات', 'Samples'), hr: dep(U.staff), between: l('الجهات والعلاقات', 'Bodies and relations'), plan: l('الخطة والتمويل', 'Plan and funding'), built: l('كيف بُنيت المنصة', 'How the platform is built'), services: l('كل الخدمات', 'All services'), stories: l('القصص', 'Stories'), tree: l('هيكل {ministry}', '{ministry.a} structure'), 'svc-claims': l('مطالبات التأمين', 'Insurance claims'), legal: l('الأساس القانوني', 'Legal basis'), 'svc-supply': l('الإمداد والتموين', 'Supply chain'), stock: l('رصيد المخازن والأجهزة', 'Stock and devices'), money: l('أين ذهب المال؟', 'Where did the money go?') } satisfies Partial<Record<Screen, L>>)
 /** Pages arrive when they are first opened, so the first screen stays light. The rest follow quietly, for offline use. */
 const PARTS = {
   Physio: () => import('./Physio'),
@@ -37,6 +38,8 @@ const PARTS = {
   Brief: () => import('./screensBrief'),
   Care: () => import('./screensCare'),
   Care2: () => import('./screensCare2'),
+  Dash: () => import('./screensDash'),
+  Clinical: () => import('./screensClinical'),
   Emr: () => import('./screensEmr'),
   Extra: () => import('./screensExtra'),
   File: () => import('./screensFile'),
@@ -80,6 +83,8 @@ const VisitsPage = part(PARTS.Care, (m) => m.Visits)
 const CoverScreenPage = part(PARTS.Care2, (m) => m.CoverScreen)
 const ReferScreenPage = part(PARTS.Care2, (m) => m.ReferScreen)
 const RxScreenPage = part(PARTS.Care2, (m) => m.RxScreen)
+const DashPage = part(PARTS.Dash, (m) => m.Dashboard)
+const ReviewPage = part(PARTS.Clinical, (m) => m.ReviewScreen)
 const SamplesScreenPage = part(PARTS.Care2, (m) => m.SamplesScreen)
 const EmrPage = part(PARTS.Emr, (m) => m.Emr)
 const OpeningsPage = part(PARTS.Emr, (m) => m.Openings)
@@ -118,10 +123,10 @@ const ConnectPage = part(PARTS.Tour, (m) => m.Connect)
 const OverviewPage = part(PARTS.Tour, (m) => m.Overview)
 const TourismPage = part(PARTS.Tour, (m) => m.Tourism)
 export const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, brief: BriefPage, published: PublishedPage, rollout: RolloutPage, roles: Roles, login: LoginPage, visits: VisitsPage, verify: VerifyPage, reading: MeasurePage, doctor: DoctorPage, family: FamilyPage, sms: SmsPage, unit: UnitPage, claims: ClaimsPage, ministry: MinistryPage, finale: FinalePage, letters: LettersPage, audit: AuditPage, questions: QuestionsPage, physio: PhysioPage, file: PatientFilePage, log: FullLogPage, hospital: EmrPage, openings: OpeningsPage, me: MePage, hub: HubPage, controls: ControlsPage, about: AboutPage, staff: StaffPage, views: ViewsPage, overview: OverviewPage, connect: ConnectPage, tourism: TourismPage, flows: FlowsPage, healthmap: HealthMapPage, kpis: KpisPage, checkdoc: CheckDocPage, before: BeforeAfterPage, pilot: PilotPage, master: MasterPage, security: SecurityPage, cover: CoverScreenPage, rx: RxScreenPage, refer: ReferScreenPage, samples: SamplesScreenPage, hr: HrPage, between: BetweenPage, plan: PlanPage, built: Built, services: Services, stories: Stories, tree: TreePage, legal: Legal,
+  home: () => null, brief: BriefPage, dash: DashPage, published: PublishedPage, rollout: RolloutPage, roles: Roles, login: LoginPage, visits: VisitsPage, verify: VerifyPage, reading: MeasurePage, doctor: DoctorPage, family: FamilyPage, sms: SmsPage, unit: UnitPage, claims: ClaimsPage, ministry: MinistryPage, finale: FinalePage, letters: LettersPage, audit: AuditPage, questions: QuestionsPage, physio: PhysioPage, file: PatientFilePage, log: FullLogPage, hospital: EmrPage, openings: OpeningsPage, me: MePage, hub: HubPage, controls: ControlsPage, about: AboutPage, staff: StaffPage, views: ViewsPage, overview: OverviewPage, connect: ConnectPage, tourism: TourismPage, flows: FlowsPage, healthmap: HealthMapPage, kpis: KpisPage, checkdoc: CheckDocPage, before: BeforeAfterPage, pilot: PilotPage, master: MasterPage, security: SecurityPage, cover: CoverScreenPage, rx: RxScreenPage, review: ReviewPage, refer: ReferScreenPage, samples: SamplesScreenPage, hr: HrPage, between: BetweenPage, plan: PlanPage, built: Built, services: Services, stories: Stories, tree: TreePage, legal: Legal,
   'svc-rx': RxScreenPage, 'svc-claims': ServicePage, 'svc-supply': StockScreenPage, stock: StockScreenPage, money: MoneyScreenPage, 'svc-hospital': EmrPage, 'svc-map': HealthMapPage,
 }
-const OFFICIAL: Screen[] = ['brief', 'published', 'rollout', 'ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'openings', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'refer', 'samples', 'hr', 'between', 'plan', 'built', 'tree', 'legal', 'stock', 'money']
+const OFFICIAL: Screen[] = ['brief', 'dash', 'published', 'rollout', 'ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'openings', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'review', 'refer', 'samples', 'hr', 'between', 'plan', 'built', 'tree', 'legal', 'stock', 'money']
 
 /** Name and post, once when the post is already in the name. */
 const post = (w: { name: L; title: L }, k: 'ar' | 'en') => (w.name[k].includes(w.title[k]) ? w.name[k] : `${w.name[k]} · ${w.title[k]}`)
@@ -131,6 +136,7 @@ function Settings({ close }: { close: () => void }) {
   return <Sheet title={l('القائمة', 'Menu')} close={close}>
     <div className="stack"><b><T ar="اللغة" en="Language" /></b><div className="row" role="group" aria-label="Language">{([['ar', 'العربية'], ['en', 'English'], ['both', 'العربية + English']] as [Lang, string][]).map(([k, n]) => <Btn key={k} kind="sm" x={l(n, n)} pressed={s.lang === k} go={() => d({ t: 'lang', lang: k })} />)}</div></div>
     <div className="stack"><b><T ar="حجم الخط" en="Text size" /></b><div className="row"><Btn kind="sm" ar="عادي" en="Normal" pressed={!s.big} go={() => d({ t: 'big', on: false })} /><Btn kind="sm" ar="كبير" en="Large" pressed={!!s.big} go={() => d({ t: 'big', on: true })} /></div></div>
+    <div className="stack"><b><T ar="صوت التنبيه" en="Alert sound" /></b><div className="row"><Btn kind="sm" ar="مغلق" en="Off" pressed={!s.sound} go={() => d({ t: 'sound', on: false })} /><Btn kind="sm" ar="مفتوح" en="On" pressed={s.sound} go={() => { d({ t: 'sound', on: true }); chime() }} /></div></div>
     <div className="stack"><b><T ar="بيانات التجربة" en="Demo data" /></b><div><Btn kind="sm red" ar="امسحها وابدأ من جديد" en="Clear it and start over" go={() => { void clearFiles(); d({ t: 'reset' }); close() }} /></div></div>
   </Sheet>
 }
@@ -253,6 +259,7 @@ export default function App() {
       {!story && (up || sos || sim) ? <div className="bar-2">{up ? <p className="crumb"><button type="button" onClick={() => d({ t: 'nav', to: up[1] })}><T x={up[0]} /></button><span aria-hidden="true">›</span><span><T x={title} /></span></p> : null}<span className="grow" />
         {sim ? <button type="button" className="btn sm with" aria-expanded={panel === 'sim'} onClick={() => setPanel('sim')}><Icon n="sim" size={18} /><T ar="المحاكاة" en="Simulation" /></button> : null}
         {sos ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}><Icon n="sos" size={20} /><T ar="طوارئ" en="Emergency" /></button> : null}</div> : null}
+      {s.screen === 'home' ? null : <AlertBar />}
     </header>
     {PROFILE !== 'main' ? <div className="proto"><T ar="بلد توضيحي مؤلف" en="Invented sample country" /> <button type="button" className="back-main" onClick={() => openProfile('main')}><T ar="العودة إلى الملف الأساسي" en="Back to the main profile" /></button></div> : null}
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
@@ -264,7 +271,7 @@ export default function App() {
       <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
     {story ? null : <nav className={`tabs ${dark ? 'dark' : ''}`} aria-label={en ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon n="home" /><T ar="الرئيسية" en="Home" /></button>
-      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><Icon n="role" /><T x={desk} /></button>
+      <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><span className="tab-i"><Icon n="role" /><AlertCount /></span><T x={desk} /></button>
       <button type="button" aria-current={s.screen === 'services' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'services' })}><Icon n="services" /><T ar="كل الخدمات" en="All services" /></button>
     </nav>}
     {panel === 'privacy' ? <Privacy close={() => setPanel(null)} /> : panel === 'menu' ? <Settings close={() => setPanel(null)} /> : panel === 'sim' ? <Presenter close={() => setPanel(null)} /> : null}

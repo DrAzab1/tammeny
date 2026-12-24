@@ -45,6 +45,8 @@ export const POSTS: Post[] = [
   P('matron', 'hosp', 'exec', 'nursing', 'nurse', l('مدير التمريض', 'Director of nursing'), l('أطقم التمريض ونوباتها', 'Nursing teams and shifts'), l('يوزع النوبات ويراجع الجودة', 'Assigns shifts and reviews quality'), 'manager', {}),
   P('charge', 'hosp', 'exec', 'nursing', 'nurse', l('مشرف تمريض', 'Nursing supervisor'), care, l('يراجع العلامات الحيوية والجرعات', 'Reviews vital signs and doses'), 'nurse', { dept: 'ward', care: 'nurse' }),
   P('nurse', 'hosp', 'staff', 'nursing', 'nurse', l('ممرض', 'Nurse'), care, l('يسجل العلامات الحيوية ويعطي الجرعات', 'Records vital signs and gives doses'), 'nurse', { dept: 'ward', care: 'nurse' }),
+  P('hpharm', 'hosp', 'exec', 'pharmacy', 'pharm', l('مدير الصيدلية', 'Head pharmacist'), own, l('يتابع المراجعات المتأخرة ونطاقها', 'Follows late reviews and their scope'), 'pharm', { limit: 10_000, dept: 'pharm', care: 'dispense' }),
+  P('cpharm', 'hosp', 'staff', 'pharmacy', 'pharm', l('صيدلي إكلينيكي', 'Clinical pharmacist'), own, l('يراجع الروشتة قبل تجهيزها', 'Reviews prescriptions before preparation'), 'pharm', { dept: 'pharm', care: 'dispense' }),
   P('pharm', 'hosp', 'staff', 'pharmacy', 'pharm', l('صيدلي', 'Pharmacist'), own, l('يراجع الروشتة ويصرفها', 'Reviews and dispenses prescriptions'), 'pharm', { dept: 'pharm', care: 'dispense' }),
   P('chemist', 'hosp', 'staff', 'support', 'lab', l('فني معمل', 'Laboratory technician'), own, l('يستلم العينة ويسجل النتيجة', 'Receives samples and records results'), 'lab', { dept: 'lab', care: 'result' }),
   P('radtech', 'hosp', 'staff', 'support', 'rad', l('فني أشعة', 'Radiology technician'), own, l('ينفذ الفحص ويسجل النتيجة', 'Performs scans and records results'), 'rad', { dept: 'rad', care: 'result' }),
