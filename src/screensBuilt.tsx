@@ -26,7 +26,7 @@ export function Suggest() {
 function Idea({ id }: { id: string }) {
   const { s, d } = useApp(), x = s.ideas.find((y) => y.id === id)!, [text, setText] = useState('')
   return <div className="tree-row"><div className="row between"><b>{x.text}</b><Pill tone={x.reply ? 'green' : 'yellow'} x={x.reply ? l('تم الرد', 'Answered') : l(`الرد قبل ${day(x.due)}`, `Answer by ${day(x.due)}`)} /></div><span className="small muted"><T x={nodeOf(x.to).name} />{x.on.en === nodeOf(x.to).name.en ? null : <> · <T x={x.on} /></>} · <N>{day(x.ts)}</N></span>
-    {x.reply ? <p className="small">↳ {x.reply}</p> : <div className="row"><input className="grow" aria-label="reply" placeholder={s.lang === 'en' ? 'Answer' : 'الرد'} value={text} onChange={(e) => setText(e.target.value)} /><Btn kind="sm" ar="رد" en="Answer" go={() => d({ t: 'ideaReply', id, text })} /></div>}</div>
+    {x.reply ? <p className="small">↳ {x.reply}</p> : <div className="row"><input className="grow" aria-label={s.lang === 'en' ? 'Reply' : 'الرد'} placeholder={s.lang === 'en' ? 'Answer' : 'الرد'} value={text} onChange={(e) => setText(e.target.value)} /><Btn kind="sm" ar="رد" en="Answer" go={() => d({ t: 'ideaReply', id, text })} /></div>}</div>
 }
 /** The department's inbox of suggestions. */
 export function Ideas() {

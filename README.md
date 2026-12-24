@@ -16,7 +16,7 @@ Live: https://drazab1.github.io/tammeny/
 | Requests, routes and limits | `src/flow.ts`, `src/catalog.ts` |
 | Approved Ministry structure (2024) | `src/org.ts` |
 | Workforce need and placement | `src/workforce.ts`, `src/rights.ts` |
-| Internal controls and the tests that try to break them | `src/controls.ts`, `src/probes.ts` |
+| Internal controls and the tests that try to break them | `src/controls.ts`, `src/profile/sample/probes.ts` |
 | Each department edits its workflow; Internal Audit reviews; the head approves | `src/flow.ts` (`flowProblems`), `src/platform.ts`, `src/screensFlows.tsx` |
 | Indicators calculated from service time stamps | `src/kpi.ts`, `src/screensKpi.tsx` |
 | Health map: four layers | `src/screensMap.tsx` |
@@ -28,7 +28,7 @@ Live: https://drazab1.github.io/tammeny/
 | Cover, pre-authorization and claims | `src/cover.ts`, `src/dx.ts` |
 | Prescriptions, referrals and samples | `src/rx.ts`, `src/care2.ts`, `src/screensCare2.tsx` |
 | Human resources | `src/hr.ts`, `src/screensHr.tsx` |
-| Roles, and who the patient's service is for | `src/roles.ts`, `src/family.ts`, `src/screensMe.tsx` |
+| Roles, and who the patient's service is for | `src/profile/main/roles.ts`, `src/family.ts`, `src/screensMe.tsx` |
 | Bodies, relations, directives, reports and reviews | `src/relations.ts`, `src/screensNet.tsx` |
 | Plan, budget lines, funding gap and agreements | `src/plan.ts`, `src/screensPlan.tsx` |
 | Results counted from the records | `src/results.ts`, `src/ResultsCard.tsx` |
@@ -41,6 +41,6 @@ Live: https://drazab1.github.io/tammeny/
 - `npm run build:onefile`: one HTML file in `dist-onefile` that opens without internet
 - `.github/workflows/build.yml`: publishes the link and builds the Android APK
 
-Names, alert limits and the demo login are in `src/config.ts`. Alert limits are provisional and need a clinician's approval.
+Local names, alert limits and posts are in `src/profile/main/`; the demo login is in `src/config.ts`. Alert limits are provisional and need a clinician's approval.
 The camera models (`face_landmarker.task`, `pose_landmarker_lite.task`) are in `public/mp/`; without them, or without a camera, the app falls back to simulation.
 The published link also works offline after the first visit (`public/sw.js`).

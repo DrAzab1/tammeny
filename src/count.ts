@@ -8,7 +8,7 @@ const noun = (row: string): Noun => { const [one, two, obl, few, many, all, a, b
 export const NOUNS = {
   row: noun('سطر واحد | سطران | سطرين | أسطر | سطرًا | سطر | row | rows'),
   reading: noun('قراءة واحدة | قراءتان | قراءتين | قراءات | قراءة | قراءة | reading | readings'),
-  rep: noun('عدّة واحدة | عدّتان | عدّتين | عدّات | عدّة | عدّة | rep | reps'),
+  rep: noun('تكرار واحد | تكراران | تكرارين | تكرارات | تكرارًا | تكرار | rep | reps'),
   blink: noun('رمشة واحدة | رمشتان | رمشتين | رمشات | رمشة | رمشة | blink | blinks'),
   reminder: noun('تذكير واحد | تذكيران | تذكيرين | تذكيرات | تذكيرًا | تذكير | reminder | reminders'),
   right: noun('حق واحد | حقّان | حقّين | حقوق | حقًا | حق | entitlement | entitlements'),

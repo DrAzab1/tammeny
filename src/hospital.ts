@@ -90,11 +90,30 @@ export function access(c: Chart, dept: string): 'full' | 'limited' | 'none' {
   return c.glass.includes(dept) || c.at === dept || sent ? 'full' : 'none'
 }
 
+/** The family a medicine belongs to, so an allergy to one member stops the others. PROVISIONAL: a pharmacist must approve it. */
+export const CLASSES: Record<string, string[]> = { amox: ['penicillin'], aspirin: ['nsaid'], ibuprofen: ['nsaid'] }
+export const COVERAGE = (): L => l(`فحوص النموذج: ${ruleCount()} قاعدة فقط. غياب التنبيه لا يعني الأمان.`, `Demo checks: ${ruleCount()} rules only. No warning does not mean safe.`)
+const FAMILIES: [string, RegExp][] = [['penicillin', /بنسل|اموكس|penic|amox/], ['nsaid', /اسبرين|aspirin|بروفين|profen|nsaid/], ['contrast', /صبغ|contrast/]]
+const bare = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+/** What the system can check an allergy against, or null when only a person can. */
+export function allergenOf(a: Pick<Allergy, 'id' | 'type' | 'name'>): string | null {
+  if (a.type === 'contrast') return 'contrast'
+  const n = bare(`${a.id} ${a.name.ar} ${a.name.en}`)
+  return FAMILIES.find(([, re]) => re.test(n))?.[0] ?? Object.entries(ITEMS).find(([, x]) => x.kind === 'med' && (n.includes(bare(x.name.ar)) || n.includes(bare(x.name.en))))?.[0] ?? null
+}
+export const uncoded = (c: Chart) => c.allergies.find((a) => a.type === 'drug' && !allergenOf(a))
+/** Current medicines that this patient must not have. */
+export const conflicts = (c: Chart, pregnant: boolean, now: number): Med[] => activeMeds(c).filter((m) => warnings(m.id, c, pregnant, now).some((w) => w.hard))
+/** How many rules the demo really holds, so no one reads silence as safety. */
+export const ruleCount = () => Object.entries(ITEMS).filter(([, x]) => x.kind === 'med').reduce((n, [k, x]) => n + (x.clash ? 1 : 0) + (x.renal ? 1 : 0) + (x.avoidInPregnancy ? 1 : 0) + (CLASSES[k] ? 1 : 0), 0)
 export interface Warning { hard: boolean; control: string; msg: L }
 export function warnings(id: string, c: Chart, pregnant: boolean, now: number): Warning[] {
-  const it = ITEMS[id], out: Warning[] = [], add = (hard: boolean, control: string, ar: string, en: string) => out.push({ hard, control, msg: l(ar, en) })
-  const al = c.allergies.find((a) => a.id === it.allergy)
+  const it = ITEMS[id], out: Warning[] = []
+  if (!it) return out
+  const add = (hard: boolean, control: string, ar: string, en: string) => out.push({ hard, control, msg: l(ar, en) })
+  const al = c.allergies.find((a) => { const k = allergenOf(a); return !!k && [id, it.allergy, ...(CLASSES[id] ?? [])].includes(k) }), free = it.kind === 'med' && !al ? uncoded(c) : undefined
   if (al) add(true, 'allergy', `ممنوع: المريض لديه حساسية من ${al.name.ar}`, `Blocked: the patient is allergic to ${al.name.en}`)
+  if (free) add(false, 'allergy', `حساسية ${free.name.ar} لا تُفحص آليًا. راجعها بنفسك`, `The ${free.name.en} allergy is not checked automatically. Check it yourself`)
   if (pregnant && it.avoidInPregnancy) add(true, 'pregnancy', 'ممنوع: خطر على الحمل. اختر بديلًا', 'Blocked: unsafe in pregnancy. Choose an alternative')
   if (pregnant && it.radiation) add(false, 'pregnancy', 'المريضة حامل، والإشعاع يحتاج إلى سبب مكتوب', 'The patient is pregnant; radiation needs a written reason')
   if (it.contrast && c.creatinine > 1.5) add(false, 'kidney', `الكرياتينين ${c.creatinine}، وقد تضر الصبغة الكلى`, `Creatinine is ${c.creatinine}; contrast may harm the kidneys`)

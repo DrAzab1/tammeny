@@ -25,7 +25,7 @@ function Part({ b, open, set }: { b: Block; open: string | null; set: (id: strin
 }
 export function Brief() {
   const { s } = useApp(), xs = brief(s, NOW), [open, set] = useState<string | null>(s.story?.id === 'state' ? 'service:short' : null)
-  return <div className="card brief a4"><div className="row between"><div><h1><T ar="الموجز التنفيذي" en="Executive brief" /></h1><p className="small muted"><N>{day(NOW)}</N> · <T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p></div><span className="no-print"><Btn kind="sm" ar="اطبع في صفحة واحدة" en="Print on one page" go={() => window.print()} /></span></div>
+  return <div className="card brief a4"><div className="row between"><div><h2 className="h1"><T ar="الموجز التنفيذي" en="Executive brief" /></h2><p className="small muted"><N>{day(NOW)}</N> · <T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></p></div><span className="no-print"><Btn kind="sm" ar="اطبع في صفحة واحدة" en="Print on one page" go={() => window.print()} /></span></div>
     {xs.map((b) => <Part key={b.id} b={b} open={open} set={set} />)}</div>
 }
 
@@ -38,7 +38,7 @@ export function Published() {
   const { s, d } = useApp(), xs = published(s, NOW), [at, setAt] = useState(s.story?.id === 'state' ? 'decisions' : xs[0].id), x = xs.find((y) => y.id === at)!, untested = Object.keys(s.tests).length < x.rows.length
   // The first time the controls are opened, each one is tried on a copy and its result is recorded.
   useEffect(() => { if (at !== 'controls' || !untested) return; let on = true; void firstTest(() => on).then((got) => { if (on) d({ t: 'ctlRun', got }) }); return () => { on = false } }, [at, untested, d])
-  return <><h1><T ar="ما ننشره للناس" en="What we publish" /></h1><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
+  return <><h2 className="h1"><T ar="ما ننشره للناس" en="What we publish" /></h2><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
     <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><div className="row between"><h2><T x={x.name} /></h2><Btn kind="sm" ar="نزّل الجدول" en="Download the table" go={() => save(x, s.lang === 'en' ? 'en' : 'ar')} /></div><p className="small"><T ar="بتاريخ" en="As of" /> <N>{day(NOW)}</N></p>
       <Rows heads={x.heads} rows={x.rows} /></div></>

@@ -31,6 +31,10 @@ export function warnScore(v: Record<Sign, number> & { awake: boolean; air: boole
   return { n, level: n >= 7 ? 'red' : n >= 5 || all.includes(3) ? 'yellow' : 'green' }
 }
 
+/** The score is for adults from 16 who are not pregnant. Everyone else has no score, so any sign outside the limits calls the doctor. */
+export const scoreFor = (p: Patient | undefined, v: Parameters<typeof warnScore>[0]) => (groupOfAge(p) === 'adult' && (!p || p.id.startsWith('u') || p.age >= 16) ? warnScore(v) : null)
+export const alarms = (p: Patient | undefined, v: Parameters<typeof warnScore>[0]): Sign[] => (scoreFor(p, v) ? [] : (Object.keys(SIGNS) as Sign[]).filter((k) => k !== 'pain' && outOf(groupOfAge(p), k, v[k])))
+
 // ---- Laboratory ----
 export interface Test { name: L; unit: string; lo: number; hi: number; crit?: [number, number] }
 const T = (ar: string, en: string, unit: string, lo: number, hi: number, crit?: [number, number]): Test => ({ name: l(ar, en), unit, lo, hi, crit })
@@ -97,8 +101,8 @@ export const PREOP: L[] = [l('الموافقة موقعة', 'Consent signed'), l
 /** Weight in kilograms by age in months: low, middle and high lines. Rounded for the demo. */
 export const GROWTH: [number, number, number, number][] = [[0, 2.4, 3.3, 4.3], [2, 4.1, 5.3, 6.8], [4, 5.3, 6.7, 8.5], [6, 6.1, 7.6, 9.6], [9, 6.8, 8.6, 10.9], [12, 7.4, 9.3, 11.9], [18, 8.4, 10.6, 13.5], [24, 9.3, 11.8, 15.1]]
 export const VACCINES: { id: string; m: number; name: L }[] = [
-  { id: 'v0', m: 0, name: l('الدرن، والكبدي B، وشلل الأطفال', 'BCG, hepatitis B and polio') }, { id: 'v2', m: 2, name: l('الخماسي وشلل الأطفال (1)', 'Pentavalent and polio (1)') }, { id: 'v4', m: 4, name: l('الخماسي وشلل الأطفال (2)', 'Pentavalent and polio (2)') },
-  { id: 'v6', m: 6, name: l('الخماسي وشلل الأطفال (3)', 'Pentavalent and polio (3)') }, { id: 'v9', m: 9, name: l('شلل الأطفال (9 أشهر)', 'Polio (9 months)') }, { id: 'v12', m: 12, name: l('الحصبة والنكاف والحصبة الألمانية (1)', 'Measles, mumps, rubella (1)') }, { id: 'v18', m: 18, name: l('الحصبة والنكاف (2) والثلاثي المنشط', 'MMR (2) and DPT booster') },
+  { id: 'v0', m: 0, name: l('الكبدي B عند الميلاد، ثم الدرن وشلل الأطفال خلال شهر', 'Hepatitis B at birth, then BCG and polio within a month') }, { id: 'v2', m: 2, name: l('الخماسي (1)، وشلل الأطفال بالفم وبالحقن', 'Pentavalent (1), oral and injected polio') }, { id: 'v4', m: 4, name: l('الخماسي (2)، وشلل الأطفال بالفم وبالحقن', 'Pentavalent (2), oral and injected polio') },
+  { id: 'v6', m: 6, name: l('الخماسي (3)، وشلل الأطفال بالفم وبالحقن، وفيتامين أ', 'Pentavalent (3), oral and injected polio, vitamin A') }, { id: 'v9', m: 9, name: l('شلل الأطفال بالفم', 'Oral polio') }, { id: 'v12', m: 12, name: l('الحصبة والنكاف والحصبة الألمانية (1)، وشلل الأطفال، وفيتامين أ', 'Measles, mumps, rubella (1), polio, vitamin A') }, { id: 'v18', m: 18, name: l('الحصبة والنكاف والحصبة الألمانية (2)، والثلاثي، وشلل الأطفال، وفيتامين أ', 'Measles, mumps, rubella (2), DPT, polio, vitamin A') },
 ]
 export const TARGETS: { dx: string; test: string | 'bp'; name: L; max: number }[] = [{ dx: 'E11', test: 'a1c', name: l('السكر التراكمي أقل من 7%', 'HbA1c below 7%'), max: 7 }, { dx: 'I10', test: 'bp', name: l('الضغط أقل من 140/90', 'Pressure below 140/90'), max: 140 }]
 export const FOLLOW = { pregnancy: 30, chronic: 60, vaccine: 14 }

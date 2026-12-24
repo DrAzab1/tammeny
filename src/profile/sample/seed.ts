@@ -30,7 +30,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   mk('purchase', 'emp', { title: 'أجهزة ضغط للعيادات الخارجية', amount: 85_000, vendor: 'المورد أ', line: 'ln17', buy: 'b6', qty: 50 }, 99, 20)
   mk('facility', 'emp', { title: 'ترخيص مركز أشعة خاص' }, 1, 4)
   tx[0].unit = 'n42'
-  mk('state', 'citizen', { title: 'علاج كلى', pid: 'p1' }, 1, 2)
+  mk('state', 'citizen', { title: 'علاج أمراض الكلى', pid: 'p1' }, 1, 2)
   mk('incident', 'emp', { title: 'سقوط مريض في القسم الداخلي' }, 1, 1)
   mk('leave', 'emp', { title: 'إجازة 5 أيام' }, 0, 3)
   tx[0].owner = 'desk@f:mal'

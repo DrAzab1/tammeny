@@ -68,7 +68,7 @@ export const STORIES: Story[] = deep([
     id: 'offline', title: l('قرية دون إنترنت', 'A village with no network'), sub: l('تُحفظ القراءة وتُرسل عند عودة الشبكة', 'Readings are saved and sent when the network returns'),
     steps: [
       { cap: l('لا توجد شبكة في قرية النور، والتطبيق يعمل.', 'There is no signal in Al-Nour village, and the app works.'), run: start({ reading: 'yellow', online: false }) },
-      { cap: l('حُفظت القراءة على الجهاز بالأختام الأربعة.', 'The reading is kept on the device with its four stamps.'), run: [{ t: 'openVisit', pid: 'p1' }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'finish' }] },
+      { cap: l('حُفظت القراءة على الجهاز بالأختام الأربعة.', 'The reading is kept on the device with its four stamps.'), run: [{ t: 'openVisit', pid: 'p1' }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'noSymptoms' }, { t: 'finish' }] },
       { cap: l('لم يصل الطبيبَ شيء بعد.', 'The doctor has received nothing yet.'), run: [{ t: 'nav', to: 'doctor' }] },
       { cap: l('عاد الإنترنت، فظهرت القراءة لدى الطبيب تلقائيًا.', 'The network returns and the reading appears for the doctor by itself.'), run: [{ t: 'sim', patch: { online: true } }] },
       END,
@@ -78,7 +78,7 @@ export const STORIES: Story[] = deep([
     id: 'physio', title: l('العلاج الطبيعي في المنزل', 'Physiotherapy at home'), sub: l('تمارين الركبة في المنزل، والطبيب يتابع', 'Knee exercises at home, with the doctor following'),
     steps: [
       { cap: l('يؤدي الحاج عثمان تمارين ركبته في المنزل، ومدى حركته يتحسن.', 'Othman does his knee exercises at home, and his range improves.'), run: [{ t: 'nav', to: 'physio' }] },
-      { cap: l('شعر اليوم بألم شديد: 8 من 10. حُفظت الجلسة ونُبّه الطبيب.', 'Today he feels strong pain: 8 of 10. The session is saved and the doctor alerted.'), run: [{ t: 'physioSave', ex: 'knee', side: 'right', reps: 4, best: 139, pain: 8, real: false }, { t: 'nav', to: 'doctor' }] },
+      { cap: l('شعر اليوم بألم شديد: 8 من 10. حُفظت الجلسة ونُبّه الطبيب.', 'Today he feels strong pain: 8 of 10. The session is saved and the doctor alerted.'), run: [{ t: 'physioSave', pid: 'p4', ex: 'knee', side: 'right', reps: 4, best: 139, pain: 8, real: false }, { t: 'nav', to: 'doctor' }] },
       { cap: l('في ملفه: الضغط والحركة والدواء، ومن فتح الملف.', 'His record shows pressure, movement, medicine, and who opened it.'), run: [{ t: 'openFile', pid: 'p4', who: l('د. منى حسن', 'Dr. Mona Hassan') }] },
       END,
     ],

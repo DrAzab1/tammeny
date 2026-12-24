@@ -34,7 +34,7 @@ describe('joint tracking', () => {
     for (const d of [60, 100, 160]) expect(measure(figure(id, d, side), e[side])).toBeCloseTo(d)
   })
   it('strong pain alerts the doctor; mild pain does not', () => {
-    const p = (pain: number) => reduce(initial(), { t: 'physioSave', ex: 'knee', side: 'right', reps: 8, best: 140, pain, real: false })
+    const p = (pain: number) => reduce(initial(), { t: 'physioSave', pid: 'p4', ex: 'knee', side: 'right', reps: 8, best: 140, pain, real: false })
     expect(p(6).alerts.length).toBe(initial().alerts.length)
     const s = p(7)
     expect(s.alerts.length).toBe(initial().alerts.length + 1)

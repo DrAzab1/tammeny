@@ -21,10 +21,17 @@ const oneFile = (): Plugin => ({
   },
 })
 
+/** The published page may load and contact only its own address. The one-file copy carries its code inside, so it allows that. */
+const policy = (inline: boolean): Plugin => ({
+  name: 'policy', apply: 'build',
+  transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', () => `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${[
+    "default-src 'self'", `script-src 'self' 'wasm-unsafe-eval'${inline ? " 'unsafe-inline'" : ''}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self' data:", "media-src 'self' blob: mediastream:", "connect-src 'self' data: blob:", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'none'"].join('; ')}" />`),
+})
+
 // Relative paths: the same build runs inside the APK, from a link and locally.
 export default defineConfig(({ mode }) => mode === 'onefile'
-  ? { base: './', publicDir: false, plugins: [react(), oneFile()], build: { outDir: 'dist-onefile', sourcemap: false, minify: true, assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
-  : { base: './', plugins: [react()], build: { sourcemap: false, minify: true },
+  ? { base: './', publicDir: false, plugins: [react(), policy(true), oneFile()], build: { outDir: 'dist-onefile', sourcemap: false, minify: true, assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
+  : { base: './', plugins: [react(), policy(false)], build: { sourcemap: false, minify: true },
       // Every test runs on the main profile. The core tests run again on the second one, from the same source.
       test: { projects: [
         { extends: true, test: { name: 'main', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'main' } } },

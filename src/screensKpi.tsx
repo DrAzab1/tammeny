@@ -1,24 +1,22 @@
 import { useState } from 'react'
 import { Results } from './ResultsCard'
 import { count } from './count'
-import { completeness, EVENTS, KPIS, measure, stampsUnder, type Ev } from './kpi'
+import { completeness, EVENTS, KPIS, measure, type Ev } from './kpi'
 import { areaSum, control } from './areas'
-import { affiliationAt, facOf, SAMPLE_GOVS } from './places'
+import { facOf, SAMPLE_GOVS } from './places'
 import { l } from './rules'
 import { LIVE } from './stamps'
-import { Btn, N, NOW, Pill, T, useApp } from './ui'
+import { Btn, N, Pill, T, useApp } from './ui'
 
-const AT = NOW - 86_400_000
 const hm = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 export function Kpis() {
-  const { s, d } = useApp(), [unit, setUnit] = useState<string>(''), [body, setBody] = useState(''), DAY = body ? stampsUnder(s.stamps, s.facs, body) : s.stamps, units = [...new Set(s.stamps.map((x) => x.unit))], [open, setOpen] = useState('door2doc')
+  const { s, d } = useApp(), [unit, setUnit] = useState<string>(''), DAY = s.stamps, units = [...new Set(s.stamps.map((x) => x.unit))], [open, setOpen] = useState('door2doc')
   const live = s.stamps.filter((x) => x.visit.startsWith(LIVE)), liveStay = measure(live, KPIS.find((k) => k.id === 'stay')!), done = completeness(unit ? DAY.filter((x) => x.unit === unit) : DAY)
-  const k = KPIS.find((x) => x.id === open)!, sample = DAY.filter((x) => (body ? x.visit === DAY[0]?.visit : x.visit === 'v2' || x.visit === 'v5')).filter((x) => x.ev === k.from || x.ev === k.to)
+  const k = KPIS.find((x) => x.id === open)!, sample = DAY.filter((x) => x.visit === 'v2' || x.visit === 'v5').filter((x) => x.ev === k.from || x.ev === k.to)
   return <>
     <div className="card note small"><T ar="تُحسب المؤشرات تلقائيًا من أوقات الخدمة." en="Indicators are calculated from service times." /></div>
-    <div className="card"><div className="row"><Btn kind="sm" ar="كل المنشآت" en="All facilities" pressed={!unit && !body} go={() => { setUnit(''); setBody('') }} />{units.map((u) => <Btn key={u} kind="sm" x={facOf(s, u)!.name} pressed={unit === u} go={() => { setUnit(u); setBody('') }} />)}</div>
-      <p className="small"><T ar="حسب جهة التبعية في يوم القياس:" en="By affiliation on the day measured:" /></p><div className="row">{s.bodies.filter((b) => s.facs.some((f) => units.includes(f.id) && affiliationAt(f, AT).body === b.id)).map((b) => <Btn key={b.id} kind="sm" x={b.name} pressed={body === b.id} go={() => { setBody(b.id); setUnit('') }} />)}</div>
+    <div className="card"><div className="row"><Btn kind="sm" ar="كل المنشآت" en="All facilities" pressed={!unit} go={() => setUnit('')} />{units.map((u) => <Btn key={u} kind="sm" x={facOf(s, u)!.name} pressed={unit === u} go={() => setUnit(u)} />)}</div>
       <p className="small"><T ar="اكتمال البيانات: " en="Data completeness: " /><b className="ltr">{done}%</b> <span className="muted"><T ar="من الزيارات مكتملة" en="of visits are complete" /></span></p>
     </div>
     <Results />

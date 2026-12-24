@@ -131,7 +131,7 @@ export function PassBar() {
 /** One button after a main action: the next step of the role, or the natural follow-up. */
 export function NextBar() {
   const { s, d } = useApp(), x = s.next, c = capNow(s)
-  if (!x || s.pass || s.story || s.screen === 'home' || s.screen === 'roles') return null
+  if (!x || s.pass || s.story || s.active || s.screen === 'home' || s.screen === 'roles') return null
   const bar = (name: L, go: () => void) => <div className="nextbar no-print"><button type="button" className="btn fill with" onClick={go}><T x={name} /><Icon n="next" size={20} flip={s.lang !== 'en'} /></button></div>
   if ('step' in x) { const st = stepsOf(s)[x.step]; return st ? bar({ ar: `التالي: ${st.name.ar}`, en: `Next: ${st.name.en}` }, () => openStep(s, d, x.step)) : null }
   if ('end' in x) return bar({ ar: 'تمت الخطوات. ارجع إلى مكتبك', en: 'Steps done. Back to your desk' }, () => d({ t: 'nav', to: 'roles' }))

@@ -17,10 +17,10 @@ const MEDS = { yes: l('تناول الدواء', 'Took medicine'), missed: l('ن
 export function PatientFile() {
   const { s, d } = useApp(), t = useT(), [sure, setSure] = useState(false), p = patientOf(s, s.filePid), c = chartOf(s, p.id), tests = latestTests(c), planned = c.orders.filter((o) => isOpenOrder(o) && o.due)
   const readings = s.readings.filter((r) => r.pid === p.id && r.done), alerts = s.alerts.filter((x) => x.pid === p.id), refs = s.refs.filter((x) => x.pid === p.id), packs = s.packs.filter((x) => x.pid === p.id)
-  const moves = p.id === 'p4' ? s.sessions : [], msgs = s.msgs.filter((m) => m.pid === p.id), views = s.views.filter((v) => v.pid === p.id)
+  const moves = s.sessions.filter((x) => x.pid === p.id), msgs = s.msgs.filter((m) => m.pid === p.id), views = s.views.filter((v) => v.pid === p.id)
   const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
   return <>
-    <div className="card"><div className="row between"><h1><T x={p.name} /></h1>{p.withdrawn ? <Pill tone="red" x={l('سحب موافقته', 'Consent withdrawn')} /> : <Pill tone="green" x={l('موافق على المتابعة', 'Consent given')} />}</div>
+    <div className="card"><div className="row between"><h2 className="h1"><T x={p.name} /></h2>{p.withdrawn ? <Pill tone="red" x={l('سحب موافقته', 'Consent withdrawn')} /> : <Pill tone="green" x={l('موافق على المتابعة', 'Consent given')} />}</div>
       <p className="muted">{p.age} · {t(p.place)} · <N>ID ••••••{p.nid}</N></p><Where fac={p.fac} /><div className="line"><T ar="التشخيص" en="Diagnosis" /><b>{t(conditionsOf(c))}</b></div><div className="line"><T ar="العلاج الحالي" en="Current medicine" /><b>{t(medsOf(c))}</b></div></div>
     <div className="cols two">
       <div className={`card ${c.allergies.length ? 'red' : ''}`}><h2><T ar="الحساسية" en="Allergies" /></h2>{c.allergies.length ? c.allergies.map((a) => <div key={a.id} className="line small"><b><T x={a.name} /></b><span>{t(ALLERGY_TYPES[a.type])} · {t(a.reaction)}</span></div>) : <p className="small"><T ar="لا توجد حساسية مسجّلة" en="No recorded allergies" /></p>}</div>

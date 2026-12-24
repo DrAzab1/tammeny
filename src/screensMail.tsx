@@ -14,7 +14,7 @@ import { Pick, StopCard } from './screensHospital'
 import { Where } from './screensPlace'
 import { APP, AUTHOR } from './config'
 import type { State } from './state'
-import { Btn, clock, day, N, Pill, T, useApp, useT } from './ui'
+import { Btn, clock, day, N, Pill, T, useApp, useT, NoReal } from './ui'
 
 const FOLDERS: [Folder, L][] = [['in', l('وارد', 'Incoming')], ['out', l('صادر', 'Outgoing')], ['draft', l('مسودات', 'Drafts')], ['sign', l('ينتظر اعتمادي', 'To approve')], ['cc', l('للعلم', 'For information')], ['circ', l('التعميمات', 'Circulars')], ['arch', l('الأرشيف', 'Archive')]]
 const OPS: Record<LetterOp, L> = {
@@ -40,7 +40,7 @@ export function FileList({ xs }: { xs: Attach[] }) {
 export function FileField({ xs, set, conf = false, to = 'all' }: { xs: Attach[]; set: (xs: Attach[]) => void; conf?: boolean; to?: string }) {
   const { s } = useApp(), bad = badFiles(xs, conf, to), c = capNow(s), by = c && !c.pid ? nameOfPerson(c.id) : org(s.org).name
   const add = async (fs: FileList | null) => { const out = [...xs]; for (const f of Array.from(fs ?? [])) { const id = crypto.randomUUID(); const a: Attach = { id, name: f.name, size: f.size, type: f.name.split('.').at(-1) ?? '', by, ts: Date.now() }; if (!badFiles([a], true, 'uhia')) await putFile(id, f); out.push(a) } set(out) }
-  return <div className="stack attach"><label className="field"><T ar="المرفقات (اختياري)" en="Attachments (optional)" /><input type="file" multiple accept={FILE_TYPES} onChange={(e) => { void add(e.target.files); e.target.value = '' }} /></label>
+  return <div className="stack attach"><NoReal /><label className="field"><T ar="المرفقات (اختياري)" en="Attachments (optional)" /><input type="file" multiple accept={FILE_TYPES} onChange={(e) => { void add(e.target.files); e.target.value = '' }} /></label>
     <span className="small muted"><T ar="الملف يبقى على جهازك." en="The file stays on your device." /> <T ar="حتى 5 ملفات، 5 ميجابايت للملف." en="Up to 5 files, 5 MB each." /></span>
     {xs.map((f) => <div key={f.id} className="line small"><span><span className="ltr">{f.name}</span> · <N>{size(f.size)}</N><label className="row"><input type="checkbox" checked={!!f.pt} onChange={(e) => set(xs.map((y) => (y.id === f.id ? { ...y, pt: e.target.checked } : y)))} /><T ar="يحتوي على ملف مريض" en="Contains a patient file" /></label></span><Btn kind="sm" ar="احذف" en="Remove" go={() => set(xs.filter((y) => y.id !== f.id))} /></div>)}
     {bad ? <p className="small pill red"><T x={bad.msg} /></p> : null}</div>

@@ -5,7 +5,7 @@ import { initial, type Lang, type State } from './state'
 import { PROFILE } from './profile/id'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = `tammeny-demo-v22${PROFILE === 'main' ? '' : `-${PROFILE}`}`
+const KEY = `tammeny-demo-v23${PROFILE === 'main' ? '' : `-${PROFILE}`}`
 
 /** Where the data is kept. The demo uses the browser; a real deployment gives a server version of the same three calls. */
 export interface Store { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
@@ -15,10 +15,15 @@ export const setStore = (x: Store) => { store = x }
 
 /** Arabic on a first visit, or English when the browser is set to another language. */
 export const firstLang = (nav: string | undefined): Lang => (!nav || nav.toLowerCase().startsWith('ar') ? 'ar' : 'en')
+/** Counts the saves, so a tab that is behind another one never writes over it. */
+let seen = 0
+const stored = () => Number(store.get(`${KEY}-rev`) ?? 0)
+export const isSave = (key: string | null) => key === `${KEY}-rev`
 export function load(): State {
   const fresh = initial(firstLang(globalThis.navigator?.language))
   try {
     const raw = store.get(KEY)
+    seen = stored()
     if (!raw) return fresh
     const saved = JSON.parse(raw) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
@@ -27,7 +32,17 @@ export function load(): State {
   } catch { return fresh }
 }
 export function clear() { try { store.remove(KEY) } catch { /* nothing to clear */ } }
-export function save(s: State) {
-  if (s.story) return // stories are a show, not the user's own data
-  try { store.set(KEY, JSON.stringify(s)) } catch { /* storage full or blocked: the demo still runs */ }
+/** The records another tab saved, on the page this tab is showing. */
+export function adopt(s: State): State {
+  const x = load(), open = s.active?.rid && x.readings.some((r) => r.id === s.active!.rid && !r.done) ? s.active : null
+  return { ...x, lang: s.lang, big: s.big, screen: s.screen, acct: s.acct, job: s.job, group: s.group, door: s.door, role: s.role, auth: s.auth, user: s.user, me: s.me, meTab: s.meTab, whom: s.whom, need: s.need, dept: s.dept, person: s.person, hospPid: x.charts[s.hospPid] ? s.hospPid : x.hospPid, hospTab: s.hospTab, tab: s.tab, filePid: s.filePid, emr: s.emr, net: s.net, md: s.md, sim: s.sim, active: open }
+}
+/** False when another tab has saved since this one last read: its records are newer and are kept. */
+export function save(s: State): boolean {
+  if (s.story) return true // stories are a show, not the user's own data
+  try {
+    if (stored() > seen) return false
+    store.set(KEY, JSON.stringify(s)); seen += 1; store.set(`${KEY}-rev`, String(seen))
+  } catch { /* storage full or blocked: the demo still runs */ }
+  return true
 }

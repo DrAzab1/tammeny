@@ -67,7 +67,7 @@ export function Flows() {
       
     </div>
     <div className="card"><h3><T ar="جدول الصلاحيات" en="Authorities table" /></h3>
-      <div className="scroll"><table><thead><tr><th><T ar="النشاط" en="Activity" /></th><th><T ar="المسئول" en="Responsible" /></th><th><T ar="تحتاج موافقة؟" en="Approval needed?" /></th><th><T ar="جهة الموافقة" en="Approved by" /></th></tr></thead>
+      <div className="scroll" role="region" tabIndex={0} aria-label="table · جدول"><table><thead><tr><th><T ar="النشاط" en="Activity" /></th><th><T ar="المسئول" en="Responsible" /></th><th><T ar="تحتاج موافقة؟" en="Approval needed?" /></th><th><T ar="جهة الموافقة" en="Approved by" /></th></tr></thead>
         <tbody>{steps.map((x, i) => { const next = steps.slice(i + 1).find((y) => y.verb === 'approve' || y.verb === 'decide'), self = x.verb === 'approve' || x.verb === 'decide' || !next; return <tr key={i}><td><T x={VERBS[x.verb]} /></td><td><T x={ROLES[x.role]} /></td><td>{self ? <T ar="لا" en="No" /> : <T ar="نعم" en="Yes" />}</td><td>{self ? '—' : <T x={ROLES[next!.role]} />}</td></tr> })}</tbody></table></div>
     </div>
     <div className="card"><h3><T ar="فحص تلقائي على الضوابط" en="Automatic check against the controls" /></h3>

@@ -47,7 +47,7 @@ describe('login', () => {
 
 describe('visit', () => {
   it('green: paid, no alert, message sent', () => {
-    const s = run(visit({ reading: 'green' }), { t: 'finish' })
+    const s = run(visit({ reading: 'green' }), { t: 'noSymptoms' }, { t: 'finish' })
     expect([s.claims[0].status, s.alerts.length, s.msgs.length, s.done]).toEqual(['pay', initial().alerts.length, 1, ['p1']])
   })
   it('red cannot be finished without a repeat or an ambulance', () => {
@@ -61,11 +61,11 @@ describe('visit', () => {
     expect(s.active).not.toBeNull()
   })
   it('outside the village: care goes on, money is held', () => {
-    const s = run(visit({ reading: 'yellow', gps: 'out' }), { t: 'finish' })
+    const s = run(visit({ reading: 'yellow', gps: 'out' }), { t: 'noSymptoms' }, { t: 'finish' })
     expect([s.claims[0].status, s.alerts[0].pid]).toEqual(['hold', 'p1'])
   })
   it('unverified patient: care goes on, nothing is paid', () => {
-    const s = run(visit({ reading: 'yellow' }, 'none'), { t: 'finish' })
+    const s = run(visit({ reading: 'yellow' }, 'none'), { t: 'noSymptoms' }, { t: 'finish' })
     expect([s.claims[0].status, s.alerts[0].pid]).toEqual(['reject', 'p1'])
   })
   it('no reading without verification or a connected device', () => {
@@ -73,7 +73,7 @@ describe('visit', () => {
     expect(visit({ device: 'disconnected' }).readings).toHaveLength(0)
   })
   it('offline readings reach the doctor once, after sync', () => {
-    const off = run(visit({ reading: 'yellow', online: false }), { t: 'finish' })
+    const off = run(visit({ reading: 'yellow', online: false }), { t: 'noSymptoms' }, { t: 'finish' })
     expect([off.queue.length, off.alerts[0].pid]).toEqual([1, 'p5'])
     const on = run(off, { t: 'sim', patch: { online: true } }, { t: 'sim', patch: { online: true } })
     expect([on.queue.length, on.alerts.filter((a) => a.rid).length, homeClaims(on).filter((c) => c.rid).length]).toEqual([0, 1, 1])
@@ -81,7 +81,7 @@ describe('visit', () => {
   it('refused consent stores no patient', () => expect(run(initial(), { t: 'addPatient', name: 'x', age: 40, nid: '1', consent: false }).patients).toHaveLength(initial().patients.length))
   it('four normal visits in a row are not called fraud', () => {
     let s = run(initial(), ...signIn, { t: 'sim', patch: { reading: 'green' } })
-    for (const pid of ['p1', 'p2', 'p3', 'p4']) s = run(s, { t: 'openVisit', pid }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'finish' })
+    for (const pid of ['p1', 'p2', 'p3', 'p4']) s = run(s, { t: 'openVisit', pid }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'noSymptoms' }, { t: 'finish' })
     expect(homeClaims(s).filter((c) => c.rid).every((c) => c.status === 'pay')).toBe(true)
   })
 })
@@ -125,7 +125,7 @@ describe('doctor, unit and claims', () => {
   })
   it('a letter from the separate insurance authority copies the line above the receiver', () => expect([ccFor('uhia', 'disA1'), ccFor('uhia', 'dirA')]).toEqual([['dirA'], ['minister']]))
   it('a no-show and two missed calls go back to the visitor', () => {
-    const s = run(visit({ reading: 'green' }), { t: 'finish' }, { t: 'noReply', pid: 'p1' })
+    const s = run(visit({ reading: 'green' }), { t: 'noSymptoms' }, { t: 'finish' }, { t: 'noReply', pid: 'p1' })
     expect(s.todo).not.toContain('p1')
     expect(run(s, { t: 'noReply', pid: 'p1' }).todo[0]).toBe('p1')
     expect(run(initial(), { t: 'refPass', id: 'r2' }).todo[0]).toBe('p2')

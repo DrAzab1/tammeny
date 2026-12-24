@@ -1,3 +1,4 @@
+import { say } from './profile/sample/say'
 import { areaSum } from './areas'
 import { count } from './count'
 import { holder, ROLES, type ActInput, type Tx } from './flow'
@@ -69,7 +70,7 @@ export function funded(f: Fund, type: string, p: Wanted, title: string, all: Tx[
   if (b && qty > buyLeft(b, all)) return no('inplan', `المتبقي من الصنف في الخطة ${buyLeft(b, all).toLocaleString('en')}`, `${buyLeft(b, all).toLocaleString('en')} of this item remain in the plan`)
   if (b) return { line: y.id, buy: b.id, goods: { kind: b.kind, item: b.item, name: b.name, qty } }
   if (!why) return no('inplan', 'الصنف خارج خطة الشراء. اكتب السبب.', 'The item is outside the purchase plan. Write the reason.')
-  return { line: y.id, why, goods: p.kind === 'stock' && p.item ? { kind: 'stock', item: p.item, name: goodName(p.item), qty } : { kind: 'asset', name: l(title, title), qty } }
+  return { line: y.id, why, goods: p.kind === 'stock' && p.item ? { kind: 'stock', item: p.item, name: goodName(p.item), qty } : { kind: 'asset', name: say(title), qty } }
 }
 
 // ---- The store ----
@@ -149,13 +150,13 @@ export function chain(s: State, k: NodeK, id: string): Link[] {
   const agreed = txs.filter((x) => isCommitted(x) || x.paid !== undefined), bought = txs.filter((x) => { const i = x.steps.findIndex((y) => y.role === 'buy'); return x.status === 'done' || (i >= 0 && x.at > i) }), ins = s.moves.filter((m) => m.kind === 'in' && txs.some((x) => x.id === m.tx))
   const got = txs.filter((x) => { const i = x.steps.findIndex((y) => y.verb === 'receive'); return i >= 0 && (x.status === 'done' || x.at > i) }), stay = (xs: Tx[]) => { const x = xs.find((y) => holder(y)); return x ? ROLES[holder(x)!] : null }
   const outs = s.moves.filter((m) => (m.kind === 'give' || m.kind === 'use') && batches.some((b) => b.id === m.batch)), goods = !txs.length || txs.some((x) => x.goods) || batches.length > 0
-  const places = uniq(outs.map((m) => m.place)), txRow = (x: Tx, sub: L): Row => ({ k: 'tx', id: x.id, name: x.goods?.name ?? l(x.title, x.title), sub })
+  const places = uniq(outs.map((m) => m.place)), txRow = (x: Tx, sub: L): Row => ({ k: 'tx', id: x.id, name: x.goods?.name ?? say(x.title), sub })
   const out: Link[] = [
     { id: 'goal', name: l('الهدف', 'Goal'), rows: goals.map((g) => ({ name: g.name })), miss: goals.length ? undefined : dep(U.plan) },
     { id: 'act', name: l('النشاط', 'Activity'), rows: acts.map((a) => ({ k: 'act', id: a.id, name: a.name, sub: nodeOf(a.owner).name })), miss: acts.length ? undefined : dep(U.plan) },
     { id: 'line', name: l('بند الموازنة', 'Budget line'), rows: lines.map((y) => { const m = amounts(s, y, s.tx); return { k: 'line', id: y.id, name: y.chapter, sub: l(`معتمد ${egp(m.approved).ar}، والمتاح ${egp(m.left).ar}`, `Approved ${egp(m.approved).en}, left ${egp(m.left).en}`) } }), miss: lines.length ? undefined : dep(U.budget) },
     { id: 'commit', name: l('الارتباط', 'Commitment'), rows: agreed.map((x) => txRow(x, x.paid !== undefined ? l(`دُفع ${egp(x.paid).ar}`, `Paid ${egp(x.paid).en}`) : l(`مرتبط به ${egp(x.amount!).ar}`, `Committed ${egp(x.amount!).en}`))), miss: agreed.length ? undefined : (stay(txs) ?? dep(U.budget)) },
-    { id: 'buy', name: l('الشراء', 'Purchase'), rows: bought.map((x) => txRow(x, l(`${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`, `${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`))), miss: old.length || before.length ? dep(U.contracts) : bought.length ? undefined : (stay(txs) ?? dep(U.contracts)), note: before.length ? l(`صُرف ${egp(before.reduce((n, y) => n + whole(y.spent), 0)).ar} دون ربط بشراء`, `${egp(before.reduce((n, y) => n + whole(y.spent), 0)).en} spent with no linked purchase`) : old.length ? l('رصيد سابق دون شراء مسجل', 'Earlier stock with no recorded purchase') : undefined },
+    { id: 'buy', name: l('الشراء', 'Purchase'), rows: bought.map((x) => txRow(x, l(`${x.no}${x.vendor ? ` · ${x.vendor}` : ''}`, `${x.no}${x.vendor ? ` · ${say(x.vendor).en}` : ''}`))), miss: old.length || before.length ? dep(U.contracts) : bought.length ? undefined : (stay(txs) ?? dep(U.contracts)), note: before.length ? l(`صُرف ${egp(before.reduce((n, y) => n + whole(y.spent), 0)).ar} دون ربط بشراء`, `${egp(before.reduce((n, y) => n + whole(y.spent), 0)).en} spent with no linked purchase`) : old.length ? l('رصيد سابق دون شراء مسجل', 'Earlier stock with no recorded purchase') : undefined },
     { id: 'receipt', name: l('الاستلام', 'Receipt'), rows: goods ? ins.map((m) => { const x = s.tx.find((y) => y.id === m.tx)!; return txRow(x, l(`${m.qty.toLocaleString('en')} في ${placeName(s, m.place).ar}`, `${m.qty.toLocaleString('en')} at ${placeName(s, m.place).en}`)) }) : got.map((x) => txRow(x, l('استلام موثّق', 'Receipt recorded'))), miss: (goods ? ins : got).length ? undefined : KEEPER },
   ]
   if (goods) out.push(

@@ -43,7 +43,8 @@ R51 | صداع | Headache
 R10 | ألم في البطن | Abdominal pain
 S06 | إصابة في الرأس | Head injury
 S82 | كسر في الساق | Leg fracture
-C50 | ورم في الثدي | Breast tumour
+C50 | سرطان الثدي | Breast cancer
+D24 | ورم حميد في الثدي | Benign breast tumour
 F32 | اكتئاب | Depression
 Z00 | كشف عام | General check-up`.trim().split('\n').map((r) => { const [code, ar, en] = r.split('|').map((x) => x.trim()); return { code, name: l(ar, en) } })
 export const dxName = (code?: string): L | undefined => DX.find((x) => x.code === code)?.name

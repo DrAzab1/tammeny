@@ -95,6 +95,7 @@ export function FaceCheck({ name, onOk, onFail, fallback }: { name: L; onOk: (m:
       {covered && phase !== 'ok' ? <h2><T ar="الوجه غير ظاهر. استخدم بديلًا" en="The face is not visible. Use a fallback" /></h2> : <h2><T x={SAY[phase]} /></h2>}
       {phase === 'other' ? <p><T ar={`هذا ليس ${name.ar}`} en={`This is not ${name.en}`} /></p> : null}
       {tries > 0 && phase !== 'ok' ? <p className="small"><T ar={`محاولة ${Math.min(tries, RULES.maxTries)} من ${RULES.maxTries}`} en={`Attempt ${Math.min(tries, RULES.maxTries)} of ${RULES.maxTries}`} /></p> : null}
+      {showReal ? <p className="small muted"><T ar="الكاميرا تعمل على جهازك فقط، ولا تُحفظ الصور." en="The camera works on your device only. No image is saved." /></p> : null}
       {showReal ? <p className="small"><T ar={cam.ready ? `كاميرا حقيقية · رمشات: ${cam.blinks} من 2` : 'جارٍ فتح الكاميرا...'} en={cam.ready ? `Real camera · blinks: ${cam.blinks} of 2` : 'Camera starting...'} /></p> : null}
       {cam.err && s.sim.camera ? <p className="small"><T x={cam.err} /></p> : null}
 

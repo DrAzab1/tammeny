@@ -1,3 +1,4 @@
+import { say } from './profile/sample/say'
 import { Icon, type IconName } from './Icon'
 import { useState } from 'react'
 import { DOCS, docStatus, dueList, priceOf, requestType, selfRequest, stillValid } from './care'
@@ -16,7 +17,7 @@ import { CitizenCard, ComplaintPick, Solved, useComplaint } from './screensCard'
 import { NearPick, WhereToGo } from './screensNear'
 import { RecordView, StopCard, Tabs, TX_ST } from './screensHospital'
 import { Where } from './screensPlace'
-import { clock, Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
+import { clock, Btn, day, N, NOW, Pill, RealHelp, T, useApp, useT, NoReal } from './ui'
 
 const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
 const KIN: Record<Rel, L> = { child: l('ابن أو ابنة', 'Son or daughter'), spouse: l('زوج أو زوجة', 'Spouse'), parent: l('والد أو والدة', 'Parent'), other: l('من الأسرة', 'Relative') }
@@ -24,7 +25,7 @@ const KIN: Record<Rel, L> = { child: l('ابن أو ابنة', 'Son or daughter'
 // The person's own side: services, documents and reminders from one record.
 function MyRequest({ x }: { x: Tx }) {
   const { d } = useApp(), [tone, n] = TX_ST[x.status], h = holder(x)
-  return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {x.title}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar={`عند: ${ROLES[h].ar} · آخره`} en={`With: ${ROLES[h].en} · due`} /> <N>{day(x.due)}</N></> : <> · <T x={x.trail.at(-1)!.what} /></>}</span><Where fac={x.fac} ts={x.ts} body={x.body} /></span>
+  return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · <T x={say(x.title)} /><br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar={`عند: ${ROLES[h].ar} · آخره`} en={`With: ${ROLES[h].en} · due`} /> <N>{day(x.due)}</N></> : <> · <T x={x.trail.at(-1)!.what} /></>}</span><Where fac={x.fac} ts={x.ts} body={x.body} /></span>
     <span className="row"><Pill tone={tone} x={n} /><Solved x={x} />{h ? <Btn kind="sm" ar="اعرضه من جهة الموظف" en="See the staff side" go={() => { d({ t: 'hub', role: h, tab: 'mine', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /> : null}</span></div>
 }
 function MyHome() {
@@ -64,15 +65,15 @@ function DueNow() {
 }
 function Whom() {
   const { d } = useApp()
-  return <><h1><T ar="لمن الخدمة؟" en="Who is it for?" /></h1><div className="grid big choice">{(Object.keys(WHOM) as WhomId[]).map((k) => <button type="button" key={k} className={`card pick menu ${k === 'street' ? 'red' : ''}`} onClick={() => d({ t: 'whom', whom: k })}><Icon n={WHOM[k].i} size={34} /><b><T x={WHOM[k].name} /></b></button>)}</div></>
+  return <><h2 className="h1"><T ar="لمن الخدمة؟" en="Who is it for?" /></h2><div className="grid big choice">{(Object.keys(WHOM) as WhomId[]).map((k) => <button type="button" key={k} className={`card pick menu ${k === 'street' ? 'red' : ''}`} onClick={() => d({ t: 'whom', whom: k })}><Icon n={WHOM[k].i} size={34} /><b><T x={WHOM[k].name} /></b></button>)}</div></>
 }
 function Sos() {
   const { s, d } = useApp(), done = (op: SosOp) => s.sos.some((x) => x.op === op && x.ts > NOW - 60_000)
-  return <div className="card red" data-focus><h1><Icon n="sos" size={30} /> <T ar="طوارئ" en="Emergency" /></h1><div className="grid wide choice">{(Object.keys(SOS) as SosOp[]).map((k) => <button type="button" key={k} className="btn red fill sos-btn" onClick={() => d({ t: 'sos', op: k })}><Icon n={SOS[k].i} size={26} /> <T x={SOS[k].name} /></button>)}</div>{(Object.keys(SOS) as SosOp[]).filter(done).map((k) => <p key={k}><b>✓ <T x={SOS[k].done} /></b></p>)}<p className="small"><T ar="محاكاة: لا يتصل النموذج بأي رقم حقيقي." en="Simulated: the prototype calls no real number." /></p><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'whom', whom: null })} /></div>
+  return <div className="card red" data-focus><h2 className="h1"><Icon n="sos" size={30} /> <T ar="طوارئ" en="Emergency" /></h2><RealHelp /><div className="grid wide choice">{(Object.keys(SOS) as SosOp[]).map((k) => <button type="button" key={k} className="btn red fill sos-btn" onClick={() => d({ t: 'sos', op: k })}><Icon n={SOS[k].i} size={26} /> <T x={SOS[k].name} /></button>)}</div>{(Object.keys(SOS) as SosOp[]).filter(done).map((k) => <p key={k}><b>✓ <T x={SOS[k].done} /></b></p>)}<p className="small"><T ar="الأزرار أعلاه محاكاة، ولا تصل إلى أحد." en="The buttons above are simulated and reach no one." /></p><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'whom', whom: null })} /></div>
 }
 function Care() {
   const { d } = useApp()
-  return <><h1><T ar="ما نوع الرعاية؟" en="What kind of care?" /></h1><div className="grid wide choice"><button type="button" className="card pick menu red" onClick={() => d({ t: 'whom', whom: 'street' })}><Icon n="sos" size={34} /><b><T ar="طوارئ" en="Emergency" /></b></button>{([['prevent', 'prevent', l('وقاية', 'Prevention')], ['treat', 'treat', l('علاج', 'Treatment')]] as [Need, IconName, L][]).map(([k, i, n]) => <button type="button" key={k} className="card pick menu" onClick={() => d({ t: 'need', need: k })}><Icon n={i} size={34} /><b><T x={n} /></b></button>)}</div></>
+  return <><h2 className="h1"><T ar="ما نوع الرعاية؟" en="What kind of care?" /></h2><div className="grid wide choice"><button type="button" className="card pick menu red" onClick={() => d({ t: 'whom', whom: 'street' })}><Icon n="sos" size={34} /><b><T ar="طوارئ" en="Emergency" /></b></button>{([['prevent', 'prevent', l('وقاية', 'Prevention')], ['treat', 'treat', l('علاج', 'Treatment')]] as [Need, IconName, L][]).map(([k, i, n]) => <button type="button" key={k} className="card pick menu" onClick={() => d({ t: 'need', need: k })}><Icon n={i} size={34} /><b><T x={n} /></b></button>)}</div></>
 }
 function MyServices() {
   const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [pick, setPick] = useState<string | null>(null), [text, setText] = useState(''), [amount, setAmount] = useState(''), c = chartOf(s, s.me), [fac, setFac] = useState(''), open = mayOpen(s, s.user, s.me), cmp = useComplaint(), isCmp = pick === 'complaint'
@@ -98,8 +99,8 @@ function MyServices() {
 function MyPrivacy() {
   const { s, d } = useApp(), t = useT(), [name, setName] = useState(''), c = chartOf(s, s.me), views = s.views.filter((v) => v.pid === s.me)
   const kin = relatives(s, s.me).filter((x) => (s.patients.find((p) => p.id === x.pid)?.age ?? 0) >= 18), own = s.user === s.me
-  return <div className="cols two"><div className="card"><h3><T ar="من يتصرف نيابة عني؟" en="Who can act for me" /></h3>{kin.length ? kin.map((x) => { const on = !!s.agents[s.me]?.includes(x.pid); return <div key={x.pid} className="line small"><span><b><T x={nameOf(s, x.pid)} /></b><br /><span className="muted"><T x={KIN[x.rel]} /></span></span>{own ? <Btn kind={on ? 'sm red' : 'sm fill'} x={on ? l('ألغِ السماح', 'Withdraw') : l('اسمح', 'Allow')} go={() => d({ t: 'agent', pid: s.me, who: x.pid, on: !on })} /> : <Pill tone={on ? 'green' : 'gray'} x={on ? l('مسموح', 'Allowed') : l('غير مسموح', 'Not allowed')} />}</div> }) : none}
-      <details><summary className="small"><b><T ar="شخص من خارج الأسرة" en="Someone outside the family" /></b></summary>{c.delegates.map((x) => <div key={x.ar} className="line small"><T x={x} /><Btn kind="sm red" ar="إلغاء" en="Remove" go={() => d({ t: 'delegate', pid: s.me, name: x.ar, on: false })} /></div>)}<label className="field"><T ar="الاسم" en="Name" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="توكيل" en="Allow" disabled={!name.trim()} go={() => { d({ t: 'delegate', pid: s.me, name, on: true }); setName('') }} /></details></div>
+  return <div className="cols two"><div className="card"><h3><T ar="من يتصرف نيابة عني؟" en="Who can act for me" /></h3><p className="small muted"><T ar="قيود الصحة النفسية تبقى محجوبة عنه، إلا إذا سمحت بها." en="Mental health entries stay hidden from them unless you share them." /></p>{kin.length ? kin.map((x) => { const on = !!s.agents[s.me]?.includes(x.pid); return <div key={x.pid} className="line small"><span><b><T x={nameOf(s, x.pid)} /></b><br /><span className="muted"><T x={KIN[x.rel]} /></span>{own && on ? <label className="check"><input type="checkbox" checked={!!s.shares[s.me]?.includes(x.pid)} onChange={(e) => d({ t: 'agent', pid: s.me, who: x.pid, on: e.target.checked, secret: true })} /><T ar="يرى القيود السرية أيضًا" en="May also see confidential entries" /></label> : null}</span>{own ? <Btn kind={on ? 'sm red' : 'sm fill'} x={on ? l('ألغِ السماح', 'Withdraw') : l('اسمح', 'Allow')} go={() => d({ t: 'agent', pid: s.me, who: x.pid, on: !on })} /> : <Pill tone={on ? 'green' : 'gray'} x={on ? l('مسموح', 'Allowed') : l('غير مسموح', 'Not allowed')} />}</div> }) : none}
+      <details><summary className="small"><b><T ar="شخص من خارج الأسرة" en="Someone outside the family" /></b></summary><NoReal />{c.delegates.map((x) => <div key={x.ar} className="line small"><T x={x} /><Btn kind="sm red" ar="إلغاء" en="Remove" go={() => d({ t: 'delegate', pid: s.me, name: x.ar, on: false })} /></div>)}<label className="field"><T ar="الاسم" en="Name" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="توكيل" en="Allow" disabled={!name.trim()} go={() => { d({ t: 'delegate', pid: s.me, name, on: true }); setName('') }} /></details></div>
     <div className="card"><h3><T ar="من فتح ملفي؟" en="Who opened my record?" /></h3>{views.length ? views.slice(-8).reverse().map((v, i) => <div key={i} className="line small"><span><b>{t(v.who)}</b>{v.as ? <> · {t(v.as)}</> : null}<br />{v.why ? <><T ar="السبب:" en="Reason:" /> {v.why}</> : <T ar="ضمن الرعاية" en="As part of care" />}</span><N>{day(v.ts)} {clock(v.ts)}</N></div>) : <p className="small muted"><T ar="لم يفتحه أحد في هذه التجربة" en="Nobody in this demo yet" /></p>}</div>
     <div className="card red"><h3><Icon n="card" size={20} /> <T ar="بطاقة الطوارئ" en="Emergency card" /></h3><p><T ar="فصيلة الدم" en="Blood group" />: <b><N>{c.blood}</N></b></p><p><T ar="حساسية" en="Allergies" />: {c.allergies.map((a) => t(a.name)).join('، ') || '-'}</p><p><T ar="أدوية" en="Medicines" />: {activeMeds(c).map((m) => t(m.name)).join('، ') || '-'}</p><p><T ar="أمراض" en="Conditions" />: {c.problems.map(t).join('، ') || '-'}</p></div></div>
 }

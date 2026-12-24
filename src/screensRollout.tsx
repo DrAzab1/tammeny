@@ -14,7 +14,7 @@ export function openProfile(id: ProfileId) { const u = new URL(location.href); u
 
 export function Rollout() {
   const xs = ROLLOUT(KPIS.map((k) => ({ name: k.name, target: count(k.target, 'minute') }))), [at, setAt] = useState(xs[0].id), x = xs.find((y) => y.id === at)!
-  return <><h1><T ar="خطة التطبيق" en="Implementation plan" /></h1><p className="small muted"><T ar="خطة مقترحة. كل القيم للمراجعة." en="A proposed plan. Every value is for review." /></p>
+  return <><h2 className="h1"><T ar="خطة التطبيق" en="Implementation plan" /></h2><p className="small muted"><T ar="خطة مقترحة. كل القيم للمراجعة." en="A proposed plan. Every value is for review." /></p>
     <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><h2><T x={x.name} /></h2><Rows heads={x.heads} rows={x.rows} /></div>
     <div className="card"><h2><T ar="جرّب بلدًا آخر" en="Try another country" /></h2><p><T ar="النسخة نفسها، بهيكل وقوانين وعملة مختلفة." en="The same build, with another structure, laws and currency." /></p>

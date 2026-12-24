@@ -1,8 +1,8 @@
 import { capNow, face } from './accounts'
-import { FOLLOW, groupOfAge, ORDER_SETS, POSSIBLE, PREOP, REGIMEN, RESULT, SIGNS, VACCINES, warnScore, type Sign } from './clinical'
+import { FOLLOW, ORDER_SETS, POSSIBLE, PREOP, REGIMEN, RESULT, alarms, scoreFor, SIGNS, VACCINES, type Sign } from './clinical'
 import { EMERGENCY } from './config'
 import { DX, knownDx, needsReason } from './dx'
-import { access, activeMeds, DEPTS, isOpenOrder, ITEMS, note, place, waitingAck, type Chart, type Med } from './hospital'
+import { access, activeMeds, DEPTS, isOpenOrder, ITEMS, note, place, waitingAck, warnings, type Chart, type Med } from './hospital'
 import { DAY, did, halt, nameOf, no, swap, tell } from './kit'
 import { bossOf, make, nameOfPerson, parse, titleOf } from './people'
 import { chartOf } from './platform'
@@ -51,7 +51,7 @@ export type EmrAction =
   | { t: 'condAdd'; code: string } | { t: 'condEnd'; id: string; why: string } | { t: 'orderSet'; items: { id: string; why: string }[]; dx: string; why: string } | { t: 'diet'; id: string } | { t: 'triage'; level: number }
   | { t: 'dose'; id: string; five: number; how: 'give' | 'refused' | 'held'; second?: string; why?: string } | { t: 'taskNew'; name: string; hours: number } | { t: 'taskDone'; id: string } | { t: 'risk'; fall: number[]; skin: number[] } | { t: 'fluid'; in: number; out: number } | { t: 'careNew'; name: string } | { t: 'careEnd'; i: number } | { t: 'handover'; to: string; f: [string, string, string, string] }
   | { t: 'preop'; i: number } | { t: 'opNote'; text: string } | { t: 'wake'; text: string } | { t: 'bedMove'; pid: string; bed: string } | { t: 'bedReady'; bed: string } | { t: 'bedOut'; bed: string; days: number }
-  | { t: 'lineNext'; pid: string } | { t: 'vaccGive'; id: string } | { t: 'weigh'; kg: number } | { t: 'upDone'; id: string } | { t: 'endRule'; id: string; ok: boolean; note: string }
+  | { t: 'lineNext'; pid: string } | { t: 'vaccGive'; id: string; note?: string } | { t: 'weigh'; kg: number } | { t: 'upDone'; id: string } | { t: 'endRule'; id: string; ok: boolean; note: string }
 export const EMR_ACTS: EmrAction['t'][] = ['emr', 'vitals', 'noteNew', 'noteAdd', 'condAdd', 'condEnd', 'orderSet', 'diet', 'triage', 'dose', 'taskNew', 'taskDone', 'risk', 'fluid', 'careNew', 'careEnd', 'handover', 'preop', 'opNote', 'wake', 'bedMove', 'bedReady', 'bedOut', 'lineNext', 'vaccGive', 'weigh', 'upDone', 'endRule']
 
 export const blankClin = (now: number, p: Partial<Clin> = {}): Clin => ({ bed: null, dr: null, since: now, why: l('لم يُسجل بعد', 'Not recorded yet'), vit: [], labs: [], imgs: [], notes: [], conds: [], doses: [], tasks: [], io: [], care: [], hand: [], prog: {}, priv: [], ...p })
@@ -70,7 +70,10 @@ export const NOTES: Record<NoteKind, { name: L; f: L[]; who: 'doctor' | 'nurse' 
 // ---- Reading the record ----
 export const sideOf = (s: State): 'hosp' | 'unit' => { const c = capNow(s); return c && !c.pid && parse(c.id).post.seat === 'unit' ? 'unit' : 'hosp' }
 export const patientOf = (s: State, pid: string): Patient | undefined => s.patients.find((p) => p.id === pid)
-export const scoreOf = (s: State, pid: string) => { const v = clinOf(s, pid).vit.at(-1); return v && groupOfAge(patientOf(s, pid)) === 'adult' ? warnScore(v) : null }
+export const scoreOf = (s: State, pid: string) => { const v = clinOf(s, pid).vit.at(-1); return v ? scoreFor(patientOf(s, pid), v) : null }
+/** Signs outside the limits for people who have no score: pregnant women and children. */
+export const alarmsOf = (s: State, pid: string): Sign[] => { const v = clinOf(s, pid).vit.at(-1); return v ? alarms(patientOf(s, pid), v) : [] }
+const signs = (xs: Sign[]): L => l(xs.map((k) => SIGNS[k].name.ar).join('، '), xs.map((k) => SIGNS[k].name.en).join(', '))
 export const isNew = (o: { ts: number }, now: number) => now - o.ts < 12 * HR
 /** Doses still to be given. A stopped medicine leaves the sheet by itself. */
 export const openDoses = (c: Clin, ch: Chart) => c.doses.filter((d) => !d.st && activeMeds(ch).some((m) => m.id === d.med)).sort((a, b) => a.due - b.due)
@@ -115,6 +118,8 @@ export function workOf(s: State, now: number): Job[] {
       for (const t of k.tasks) if (!t.done && t.due < now + 4 * HR) out.push({ pid: p.id, tab: 'nurse', x: t.name, tone: t.due < now ? 'red' : 'gray', due: t.due })
     }
     if (w && w.level !== 'green' && ['doctor', 'nurse'].includes(c.kind)) out.push({ pid: p.id, tab: 'vit', x: l(`درجة الإنذار ${w.n}`, `Warning score ${w.n}`), tone: w.level })
+    const off = alarmsOf(s, p.id)
+    if (off.length && ['doctor', 'nurse'].includes(c.kind)) out.push({ pid: p.id, tab: 'vit', x: l(`علامات خارج الحد: ${signs(off).ar}`, `Signs outside the limits: ${signs(off).en}`), tone: 'red' })
   }
   if (DEPTS[dept].site === 'unit') for (const q of s.line) if (!q.done && c.kind === (['desk', 'nurse', 'doctor', 'pharm'] as const)[q.at]) out.push({ pid: q.pid, tab: q.at === 1 ? 'vit' : 'sum', x: l(`في الدور: ${q.why.ar}`, `In the queue: ${q.why.en}`), tone: 'yellow', due: undefined })
   const R = { red: 0, yellow: 1, blue: 2, gray: 3 }
@@ -247,7 +252,8 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       const bad = need('both'); if (bad) return bad
       const wrong = (Object.keys(SIGNS) as Sign[]).find((q) => !(q === 'sys' || q === 'dia') || x.v.sys ? !(x.v[q] >= POSSIBLE[q][0] && x.v[q] <= POSSIBLE[q][1]) : false)
       if (wrong || (x.v.sys && x.v.dia >= x.v.sys)) return refuse('evidence', `قراءة غير ممكنة: ${SIGNS[wrong ?? 'dia'].name.ar}. أعد القياس`, `Not possible: ${SIGNS[wrong ?? 'dia'].name.en}. Measure again`)
-      const v: Observation = { ...meta('ob'), ...x.v }, st = ok('تسجيل علامات حيوية', 'Vital signs recorded', { vit: [...k.vit, v] }), sc = groupOfAge(p) === 'adult' ? warnScore(v) : null
+      const v: Observation = { ...meta('ob'), ...x.v }, st = ok('تسجيل علامات حيوية', 'Vital signs recorded', { vit: [...k.vit, v] }), sc = scoreFor(p, v), off = alarms(p, v)
+      if (off.length) return tell(st, 'red', `خارج حدود الفئة: ${signs(off).ar}. ظهرت في قائمة الطبيب`, `Outside the limits: ${signs(off).en}. It is on the doctor’s list`)
       return sc && sc.level !== 'green' ? tell(st, sc.level, `درجة الإنذار ${sc.n}. ظهرت في قائمة الطبيب`, `Warning score ${sc.n}. It is on the doctor’s list`) : tell(st, 'green', 'سُجلت العلامات الحيوية', 'Vital signs recorded')
     }
     case 'noteNew': {
@@ -291,7 +297,9 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       if (!d || d.st) return s
       if (!m) return refuse('checklist', 'أوقف الطبيب هذا الدواء', 'The doctor stopped this medicine')
       if (x.how !== 'give') return why ? ok(`جرعة لم تُعطَ: ${m.name.ar}`, `Dose not given: ${m.name.en}`, { doses: swap(k.doses, d.id, { st: x.how, by: me, at: now, why }) }) : refuse('reason', 'اكتب سبب عدم إعطاء الجرعة', 'Write why the dose was not given')
-      if (ch.allergies.some((g) => g.id === m.id || g.id === ITEMS[m.id]?.allergy)) return refuse('allergy', 'المريض لديه حساسية من هذا الدواء', 'The patient is allergic to this medicine')
+      const w = warnings(m.id, ch, !!p?.pregnant, now), hard = w.find((y) => y.hard), hand = w.find((y) => y.control === 'allergy')
+      if (hard) return refuse(hard.control, hard.msg.ar, hard.msg.en)
+      if (hand && !why) return refuse('allergy', `${hand.msg.ar}، واكتب نتيجة المراجعة`, `${hand.msg.en}, and write what you found`)
       if (x.five < 5) return refuse('checklist', 'أكّد المريض والدواء والجرعة والطريق والوقت', 'Confirm the patient, medicine, dose, route and time')
       if (d.due > now + HR) return refuse('checklist', 'لم يحن وقت هذه الجرعة بعد', 'It is too early for this dose')
       if (REGIMEN[m.id]?.high && (!x.second || x.second === me)) return refuse('twoperson', 'دواء عالي الخطورة: يلزم تأكيد زميل آخر', 'High-risk medicine: a colleague must confirm')
@@ -323,7 +331,10 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
     case 'vaccGive': {
       const bad = need('both'), v = VACCINES.find((y) => y.id === x.id); if (bad || !v || !k.prog.born || k.prog.vacc?.[v.id]) return bad ?? s
       if (k.prog.born + v.m * 30.4 * DAY > now + 3 * DAY) return refuse('checklist', 'لم يحن موعد هذا التطعيم بعد', 'This vaccine is not due yet')
-      return tell(ok(`تطعيم: ${v.name.ar}`, `Vaccine: ${v.name.en}`, { prog: { ...k.prog, vacc: { ...k.prog.vacc, [v.id]: now } } }, note(ch, dept, l(`تطعيم: ${v.name.ar}`, `Vaccine: ${v.name.en}`), now, 'vacc')), 'green', 'سُجلت الجرعة، وظهر الموعد التالي', 'Dose recorded. The next date is shown')
+      // The demo holds no list of vaccine reactions, so any recorded allergy needs a person's written check.
+      const g = ch.allergies.find((y) => y.type === 'food' || y.type === 'drug'), seen = x.note?.trim()
+      if (g && !seen) return refuse('allergy', `لديه حساسية: ${g.name.ar}. راجع موانع التطعيم واكتب النتيجة`, `Recorded allergy: ${g.name.en}. Check the vaccine and write what you found`)
+      return tell(ok(`تطعيم: ${v.name.ar}`, `Vaccine: ${v.name.en}`, { prog: { ...k.prog, vacc: { ...k.prog.vacc, [v.id]: now } } }, note(ch, dept, l(`تطعيم: ${v.name.ar}${seen ? ` · مراجعة الحساسية: ${seen}` : ''}`, `Vaccine: ${v.name.en}${seen ? ` · allergy check: ${seen}` : ''}`), now, 'vacc')), 'green', 'سُجلت الجرعة، وظهر الموعد التالي', 'Dose recorded. The next date is shown')
     }
     case 'weigh': {
       const bad = need('both'); if (bad) return bad

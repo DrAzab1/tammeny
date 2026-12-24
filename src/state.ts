@@ -16,10 +16,10 @@ export type Screen =
   | 'svc-rx' | 'svc-claims' | 'svc-supply' | 'stock' | 'money' | 'svc-hospital' | 'svc-map'
 export type Lang = 'ar' | 'en' | 'both'
 
-export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level; repeat: 'down' | 'still'; online: boolean; camera: boolean }
+export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level | 'sugar'; repeat: 'down' | 'still'; online: boolean; camera: boolean }
 export interface Patient { id: string; name: L; age: number; place: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; pregnant?: boolean; withdrawn?: boolean; fac?: string }
-export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; called: boolean; done: boolean }
-export interface PhysioSession { ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
+export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; /** No network: the visitor phoned the ambulance and said so. */ phoned?: boolean; called: boolean; done: boolean }
+export interface PhysioSession { pid: string; ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
 /** Internal Audit work: a suspicion sent by the insurer, a corruption report, or a drawn sample. */
 export interface Case { id: string; pid?: string; kind: 'referral' | 'tip' | 'sample'; claim?: string; by: string; text: L; status: 'open' | 'confirmed' | 'cleared' }
 export interface Alert { id: string; rid?: string; pid: string; level: Level; info: L; ts: number; actions: L[]; closed: boolean; escalated: boolean; ambulance: boolean; symptoms?: boolean }
@@ -51,8 +51,8 @@ export type Action =
   | { t: 'reset' } | { t: 'loginPw'; ok: boolean } | { t: 'loginFace'; ok: boolean } | { t: 'askReset' } | { t: 'unlock' } | { t: 'sessionEnd' }
   | { t: 'openVisit'; pid: string } | { t: 'postpone'; pid: string; why: L } | { t: 'addPatient'; name: string; age: number; nid: string; consent: boolean }
   | { t: 'familyStart'; pid: string } | { t: 'verified'; method: Method } | { t: 'windowExpired' }
-  | { t: 'measure' } | { t: 'repeat' } | { t: 'symptom'; id: string } | { t: 'callDoctor' } | { t: 'ambulance' } | { t: 'finish' }
-  | { t: 'docContact'; aid: string; how: 'video' | 'phone' | 'videoFailed' } | { t: 'docDose'; aid: string; drug: L } | { t: 'docRefer'; aid: string; slot: string }
+  | { t: 'measure' } | { t: 'repeat' } | { t: 'symptom'; id: string } | { t: 'callDoctor' } | { t: 'ambulance' } | { t: 'phoned' } | { t: 'finish' }
+  | { t: 'docContact'; aid: string; how: 'video' | 'phone' | 'videoFailed' } | { t: 'docDose'; aid: string; drug: L; why?: string } | { t: 'docRefer'; aid: string; slot: string }
   | { t: 'docAmbulance'; aid: string } | { t: 'docClose'; aid: string } | { t: 'docLate'; aid: string }
   | { t: 'voice'; pid: string } | { t: 'reminder'; pid: string } | { t: 'reply'; pid: string } | { t: 'noReply'; pid: string } | { t: 'sevenDays'; pid: string }
   | { t: 'pack'; id: string } | { t: 'short'; id: string } | { t: 'alternative'; id: string } | { t: 'reorder'; id: string }
@@ -98,7 +98,7 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')].map((c, i) => ({ ...c, fac: UNIT_OF[c.site.en], ts: now - (i + 3) * 1440 * MIN })).concat(seedBills(now) as never[]) as Claim[],
     cases: [], filePid: 'p1', fileFrom: 'home', views: [], big: false,
-    sessions: [[21, 128, 6, 5], [14, 136, 8, 4], [7, 143, 9, 3]].map(([ago, best, reps, pain]) => ({ ts: now - ago * 1440 * MIN, ex: 'knee', side: 'right', best, reps, pain, real: false })),
+    sessions: [[21, 128, 6, 5], [14, 136, 8, 4], [7, 143, 9, 3]].map(([ago, best, reps, pain]) => ({ pid: 'p4', ts: now - ago * 1440 * MIN, ex: 'knee', side: 'right', best, reps, pain, real: false })),
     alerts: [
       { ...A('a5', 'p5', 'red', l('سكر 342 · عطش وإرهاق', 'Glucose 342 · thirst, fatigue'), now - 2 * MIN), symptoms: true },
       A('a3', 'p3', 'yellow', l('ضغط 142/91 · ثاني قراءة هذا الأسبوع', 'BP 142/91 · second this week'), now - 90 * MIN),

@@ -18,7 +18,7 @@ sugarcurve | منحنى سكر الحمل | Pregnancy glucose test | v60
 lipids | دهون الدم | Blood lipids | v90
 liver | وظائف كبد | Liver function | v30
 thyroid | غدة درقية | Thyroid function | v60
-inr | سيولة الدم (زمن البروثرومبين) | Clotting (INR) | v3
+inr | تجلط الدم (INR) | INR (blood clotting test) | v3
 iron | مخزون الحديد | Iron stores | v60
 vitd | فيتامين د | Vitamin D | v120
 b12 | فيتامين ب12 | Vitamin B12 | v120

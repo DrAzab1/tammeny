@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { capNow } from './accounts'
 import { CUTS, TYPES } from './catalog'
@@ -6,7 +6,8 @@ import { controlOf } from './controls'
 import { BY_CONTROL, BY_CUT, BY_SCREEN, BY_TYPE, LEGAL, settled, sourcesText, STATES, type LegalRule, type LegalState } from './legal'
 import { l, type L } from './rules'
 import { CATALOG } from './screensHome'
-import { Btn, N, Pill, T, useApp, useT } from './ui'
+import { Btn, N, Pill, T, useApp, useT, Dialog } from './ui'
+import { plain } from './search'
 
 /** Pages about the platform itself, where everyone sees the tag. */
 const OPEN = ['about', 'rollout', 'before', 'security', 'legal', 'built', 'pilot', 'connect', 'questions']
@@ -31,16 +32,14 @@ function Rule({ x }: { x: LegalRule }) {
 /** One small tag per card: the least settled of its rules. It opens the details. Patients see it only in the pages about the platform. */
 export function LawTag({ ids }: { ids?: string[] }) {
   const { s } = useApp(), [open, setOpen] = useState(false), t = useT(), xs = settled(ids), title = l('الأساس القانوني', 'Legal basis')
-  useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [open])
   if (!xs.length || (!OPEN.includes(s.screen) && (capNow(s)?.pid || s.job === 'patient' || ['me', 'family', 'sms'].includes(s.screen)))) return null
   const st = STATES[xs[0].state]
   return <>
-    <button type="button" className={`lawtag ${st.tone}`} aria-haspopup="dialog" aria-label={`${t(title)}: ${t(st.name)}`} onClick={() => setOpen(true)}><span><T x={st.name} /></span></button>
-    {open ? createPortal(<div className="drawer" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}><div role="dialog" aria-modal="true" aria-label={t(title)}><div className="row between"><h1><T x={title} /></h1><Btn kind="sm" ar="إغلاق" en="Close" go={() => setOpen(false)} /></div>{xs.map((x) => <Rule key={x.id} x={x} />)}</div></div>, document.querySelector('.app') ?? document.body) : null}
+    <button type="button" className={`lawtag ${st.tone}`} aria-haspopup="dialog" aria-label={`${t(title)}: ${t(st.name)}`} onClick={() => setOpen(true)}><span><T x={l(`السند القانوني: ${st.name.ar}`, `Legal status: ${st.name.en}`)} /></span></button>
+    {open ? createPortal(<Dialog title={title} close={() => setOpen(false)}>{xs.map((x) => <Rule key={x.id} x={x} />)}</Dialog>, document.querySelector('.app') ?? document.body) : null}
   </>
 }
 
-const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, '').trim()
 export function Legal() {
   const [at, setAt] = useState<LegalState | null>(null), [q, setQ] = useState(''), t = useT()
   const hit = (x: LegalRule) => [x.rule, sourcesText(x), ...usesOf(x.id)].some((y) => plain(y.ar).includes(plain(q)) || plain(y.en).includes(plain(q)))

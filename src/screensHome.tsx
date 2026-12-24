@@ -7,13 +7,15 @@ import { l, type L } from './rules'
 import { STORIES } from './profile/sample/stories'
 import { Doors } from './screensRoles'
 import type { Screen } from './state'
-import { Btn, T, useApp, useT } from './ui'
+import { Btn, RealHelp, T, useApp, useT } from './ui'
 import { U } from './profile/main/units'
+import { found } from './search'
 
 export function Home() {
   const { d, play } = useApp()
   return <>
     <div className="top"><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><span className="tag"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></span></div>
+    <RealHelp />
     <h2><T ar="من أنت؟" en="Who are you?" /></h2>
     <Doors />
     <button type="button" className="btn with" onClick={() => play('tour')}><Icon n="play" size={20} /><T ar="شاهد جولة في 3 دقائق" en="Watch a 3-minute tour" /></button>
@@ -73,9 +75,8 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'views', i: 'views', name: l('أرقام كل طرف', 'Figures for each party'), sub: l('المريض والمالية والرقابة والمجتمع', 'Patient, finance, oversight and the public') },
   ] },
 ]
-const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u064b-\u0652]/g, '').trim()
 export function Services() {
-  const { d } = useApp(), t = useT(), [q, setQ] = useState(''), hit = (...xs: L[]) => !q.trim() || xs.some((x) => plain(x.ar).includes(plain(q)) || plain(x.en).includes(plain(q))), shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => hit(x.name, x.sub, g.name)) })).filter((g) => g.xs.length)
+  const { d } = useApp(), t = useT(), [q, setQ] = useState(''), hit = (...xs: L[]) => found(q, ...xs), shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => hit(x.name, x.sub, g.name)) })).filter((g) => g.xs.length)
   return <>
     <label className="field"><T ar="ابحث عن خدمة" en="Find a service" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: روشتة', 'e.g. prescription'))} /></label>
     {shown.map((g) => <section key={g.name.en} className="stack"><h2><T x={g.name} /></h2><div className="grid wide">{g.xs.map((x) => <button type="button" key={x.to} className="card pick menu" onClick={() => d({ t: 'nav', to: x.to })}><Icon n={x.i} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>)}</div></section>)}

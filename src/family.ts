@@ -18,14 +18,18 @@ export const WHOM: Record<Whom, { i: IconName; name: L }> = {
 }
 /** Family files: `b` is the relation of the second person to the first. */
 export interface Kin { a: string; b: string; rel: Rel }
-export interface FamilyState { user: string; whom: Whom | null; need: Need | null; kin: Kin[]; agents: Record<string, string[]>; sos: { ts: number; op: SosOp }[] }
+export interface FamilyState { user: string; whom: Whom | null; need: Need | null; kin: Kin[]; agents: Record<string, string[]>; /** Relatives the owner lets see the confidential entries as well. */ shares: Record<string, string[]>; sos: { ts: number; op: SosOp }[] }
 export type SosOp = 'call' | 'share' | 'notify'
-export type FamilyAction = { t: 'whom'; whom: Whom | null; pid?: string } | { t: 'need'; need: Need | null } | { t: 'agent'; pid: string; who: string; on: boolean } | { t: 'sos'; op: SosOp } | { t: 'away'; to: Away | null }
+export type FamilyAction = { t: 'whom'; whom: Whom | null; pid?: string } | { t: 'need'; need: Need | null } | { t: 'agent'; pid: string; who: string; on: boolean; secret?: boolean } | { t: 'sos'; op: SosOp } | { t: 'away'; to: Away | null }
 const BACKWARDS: Record<Rel, Rel> = { child: 'parent', parent: 'child', spouse: 'spouse', other: 'other' }
 export const relatives = (s: State, of: string, rel?: Rel): { pid: string; rel: Rel }[] => s.kin.flatMap((k) => (k.a === of ? [{ pid: k.b, rel: k.rel }] : k.b === of ? [{ pid: k.a, rel: BACKWARDS[k.rel] }] : [])).filter((x) => !rel || x.rel === rel)
 const minor = (s: State, pid: string) => (s.patients.find((p) => p.id === pid)?.age ?? 99) < 18
 /** Your own file, your minor child's, or an adult's who put you on their list. */
 export const mayOpen = (s: State, user: string, pid: string) => user === pid || (minor(s, pid) && relatives(s, user, 'child').some((x) => x.pid === pid)) || !!s.agents[pid]?.includes(user)
+/** The confidential entries stay hidden from a relative until the owner shares them. */
+export const seesSecret = (s: State, user: string, pid: string) => user === pid || (mayOpen(s, user, pid) && !!s.shares[pid]?.includes(user))
+/** The files this person may read, their own first. */
+export const readable = (s: State, user: string): string[] => [user, ...relatives(s, user).map((x) => x.pid).filter((pid) => mayOpen(s, user, pid))]
 export const acting = (s: State) => s.user !== s.me
 
 const OPENS = ['docIssue', 'delegate', 'agent']
@@ -74,11 +78,16 @@ export function family(s: State, a: { t: string }, now: number): State | null {
     }
     case 'agent': {
       if (s.user !== x.pid) return halt(s, now, nameOf(s, s.user), no('access', 'صاحب الملف وحده يختار من يتصرف نيابة عنه', 'Only the file’s owner chooses who may act for them'))
+      if (x.secret) {
+        if (x.on && !s.agents[x.pid]?.includes(x.who)) return halt(s, now, nameOf(s, s.user), no('access', 'اسمح له بالتصرف نيابة عنك أولًا', 'Allow them to act for you first'))
+        const who = nameOf(s, x.who), had = (s.shares[x.pid] ?? []).filter((y) => y !== x.who)
+        return did(s, now, nameOf(s, x.pid), x.on ? `السماح لـ ${who.ar} برؤية القيود السرية` : `حجب القيود السرية عن ${who.ar}`, x.on ? `${who.en} may now see the confidential entries` : `Confidential entries hidden from ${who.en}`, { shares: { ...s.shares, [x.pid]: x.on ? [...had, x.who] : had } })
+      }
       const now2 = s.agents[x.pid] ?? [], n = nameOf(s, x.who), agents = { ...s.agents, [x.pid]: x.on ? [...new Set([...now2, x.who])] : now2.filter((y) => y !== x.who) }
-      return did(s, now, nameOf(s, x.pid), x.on ? `السماح لـ ${n.ar} بالتصرف نيابة عنه` : `إلغاء السماح لـ ${n.ar}`, x.on ? `${n.en} may now act for them` : `${n.en} may no longer act for them`, { agents })
+      return did(s, now, nameOf(s, x.pid), x.on ? `السماح لـ ${n.ar} بالتصرف نيابة عنه` : `إلغاء السماح لـ ${n.ar}`, x.on ? `${n.en} may now act for them` : `${n.en} may no longer act for them`, { agents, ...(x.on ? {} : { shares: { ...s.shares, [x.pid]: (s.shares[x.pid] ?? []).filter((y) => y !== x.who) } }) })
     }
     case 'sos': return did(s, now, nameOf(s, s.user), `طوارئ: ${SOS[x.op].name.ar} (محاكاة)`, `Emergency: ${SOS[x.op].name.en} (simulated)`, { sos: [...s.sos, { ts: now, op: x.op }] })
     default: return null
   }
 }
-export const seedFamily = (): FamilyState => ({ user: 'g1', whom: null, need: null, sos: [], kin: [{ a: 'g1', b: 'p1', rel: 'parent' }, { a: 'f1', b: 'f2', rel: 'spouse' }, { a: 'p3', b: 'c1', rel: 'child' }, { a: 'g1', b: 'p5', rel: 'parent' }, { a: 'p3', b: 'p4', rel: 'parent' }, { a: 'p2', b: 'p4', rel: 'other' }], agents: { p1: ['g1'], f1: ['f2'], f2: ['f1'] } })
+export const seedFamily = (): FamilyState => ({ shares: {}, user: 'g1', whom: null, need: null, sos: [], kin: [{ a: 'g1', b: 'p1', rel: 'parent' }, { a: 'f1', b: 'f2', rel: 'spouse' }, { a: 'p3', b: 'c1', rel: 'child' }, { a: 'g1', b: 'p5', rel: 'parent' }, { a: 'p3', b: 'p4', rel: 'parent' }, { a: 'p2', b: 'p4', rel: 'other' }], agents: { p1: ['g1'], f1: ['f2'], f2: ['f1'] } })

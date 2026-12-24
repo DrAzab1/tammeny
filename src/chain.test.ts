@@ -27,7 +27,7 @@ describe('safety of the visit', () => {
     const v = { sys: 162, dia: 100, glu: 110, ox: 98 }
     expect([vitalsLevel(v), vitalsLevel(v, true)]).toEqual(['yellow', 'red'])
     expect(vitalsLevel({ ...v, sys: 142, dia: 91 }, true)).toBe('yellow')
-    const s = run(visit('p3', 'yellow'), { t: 'finish' })
+    const s = run(visit('p3', 'yellow'), { t: 'noSymptoms' }, { t: 'finish' })
     expect(s.readings[0].preg).toBe(true)
     expect(s.msgs.at(-1)!.text.en).toMatch(/today/)
   })
@@ -47,7 +47,7 @@ describe('safety of the visit', () => {
     expect(run(s, { t: 'familyStart', pid: 'f1' }).active!.pid).toBe('p1')
   })
   it('medicine that ran out reaches the pharmacy once, and the doctor sees it', () => {
-    const n = initial().packs.length, s = run(visit('p1', 'yellow'), { t: 'meds', v: 'out' }, { t: 'finish' })
+    const n = initial().packs.length, s = run(visit('p1', 'yellow'), { t: 'meds', v: 'out' }, { t: 'noSymptoms' }, { t: 'finish' })
     expect([s.packs.length, s.packs[0].pid]).toEqual([n + 1, 'p1'])
     expect(s.alerts[0].info.en).toMatch(/ran out/)
     expect(finalLevel(s.readings[0])).toBe('yellow')

@@ -122,7 +122,8 @@ describe('part 3: language', () => {
   })
   it('one spelling, and no colloquial words in the interface', () => {
     const bad = /مسؤول|شؤون|الوش['"\s]|كارت|ميعاد|قرّب|رجّعه|مرجّع|دلوقتي|عشان|إزاي/
-    for (const [f, s] of code) expect(bad.exec(s)?.[0], f).toBeUndefined()
+    // The search file lists words that people type, colloquial ones included. It shows none of them.
+    for (const [f, s] of code) if (!f.endsWith('search.ts')) expect(bad.exec(s)?.[0], f).toBeUndefined()
   })
   it('a number and its noun always go through the helper', () => {
     const raw = /\$\{[^{}]*\}\)? (سطر|أسطر|قراءة|قراءات|عدات|تذكير|معاملة|خدمة|خطوات|خطوة|يوم|دقيقة|محاولة|ضابطًا|ملفات|جهة|إجراء|حق|منشأة|خطابات)[ `(،]/

@@ -38,7 +38,7 @@ const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', v
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const brief = go('brief', 'الموجز التنفيذي', 'Executive brief', 'brief')
-const orders = step('أصدر قرارًا', 'Issue a decision', 'between', [{ t: 'net', tab: 'orders', sel: null }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
+const orders = step('أصدر قرارًا', 'Issue a decision', 'between', [{ t: 'net', tab: 'orders', sel: 'new:strips' }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 
 export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job[] }[] = [
   { id: 'citizen', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), line: l('احجز، وتابع ملفك، واطلب وثيقة', 'Book, follow your record, request a document'), jobs: [

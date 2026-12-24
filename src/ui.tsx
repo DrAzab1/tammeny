@@ -1,10 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { english } from './profile/sample/say'
+import { createContext, useContext, useEffect, useState, type ReactNode, useRef } from 'react'
 import type { Point } from './record'
 import { inRole, jobOf } from './profile/main/roles'
 import { l, type L, type Level } from './rules'
 import type { Action, Screen, State } from './state'
 import { AUTHOR } from './config'
 import { CALENDAR } from './profile/words'
+import { REAL_HELP } from './profile/real'
 
 export const Ctx = createContext<{ s: State; d: (a: Action) => void; play: (id: string) => void }>(null!)
 export const useApp = () => useContext(Ctx)
@@ -17,7 +19,8 @@ export function useT() {
 /** Text block: in bilingual mode English sits under the Arabic. */
 export function T({ ar, en, x }: { ar?: string; en?: string; x?: L }) {
   const { s } = useApp(), v = x ?? l(ar!, en!)
-  if (s.lang === 'en') return <span lang="en">{v.en}</span>
+  // Text that someone typed in Arabic has no English version. It is marked as Arabic, so it is read and ordered correctly.
+  if (s.lang === 'en') { const e = english(v); return /[\u0621-\u064a]/.test(e) ? <bdi lang={/[A-Za-z]/.test(e) ? 'en' : 'ar'} dir="auto">{e}</bdi> : <span lang="en">{e}</span> }
   if (s.lang === 'ar' || v.ar === v.en) return <span>{v.ar}</span>
   return <span>{v.ar}<span className="en" lang="en">{v.en}</span></span>
 }
@@ -51,8 +54,20 @@ export const Pulse = () => <svg viewBox="0 0 32 32" width="26" aria-hidden="true
 
 /** How to reach the author, by email only. It is about the idea, never a medical service. */
 const ASK = `mailto:${AUTHOR.email}?subject=${encodeURIComponent('طلب رقم واتساب · WhatsApp number request')}&body=${encodeURIComponent('الاسم · Name:\r\nالجهة · Organization:\r\nسبب التواصل · Reason:\r\n')}`
+/** Beside every coloured medical result: the limits behind it are nobody's approved protocol yet. */
+export const Limits = () => <p className="small muted"><T ar="حدود تجريبية، الإصدار 1. الاعتماد الطبي: لم يتم بعد." en="Demo limits, version 1. Clinical approval: not yet given." /></p>
+/** A panel over the page. The browser keeps the keyboard inside it, closes it with Escape, and focus returns to where it was. */
+export function Dialog({ title, close, children }: { title: L; close: () => void; children: ReactNode }) {
+  const { s } = useApp(), ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { const el = ref.current!, from = document.activeElement as HTMLElement | null; if (!el.open) el.showModal(); return () => { el.close(); from?.focus?.({ preventScroll: true }) } }, [])
+  return <dialog ref={ref} className="drawer" aria-label={s.lang === 'en' ? title.en : title.ar} onCancel={(e) => { e.preventDefault(); close() }} onClick={(e) => { if (e.target === e.currentTarget) close() }}><div><div className="row between"><h2 className="h1"><T x={title} /></h2><Btn kind="sm" ar="إغلاق" en="Close" go={close} /></div>{children}</div></dialog>
+}
+/** Not part of the demo: what to do in a real emergency. */
+export const RealHelp = () => <p className="real-help"><T x={REAL_HELP.say} /> <a href={`tel:${REAL_HELP.phone}`}>{REAL_HELP.phone}</a></p>
+/** Said beside every field that takes free text or a file. */
+export const NoReal = () => <p className="small muted"><T ar="لا تُدخل أسماء أو بيانات حقيقية" en="Do not enter real names or data" /></p>
 export function Contact() {
-  return <span className="contact"><a href={`mailto:${AUTHOR.email}`} className="ltr">{AUTHOR.email}</a><a href={ASK}><T ar="اطلب رقم الواتساب بالإيميل" en="Request the WhatsApp number by email" /></a></span>
+  return <span className="contact"><a href={`mailto:${AUTHOR.email}`} className="ltr">{AUTHOR.email}</a><a href={ASK}><T ar="اطلب رقم الواتساب عبر البريد الإلكتروني" en="Request the WhatsApp number by email" /></a></span>
 }
 export function Trend({ values: raw, target = 140, danger = 180, min = 100, max = 200 }: { values: (number | Point)[]; target?: number; danger?: number | null; min?: number; max?: number }) {
   const t = useT(), { s } = useApp(), pts = raw.map((x): Point => (typeof x === 'number' ? { v: x } : x)), values = pts.map((x) => x.v)

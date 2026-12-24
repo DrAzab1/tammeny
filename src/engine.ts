@@ -6,17 +6,19 @@ import { syncSites } from './people'
 import { priceOf } from './care'
 import type { Ref } from './care2'
 import { homeClaims, PAID, type HomeClaim } from './claims'
-import { note, type Chart } from './hospital'
+import { ITEMS, note, warnings, type Chart } from './hospital'
+import { halt } from './kit'
 import { chartOf, platform } from './platform'
 import { EXERCISES } from './pose'
 import { settle } from './master'
 import { priorities } from './areas'
 import { after, before, extra, refused } from './modules'
 import { medsOf } from './record'
-import { decide, finalLevel, hasPattern, l, reasonFor, vitalsLevel, type L, type Level, type Stamps, type Vitals } from './rules'
+import { CAUSE, causesOf, decide, finalLevel, needsCall, needsRepeat, hasPattern, l, reasonFor, type L, type Level, type Stamps, type Vitals } from './rules'
 import { freshAuth, initial, OK, PLACE, WHO, type Action, type Case, type Msg, type Reading, type State, type Toast } from './state'
 
-const FIRST: Record<Level, Vitals> = {
+const FIRST: Record<Level | 'sugar', Vitals> = {
+  sugar: { sys: 120, dia: 80, glu: 55, ox: 97 },
   green: { sys: 128, dia: 82, glu: 118, ox: 97 },
   yellow: { sys: 152, dia: 94, glu: 142, ox: 97 },
   red: { sys: 186, dia: 112, glu: 142, ox: 97 },
@@ -55,19 +57,20 @@ function base(s0: State, a: Action, now: number): State {
     if (!s.sim.online) { set({ queue: add(s.queue, rid) }); return }
     const level = finalLevel(r), v = r.repeat ?? r.first, name = patientOf(s, r.pid).name, bp = `${v.sys}/${v.dia}`
     touch('record')
-    if (level !== 'green') {
-      const tail = r.repeat ? l(' بعد الإعادة', ' after repeat') : level === 'red' ? l(' · في انتظار الإعادة', ' · repeat pending') : l('', '')
+    const old = s.alerts.find((x) => x.rid === rid), why = causesOf(r.repeat ?? r.first, r.preg), danger = r.symptoms.length > 0
+    if (level !== 'green' || old) {
+      const tail = r.repeat ? l(' بعد الإعادة', ' after repeat') : needsRepeat(r.first, r.preg) ? l(' · في انتظار الإعادة', ' · repeat pending') : l('', '')
       const med = r.meds === 'missed' ? l(' · لم يتناول الدواء', ' · missed medicine') : r.meds === 'out' ? l(' · نفد الدواء', ' · medicine ran out') : l('', '')
-      const info = l(`ضغط ${bp}${tail.ar}${med.ar}`, `BP ${bp}${tail.en}${med.en}`)
-      const old = s.alerts.find((x) => x.rid === rid)
-      if (old) set({ alerts: at(s.alerts, old.id, (x) => ({ ...x, level, info, symptoms: r.symptoms.length > 0, ambulance: x.ambulance || r.ambulance })) })
+      const more = why.filter((x) => x !== 'bpHigh' && x !== 'bpLow').map((x) => CAUSE[x].name), sick = danger ? l(' · عرض خطر', ' · danger symptom') : l('', ''), rang = r.phoned ? l(' · اتصلت بالإسعاف هاتفيًا', ' · ambulance called by phone') : l('', '')
+      const info = l(`ضغط ${bp}${tail.ar}${more.map((x) => ` · ${x.ar}`).join('')}${sick.ar}${med.ar}${rang.ar}`, `BP ${bp}${tail.en}${more.map((x) => ` · ${x.en}`).join('')}${sick.en}${med.en}${rang.en}`)
+      if (old) set({ alerts: at(s.alerts, old.id, (x) => ({ ...x, level: level === 'green' ? 'yellow' : level, info, symptoms: r.symptoms.length > 0, ambulance: x.ambulance || r.ambulance })) })
       else set({ alerts: [{ id: 'al-' + rid, rid, pid: r.pid, level, info, ts: r.ts, actions: [], closed: false, escalated: false, symptoms: r.symptoms.length > 0, ambulance: r.ambulance }, ...s.alerts] })
     }
-    if (r.ambulance) { msg(rid + '-amb', r.pid, 'sms', 'الإسعاف في الطريق إلى منزلك. ابقَ جالسًا ولا تتحرك.', 'An ambulance is on its way. Stay seated and do not move.'); touch('hospital') }
+    if (r.ambulance) { msg(rid + '-amb', r.pid, 'sms', 'طُلب الإسعاف لك (محاكاة). ابقَ جالسًا ولا تتحرك.', 'An ambulance was requested for you (simulated). Stay seated and do not move.'); touch('hospital') }
     if (!r.done) return
-    if (level === 'green') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. قراءتك ممتازة، استمر على علاجك.`, `Your BP is ${bp}. On target, keep taking your medicine.`)
-    if (level === 'yellow') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. ${r.preg ? 'ستراجعه الطبيبة اليوم' : 'سيراجعه الطبيب خلال 48 ساعة'}.`, `Your BP is ${bp}. A doctor will review it ${r.preg ? 'today' : 'within 48 hours'}.`)
-    if (level === 'red' && !r.ambulance) msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك اليوم ${bp} وهذا مرتفع. ستتصل بك الدكتورة منى خلال نصف ساعة. ابقَ جالسًا ومستريحًا.`, `Your BP today is ${bp}, which is high. Dr. Mona will call within 30 minutes. Stay seated and rest.`)
+    if (level === 'green') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}، ضمن المستهدف. استمر على علاجك. لألم الصدر أو ضعف جانب من الجسم اتصل بالإسعاف {ambulance}.`, `${name.en}, your BP is ${bp}, on target. Keep taking your medicine. For chest pain or weakness on one side, call {ambulance}.`)
+    if (level === 'yellow') msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك ${bp}. سيراجعه الفريق الطبي ${r.preg ? 'اليوم' : 'خلال 48 ساعة'}.`, `${name.en}, your BP is ${bp}. The care team will review it ${r.preg ? 'today' : 'within 48 hours'}.`)
+    if (level === 'red' && !r.ambulance && !r.phoned) msg(rid + '-res', r.pid, 'sms', `${name.ar}، ضغطك اليوم ${bp}${why.map((x) => ` ${CAUSE[x].sms.ar}`).join('')}. ستتصل بك الدكتورة منى خلال نصف ساعة. ابقَ جالسًا ومستريحًا.`, `${name.en}, your BP today is ${bp}${why.map((x) => `, ${CAUSE[x].sms.en}`).join('')}. Dr. Mona will call within 30 minutes. Stay seated and rest.`)
     if (homeClaims(s).some((c) => c.rid === rid)) return
     const stamps: Stamps = { ...r.stamps, time: hasPattern(s.readings.filter((x) => x.by === r.by).map((x) => x.ts)) ? 'pattern' : 'ok' }
     const id = `C-${104238 + homeClaims(s).filter((c) => c.rid).length}`
@@ -176,18 +179,24 @@ function base(s0: State, a: Action, now: number): State {
       set({ readings: [...s.readings, { id, pid: s.active.pid, by: fam ? 'F-2210' : 'V-014', ts: now, first: FIRST[s.sim.reading], symptoms: [], preg: !!patientOf(s, s.active.pid).pregnant, ambulance: false, called: false, done: false, stamps }], active: { ...s.active, rid: id } })
       publish(id); break
     }
-    case 'repeat': patchReading((r) => (vitalsLevel(r.first, r.preg) === 'red' && !r.repeat ? { ...r, repeat: SECOND[s.sim.repeat] } : r)); break
+    case 'repeat': patchReading((r) => (needsRepeat(r.first, r.preg) && !r.repeat ? { ...r, repeat: SECOND[s.sim.repeat] } : r)); break
     case 'noSymptoms': patchReading((r) => ({ ...r, symptoms: [], noSymptoms: true })); break
     case 'meds': patchReading((r) => ({ ...r, meds: a.v })); break
     case 'symptom': patchReading((r) => ({ ...r, noSymptoms: false, symptoms: r.symptoms.includes(a.id) ? r.symptoms.filter((x) => x !== a.id) : [...r.symptoms, a.id] })); break
     case 'callDoctor': patchReading((r) => ({ ...r, called: true })); break
-    case 'ambulance': patchReading((r) => ({ ...r, ambulance: true })); log(WHO.system, 'طلب إسعاف بالمكان (محاكاة)', 'Ambulance requested with location (simulated)'); break
+    case 'phoned': patchReading((r) => ({ ...r, phoned: true })); log(WHO.system, 'اتصال هاتفي بالإسعاف دون إنترنت (محاكاة)', 'Ambulance called by phone while offline (simulated)'); break
+    case 'ambulance':
+      // Without a network nothing can be sent, so the app never says that it was.
+      if (!s.sim.online) { toast('red', 'لا يوجد إنترنت، ولم يُرسل شيء. اتصل بالإسعاف {ambulance}', 'No network, nothing was sent. Call the ambulance on {ambulance}'); break }
+      patchReading((r) => ({ ...r, ambulance: true })); log(WHO.system, 'طلب إسعاف بالمكان (محاكاة)', 'Ambulance requested with location (simulated)'); break
     case 'finish': {
       const r = current()
       if (!r || !s.active) break
-      if (vitalsLevel(r.first, r.preg) === 'red' && r.symptoms.length && !r.ambulance) { toast('red', 'يوجد عرض خطر: اطلب الإسعاف قبل إنهاء الزيارة', 'Danger symptom: request an ambulance before finishing'); break }
-      if (vitalsLevel(r.first, r.preg) === 'red' && !r.repeat && !r.ambulance) { toast('red', 'قراءة حمراء: يلزم إعادة القياس أولًا', 'Red reading: it must be repeated first'); break }
-      if (vitalsLevel(r.first, r.preg) === 'red' && !r.ambulance && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض أولًا، وإن لم توجد فاضغط "لا توجد أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
+      const helped = r.ambulance || !!r.phoned
+      if (r.symptoms.length && !helped) { toast('red', 'يوجد عرض خطر: اطلب الإسعاف قبل إنهاء الزيارة', 'Danger symptom: request an ambulance before finishing'); break }
+      if (needsRepeat(r.first, r.preg) && !r.repeat && !helped) { toast('red', 'قراءة حمراء: يلزم إعادة القياس أولًا', 'Red reading: it must be repeated first'); break }
+      if (needsCall(r.repeat ?? r.first, r.preg) && !r.called && !helped) { toast('red', 'اتصل بالطبيب المناوب قبل إنهاء الزيارة', 'Call the on-call doctor before finishing'); break }
+      if (!helped && !r.symptoms.length && !r.noSymptoms) { toast('red', 'اسأل عن الأعراض أولًا، وإن لم توجد فاضغط "لا توجد أعراض"', 'Ask about symptoms first, or press "No symptoms"'); break }
       const { pid, source } = s.active, by = source === 'visitor' ? WHO.soad : l('الأسرة', 'Family'), pt = patientOf(s, pid)
       if (r.meds === 'out') { set({ packs: [{ id: uid('k'), pid, drug: medsOf(chartOf(s, pid)), by, status: 'topack' }, ...s.packs] }); touch('supply'); touch('rx') }
       const v = r.repeat ?? r.first
@@ -201,6 +210,7 @@ function base(s0: State, a: Action, now: number): State {
       else if (st === 'hold') toast('yellow', 'حُفظت للعلاج، لكن المطالبة موقوفة للمراجعة', 'Saved for care, but the claim is held for review')
       else if (st === 'reject') toast('yellow', 'حُفظت للعلاج فقط، ولن يدفعها التأمين', 'Saved for care only. Insurance will not pay it')
       else if (st === 'payLogged') toast('green', 'حُفظت، وسُجّل البديل للمراجعة', 'Saved. The fallback was logged for review')
+      else if (!r.meds) toast('yellow', 'حُفظت بالأختام الأربعة. لم يُسجَّل تناول الدواء اليوم', 'Saved with all four stamps. Today’s medicine was not recorded')
       else toast('green', 'حُفظت بالأختام الأربعة', 'Saved with all four stamps')
       break
     }
@@ -210,13 +220,20 @@ function base(s0: State, a: Action, now: number): State {
       else alertAct(a.aid, a.how === 'video' ? 'مكالمة فيديو' : 'مكالمة هاتفية', a.how === 'video' ? 'Video call' : 'Phone call')
       break
     case 'docDose': {
-      const al = alertAct(a.aid, `تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
+      const seen = s.alerts.find((x) => x.id === a.aid)
+      if (!seen || seen.closed) break
+      // The same checks as an order written in hospital: nothing is written, and no message leaves, before they pass.
+      const part = (x: string) => /^(.*?)\s+(\d.*)$/.exec(x) ?? [x, x, ''], [, nAr, dAr] = part(a.drug.ar), [, nEn, dEn] = part(a.drug.en), item = Object.keys(ITEMS).find((k) => ITEMS[k].kind === 'med' && ITEMS[k].name.en === nEn), risk = item ? warnings(item, chartOf(s, seen.pid), !!patientOf(s, seen.pid).pregnant, now).filter((x) => x.control !== 'repeat') : [], hard = risk.find((x) => x.hard), why = a.why?.trim() ?? ''
+      if (hard) return halt(s, now, WHO.mona, { control: hard.control, msg: hard.msg })
+      if (risk.length && !why) return halt(s, now, WHO.mona, { control: risk[0].control, msg: l(`${risk[0].msg.ar}. اكتب السبب إن كان لا بد من الاستمرار`, `${risk[0].msg.en}. Write a reason to go ahead`) })
+      const c0 = chartOf(s, seen.pid), old = c0.meds.find((m) => !m.stopped && m.name.en === nEn)
+      const said = old ? l(`${nAr}: ${dAr} بدلًا من ${old.dose.ar}`, `${nEn}: ${dEn} instead of ${old.dose.en}`) : l(`إضافة ${a.drug.ar} إلى العلاج الحالي`, `${a.drug.en} added to current treatment`), al = alertAct(a.aid, said.ar + (why ? ` · السبب: ${why}` : ''), said.en + (why ? ` · reason: ${why}` : ''))
       if (!al) break
-      const id = uid('k'), part = (x: string) => /^(.*?)\s+(\d.*)$/.exec(x) ?? [x, x, ''], [, nAr, dAr] = part(a.drug.ar), [, nEn, dEn] = part(a.drug.en)
-      const c0 = chartOf(s, al.pid), old = c0.meds.find((m) => !m.stopped && m.name.en === nEn), said = l(`تعديل العلاج إلى ${a.drug.ar}`, `Medicine changed to ${a.drug.en}`)
+      const id = uid('k')
+      set({ stop: null })
       const raised = !!old && parseFloat(dEn) > parseFloat(old.dose.en), waiting = c0.orders.some((o) => o.item === FOLLOW_UP.item && ['new', 'accepted'].includes(o.status))
       const follow = raised && FOLLOW_UP.drug.test(nEn) && !waiting
-      toChart(al.pid, (c) => note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? id, name: l(nAr, nEn), dose: l(dAr, dEn), from: now, site: 'unit' }] }, 'unit', said, now, 'med'))
+      toChart(al.pid, (c) => note({ ...c, meds: [...c.meds.map((m) => (m === old ? { ...m, stopped: now } : m)), { id: old?.id ?? item ?? id, name: l(nAr, nEn), dose: l(dAr, dEn), from: now, site: 'unit' }] }, 'unit', said, now, 'med'))
       set({ packs: [{ id, pid: al.pid, drug: a.drug, by: WHO.soad, status: 'topack' }, ...s.packs] })
       if (follow) {
         // PROVISIONAL rule, see config.ts: a higher ARB or ACE inhibitor dose needs a kidney and potassium check.
@@ -225,7 +242,7 @@ function base(s0: State, a: Action, now: number): State {
         set({ alerts: at(s.alerts, al.id, (x) => ({ ...x, actions: [...x.actions, what] })) })
         log(WHO.system, `${what.ar}: ${patientOf(s, al.pid).name.ar}`, `${what.en}: ${patientOf(s, al.pid).name.en}`)
       }
-      msg(id, al.pid, 'sms', `عدّلت الدكتورة منى علاجك إلى ${a.drug.ar}. ستحضر لك الرائدة العلاج الجديد.${follow ? ' وعليك إجراء تحليل البوتاسيوم والكرياتينين خلال أسبوع إلى أسبوعين.' : ''}`, `Dr. Mona changed your medicine to ${a.drug.en}. Your visitor will bring it.${follow ? ' You need a potassium and creatinine test in 1 to 2 weeks.' : ''}`)
+      msg(id, al.pid, 'sms', `${old ? 'عدّلت الدكتورة منى جرعة علاجك' : 'أضافت الدكتورة منى علاجًا جديدًا'}: ${a.drug.ar}. ستحضر لك الرائدة العلاج الجديد.${follow ? ' وعليك إجراء تحليل البوتاسيوم والكرياتينين خلال أسبوع إلى أسبوعين.' : ''}`, `Dr. Mona ${old ? 'changed your dose' : 'added a medicine'}: ${a.drug.en}. Your visitor will bring it.${follow ? ' You need a potassium and creatinine test in 1 to 2 weeks.' : ''}`)
       touch('rx'); break
     }
     case 'docRefer': {
@@ -241,7 +258,7 @@ function base(s0: State, a: Action, now: number): State {
       const al = alertAct(a.aid, 'إرسال إسعاف', 'Ambulance sent')
       if (!al) break
       set({ alerts: at(s.alerts, a.aid, (x) => ({ ...x, ambulance: true })) })
-      msg(a.aid + '-amb', al.pid, 'sms', 'الإسعاف في الطريق إلى منزلك. ابقَ جالسًا ولا تتحرك.', 'An ambulance is on its way. Stay seated and do not move.')
+      msg(a.aid + '-amb', al.pid, 'sms', 'طُلب الإسعاف لك (محاكاة). ابقَ جالسًا ولا تتحرك.', 'An ambulance was requested for you (simulated). Stay seated and do not move.')
       touch('hospital'); break
     }
     case 'docClose': {
@@ -296,10 +313,10 @@ function base(s0: State, a: Action, now: number): State {
     }
     case 'physioSave': {
       const e = EXERCISES.find((y) => y.id === a.ex)!
-      set({ sessions: [...s.sessions, { ts: now, ex: a.ex, side: a.side, reps: a.reps, best: a.best, pain: a.pain, real: a.real }] }); touch('physio')
+      set({ sessions: [...s.sessions, { pid: a.pid, ts: now, ex: a.ex, side: a.side, reps: a.reps, best: a.best, pain: a.pain, real: a.real }] }); touch('physio')
       log(WHO.physio, `${e.name.ar}: ${count(a.reps, 'rep').ar}، أقصى مدى ${a.best}°، ألم ${a.pain}/10`, `${e.name.en}: ${count(a.reps, 'rep').en}, best range ${a.best}°, pain ${a.pain}/10`)
       if (a.pain >= 7) {
-        set({ alerts: [{ id: uid('al-ph'), pid: 'p4', level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false, symptoms: true }, ...s.alerts] })
+        set({ alerts: [{ id: uid('al-ph'), pid: a.pid, level: 'yellow', info: l(`ألم ${a.pain}/10 أثناء ${e.name.ar}`, `Pain ${a.pain}/10 during ${e.name.en}`), ts: now, actions: [], closed: false, escalated: false, ambulance: false, symptoms: true }, ...s.alerts] })
         toast('yellow', 'حُفظت الجلسة، ووصل الطبيبَ تنبيهٌ بالألم', 'Session saved, and the doctor was alerted about the pain')
       } else toast('green', 'حُفظت الجلسة في ملف المريض', "Session saved to the patient's file")
       break

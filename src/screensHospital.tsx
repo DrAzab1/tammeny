@@ -5,12 +5,13 @@ import { controlOf } from './controls'
 import { count } from './count'
 import { knownDx, needsReason } from './dx'
 import type { Tx } from './flow'
-import { access, activeMeds, ALLERGY_TYPES, beforeDischarge, DEPTS, isOpenOrder, ITEMS, KINDS, orderOps, SITES, waitingAck, warnings, type AllergyType, type EntryKind, type Order, type OrderOp } from './hospital'
+import { COVERAGE, access, activeMeds, ALLERGY_TYPES, beforeDischarge, DEPTS, isOpenOrder, ITEMS, KINDS, orderOps, SITES, waitingAck, warnings, type AllergyType, type EntryKind, type Order, type OrderOp } from './hospital'
+import { seesSecret } from './family'
 import { chartOf, type HospTab } from './platform'
 import { l, type L } from './rules'
 import { DxPick } from './screensCare2'
 import { Where } from './screensPlace'
-import { Btn, day, N, NOW, Pill, T, To, useApp, useT } from './ui'
+import { Btn, day, N, NOW, Pill, T, To, useApp, useT, NoReal } from './ui'
 
 /** A refusal stays on screen until the person acts on it. */
 export function StopCard() {
@@ -28,13 +29,13 @@ export function History({ pid, viewer }: { pid: string; viewer: string }) {
   const { s, d } = useApp(), t = useT(), [kind, setKind] = useState<EntryKind | 'all'>('all'), c = chartOf(s, pid), rows = c.entries.map((e, i) => ({ e, i })).filter(({ e }) => kind === 'all' || e.kind === kind).sort((a, b) => b.e.ts - a.e.ts), care = viewer !== 'self' && DEPTS[viewer]?.kind === 'care' && access(c, viewer) === 'full'
   return <div className="card"><h3><T ar="التاريخ المرضي من كل الأماكن" en="History from every place" /></h3>
       <div className="row">{([['all', l('الكل', 'All')], ...Object.entries(KINDS)] as [EntryKind | 'all', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={kind === k} go={() => setKind(k)} />)}</div>
-      {rows.length ? rows.slice(0, 14).map(({ e, i }) => <div key={i} className="line small"><span><Pill tone={e.site === 'old' ? 'yellow' : 'blue'} x={SITES[e.site]} /> {e.secret && viewer !== 'self' && viewer !== 'psych' ? <i><T ar="قيد محجوب بطبيعته السرية" en="Entry hidden: confidential care" /></i> : <>{t(DEPTS[e.dept]?.name ?? SITES[e.site])}: {t(e.text)}</>}
+      {rows.length ? rows.slice(0, 14).map(({ e, i }) => <div key={i} className="line small"><span><Pill tone={e.site === 'old' ? 'yellow' : 'blue'} x={SITES[e.site]} /> {e.secret && !(viewer === 'self' ? seesSecret(s, s.user, pid) : viewer === 'psych') ? <i><T ar="قيد محجوب بطبيعته السرية" en="Entry hidden: confidential care" /></i> : <>{t(DEPTS[e.dept]?.name ?? SITES[e.site])}: {t(e.text)}</>}
         {e.old ? <span className="row"><Pill tone="yellow" x={l('من أوراق قديمة ولم تُؤكَّد بعد', 'From paper, not confirmed')} />{care ? <><Btn kind="sm" ar="صحيحة" en="Correct" go={() => d({ t: 'oldPaper', i, right: true })} /><Btn kind="sm" ar="غير صحيحة" en="Wrong" go={() => d({ t: 'oldPaper', i, right: false })} /></> : null}</span> : null}</span><N>{new Date(e.ts).getFullYear() === new Date(NOW).getFullYear() ? day(e.ts) : new Date(e.ts).getFullYear()}</N></div>) : none}</div>
 }
 /** The same record everywhere. `viewer` is a department, or 'self' for the person. */
 export function RecordView({ pid, viewer }: { pid: string; viewer: string }) {
   const { s, d } = useApp(), t = useT(), c = chartOf(s, pid), meds = activeMeds(c), past = c.meds.filter((m) => m.stopped)
-  const tests = c.orders.filter((o) => o.status === 'done' && ITEMS[o.item].test).sort((a, b) => b.ts - a.ts)
+  const open = viewer !== 'self' || seesSecret(s, s.user, pid), tests = c.orders.filter((o) => (open || (o.from !== 'psych' && ITEMS[o.item].to !== 'psych')) && o.status === 'done' && ITEMS[o.item].test).sort((a, b) => b.ts - a.ts)
   const care = viewer !== 'self' && DEPTS[viewer]?.kind === 'care' && access(c, viewer) === 'full'
   return <>
     <div className="cols two">
@@ -71,6 +72,7 @@ export function NewOrder() {
   return <div className="card"><h3><T ar="طلب جديد" en="New order" /></h3><label className="field"><T ar={`ابحث في ${count(Object.keys(ITEMS).length, 'service', true).ar}`} en={`Search ${count(Object.keys(ITEMS).length, 'service').en}`} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: أشعة', 'e.g. scan'))} /></label>
     {at ? <><label className="field"><T ar="الخدمة" en="Service" /><select value={at} onChange={(e) => setItem(e.target.value)}>{groups.map((g) => <optgroup key={g.en} label={t(g)}>{list.filter(([, x]) => x.group === g).map(([k, x]) => <option key={k} value={k}>{t(x.name)}</option>)}</optgroup>)}</select></label>
       {warn.map((w, i) => <div key={i} className={`card ${w.hard ? 'red' : 'yellow'}`}><b><T x={w.msg} /></b></div>)}
+      {ITEMS[at].kind === 'med' ? <p className="small muted"><T x={COVERAGE()} /></p> : null}
       {at && needsReason(at) ? <DxPick v={dx} set={setDx} /> : null}
       {warn.some((w) => !w.hard) || needsReason(at) ? <label className="field">{needsReason(at) ? <T ar="السبب الطبي" en="Medical reason" /> : <T ar="السبب إن كان لا بد من الاستمرار" en="Reason to go ahead" />}<input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
       <Btn kind="fill" ar="اطلب" en="Order" go={() => { d({ t: 'order', item: at, why, dx: needsReason(at) ? dx : undefined }); setWhy('') }} /></> : <p className="small muted"><T ar="لا توجد خدمة بهذا الاسم" en="No service by that name" /></p>}</div>
@@ -95,7 +97,7 @@ export function EndVisit() {
 
 export function AddAllergy() {
   const { d } = useApp(), [kind, setKind] = useState<AllergyType>('drug'), [name, setName] = useState('')
-  return <details className="card"><summary><b><T ar="إضافة حساسية" en="Add an allergy" /></b></summary><div className="stack"><Pick x={l('النوع', 'Type')} v={kind} set={(v) => setKind(v as AllergyType)} opts={Object.entries(ALLERGY_TYPES)} /><label className="field"><T ar="من ماذا؟" en="To what?" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="سجّل" en="Record" go={() => { d({ t: 'allergy', kind, name }); setName('') }} /></div></details>
+  return <details className="card"><summary><b><T ar="إضافة حساسية" en="Add an allergy" /></b></summary><div className="stack"><NoReal /><Pick x={l('النوع', 'Type')} v={kind} set={(v) => setKind(v as AllergyType)} opts={Object.entries(ALLERGY_TYPES)} /><label className="field"><T ar="من ماذا؟" en="To what?" /><input value={name} onChange={(e) => setName(e.target.value)} /></label><Btn kind="sm" ar="سجّل" en="Record" go={() => { d({ t: 'allergy', kind, name }); setName('') }} /></div></details>
 }
 
 export function Hospital() {
@@ -107,7 +109,7 @@ export function Hospital() {
         {s.dept === 'er' ? <Btn kind="sm" ar="وصل مريض مجهول الهوية" en="Unidentified patient arrived" go={() => d({ t: 'unknown' })} /> : null}</div>
     {incoming.length ? <div className="card yellow"><h3><T ar={`طلبات في انتظاركم (${incoming.length})`} en={`Orders waiting for you (${incoming.length})`} /></h3>{incoming.map(({ x, o }) => <div key={o.id} className="line small"><span><b><T x={ITEMS[o.item].name} /></b> · <T x={x.name} /></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hosp', pid: x.id, tab: 'ask' })} /></div>)}</div> : null}
     <StopCard />
-    <div className="card" data-focus><div className="row between"><h1><T x={p.name} /></h1>{c.at ? <Pill tone="blue" x={DEPTS[c.at].name} /> : <Pill x={l('ليس في زيارة', 'No open visit')} />}</div><p className="muted">{p.age || '؟'} · <T x={p.place} /> · <N>ID ••••••{p.nid}</N></p><Where fac={p.fac} /></div>
+    <div className="card" data-focus><div className="row between"><h2 className="h1"><T x={p.name} /></h2>{c.at ? <Pill tone="blue" x={DEPTS[c.at].name} /> : <Pill x={l('ليس في زيارة', 'No open visit')} />}</div><p className="muted">{p.age || '؟'} · <T x={p.place} /> · <N>ID ••••••{p.nid}</N></p><Where fac={p.fac} /></div>
     {p.id.startsWith('u') ? <div className="card yellow"><h3><T ar="هل عُرفت هويته؟" en="Identity found?" /></h3><Pick x={l('الملف الأصلي', 'Their real record')} v={real} set={setReal} opts={known.filter((x) => !x.id.startsWith('u')).map((x) => [x.id, x.name])} /><Btn kind="sm" ar="ادمج الملفين" en="Join the records" go={() => d({ t: 'merge', real })} /></div> : null}
     {right === 'limited' ? <div className="card"><h3><T ar="بيانات إدارية فقط" en="Administrative data only" /></h3><p><T ar={`عدد الخدمات: ${c.orders.length} · ${c.at ? 'زيارة مفتوحة' : 'لا توجد زيارة'}`} en={`Services: ${c.orders.length} · ${c.at ? 'visit open' : 'no open visit'}`} /></p><p className="small muted"><T ar="التشخيص والتحاليل والأدوية لا تظهر للأقسام الإدارية." en="Diagnoses, tests and medicines are never shown to administrative departments." /></p></div>
       : right === 'none' ? <Glass /> : <>

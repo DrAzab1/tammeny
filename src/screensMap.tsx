@@ -45,10 +45,10 @@ export function HealthMap() {
     <h2 style={{ color: L.color }}><T x={L.title} /></h2>
     <div className="cols two">
       <div className="card map-card">
-        <svg viewBox="14 14 384 210" role="img" aria-label={t(L.metric)} style={{ direction: 'ltr' }}>
+        <svg viewBox="14 14 384 210" role="group" aria-label={t(L.metric)} style={{ direction: 'ltr' }}>
           {seen.map(({ x, v }) => {
             const [cx, cy] = spot(x.id), on = sel === x.id, strong = v !== null && v >= L.flag, ink = strong ? '#fff' : '#11241f'
-            return <g key={x.id} className="gov" onClick={() => setSel(x.id)} role="button" tabIndex={0} aria-label={`${t(areaName(x.id))}: ${tooFew(x) ? t(l('مخفية', 'hidden')) : show(v)}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSel(x.id) }}>
+            return <g key={x.id} className="gov" onClick={() => setSel(x.id)} role="button" tabIndex={0} aria-label={`${x.id.slice(1)} ${show(v)} · ${t(areaName(x.id))}${tooFew(x) ? ` · ${t(l('مخفية', 'hidden'))}` : ''}`} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSel(x.id) }}>
               <polygon points={hex([cx, cy])} fill={v === null ? '#dfe6e3' : L.color} fillOpacity={v === null ? 1 : strong ? 0.92 : 0.08 + (0.24 * v) / max} stroke={on ? '#11241f' : x.gov === 'dma' ? '#7f978f' : '#b08d4a'} strokeWidth={on ? 3 : 1.5} />
               <text x={cx} y={cy - 4} textAnchor="middle" fontSize="12" fill={ink}>{x.id.slice(1)}</text>
               <text x={cx} y={cy + 15} textAnchor="middle" fontSize="15" fontWeight="700" fill={ink}>{show(v)}</text>

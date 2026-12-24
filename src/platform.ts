@@ -10,9 +10,9 @@ import { knownDx, needsReason } from './dx'
 import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
-import { addAllergy, arrive, breakGlass, confirmOld, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
+import { addAllergy, allergenOf, arrive, breakGlass, confirmOld, conflicts, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, warnings, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
 import { complaintStop, needsAction } from './cards'
-import { no } from './kit'
+import { no, tell } from './kit'
 import { received } from './money'
 import { l, type L } from './rules'
 import type { State } from './state'
@@ -95,7 +95,12 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (!isStop(r) && needsReason(x.item) && (!dx || !x.why.trim())) return chart(dx ? refuse('reason', 'اكتب السبب الطبي في سطر واحد', 'Write the medical reason in one line') : refuse('reason', 'اختر التشخيص من القائمة', 'Pick the diagnosis from the list'))
       return chart(isStop(r) || !dx ? r : { ...r, orders: r.orders.map((o) => (o.id === `o${seq}` ? { ...o, dx } : o)) })
     }
-    case 'orderOp': return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
+    case 'orderOp': {
+      // The record may have changed since the order was placed, so the same checks run again before anything is given.
+      const o = c.orders.find((y) => y.id === (x.id === '@' ? c.orders.at(-1)?.id : x.id)), w = o && ['accept', 'check', 'result', 'critical'].includes(x.op) ? warnings(o.item, c, preg, now) : [], bad = w.find((y) => y.hard) ?? (o?.why?.trim() ? undefined : w.find((y) => y.control === 'allergy'))
+      if (bad) return chart({ control: bad.control, msg: bad.msg })
+      return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
+    }
     case 'leaveHosp': return chart(discharge(c, s.dept, x.p, now))
     case 'arriveHosp': {
       const p = s.patients.find((y) => y.id === x.pid)
@@ -106,7 +111,12 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'glass': {
       return chart(breakGlass(c, s.dept, x.why, now))
     }
-    case 'allergy': return chart(addAllergy(c, s.dept, x.kind, x.name, now))
+    case 'allergy': {
+      const r = addAllergy(c, s.dept, x.kind, x.name, now), z = chart(r)
+      if (isStop(r)) return z
+      const m = conflicts(r, preg, now)[0], free = x.kind === 'drug' && !allergenOf(r.allergies.at(-1)!)
+      return m ? tell(z, 'red', `يتناول المريض ${m.name.ar} الآن، وهو لا يناسبه. راجعه فورًا`, `The patient takes ${m.name.en} now and must not. Review it at once`) : free ? tell(z, 'yellow', 'سُجلت. لا تُفحص هذه الحساسية آليًا، ويلزم سبب مكتوب لكل دواء', 'Recorded. It is not checked automatically; each medicine needs a written reason') : z
+    }
     case 'stopMed': return chart(stopMed(c, s.dept, x.id, now))
     case 'oldPaper': return chart(confirmOld(c, s.dept, x.i, x.right, now))
     case 'unknown': {
@@ -118,8 +128,10 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (!s.hospPid.startsWith('u') || !s.charts[x.real] || x.real.startsWith('u')) return s
       const r = chart(merge(c, s.charts[x.real], now), x.real)
       if (r.stop) return r
+      const clash = conflicts(r.charts[x.real], !!s.patients.find((p) => p.id === x.real)?.pregnant, now)[0]
       const rest = { ...r.charts }; delete rest[s.hospPid]
-      return { ...r, hospPid: x.real, charts: rest, patients: r.patients.filter((p) => p.id !== s.hospPid), views: r.views.map((v) => (v.pid === s.hospPid ? { ...v, pid: x.real } : v)) }
+      const joined = { ...r, hospPid: x.real, charts: rest, patients: r.patients.filter((p) => p.id !== s.hospPid), views: r.views.map((v) => (v.pid === s.hospPid ? { ...v, pid: x.real } : v)) }
+      return clash ? tell(joined, 'red', `في الملف المدموج ${clash.name.ar}، وهو لا يناسب المريض. راجعه فورًا`, `The merged record holds ${clash.name.en}, which this patient must not have. Review it at once`) : joined
     }
     case 'delegate': {
       const n = x.name.trim(), k = chartOf(s, x.pid), name = s.patients.find((p) => p.id === x.pid)!.name

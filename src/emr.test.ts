@@ -84,7 +84,7 @@ describe('at the bedside', () => {
   })
   it('moves the unit queue and gives a due vaccine', () => {
     const u = as('famdoc@f:tun'); expect(run(u, { t: 'lineNext', pid: 'h5' }).line.find((q) => q.pid === 'h5')!.at).toBe(2)
-    expect(unitLists(base, T).vacc.some((x) => x.pid === 'h5')).toBe(true); const v = run(u, at('h5'), { t: 'vaccGive', id: 'v12' }); expect(v.stop).toBeNull(); expect(unitLists(v, T).vacc.some((x) => x.pid === 'h5')).toBe(false); expect(run(u, at('h5'), { t: 'vaccGive', id: 'v18' }).stop?.control).toBe('checklist')
+    expect(unitLists(base, T).vacc.some((x) => x.pid === 'h5')).toBe(true); const v = run(u, at('h5'), { t: 'vaccGive', id: 'v12', note: 'روجعت الموانع' }); expect(run(u, at('h5'), { t: 'vaccGive', id: 'v12' }).stop?.control).toBe('allergy'); expect(v.stop).toBeNull(); expect(unitLists(v, T).vacc.some((x) => x.pid === 'h5')).toBe(false); expect(run(u, at('h5'), { t: 'vaccGive', id: 'v18' }).stop?.control).toBe('checklist')
   })
 })
 
