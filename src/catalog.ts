@@ -3,6 +3,7 @@ import { OWNER } from './org'
 import { l, type L } from './rules'
 export { CUTS, GROUPS, REPORTS } from './profile/main/services'
 import { OFFERS, REPORTS, SERVICES } from './profile/main/services'
+import { BODY_WORK } from './profile/main/bodywork'
 
 
 export const TYPES: TxType[] = []
@@ -10,7 +11,7 @@ export const TYPES: TxType[] = []
 function add(side: TxType['side'], group: string, rows: string, p: Partial<TxType> = {}) {
   for (const row of rows.trim().split('\n')) {
     const [id, ar, en, steps, cuts] = row.split('|').map((x) => x.trim())
-    TYPES.push({ id, side, group, name: l(ar, en), steps: steps.split(' ').map(parseStep), cuts: cuts.split(' '), ...(OFFERS[id] ? { offers: OFFERS[id] } : {}), ...p })
+    TYPES.push({ id, side, group, name: l(ar, en), steps: steps.split(' ').map(parseStep), cuts: cuts.split(' '), ...(OFFERS[id] ? { offers: OFFERS[id] } : {}), ...(BODY_WORK[id] ? { from: BODY_WORK[id].from } : {}), ...p })
     if (p.invoice) INVOICED.add(id)
   }
 }

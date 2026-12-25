@@ -8,12 +8,14 @@ export { ORGS } from './profile/main/parties'
 import { ORGS, PLACE } from './profile/main/parties'
 import { U } from './profile/main/units'
 import { BODIES } from './profile/places'
+import { BODY_DEFS } from './profile/main/bodies'
 
 // Every unit is a party with its own box and its own registers. A few parties keep a short name used across the platform.
 export interface Party { name: L; kind: L; parent: string | null }
 for (const [id, ar, en, parent] of [
   ['smc', dep(U.centres).ar, dep(U.centres).en, 'minister'], ['mental', dep(U.mental).ar, dep(U.mental).en, 'minister'], ['preventive', sectorName(U.prevention).ar, sectorName(U.prevention).en, 'minister'], ['univ', BODIES.find((x) => x.id === 'univ')!.name.ar, BODIES.find((x) => x.id === 'univ')!.name.en, null],
   ...['hio', 'gothi', 'cco', 'eha'].map((b) => { const n = BODIES.find((x) => x.id === b)!.name; return [b, n.ar, n.en, null] }),
+  ...BODY_DEFS.filter((b) => !['uhia', 'univ', 'hio', 'gothi', 'cco', 'eha'].includes(b.id)).map((b) => [b.id, b.name.ar, b.name.en, null]),
 ] as [string, string, string, string | null][]) ORGS[id] = { name: l(ar, en), kind: id === 'preventive' ? l('{sector.a}', '{Sector}') : parent ? l('أمانة', 'Secretariat') : l('هيئة', 'Authority'), parent }
 /** A body approved as master data becomes a party that letters can go to. */
 export function registerOrg(id: string, name: L): void { ORGS[id] ??= { name, kind: l('جهة تبعية', 'Body'), parent: null } }

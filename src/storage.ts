@@ -20,15 +20,18 @@ export const firstLang = (nav: string | undefined): Lang => (!nav || nav.toLower
 let seen = 0
 const stored = () => Number(store.get(`${KEY}-rev`) ?? 0)
 export const isSave = (key: string | null) => key === `${KEY}-rev`
+/** Four bodies had a short id before they became bodies with staff. An older save keeps its records under the new one. */
+const OLD: Record<string, string> = { 'x-ins': 'b-uhia', 'x-acc': 'b-acc', 'x-drug': 'b-drug', 'x-proc': 'b-proc' }
+export const renamed = (raw: string) => raw.replace(/x-(?:ins|acc|drug|proc)(?=["|:,>])/g, (k) => OLD[k])
 export function load(): State {
   const fresh = initial(firstLang(globalThis.navigator?.language))
   try {
     const raw = store.get(KEY)
     seen = stored()
     if (!raw) return fresh
-    const saved = JSON.parse(raw) as State
+    const saved = JSON.parse(renamed(raw)) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
-    register(saved); syncSites(saved.facs); syncLadder(saved)
+    register(saved); syncSites(saved.facs); saved.ext = saved.ext.filter((b) => !Object.values(OLD).includes(b.id)); syncLadder(saved)
     // A save made before the records were linked gets its links here.
     return linkAll(settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now()), Date.now())
   } catch { return fresh }

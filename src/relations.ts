@@ -14,6 +14,7 @@ import type { State } from './state'
 export { REQS } from './profile/main/requests'
 import { REQS } from './profile/main/requests'
 import { UN } from './profile/main/units'
+import { BODY_DEFS } from './profile/main/bodies'
 export { seedNet } from './profile/sample/relations'
 
 // One registry of bodies and the relations between them. Directives, reports, requests and reviews travel along the
@@ -65,7 +66,7 @@ const FIXED: Body[] = [...NODES.map((x): Body => ({ id: N(x.n), type: 'ministry'
 /** Affiliation bodies already in the structure under another id. The first two run through the directorate. */
 const ALREADY: Record<string, string> = { curative: '', primary: '', smc: UN.centres, mental: UN.mental }
 type Reg = Pick<State, 'facs' | 'bodies' | 'ext'>
-export const registry = (s: Reg): Body[] => [...FIXED, ...s.facs.map((f): Body => ({ id: `f-${f.id}`, type: 'facility', name: f.name, gov: f.gov })), ...s.bodies.filter((b) => !(b.id in ALREADY)).map((b): Body => ({ id: `b-${b.id}`, type: 'authority', name: b.name })), ...s.ext]
+export const registry = (s: Reg): Body[] => [...FIXED, ...s.facs.map((f): Body => ({ id: `f-${f.id}`, type: 'facility', name: f.name, gov: f.gov })), ...s.bodies.filter((b) => !(b.id in ALREADY)).map((b): Body => ({ id: `b-${b.id}`, type: 'authority', name: b.name })), ...BODY_DEFS.filter((b) => !s.bodies.some((x) => x.id === b.id)).map((b): Body => ({ id: `b-${b.id}`, type: 'authority', name: b.name })), ...s.ext]
 export const bodyOf = (s: Reg, id: string): Body => registry(s).find((b) => b.id === id) ?? { id, type: 'state', name: l(id, id) }
 
 /** Every relation: the recorded ones, plus those that follow from where a facility is and which body it belongs to. */

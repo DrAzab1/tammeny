@@ -5,23 +5,26 @@ import { l, type L } from './rules'
 export { LIMITS } from './profile/limits'
 import { LIMITS } from './profile/limits'
 export { ROLES } from './profile/main/steps'
-import { ROLES } from './profile/main/steps'
+import { ROLES, type Role } from './profile/main/steps'
+import { deskOfRole } from './profile/main/bodywork'
+export type { Role } from './profile/main/steps'
 
 // One engine runs every request: who holds it now, what they may do, by when, and what stops it.
 // Roles, limits, deadlines and steps are illustrative and must be matched to the real regulations.
 export const R = (ar: string, en: string) => l(ar, en)
-export type Role = keyof typeof ROLES
 export const VERBS = {
-  check: R('مراجعة', 'Check'), approve: R('اعتماد', 'Approve'), decide: R('قرار', 'Decide'), act: R('تنفيذ', 'Carry out'), visit: R('معاينة', 'Inspect'), receive: R('استلام وفحص', 'Receive and inspect'), pay: R('صرف', 'Pay'), issue: R('إصدار', 'Issue'),
+  check: R('مراجعة', 'Check'), approve: R('اعتماد', 'Approve'), decide: R('قرار', 'Decide'), act: R('تنفيذ', 'Carry out'), visit: R('معاينة', 'Inspect'), receive: R('استلام وفحص', 'Receive and inspect'), pay: R('صرف', 'Pay'), issue: R('إصدار', 'Issue'), attach: R('إرفاق القرار', 'Attach the decision'),
 } as const
 export type Verb = keyof typeof VERBS
 /** These must never be done by someone who already had a hand in the same request. */
 const INDEPENDENT: Verb[] = ['approve', 'decide', 'pay', 'receive']
-const EVIDENCE: Verb[] = ['visit', 'receive']
+export const EVIDENCE: Verb[] = ['visit', 'receive', 'attach']
 export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
 export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean
   /** Facility types that give it, and whether finishing it issues a document. Set on services added as data. */
-  offers?: string[]; doc?: boolean }
+  offers?: string[]; doc?: boolean
+  /** The posts that may ask for it. Without it, the usual rules decide. */
+  from?: string[] }
 
 export interface Trail { ts: number; role: Role | 'system'; what: L; verb?: Verb }
 export interface Tx {
@@ -40,13 +43,17 @@ export interface Tx {
   paid?: number
   /** For a complaint or the review it opens: the service it is about, and what the person said after the answer. */
   about?: string; solved?: boolean
+  /** The record it is about, such as "site:pv1", and what the steps wrote on it. */
+  on?: string; data?: Record<string, string | number>
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string }
+export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
 const UP: Role[] = ['head', 'sector', 'minister', 'gov']
+/** Inside a body around the Ministry a matter moves up to the head of that body first, never to a Ministry manager. */
+const upFrom = (r: Role): Role[] => { const at = deskOfRole(r)?.at; return at && at !== 'priv' ? [`b_h_${at}` as Role, 'gov'] : UP }
 /** "head.approve.2", with ">100000" for a step that only big amounts need and "!" for a conflict declaration. */
 export function parseStep(x: string): Step {
   const m = /^(\w+)\.(\w+)\.(\d+)(?:>(\d+))?(!)?$/.exec(x)
@@ -60,7 +67,7 @@ export function holder(x: Tx): Role | null {
   if (x.status === 'returned') return x.by
   if (x.status !== 'open') return null
   const st = x.steps[x.at], used = hands(x)
-  return INDEPENDENT.includes(st.verb) && used.includes(st.role) ? (UP.find((r) => !used.includes(r)) ?? 'gov') : st.role
+  return INDEPENDENT.includes(st.verb) && used.includes(st.role) ? (upFrom(st.role).find((r) => !used.includes(r)) ?? 'gov') : st.role
 }
 export const isLateTx = (x: Tx, now: number) => holder(x) !== null && now > x.due
 
@@ -84,7 +91,7 @@ export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: stri
     if (split) steps = [{ role: 'gov', verb: 'check', days: 2 }, ...steps]
   }
   return {
-    id, no, type: type.id, by, pid: p.pid, item: p.item, title, amount, vendor, ...from, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
+    id, no, type: type.id, by, pid: p.pid, item: p.item, ...(p.on ? { on: p.on } : {}), ...(p.data ? { data: p.data } : {}), title, amount, vendor, ...from, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
     trail: [{ ts: now, role: by, what: l(`طلب: ${title}`, `Request: ${title}`) }, ...(from.why ? [{ ts: now, role: by, what: l(`خارج خطة الشراء: ${from.why}`, `Outside the purchase plan: ${from.why}`) }] : []), ...(split ? [{ ts: now, role: 'system' as const, what: l('اشتباه في تجزئة شراء، فأُضيفت مراجعة الحوكمة واعتماد أعلى', 'Possible split purchase. Governance review and higher approval added') }] : [])],
   }
 }
@@ -129,7 +136,7 @@ export const INVOICED = new Set<string>()
 export function climb(x: Tx, now: number): Tx {
   const h = holder(x)
   if (!h || !isLateTx(x, now) || x.escalated) return x
-  const up = UP.find((r) => r !== h && (UP.indexOf(h) < 0 || UP.indexOf(r) > UP.indexOf(h))) ?? 'gov'
+  const up = deskOfRole(h) ? upFrom(h).find((r) => r !== h)! : UP.find((r) => r !== h && (UP.indexOf(h) < 0 || UP.indexOf(r) > UP.indexOf(h))) ?? 'gov'
   return { ...x, escalated: true, trail: [...x.trail, { ts: now, role: 'system', what: l(`فات الموعد لدى ${ROLES[h].ar}. إنذار إلى ${ROLES[up].ar}`, `Overdue with: ${ROLES[h].en}. Alert sent to: ${ROLES[up].en}`) }] }
 }
 
@@ -139,7 +146,7 @@ export function climb(x: Tx, now: number): Tx {
 // approves and publishes it for new requests. A published flowchart is reviewed every six months.
 export const REVIEW_EVERY = 182 * 86_400_000
 /** The control that guards each kind of step, so the flowchart shows where each control sits. */
-export const STEP_CONTROLS: Partial<Record<Verb, string[]>> = { approve: ['sod', 'limit'], decide: ['sod', 'reason'], pay: ['invoice', 'budget'], receive: ['evidence'], visit: ['evidence'] }
+export const STEP_CONTROLS: Partial<Record<Verb, string[]>> = { approve: ['sod', 'limit'], decide: ['sod', 'reason'], pay: ['invoice', 'budget'], receive: ['evidence'], visit: ['evidence'], attach: ['evidence'] }
 export type FlowStatus = 'draft' | 'review' | 'reviewed' | 'returned' | 'approved'
 export interface FlowDraft { steps: Step[]; status: FlowStatus; v: number; note?: string; live?: Step[]; ts?: number }
 const DECIDES: Verb[] = ['approve', 'decide']
@@ -147,7 +154,7 @@ const DECIDES: Verb[] = ['approve', 'decide']
 export function flowProblems(type: TxType, steps: Step[]): { control: string; msg: L }[] {
   const out: { control: string; msg: L }[] = [], p = (control: string, ar: string, en: string) => out.push({ control, msg: l(ar, en) })
   if (!steps.length) p('reason', 'لا بد من خطوة واحدة على الأقل', 'At least one step is needed')
-  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > 30)) p('deadline', 'مهلة كل خطوة بين اليوم نفسه و30 يومًا', 'Each step needs a deadline between the same day and 30 days')
+  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > (x.role.startsWith('b_') || x.role === 'hospital' ? 90 : 30))) p('deadline', 'مهلة الخطوة أطول من المسموح أو غير صحيحة', 'A step’s deadline is too long or not valid')
   if (steps.some((x) => x.role === 'audit' && x.verb !== 'check')) p('access', 'المراجعة الداخلية تفحص فقط، ولا تعتمد ولا تنفّذ ولا تصرف', 'Internal Audit only checks; it does not approve, carry out or pay')
   const roles = new Set(steps.map((x) => x.role))
   for (const r of roles) {

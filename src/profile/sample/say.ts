@@ -1,4 +1,5 @@
 import { l, type L } from '../../rules'
+import { BODY_TEXT } from './bodyrows'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
 const TEXT: Record<string, string> = {
@@ -21,6 +22,9 @@ const TEXT: Record<string, string> = {
   'أجهزة ضغط للعيادات الخارجية': 'Blood pressure monitors for outpatient clinics',
   'إجازة 5 أيام': '5 days’ leave',
   'ترخيص مركز أشعة خاص': 'Licence for a private imaging centre',
+  'ترخيص معمل تحاليل خاص': 'Licence for a private laboratory',
+  'ترخيص عيادة خاصة': 'Licence for a private clinic',
+  'تجديد ترخيص مركز علاج طبيعي خاص': 'Renewal for a private physiotherapy centre',
   'تطعيم عمر سنة ونصف': '18-month vaccination',
   'جهاز رسم قلب': 'ECG machine',
   'سقوط مريض في القسم الداخلي': 'Patient fall on the ward',
@@ -239,7 +243,7 @@ const TEXT: Record<string, string> = {
   'إصابة رأس متوسطة': 'Moderate head injury',
   'أشعة مقطعية عاجلة وتثبيت الرقبة': 'Urgent CT scan, neck kept still',
 }
-const EN: Record<string, string> = Object.fromEntries(Object.entries(TEXT).flatMap(([k, v]) => { const x = l(k, v); return [[x.ar, x.en], [l(k, k).en, x.en]] }))
+const EN: Record<string, string> = Object.fromEntries(Object.entries({ ...TEXT, ...BODY_TEXT }).flatMap(([k, v]) => { const x = l(k, v); return [[x.ar, x.en], [l(k, k).en, x.en]] }))
 export const say = (text = ''): L => { const x = l(text, text).ar; return l(x, EN[x] ?? x) }
 const tail = (x: string) => { const at = x.indexOf(': ') + 2, y = at > 1 ? EN[x.slice(at)] : undefined; return y && x.slice(0, at) + y }
 /** English for a line that carries sample Arabic inside it, such as "Request: ...". What a visitor types stays as typed. */

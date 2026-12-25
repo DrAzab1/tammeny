@@ -10,7 +10,7 @@ import type { Action, Screen, State } from '../../state'
 import { deep } from '../words'
 
 // Who is using the platform. Each job sees one page: three steps to start with, its own services, and an example.
-export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy'
+export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy' | 'body'
 export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
@@ -37,6 +37,9 @@ const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and d
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
+const work = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')]), act = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')], { by: does('txAct') })
+const readMail = step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters')
+const bodyPage = go('between', 'الهيئات والجهات', 'Health bodies', 'bodies')
 const brief = go('brief', 'الموجز التنفيذي', 'Executive brief', 'brief')
 const orders = step('أصدر قرارًا', 'Issue a decision', 'between', [{ t: 'net', tab: 'orders', sel: 'new:strips' }], { by: does('ordNew') }), test = step('اختبر ضابطًا', 'Test a control', 'controls', [], { by: does('tested') })
 
@@ -72,7 +75,10 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('hub', 'معاملاتي', 'My requests to handle', 'hub', hub('budget'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')], file: mine('W-08') } },
     { id: 'insurer', i: 'insurer', name: l('مراجع التأمين', 'Insurance reviewer'), stories: ['fraud'],
       start: [step('افتح المطالبات', 'Open the claims', 'claims'), step('راجع الأختام', 'Review the stamps', 'claims', [], { see: 'C-104234' }), step('اتخذ القرار', 'Make the decision', 'claims', [], { see: 'C-104234', by: does('examined', 'answer') })],
-      menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [letters] } },
+      menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [letters, bodyPage] } },
+    { id: 'body', i: 'between', name: l('موظف بهيئة أو جهة', 'Staff of a health body'), stories: ['state'],
+      start: [act('نفّذ ما ينتظرك', 'Do what is waiting for you'), step('افتح صفحة جهتك', 'Open your body’s page', 'bodies'), readMail],
+      menu: { today: [bodyPage, go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
   ] },
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],
@@ -99,8 +105,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
 ]
 // ---- What each post does first ----
 const file = (dept: string, pid: string, tab: EmrTab): Action[] => [hosp(dept, pid, 'sum'), { t: 'emr', view: 'file', tab }]
-const work = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')]), act = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')], { by: does('txAct') })
-const readMail = step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), write = step('جهّز مذكرة عرض', 'Prepare a brief', 'letters', [], { by: does('letterNew') }), answer = (ar: string, en: string) => step(ar, en, 'letters', [], { by: does('letterOp') })
+const write = step('جهّز مذكرة عرض', 'Prepare a brief', 'letters', [], { by: does('letterNew') }), answer = (ar: string, en: string) => step(ar, en, 'letters', [], { by: does('letterOp') })
 const approve = work('راجع ما ينتظر اعتمادك', 'Review what awaits your approval'), indicators = step('افتح المؤشرات', 'Open the indicators', 'kpis'), staffing = step('راجع العجز في التخصصات', 'Review staff shortages', 'staff'), monthly = step('راجع التقارير الدورية', 'Review the periodic reports', 'between', [{ t: 'net', tab: 'reports', sel: null }])
 const deals = step('راجع الاتفاقيات القائمة', 'Review current agreements', 'plan', [{ t: 'pl', tab: 'deals' }]), units = step('تابع الجهات التابعة', 'Follow the units below', 'between', [{ t: 'net', tab: 'map' }])
 /** By account first, for a department with its own work, and then by post. */

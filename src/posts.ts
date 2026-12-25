@@ -11,9 +11,9 @@ import { POSTS } from './profile/posts'
 export type Tier = 'authority' | 'aides' | 'upper' | 'middle' | 'exec' | 'staff'
 export type Cls = 'authority' | 'advisory' | 'leading' | 'supervisory' | 'none'
 /** Where the post sits. It decides which lists the sign-in shows. */
-export type Seat = 'top' | 'node' | 'gov' | 'dist' | 'hosp' | 'unit' | 'body'
+export type Seat = 'top' | 'node' | 'gov' | 'dist' | 'hosp' | 'unit' | 'body' | 'priv'
 export type Family = 'lead' | 'doctor' | 'nursing' | 'pharmacy' | 'support' | 'admin' | 'control'
-export interface Post { id: string; seat: Seat; tier: Tier; cls: Cls; family: Family; i: IconName; name: L; sees: L; does: L; limit: number; job: JobId; dept?: string; care?: 'doctor' | 'nurse' | 'result' | 'dispense'; only?: number }
+export interface Post { id: string; seat: Seat; tier: Tier; cls: Cls; family: Family; i: IconName; name: L; sees: L; does: L; limit: number; job: JobId; dept?: string; care?: 'doctor' | 'nurse' | 'result' | 'dispense'; only?: number; /** For a body around the Ministry: which one, and the unit inside it. */ at?: string; unit?: string }
 
 const BY = new Map(POSTS.map((p) => [p.id, p]))
 export const postById = (id: string) => BY.get(id)!

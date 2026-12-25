@@ -4,6 +4,8 @@ import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
 import { rightsDue } from './rights'
 import { typeOf, typesOf } from './catalog'
+import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
+import { AUTHORITIES } from './people'
 import { master } from './master'
 import { awayOf, usual } from './near'
 import { affiliationAt, facOf, gives, nearest } from './places'
@@ -49,8 +51,15 @@ export function docCode(pid: string, doc: string, last?: string): string {
   return `TM-${h.toString(36).toUpperCase().padStart(6, '0')}-${last ? Number(last.split('-').at(-1)) + 1 : 1}`
 }
 const refuse = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
+/** The body that owns a request outside the Ministry: the one that decides in it. Licences stay with the Ministry, which keeps the register. */
+export function bodyOwner(type: string): string | null {
+  const x = BODY_WORK[type] ? typeOf(type) : null, at = (st: { role: string }) => { const y = deskOfRole(st.role)?.at; return y && y !== 'priv' ? y : null }
+  if (!x || x.group === 'license') return null
+  const own = [...x.steps].reverse().find((y) => ['decide', 'approve'].includes(y.verb) && at(y)) ?? x.steps.find(at)
+  return own ? at(own) : null
+}
 /** The department in the approved structure that owns a request type. */
-export const ownerName = (type: string): L => (OWNER[type] ? nodeOf(OWNER[type]).name : l('الإدارة المختصة', 'The competent department'))
+export const ownerName = (type: string): L => (bodyOwner(type) ? AUTHORITIES[bodyOwner(type)!] : OWNER[type] ? nodeOf(OWNER[type]).name : l('الإدارة المختصة', 'The competent department'))
 
 /** Returns the new state, or null when the action belongs to another part of the app. */
 export function platform(s: State, a: { t: string }, now: number): State | null {
@@ -217,7 +226,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (wrong) return stopped(wrong, ROLES[by])
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const r = start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
-      return tx(isStop(r) || !f ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && x.p.unit ? x.p.unit : undefined, owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
+      return tx(isStop(r) || !f ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' && x.p.unit ? x.p.unit : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)

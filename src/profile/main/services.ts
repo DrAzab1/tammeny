@@ -1,3 +1,4 @@
+import { BODY_ROWS } from './bodywork'
 import { LIMITS } from '../limits'
 import type { Field, ReportDef } from '../../catalog'
 import type { TxType } from '../../flow'
@@ -14,6 +15,7 @@ export const GROUPS: Record<string, L> = {
   paper: l('تقارير وشهادات', 'Reports and certificates'), prevent: l('وقاية وتطعيم', 'Prevention and vaccines'), support: l('دعم وتأهيل', 'Support and rehabilitation'), voice: l('صوتك مسموع', 'Your voice'),
   buy: l('مشتريات ومخازن', 'Procurement and stores'), finance: l('مالية', 'Finance'), hr: l('شئون العاملين', 'Staff affairs'), license: l('تراخيص', 'Licensing'), quality: l('جودة ورقابة', 'Quality and oversight'), public: l('صحة عامة', 'Public health'),
   legal: l('قانونية واتفاقيات', 'Legal and agreements'), tech: l('أنظمة وبيانات', 'Systems and data'), lead: l('قيادة ومتابعة', 'Leadership and follow-up'),
+  accred: l('الاعتماد', 'Accreditation'), payer: l('التأمين والتعاقد', 'Insurance and contracting'), pharma: l('الدواء', 'Medicines regulation'), supply: l('الشراء والإمداد', 'Procurement and supply'), prof: l('الممارسون والتدريب', 'Practitioners and training'), across: l('الإحالة والإسعاف', 'Referral and ambulance'), rights: l('المسئولية الطبية', 'Medical liability'),
 }
 
 /** Services that only some kinds of facility give, when the route alone does not say it. */
@@ -155,4 +157,4 @@ export const REPORTS: ReportDef[] = [
   { id: 'safety', name: l('سلامة المرضى والعدوى', 'Patient safety and infection'), to: 'curative', every: MONTH, fields: [F('adm', 'دخول المستشفى', 'Admissions', { auto: true }), F('inf', 'عدوى مكتسبة', 'Hospital infections', { within: 'adm' }), F('inc', 'حوادث سلامة', 'Safety incidents', { within: 'adm' })] },
   { id: 'risk', name: l('سجل المخاطر والضوابط', 'Risks and controls'), to: 'n39', every: QUARTER, fields: [F('risks', 'مخاطر مسجلة', 'Risks recorded', { auto: true }), F('plan', 'لها خطة', 'With a plan', { within: 'risks' }), F('late', 'خطط متأخرة', 'Plans overdue', { within: 'plan' })] },
 ]
-
+for (const [side, group, rows] of BODY_ROWS) add(side, group, rows)

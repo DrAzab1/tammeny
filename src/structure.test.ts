@@ -3,7 +3,7 @@ import REFERENCE from './profile/main/data/reference.json'
 import LISTS from './profile/main/data/lists.json'
 import { reduce } from './engine'
 import { NODES } from './org'
-import { AUTHORITIES, bossOf, chainOf, leadOf, named, nameOfPerson, parse, peopleAt, rung, RUNGS, teamOf, titleOf, unitAbove, unitsUnder, userOf } from './people'
+import { AUTHORITIES, underTop, bossOf, chainOf, leadOf, named, nameOfPerson, parse, peopleAt, rung, RUNGS, teamOf, titleOf, unitAbove, unitsUnder, userOf } from './people'
 import { BODIES, FAC_TYPES, GOVS, isSample, SAMPLE_GOVS } from './places'
 import { loadRef, REF } from './ref'
 import { grantFor, holderOf, mayApprove } from './seats'
@@ -39,7 +39,7 @@ describe('one structure', () => {
     }
   })
   it('has no loop in the line of command', () => {
-    for (const u of units()) { const up = chainOf(leadOf(u)); expect(new Set(up).size, u).toBe(up.length); if (!u.startsWith('f:') || bossOf(leadOf(u))) expect(up.at(-1) ?? 'minister@top', u).toBe('minister@top') }
+    for (const u of units()) { const up = chainOf(leadOf(u)); expect(new Set(up).size, u).toBe(up.length); const end = up.at(-1) ?? 'minister@top'; if (!u.startsWith('f:') || bossOf(leadOf(u))) expect(end === 'minister@top' || (end.startsWith('bodyhead@b:') && !underTop(end.slice(11))), u).toBe(true) }
   })
   it('shows a team exactly as its members see their superior', () => {
     const go = (id: string): string[] => [id, ...teamOf(id).flatMap(go)], all = [...go('minister@top')]

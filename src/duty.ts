@@ -5,6 +5,8 @@ import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
 import { leadOf, make, parse, placeOf as siteOf } from './people'
 import { UN } from './profile/main/units'
+import { deskOfRole } from './profile/main/bodywork'
+import { privOf } from './profile/sample/sites'
 
 // One part, such as "the health unit", is several people. This table says which of them does the work,
 // so a request reaches the post that handles it and nobody else.
@@ -13,7 +15,7 @@ const UNIT = list(`
 unitvisit birthfix death: unurse
 homevisit: famdoc visitor
 dental: dentist
-refer labtest scan explain refill palliative pregnancy planning: famdoc
+refer labtest scan explain refill palliative pregnancy planning refuniv refteach: famdoc
 childvacc newborn screen: unurse`)
 const HOSPITAL = list(`
 clinic transport donate: desk
@@ -26,14 +28,18 @@ approval estimate: accounts
 birthfix copy fix delegate report: records
 mental addiction: social
 rehab palliative device: physio
-incident infection capa auditrec: quality
+incident infection capa auditrec accevent: quality
+exclude: hhead
+devfix: engineer
+ambcall: doctor
 gap shift: hhead hdep
 repair move expiry: hhead hdep`)
 /** The steps where the same request goes to a different post: "type.step". */
 const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1': ['visitor'] }
 
 const postsAt = (x: Tx, i: number): string[] | null => {
-  const r = x.steps[i]?.role
+  const r = x.steps[i]?.role, desk = deskOfRole(r)
+  if (desk) return [desk.post]
   if (r === 'pcare') return x.steps[i].verb === 'check' ? ['examiner', 'pcare'] : x.steps[i].verb === 'visit' ? ['inspector'] : ['pcare']
   return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (HOSPITAL[x.type] ?? ['desk']) : null
 }
@@ -41,6 +47,12 @@ const postsAt = (x: Tx, i: number): string[] | null => {
 export const postsFor = (x: Tx): string[] | null => (holder(x) && holder(x) === x.steps[x.at]?.role ? postsAt(x, x.at) : null)
 /** Where the request was made: a department at headquarters, or the facility it is about. */
 const placeOf = (x: Tx) => x.unit ?? (x.fac ? `f:${x.fac}` : null)
+/** The private facility a request is about. */
+export const siteId = (x: Tx): string | null => (x.on?.startsWith('site:pv') ? x.on.slice(5) : x.unit?.startsWith('p:') ? x.unit.slice(2) : null)
+/** A step at a facility stays with the facility, even when a body or its owner asked. */
+const doneAt = (x: Tx) => (x.fac && x.unit && /^[bp]:/.test(x.unit) ? `f:${x.fac}` : placeOf(x))
+/** The one person who holds a step that belongs to a body or a private facility. */
+const deskFor = (x: Tx): string | null => { const y = deskOfRole(holder(x)); return !y ? null : make(y.post, y.at === 'priv' ? `p:${siteId(x) ?? 'pv1'}` : `b:${y.at}`) }
 /** The sector above a place: up the structure for a department, primary care for a health unit, curative care for the rest. */
 const sectorFor = (at: string): string => {
   if (/^n\d+$/.test(at)) for (let n: number | null = +at.slice(1); n; n = nodeOf(n).parent) if (nodeOf(n).level === BIG) return `n${n}`
@@ -48,18 +60,20 @@ const sectorFor = (at: string): string => {
   return at.startsWith('f:') && parse(leadOf(at)).post.id === 'uhead' ? UN.primary : UN.curative
 }
 /** The governorate that decides on a facility: the one it stands in. */
-export const govOfTx = (x: Tx): string | null => (x.fac ? `gov:${siteOf(x.fac).gov}` : x.unit?.startsWith('gov:') ? x.unit : null)
+export const govOfTx = (x: Tx): string | null => (siteId(x) ? `gov:${privOf(siteId(x)!).gov}` : x.fac ? `gov:${siteOf(x.fac).gov}` : x.unit?.startsWith('gov:') ? x.unit : null)
 /** Whether this waiting request is this person's own work. */
 export function isMine(c: Cap, x: Tx): boolean {
   const h = holder(x)
   if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
-  const posts = postsFor(x), at = placeOf(x)
+  const desk = deskFor(x)
+  if (desk) return desk === c.id
+  const posts = postsFor(x), at = doneAt(x)
   if (h === 'governor' || h === 'pcare') return (!posts || posts.includes(parse(c.id).post.id)) && (govOfTx(x) ?? c.place) === c.place
   if (posts) return posts.includes(parse(c.id).post.id) && (!at || at === c.place)
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */
-export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x); return h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
 /** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */
@@ -78,7 +92,9 @@ const BY_KIND: Partial<Record<Cap['kind'], string[]>> = {
 }
 /** The requests this account may start. A manager starts any of them, the Minister only those of that level. */
 export function mayAsk(c: Cap, type: TxType): boolean {
+  if (type.from) { if (c.pid) return type.side === 'patient'; const p = parse(c.id); return type.from.some((f) => f === p.post.id || f === `${p.post.id}@${p.place}`) }
   if (type.side === 'patient') return true
+  if (c.kind === 'body' || c.kind === 'insurer') return false
   if (c.kind === 'minister') return ['decision', 'committee', 'project', 'protocol', 'grant', 'investigate'].includes(type.id)
   if (c.lead || c.kind === 'aide' || PERSONAL.includes(type.id) || BY_KIND[c.kind]?.includes(type.id)) return true
   return !c.place.startsWith('f:') && type.steps.some((x) => !WIDE.includes(x.role) && c.roles.includes(x.role))

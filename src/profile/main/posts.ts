@@ -1,6 +1,7 @@
 import type { IconName } from '../../Icon'
 import type { Cls, Family, Post, Seat, Tier } from '../../posts'
 import type { JobId } from './roles'
+import { BODY_POSTS, PRIV_POSTS } from './bodies'
 import { l, type L } from '../../rules'
 
 // Every post: its tier, its class, what it sees, what it does and how much it may approve. Proposed values.
@@ -72,4 +73,5 @@ export const POSTS: Post[] = [
   P('unurse', 'unit', 'staff', 'nursing', 'nurse', l('ممرض الوحدة', 'Unit nurse'), l('مرضى اليوم والتطعيمات', 'Today’s patients and vaccinations'), l('يسجل القياسات ويعطي التطعيم', 'Records readings and gives vaccines'), 'nurse', { dept: 'unit', care: 'nurse' }),
   P('upharm', 'unit', 'staff', 'pharmacy', 'pharm', l('صيدلي الوحدة', 'Unit pharmacist'), own, l('يصرف العلاج الشهري', 'Dispenses monthly treatment'), 'pharm', { dept: 'pharm', care: 'dispense' }),
   P('visitor', 'unit', 'staff', 'nursing', 'visitor', l('رائدة صحية', 'Community health visitor'), l('أسر خط سيرها فقط', 'Only the families on the route'), l('تزور وتقيس في المنزل', 'Visits and measures at home'), 'visitor'),
+  ...BODY_POSTS, ...PRIV_POSTS,
 ]

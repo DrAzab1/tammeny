@@ -2,7 +2,7 @@ import type { Role } from './flow'
 import { DEPTS } from './hospital'
 import type { Rank } from './letters'
 import { nodeOf } from './org'
-import { isLead, leadOf, make, nameOfPerson, parse, placeName, tierOf, titleOf, userOf } from './people'
+import { AUTHORITIES, isLead, leadOf, make, nameOfPerson, parse, placeName, tierOf, titleOf, userOf } from './people'
 import { affiliationAt, facOf, govOfDistrict } from './places'
 import type { Tier } from './posts'
 import type { JobId } from './profile/main/roles'
@@ -16,8 +16,8 @@ import { BIG } from './profile/structure'
 
 // Who is signed in. An account is one post in one unit, or one citizen. Everything it may do follows from that.
 // Sign-in is a simulation: no password is asked for, typed or stored.
-export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure'
-export type Door = 'ask' | 'give' | 'work' | 'lead'
+export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure' | 'body'
+export type Door = 'ask' | 'give' | 'work' | 'lead' | 'body'
 export interface AccountState { acct: string | null; door: Door | null; pass: string | null }
 /** `quiet` keeps the page: it is used when a user is changed in the middle of the work. */
 export type AccountAction = { t: 'door'; door: Door | null } | { t: 'sign'; id: string; quiet?: boolean } | { t: 'signOut' } | { t: 'passOff' }
@@ -28,10 +28,12 @@ export interface Cap { id: string; kind: Kind; job: JobId; tier: Tier | null; pl
 
 const DESK: Record<string, Role[]> = { desk: ['hospital', 'emp'], records: ['hospital', 'emp'], accounts: ['hospital', 'pay', 'emp'] }
 const KIND: Record<string, Kind> = {
-  minister: 'minister', auditor: 'auditor', structure: 'structure', reviewer: 'insurer', visitor: 'visitor', desk: 'desk', records: 'desk', accounts: 'desk', store: 'stock', engineer: 'stock',
+  minister: 'minister', auditor: 'auditor', structure: 'structure', reviewer: 'insurer', upre: 'insurer', visitor: 'visitor', desk: 'desk', records: 'desk', accounts: 'desk', store: 'stock', engineer: 'stock',
   ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', cpharm: 'pharm', hpharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
 }
 const TIER_KIND: Record<Tier, Kind> = { authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
+/** Bodies whose head runs facilities, and so follows the same indicators as a Ministry manager. */
+const RUNS = ['b:hio', 'b:gothi', 'b:cco', 'b:eha']
 function rolesOf(id: string): Role[] {
   const { post, place } = parse(id), n = +place.slice(1)
   if (post.id === 'minister') return ['minister']
@@ -39,7 +41,9 @@ function rolesOf(id: string): Role[] {
   if (post.id === 'auditor') return ['audit']
   if (post.seat === 'node') { const own = UNIT_ROLE[n]; return post.id === 'head' ? [...(own ? [own] : []), nodeOf(n).level === BIG ? 'sector' : 'head'] : [...(own ? [own] : []), 'emp'] }
   if (post.id === 'reviewer') return ['insurer']
-  if (post.id === 'bodyhead') return place === 'b:uhia' ? ['insurer', 'head'] : ['head']
+  if (post.id === 'bodyhead') return [`b_h_${place.slice(2)}`, ...(place === 'b:uhia' ? ['insurer' as const] : []), 'head']
+  if (post.id === 'upre') return ['insurer']
+  if (post.at) return [`b_${post.id}`]
   if (post.id === 'governor') return ['governor']
   if (['pcare', 'inspector', 'examiner'].includes(post.id)) return post.id === 'pcare' ? ['pcare', 'head'] : ['pcare', 'emp']
   if (post.id === 'dhr') return ['hr', 'head']
@@ -58,18 +62,20 @@ function orgOf(s: State, place: string): string {
   if (k === 'gov') return dir(x)
   if (k === 'ds') return x === 'a1' ? 'disA1' : x === 'a2' ? 'disA2' : dir(govOfDistrict(x))
   if (k === 'b') return x
+  if (k === 'p') return place
   if (k === 'f') { const f = facOf(s, x), b = f ? affiliationAt(f, Date.now()).body : 'curative'; return ['curative', 'primary', 'preventive'].includes(b) ? orgOf(s, `ds:${f?.district ?? 'a1'}`) : b }
   for (let n: number | null = place === 'top' ? 6 : +place.slice(1); n; n = nodeOf(n).parent) if (UNIT_ORG[n]) return UNIT_ORG[n]
   return 'minister'
 }
 /** The same unit in the list of bodies and relations. */
 export const bodyId = (place: string): string => { const [k, x] = place.split(':'); return place === 'top' ? UN.office : k === 'gov' ? `dr-${x}` : x ? `${k}-${x}` : place }
-export const placeOfBody = (b: string): string | null => (/^n\d+$/.test(b) ? b : b.startsWith('dr-') ? `gov:${b.slice(3)}` : /^(ds|f|b)-/.test(b) ? b.replace('-', ':') : null)
+export const placeOfBody = (b: string): string | null => (/^n\d+$/.test(b) ? b : b.startsWith('dr-') ? `gov:${b.slice(3)}` : /^(ds|f|b|p)-/.test(b) ? b.replace('-', ':') : null)
 
 export function capOf(s: State, id: string): Cap {
   if (id.startsWith('pt:')) return { id, kind: 'patient', job: 'patient', tier: null, place: '', roles: ['citizen'], org: '', rank: 'staff', dept: null, body: '', emp: null, pid: id.slice(3), lead: false }
   const p = parse(id), tier = tierOf(id)
-  return { id, kind: KIND[p.post.id] ?? TIER_KIND[tier], job: p.post.job, tier, place: p.place, roles: rolesOf(id), org: orgOf(s, p.place), rank: isLead(id) ? 'manager' : 'staff', dept: p.dept && DEPTS[p.dept] ? p.dept : null, body: bodyId(p.place), emp: FILES[id] ?? null, pid: null, lead: isLead(id) }
+  const body = !!p.post.at || (p.post.id === 'bodyhead' && !RUNS.includes(p.place))
+  return { id, kind: KIND[p.post.id] ?? (body ? 'body' : TIER_KIND[tier]), job: body ? 'body' : p.post.job, tier, place: p.place, roles: rolesOf(id), org: orgOf(s, p.place), rank: isLead(id) ? 'manager' : 'staff', dept: p.dept && DEPTS[p.dept] ? p.dept : null, body: bodyId(p.place), emp: FILES[id] ?? null, pid: null, lead: isLead(id) }
 }
 export const capNow = (s: State): Cap | null => (s.acct ? capOf(s, s.acct) : null)
 /** Name, post, unit and username, for the sign-in list and the header. */
@@ -86,13 +92,13 @@ export const capsOf = (id: string) => SAME.find((g) => g.includes(id)) ?? [id]
 export function doorOf(id: string): Door {
   if (id.startsWith('pt:')) return 'ask'
   const { post } = parse(id)
-  return post.id === 'privacy' ? 'work' : post.care ? 'give' : post.tier !== 'staff' ? 'lead' : post.seat === 'hosp' || post.seat === 'unit' ? 'give' : 'work'
+  return post.seat === 'body' || post.seat === 'priv' ? 'body' : post.id === 'privacy' ? 'work' : post.care ? 'give' : post.tier !== 'staff' ? 'lead' : post.seat === 'hosp' || post.seat === 'unit' ? 'give' : 'work'
 }
 export const DEMO_ALL = Object.values(DEMO).flat()
 
 export const playerOf = (r: Role) => PLAYS[r]
 export const workerIn = (dept: string) => DEPT_POST[dept] ?? make('doctor', 'f:mal', dept)
-export const writerFor = (org: string, rank: Rank): string | null => (rank === 'staff' && ORG_STAFF[org]) || ORG_LEAD[org] || (/^(n\d|gov:|ds:|f:|b:)/.test(org) ? leadOf(org) : null) || (['uhia', 'hio', 'gothi', 'cco', 'eha'].includes(org) ? leadOf(`b:${org}`) : null)
+export const writerFor = (org: string, rank: Rank): string | null => (rank === 'staff' && ORG_STAFF[org]) || ORG_LEAD[org] || (/^(n\d|gov:|ds:|f:|b:|p:)/.test(org) ? leadOf(org) : null) || (org in AUTHORITIES ? leadOf(`b:${org}`) : null)
 export const fileOwner = (emp: string) => Object.keys(FILES).find((k) => FILES[k] === emp) ?? null
 
 /** Signing in sets every screen for this person: their part, their body, their department and their own file. */

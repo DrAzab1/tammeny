@@ -22,7 +22,7 @@ import { isReviewer } from './review'
 // so hiding a button is never what protects the data.
 export type Who = 'all' | Kind[]
 const CARE: Kind[] = ['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'desk'], LEAD: Kind[] = ['exec', 'middle', 'upper', 'aide', 'minister'], DESKS: Kind[] = ['office', 'structure', 'auditor', 'insurer']
-const STAFF: Kind[] = [...CARE, 'visitor', 'stock', ...LEAD, ...DESKS], PLAN: Kind[] = [...LEAD, 'office', 'auditor'], NET: Kind[] = [...LEAD, 'office', 'auditor', 'structure']
+const STAFF: Kind[] = [...CARE, 'body', 'visitor', 'stock', ...LEAD, ...DESKS], PLAN: Kind[] = [...LEAD, 'office', 'auditor'], NET: Kind[] = [...LEAD, 'office', 'auditor', 'structure']
 
 /** Who opens each screen. A screen that is not listed is open to everyone. No manager opens a screen with named patients. */
 export const SCREENS: Partial<Record<Screen, Kind[]>> = {
@@ -52,7 +52,7 @@ export const ACTS: Record<Action['t'], Who> = {
   preAsk: ['doctor', 'rad', 'desk'], preRule: ['insurer'], billSend: ['desk'], billFix: ['desk'], billRule: ['insurer'], tryPay: ['insurer'], ask: ['insurer'], answer: ['insurer'], examine: ['insurer'], examined: ['insurer'],
   // Administration
   letterNew: STAFF, letterOp: STAFF, letterEdit: STAFF, circNew: STAFF, circOp: STAFF, qualNew: STAFF, hrAsk: STAFF, qualOp: [...LEAD, 'office'], hrRule: [...LEAD, 'office'], seatNew: [...LEAD, 'office'], seatHere: [...LEAD, 'office'], seatScore: [...LEAD, 'office'], ideaReply: [...LEAD, 'office', 'structure'],
-  ordNew: LEAD, ordJudge: LEAD, ordDue: 'all', svcStop: ['exec'], svcBack: ['exec'], ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: NET, dataSend: NET, revReject: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
+  ordNew: LEAD, ordJudge: LEAD, ordDue: 'all', svcStop: ['exec'], svcBack: ['exec'], ordOp: NET.concat('desk'), rollSet: NET, rollSend: NET, rollRule: NET, reqNew: [...LEAD, 'office'], reqOp: [...NET, 'body'], dataSend: NET, revReject: NET, revNew: NET, revDoc: NET, revGive: NET, revFind: NET, revPlan: NET, revFix: NET, revClose: NET,
   rec: LEAD, wfRun: [...LEAD, 'office'], wfMove: [...LEAD, 'office'], wfApprove: LEAD,
   actNew: [...LEAD, 'office'], actLink: [...LEAD, 'office'], actCost: [...LEAD, 'office'], actLine: [...LEAD, 'office'], actOk: ['minister'], planSend: [...LEAD, 'office'], dealNew: [...LEAD, 'office'], dealOffer: [...LEAD, 'office'], dealAmend: [...LEAD, 'office'], dealAmendOk: ['minister'], dealExt: [...LEAD, 'office'], dealStep: [...LEAD, 'office'], dealPay: [...LEAD, 'office'], dealShift: [...LEAD, 'office'], spend: [...LEAD, 'office'], indSet: [...LEAD, 'office'],
   mo: 'all', lineMove: [...LEAD, 'office'], stockUse: ['stock', 'pharm'], stripSend: ['stock', 'pharm'], assetSet: ['stock', 'exec'],

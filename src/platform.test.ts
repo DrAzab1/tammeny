@@ -196,7 +196,7 @@ describe('approved structure', () => {
   })
   it('every service has an owner in the structure', () => {
     for (const x of TYPES) expect(nodeOf(OWNER[x.id]), x.id).toBeDefined()
-    for (const n of [...Object.values(SEAT), ...Object.keys(SHIFT).map(Number)]) expect(nodeOf(n)).toBeDefined()
+    for (const n of [...Object.values(SEAT) as number[], ...Object.keys(SHIFT).map(Number)]) expect(nodeOf(n)).toBeDefined()
   })
   it('gives staff what they are owed once, and only through accounts', () => {
     const n = rightsDue([]).length, s = run(fresh(), { t: 'hub', role: 'hr' }, { t: 'rightsPay' })

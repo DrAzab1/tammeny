@@ -1,6 +1,7 @@
 import type { Party } from '../../letters'
 import { dep, sectorName } from '../../org'
 import { l } from '../../rules'
+import { BODY_DEFS } from './bodies'
 
 // The parties that write to each other.
 export const ORGS: Record<string, Party> = {
@@ -15,4 +16,4 @@ export const ORGS: Record<string, Party> = {
   disA1: { name: l('إدارة صحية توضيحية', 'Sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
   disA2: { name: l('إدارة صحية توضيحية ثانية', 'Second sample health district'), kind: l('إدارة صحية', 'District'), parent: 'dirA' },
 }
-export const PLACE: Record<string, string> = { minister: 'top', primary: 'n3', curative: 'n1', preventive: 'n2', audit: 'n28', digital: 'n24', smc: 'n9', mental: 'n10', dirA: 'gov:dma', dirB: 'gov:dmb', disA1: 'ds:a1', disA2: 'ds:a2', ...Object.fromEntries(['uhia', 'univ', 'hio', 'gothi', 'cco', 'eha'].map((b) => [b, `b:${b}`])) }
+export const PLACE: Record<string, string> = { minister: 'top', primary: 'n3', curative: 'n1', preventive: 'n2', audit: 'n28', digital: 'n24', smc: 'n9', mental: 'n10', dirA: 'gov:dma', dirB: 'gov:dmb', disA1: 'ds:a1', disA2: 'ds:a2', ...Object.fromEntries(BODY_DEFS.map((x) => x.id).map((b) => [b, `b:${b}`])) }

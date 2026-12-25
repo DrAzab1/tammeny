@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { DEPTS } from './hospital'
 import { Icon } from './Icon'
-import { AUTHORITIES, boxNo, isLead, leadOf, levelName, named, parse, peopleAt, placeName, placeOf, RUNGS, rung, titleOf, unitAbove, unitsUnder, wardsOf } from './people'
+import { AUTHORITIES, boxNo, isLead, leadOf, levelName, named, parse, peopleAt, placeName, placeOf, RUNGS, rung, titleOf, unitAbove, unitsUnder, wardsOf, STARTS } from './people'
 import { affiliationAt, bodyName, districtLabel, districtsOf, facOf, GOVS, isSample, kindOfType, parentsOf, typeName } from './places'
 import { NODES } from './org'
 import { CLASSES, TIERS, type Cls, type Tier } from './posts'
@@ -31,16 +31,23 @@ function Structure() {
     const open = path.includes(x), under = open ? unitsUnder(x) : [], next = under.find((y) => path.includes(y)), kids = next ? [next] : under
     return <li key={x}><button type="button" className="twig" style={{ paddingInlineStart: 12 + deep * 18 }} aria-expanded={open} aria-current={x === at || undefined} onClick={() => d({ t: 'tree', at: x === at ? unitAbove(x) ?? 'top' : x })}><Icon n="next" size={16} flip /><span className="grow"><T x={placeName(x)} /></span></button>{kids.length ? <ul>{kids.map((y) => row(y, deep + 1))}</ul> : null}</li>
   }
+  if (hits) hits.push(...STARTS.filter((x) => x !== 'top' && plain(t(placeName(x))).includes(plain(q.trim()))))
   return <div className="cols side"><div className="card">
     <label className="field"><T ar="ابحث باسم الإدارة أو رقمها" en="Search by department name or number" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-    {hits ? <ul className="tree">{hits.length ? hits.map((x) => <li key={x}><button type="button" className="twig" onClick={() => { setQ(''); d({ t: 'tree', at: x }) }}><span className="grow"><T x={placeName(x)} /></span></button></li>) : <li className="muted"><T ar="لا توجد نتيجة" en="No result" /></li>}</ul> : <ul className="tree">{row('top', 0)}</ul>}
-    {ref ? null : <Loading />}</div><Unit at={at} /></div>
+    {hits ? <ul className="tree">{hits.length ? hits.map((x) => <li key={x}><button type="button" className="twig" onClick={() => { setQ(''); d({ t: 'tree', at: x }) }}><span className="grow"><T x={placeName(x)} /></span></button></li>) : <li className="muted"><T ar="لا توجد نتيجة" en="No result" /></li>}</ul> : <ul className="tree">{STARTS.map((x) => row(x, 0))}</ul>}
+    {ref ? null : <Loading />}</div>{at.startsWith('root:') ? <Root at={at} /> : <Unit at={at} />}</div>
+}
+/** A branch above the bodies: it has no staff here, only the bodies that report to it. */
+function Root({ at }: { at: string }) {
+  const { d } = useApp()
+  return <div className="card" data-focus><h2><T x={placeName(at)} /></h2><p className="small muted"><T ar="الجهات التي تتبعها:" en="Bodies that report to it:" /></p>{unitsUnder(at).map((x) => <div key={x} className="line"><T x={placeName(x)} /><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'tree', at: x })} /></div>)}</div>
 }
 
 function Unit({ at }: { at: string }) {
   const { s, d } = useApp(), up = unitAbove(at), lead = leadOf(at), hold = holderOf(s, lead, NOW), fac = at.startsWith('f:') ? placeOf(at.slice(2)) : null, two = fac ? parentsOf(fac.body, fac.gov) : null, staff = peopleAt(at).filter((x) => x !== lead), edit = s.role === 'master' && named(at) && at !== 'top', [no, setNo] = useState('')
   return <div className="stack"><div className="card" data-focus><h2><T x={placeName(at)} /></h2>
     <div className="line"><T ar="المستوى" en="Level" /><b><T x={levelName(at)} /></b></div>
+    {at.startsWith('b:') ? <div className="row"><Btn kind="sm" ar="صفحة الجهة" en="The body’s page" go={() => { d({ t: 'net', body: at.replace(':', '-') }); d({ t: 'nav', to: 'bodies' }) }} /></div> : null}
     {two ? <><div className="line"><T ar="الإشراف الفني" en="Technical parent" /><b><T x={two.technical} /></b></div><div className="line"><T ar="الإشراف الإداري" en="Administrative parent" /><b><T x={two.admin} /></b></div></> : up ? <div className="line"><T ar="يتبع" en="Reports to" /><b><T x={placeName(up)} /></b></div> : null}
     <div className="line"><T ar="الوظيفة الرئيسة" en="Leading post" /><b><T x={titleOf(lead)} /></b></div>
     <div className="line"><T ar="شاغلها" en="Holder" /><b>{hold ? <><T x={hold.who} />{hold.kind === 'holder' ? null : <> <Pill tone="yellow" x={hold.kind === 'leave' ? l('ينوب أثناء إجازة', 'Stands in during leave') : ACTING} /></>}</> : <Pill tone="yellow" x={l('شاغرة', 'Vacant')} />}</b></div>

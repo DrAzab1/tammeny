@@ -8,6 +8,8 @@ import { affiliationAt, facOf, gives, isSample, nearest, seedPlaces, type Places
 import { seedPlan } from '../../plan'
 import type { Platform } from '../../platform'
 import { freshWorkforce } from '../../workforce'
+import { l } from '../../rules'
+import { bodySamples } from './bodywork'
 
 /** Moves a request forward with complete, honest inputs. Used for sample data and for tests. */
 export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
@@ -80,5 +82,11 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   const open = picked.filter((x) => !titles.has(x.title) && titles.add(x.title)).slice(0, 12), done = picked.filter((x) => !open.includes(x)), all = typeOf('complaint').steps.length
   done.forEach((x, i) => { own('complaint', 'citizen', { title: x.title, about: x.about }, all, 10 + ((i * 7) % 75), { fac: x.fac }); if (i % 3) tx[tx.length - 1].solved = true })
   open.forEach((x, i) => own('complaint', 'citizen', { title: x.title, about: x.about }, i < 4 ? 0 : 1, i < 4 ? 0 : 1, { fac: x.fac }))
+  // Every desk in the bodies around the Ministry. They come last, so the first ones keep their numbers.
+  for (const x of bodySamples()) {
+    own(x.type, x.by, x.p, x.steps, x.ago, x.at)
+    const y = tx[tx.length - 1]
+    tx[tx.length - 1] = { ...y, ...(x.at.owner ? { owner: x.at.owner } : {}), ...(x.at.on ? { on: x.at.on } : {}), ...(x.back ? { status: 'returned' as const, trail: [...y.trail, { ts: y.ts + 86_400_000, role: y.steps[0].role, what: l('إرجاع للاستكمال: عقد المكان غير مرفق', 'Returned for completion: the lease is missing') }] } : {}) }
+  }
   return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }
