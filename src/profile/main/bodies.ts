@@ -26,7 +26,7 @@ claims | المطالبات | Claims
 pay | السداد | Payment
 actuary | الدراسات الاكتوارية | Actuarial studies
 disputes | المنازعات | Disputes`),
-  B('eha', 'eha', 'top', 'none', l('{body.care}', '{body.care}'), l('الرعاية الصحية', 'Healthcare Authority'), CHAIR, l('تقدم الخدمة في محافظات النظام', 'Delivers care in the governorates of the system'), l('مؤشرات ومال وعاملون في منشآتها، دون أسماء المرضى', 'Indicators, money and staff of its facilities, no patient names'), l('تقرير أداء نصف سنوي', 'A half-yearly performance report'), `
+  B('eha', 'eha', 'top', 'none', l('{body.care}', '{body.care}'), l('الرعاية الصحية', 'Healthcare Authority'), CHAIR, l('تشغيل المستشفيات والوحدات في محافظات النظام', 'Delivers care in the governorates of the system'), l('مؤشرات ومال وعاملون في منشآتها، دون أسماء المرضى', 'Indicators, money and staff of its facilities, no patient names'), l('تقرير أداء نصف سنوي', 'A half-yearly performance report'), `
 board | مجلس الإدارة | Board
 exec | الإدارة التنفيذية | Executive management
 regions | الأقاليم | Regions
@@ -56,7 +56,7 @@ short | النواقص | Shortages
 vigil | اليقظة الدوائية | Pharmacovigilance
 recall | السحب والمرتجع | Recalls and returns
 labs | المعامل الرقابية | Control laboratories`),
-  B('proc', 'proc', 'cab', 'none', l('{body.proc2}', '{body.proc2}'), l('الشراء الموحد', 'Unified procurement'), CHAIR, l('تشتري للجهات الحكومية وتخزن وتوزع', 'Buys, stores and distributes for government bodies'), l('الأوامر والعقود والمخازن والأجهزة، دون بيانات المرضى', 'Orders, contracts, stores and devices, no patient data'), l('خطة الاحتياج السنوية وما ورد منها', 'The yearly needs plan and what arrived'), `
+  B('proc', 'proc', 'cab', 'none', l('{body.proc2}', '{body.proc2}'), l('الشراء الموحد', 'Unified procurement'), CHAIR, l('الشراء والتخزين والتوزيع للجهات الحكومية', 'Buys, stores and distributes for government bodies'), l('الأوامر والعقود والمخازن والأجهزة، دون بيانات المرضى', 'Orders, contracts, stores and devices, no patient data'), l('خطة الاحتياج السنوية وما ورد منها', 'The yearly needs plan and what arrived'), `
 board | مجلس الإدارة | Board
 plan | تخطيط الاحتياج | Needs planning
 contracts | التعاقدات | Contracts
@@ -79,7 +79,7 @@ train | التدريب والبحث | Training and research
 institutes | المعاهد | Institutes
 hosp | المستشفيات | Hospitals
 refer | الإحالات المتقدمة | Advanced referrals`),
-  B('cco', 'cco', 'top', 'number', l('{body.cco}', '{body.cco}'), l('المؤسسة العلاجية', 'Curative organisation'), l('رئيس مجلس الإدارة', 'Chair of the board'), l('علاج بأجر ولائحة أسعار معتمدة', 'Paid care with an approved price list'), l('الخدمة وسعرها وجهة الدفع', 'The service, its price and who pays'), l('لائحة الأسعار المعتمدة', 'The approved price list'), `
+  B('cco', 'cco', 'top', 'number', l('{body.cco}', '{body.cco}'), l('المؤسسة العلاجية', 'Curative organisation'), l('رئيس مجلس الإدارة', 'Chair of the board'), l('علاج مدفوع بأسعار معلنة', 'Paid care with an approved price list'), l('الخدمة وسعرها وجهة الدفع', 'The service, its price and who pays'), l('لائحة الأسعار المعتمدة', 'The approved price list'), `
 board | مجلس الإدارة | Board
 med | الشئون الطبية | Medical affairs
 hosp | المستشفيات | Hospitals

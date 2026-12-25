@@ -21,7 +21,7 @@ function players(s: State): string[] {
   if (s.screen === 'me') return s.patients.filter((p) => s.charts[p.id] && !p.id.startsWith('u') && p.age >= 18).map((p) => `pt:${p.id}`)
   if (s.screen === 'hr') return s.staff.map((x) => fileOwner(x.id)).filter((x) => x !== null)
   if (s.screen === 'letters' || s.tab === 'reports' || s.tab === 'orders') return partiesOf(s).flatMap((k) => [writerFor(k, 'manager'), writerFor(k, 'staff')]).filter((x) => x !== null)
-  return (Object.keys(ROLES) as Role[]).map(playerOf)
+  return (Object.keys(ROLES) as Role[]).map(playerOf).filter((x): x is string => !!x)
 }
 export function Acting() {
   const { s, d } = useApp(), t = useT(), xs = [...new Set([...(s.acct ? [s.acct] : []), ...players(s)])]
