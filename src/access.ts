@@ -16,6 +16,7 @@ import type { Action, Screen, State } from './state'
 import { HOSTS } from './profile/main/hosts'
 import { UN } from './profile/main/units'
 
+import { siteOf } from './facility'
 import { conActor } from './consult'
 import { isReviewer } from './review'
 // The one table of permissions: post + unit + capacity. The reducer reads it before every action,
@@ -29,7 +30,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
-  openings: ['office', ...LEAD],
+  sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
   money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], dash: [...LEAD, 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
@@ -37,6 +38,7 @@ export const ACTS: Record<Action['t'], Who> = {
   // Moving around, settings and events the presenter simulates
   nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
+  site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
   // The citizen
   me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], cmpSay: ['patient'], txStart: 'all', txAct: 'all',
   // Home visits
@@ -144,6 +146,9 @@ function named(s: State, a: Action): string | null {
     case 'me': return `pt:${x.pid as string}`
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'physioSave': case 'familyStart': return x.pid ? `pt:${x.pid as string}` : null
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
+    case 'siteVisit': case 'visitPlan': return `inspector@gov:${siteOf(s, x.site as string)?.gov ?? 'dma'}`
+    case 'violTold': case 'violPub': return `pcare@gov:${siteOf(s, s.viols.find((v) => v.id === x.id)?.site ?? 'pv1')?.gov ?? 'dma'}`
+    case 'siteOpt': return 'minister@top'
     case 'rvOp': return 'cpharm@f:mal'
     case 'rvSet': return 'hpharm@f:mal'
     case 'devAsk': case 'devBack': { const f = s.faults.find((y) => y.id === x.id); return f ? leadOf(`f:${f.place}`) : null }

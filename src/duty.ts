@@ -40,6 +40,7 @@ const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1
 const postsAt = (x: Tx, i: number): string[] | null => {
   const r = x.steps[i]?.role, desk = deskOfRole(r)
   if (desk) return [desk.post]
+  if (r === 'pcare' && x.type === 'violation') return ['pcare']
   if (r === 'pcare') return x.steps[i].verb === 'check' ? ['examiner', 'pcare'] : x.steps[i].verb === 'visit' ? ['inspector'] : ['pcare']
   return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (HOSPITAL[x.type] ?? ['desk']) : null
 }
@@ -94,6 +95,7 @@ const BY_KIND: Partial<Record<Cap['kind'], string[]>> = {
 export function mayAsk(c: Cap, type: TxType): boolean {
   if (type.from) { if (c.pid) return type.side === 'patient'; const p = parse(c.id); return type.from.some((f) => f === p.post.id || f === `${p.post.id}@${p.place}`) }
   if (type.side === 'patient') return true
+  if (c.place.startsWith('p:') && ['renew', 'advert'].includes(type.id)) return true
   if (c.kind === 'body' || c.kind === 'insurer') return false
   if (c.kind === 'minister') return ['decision', 'committee', 'project', 'protocol', 'grant', 'investigate'].includes(type.id)
   if (c.lead || c.kind === 'aide' || PERSONAL.includes(type.id) || BY_KIND[c.kind]?.includes(type.id)) return true

@@ -10,7 +10,7 @@ import type { Action, Screen, State } from '../../state'
 import { deep } from '../words'
 
 // Who is using the platform. Each job sees one page: three steps to start with, its own services, and an example.
-export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy' | 'body'
+export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy' | 'body' | 'inspect'
 export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
@@ -76,9 +76,12 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
     { id: 'insurer', i: 'insurer', name: l('مراجع التأمين', 'Insurance reviewer'), stories: ['fraud'],
       start: [step('افتح المطالبات', 'Open the claims', 'claims'), step('راجع الأختام', 'Review the stamps', 'claims', [], { see: 'C-104234' }), step('اتخذ القرار', 'Make the decision', 'claims', [], { see: 'C-104234', by: does('examined', 'answer') })],
       menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [letters, bodyPage] } },
+    { id: 'inspect', i: 'checkdoc', name: l('العلاج الحر والتفتيش', 'Private care and inspection'), stories: ['state'],
+      start: [step('سجّل مرورًا على منشأة', 'Record a visit to a facility', 'sites'), act('نفّذ ما ينتظرك', 'Do what is waiting for you'), readMail],
+      menu: { today: [go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, bodyPage] } },
     { id: 'body', i: 'between', name: l('موظف بهيئة أو جهة', 'Staff of a health body'), stories: ['state'],
       start: [act('نفّذ ما ينتظرك', 'Do what is waiting for you'), step('افتح صفحة جهتك', 'Open your body’s page', 'bodies'), readMail],
-      menu: { today: [bodyPage, go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
+      menu: { today: [bodyPage, go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
   ] },
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],

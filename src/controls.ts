@@ -51,6 +51,14 @@ export const CONTROLS: Control[] = [
   C('answered', 'admin', 'prevent', 'لا إغلاق قبل الرد', 'No closing before a reply', 'إغلاق خطاب لم يرد عليه أحد', 'Closing a letter nobody answered', ['الجهة صاحبة البريد', 'The unit that owns the mailbox']),
   C('adviser', 'admin', 'prevent', 'لا اعتماد دون تفويض', 'No approval without delegation', 'معاون أو مستشار يعتمد دون تفويض مكتوب', 'An aide or adviser approving with no written delegation', 6),
   C('file', 'both', 'prevent', 'مرفقات آمنة', 'Safe attachments', 'ملف مريض يُرسل لمن لا يحق له', 'A patient file sent to someone not allowed to see it', 97),
+  C('licvalid', 'both', 'prevent', 'لا عمل دون ترخيص سارٍ', 'No work without a valid licence', 'ممارس أو منشأة يعملان بترخيص منتهٍ أو موقوف', 'A practitioner or facility working on an expired or suspended licence', 42),
+  C('assessor', 'admin', 'prevent', 'استقلال المقيّم', 'Independent assessor', 'أن يقيّم المنشأة من درّبها أو له مصلحة فيها', 'An assessor who trained the facility or gains from it', ['{body.acc2}', '{body.acc2}']),
+  C('examiner', 'admin', 'prevent', 'من عاين لا يقرر', 'Inspectors do not decide', 'شخص واحد يعاين ويصدر القرار', 'One person inspects and decides', 42),
+  C('viol', 'admin', 'prevent', 'المخالفة لها مهلة ودليل', 'Violations have a deadline and proof', 'إغلاق مخالفة دون دليل، أو تركها دون إجراء', 'A violation closed with no proof, or left alone', 42),
+  C('yearly', 'admin', 'prevent', 'مرور كل سنة على الأقل', 'A visit at least every year', 'منشأة تمر عليها سنة دون زيارة', 'A facility with no visit for a year', 42),
+  C('accfirst', 'admin', 'prevent', 'الاعتماد قبل التعاقد', 'Accreditation before a contract', 'سداد لمنشأة غير معتمدة', 'Paying a facility that is not accredited', ['{body.ins}', '{body.ins}']),
+  C('fund', 'admin', 'prevent', 'شهادة الصندوق قبل الترخيص', 'Fund certificate before a licence', 'ترخيص يصدر أو يُجدد دون الشهادة', 'A licence issued or renewed without it', 42),
+  C('publish', 'admin', 'prevent', 'لا نشر قبل القرار النهائي', 'No publishing before a final decision', 'مخالفة تظهر للناس قبل انتهاء التظلم', 'A violation shown to the public before the appeal ends', 42),
   C('log', 'both', 'detect', 'سجل لا يمكن تعديله', 'A log that shows tampering', 'أن يمحو أحد أثر قراره', 'Someone erases their own trace', 24),
 ]
 export const controlOf = (id: string) => CONTROLS.find((c) => c.id === id)!

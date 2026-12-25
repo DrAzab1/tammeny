@@ -45,10 +45,12 @@ export interface Tx {
   about?: string; solved?: boolean
   /** The record it is about, such as "site:pv1", and what the steps wrote on it. */
   on?: string; data?: Record<string, string | number>
+  /** Who did each step, by its number. */
+  did?: Record<number, string>
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
 export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
-export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number }
+export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number; data?: Record<string, string | number> }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
 const UP: Role[] = ['head', 'sector', 'minister', 'gov']

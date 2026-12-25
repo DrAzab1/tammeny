@@ -30,6 +30,7 @@ const TEXT: Record<string, string> = {
   'سقوط مريض في القسم الداخلي': 'Patient fall on the ward',
   'علاج أمراض الكلى': 'Kidney treatment',
   'محضر جرد 12': 'Stock count record 12',
+  'صورة توضيحية': 'Sample photo', 'مدير المنشأة': 'Facility manager',
   'صورة الجرد وتوقيع المخزن': 'Photo of the count, signed by the store',
   'محضر جرد 3': 'Stock count record 3',
   'محضر جرد 5': 'Stock count record 5',

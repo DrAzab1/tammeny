@@ -15,7 +15,7 @@ beforeAll(async () => { await loadRef() })
 
 describe('independent oversight', () => {
   it('leaves no control in the hands of internal audit, and no report addressed to it', () => {
-    expect(CONTROLS.filter((c) => c.owner.ar === dep(28).ar).map((c) => c.id)).toEqual([]); expect(REPORTS.filter((r) => r.to === 'audit')).toEqual([]); expect(CONTROLS).toHaveLength(42)
+    expect(CONTROLS.filter((c) => c.owner.ar === dep(28).ar).map((c) => c.id)).toEqual([]); expect(REPORTS.filter((r) => r.to === 'audit')).toEqual([]); expect(CONTROLS).toHaveLength(50)
   })
   it('audit accounts of any rank cannot approve, pay, publish or edit', () => {
     const s = fresh(), OK = ['openFile', 'drawSample', 'caseResult', 'audStart', 'flowAdvise', 'revDoc', 'revFind', 'revClose', 'letterNew', 'letterOp', 'letterEdit', 'circOp', 'qualNew', 'hrAsk', 'reqOp', 'ordOp']

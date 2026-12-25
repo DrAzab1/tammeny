@@ -5,7 +5,9 @@ import { network } from '../../relations'
 import { reportProblems, TYPES, typeOf } from '../../catalog'
 import { firstBroken, sealAll } from '../../chain'
 import { isStop } from '../../controls'
-import { act, climb, start, type Tx } from '../../flow'
+import { act, climb, start, type ActInput, type Tx } from '../../flow'
+import { recordStop } from '../../guards'
+import { capOf } from '../../accounts'
 import { breakGlass, confirmOld, discharge, orderStep, place, seedCharts, waitingAck, warnings, type Chart } from '../../hospital'
 import { platform } from '../../platform'
 import { l, type L } from '../../rules'
@@ -27,6 +29,9 @@ const withOrder = (id: string, dept: string, item: string) => trust(place(chart(
 
 /** The real reducer, step by step on a fresh copy. What the last step was refused with is the result. */
 const go = (...xs: Action[]): L | null => xs.reduce((s, a) => reduce(s, a, T0), initial('both', T0)).stop?.msg ?? null
+
+/** A request about one facility, stopped before the step it stands at. */
+const pass = (type: string, site: string, at: number, p: ActInput = {}, by?: string): L | null => { const s = initial('both', T0), x = trust(start(typeOf(type), 'emp', { title: 'x', on: `site:${site}` }, [], 'pr', 'N', T0, FUND)); return recordStop(s, { ...x, at }, by ? capOf(s, by) : null, p, T0)?.msg ?? null }
 
 /** Each probe really tries to break one control on a throwaway copy. A missing message means the control failed. */
 export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | null> }> = {
@@ -71,6 +76,14 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   answered: { try: l('إغلاق خطاب دون رد', 'Closing a letter with no reply'), run: () => go({ t: 'sign', id: 'under@gov:dma' }, { t: 'letterOp', id: 'm5', op: 'close' }) },
   adviser: { try: l('مستشار يعتمد خطابًا دون تفويض', 'An advisor approves a letter with no delegation'), run: () => go({ t: 'sign', id: 'aide@top' }, { t: 'letterNew', to: 'primary', subject: 'x', body: 'x', urgent: false }, { t: 'sign', id: 'advisor@top' }, { t: 'letterOp', id: '@', op: 'approve' }) },
   file: { try: l('إرفاق ملف مريض بخطاب عادي', 'Attaching a patient file to an ordinary letter'), run: () => go({ t: 'sign', id: 'hhead@f:mal' }, { t: 'letterNew', to: 'disA1', subject: 'x', body: 'x', urgent: false, files: [{ id: 'x', name: 'x.pdf', size: 1, type: 'pdf', by: l('x', 'x'), ts: T0, pt: true }] }) },
+  licvalid: { try: l('تسجيل منشأة موقوفة للاعتماد', 'Registering a suspended facility for accreditation'), run: () => pass('accreg', 'pv8', 0) },
+  assessor: { try: l('مقيّم سبق أن درّب المنشأة', 'An assessor who trained the facility'), run: () => pass('accvisit', 'tun', 0, { data: { assessor: 'as1' } }) },
+  examiner: { try: l('من عاين المنشأة يصدر القرار', 'The inspector issues the decision'), run: () => pass('liclab', 'pv4', 3, {}, 'inspector@gov:dma') },
+  viol: { try: l('إغلاق مخالفة دون دليل', 'Closing a violation with no proof'), run: () => pass('violation', 'pv1', 0) },
+  yearly: { try: l('جدولة مرور بعد أكثر من سنة', 'Planning a visit more than a year later'), run: () => go({ t: 'sign', id: 'inspector@gov:dma' }, { t: 'visitPlan', site: 'pv6', at: T0 + 300 * 86_400_000 }) },
+  accfirst: { try: l('تعاقد مع منشأة انتهى اعتمادها', 'A contract with a facility whose accreditation expired'), run: () => pass('contract', 'del', 0) },
+  fund: { try: l('ترخيص دون شهادة الصندوق', 'A licence with no fund certificate'), run: () => pass('liclab', 'pv4', 3) },
+  publish: { try: l('نشر مخالفة لم يصدر فيها قرار نهائي', 'Publishing a violation with no final decision'), run: () => go({ t: 'sign', id: 'pcare@gov:dma' }, { t: 'violPub', id: 'vl1' }) },
   log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('انكسرت السلسلة عند السطر 2', 'The chain broke at row 2') : null } },
 }
 
