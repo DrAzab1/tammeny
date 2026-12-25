@@ -61,6 +61,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'sites', i: 'home', name: l('سجل المنشآت', 'Facility register'), sub: l('الترخيص والمرور والاعتماد والتعاقد', 'Licence, visits, accreditation and contract') },
     { to: 'find', i: 'legal', name: l('تحقق قبل أن تذهب', 'Check before you go'), sub: l('مكان أو طبيب أو عبوة دواء، دون تسجيل دخول', 'A place, a doctor or a pack, with no sign-in') },
     { to: 'pracs', i: 'card', name: l('السجل المهني', 'Professional register'), sub: l('الترخيص والنقاط والنوبات', 'Licence, points and shifts') },
+    { to: 'payer', i: 'connect', name: l('من يدفع', 'Who pays'), sub: l('نظام واحد لكل مواطن، وحساب كل جهة', 'One system for each citizen, and each body’s account') },
     { to: 'track', i: 'supply', name: l('تتبع الدواء والأجهزة', 'Medicine and device tracking'), sub: l('عبوة وشحنة وتشغيلة ورقم وطني للجهاز', 'Packs, shipments, batches and device numbers') },
     { to: 'bodies', i: 'rollout', name: l('الهيئات والجهات', 'Health bodies'), sub: l('صفحة لكل جهة: عملها وهيكلها وعلاقاتها', 'A page for each: work, structure and links') },
     { to: 'master', i: 'master', name: l('البيانات الأساسية', 'Master data'), sub: l('الخدمات والمنشآت ونقل التبعية', 'Services, facilities and transfers') },

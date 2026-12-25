@@ -32,7 +32,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
-  track: ['pharm', 'stock', 'body'], pracs: [...CARE, 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
+  payer: ['patient', 'desk', 'body', 'insurer'], track: ['pharm', 'stock', 'body'], pracs: [...CARE, 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
   money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], dash: [...LEAD, 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
@@ -40,7 +40,7 @@ export const ACTS: Record<Action['t'], Who> = {
   // Moving around, settings and events the presenter simulates
   nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
-  packGive: ['pharm', 'body'], shipNew: ['pharm', 'stock', 'body'], shipGot: ['pharm', 'stock', 'body'], lotTell: ['pharm'], devMove: ['body'], prac: 'all', rotaSet: ['exec', 'body'], pracWhy: [...CARE, 'exec', 'body'], site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
+  payAdd: ['body', 'insurer'], payMove: ['body', 'insurer'], grantUse: ['desk'], fateSet: ['body'], packGive: ['pharm', 'body'], shipNew: ['pharm', 'stock', 'body'], shipGot: ['pharm', 'stock', 'body'], lotTell: ['pharm'], devMove: ['body'], prac: 'all', rotaSet: ['exec', 'body'], pracWhy: [...CARE, 'exec', 'body'], site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
   // The citizen
   me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], cmpSay: ['patient'], txStart: 'all', txAct: 'all',
   // Home visits
@@ -107,6 +107,8 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'wfApprove': return !!r?.sign
     case 'packGive': case 'shipNew': case 'shipGot': case 'lotTell': return handles(c) && c.place !== 'b:drug'
     case 'devMove': return c.place === 'b:proc'
+    case 'payAdd': case 'payMove': return c.place === 'b:uhia' || c.place === 'b:hio'
+    case 'fateSet': return c.place === 'b:eha'
     case 'rvOp': return isReviewer(c.id)
     case 'devAsk': case 'devBack': { const f = s.faults.find((y) => y.id === x.id); return !f || c.place === `f:${f.place}` }
     case 'hub': return !x.role || c.roles.includes(x.role as Role)
@@ -158,6 +160,9 @@ function named(s: State, a: Action): string | null {
     case 'packGive': return 'pharm@f:mal'
     case 'lotTell': return 'pharm@f:mal'
     case 'devMove': return 'pservice@b:proc'
+    case 'payAdd': case 'payMove': return 'imembers@b:hio'
+    case 'grantUse': return `desk@f:${s.stateDecs.find((g) => g.id === x.id)?.place ?? 'mal'}`
+    case 'fateSet': return 'ebranch@b:eha'
     case 'siteOpt': return 'minister@top'
     case 'rvOp': return 'cpharm@f:mal'
     case 'rvSet': return 'hpharm@f:mal'
@@ -188,8 +193,9 @@ export function userFor(s: State, a: Action): string | null {
   return [first, ...DEMO_ALL].find((id) => id && may(s, capOf(s, id), a)) ?? null
 }
 /** Of the bodies, only the drug authority, the procurement body and private facilities handle packs and devices. */
+const PAYS = ['b:uhia', 'b:hio', 'b:eha', 'b:cco', 'b:univ', 'b:gothi']
 const handles = (c: Cap) => c.kind !== 'body' || /^(b:drug|b:proc|p:)/.test(c.place)
-export const opens = (c: Cap | null, to: Screen) => to === 'track' ? !!c && SCREENS.track!.includes(c.kind) && handles(c) : to === 'review' ? !!c && isReviewer(c.id) : !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
+export const opens = (c: Cap | null, to: Screen) => to === 'payer' ? !!c && (c.kind === 'patient' || c.kind === 'desk' || PAYS.includes(c.place)) : to === 'track' ? !!c && SCREENS.track!.includes(c.kind) && handles(c) : to === 'review' ? !!c && isReviewer(c.id) : !SCREENS[to] || (!!c && SCREENS[to]!.includes(c.kind) && (!ranked(c) || (MAPS.includes(to) ? rightsOf(c.id).map : to === 'plan' ? !!rightsOf(c.id).plan : true)))
 export const hostOf = (s: State, to: Screen): string => HOSTS[to] ?? DEMO_ALL.find((id) => opens(capOf(s, id), to))!
 
 /** Before every action. A story changes to the right user by itself. Anyone else is stopped, and told who can do it. */

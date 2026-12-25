@@ -46,8 +46,9 @@ claimpay | سداد مطالبات منشأة | Pay a facility’s claims | insu
 insdispute | منازعة مع مقدم خدمة | Dispute with a provider | udispute.check.5 head:uhia.decide.30 | hhead uhead pvmgr | legal | خلاف على سعر إقامة رعاية مركزة | Disagreement on the price of an intensive care stay
 insreport | تقرير التأمين نصف السنوي | Half-yearly insurance report | uactuary.act.20 uexec.approve.5 head:uhia.issue.5 | uactuary | follow | تقرير النصف الأول | First half report
 join | ضم منشأة إلى النظام | Bring a facility into the system | ejoin.visit.20 areg.check.10 eexec.attach.30 ebranch.receive.10 | under eexec | permanent | ضم وحدة طب أسرة توضيحية | A sample family medicine unit joins
+govjoin | دخول محافظة إلى التأمين الشامل | A governorate joins the universal system | ejoin.check.60 areg.check.60 eexec.attach.30 ebranch.receive.30 imembers.check.30 ubranch.act.1 eregion.issue.100 | under eexec | permanent | دخول المحافظة التوضيحية الأولى | The first sample governorate joins
 perfreport | تقرير أداء نصف سنوي للمنشآت | Half-yearly facility performance report | eregion.act.10 eexec.approve.5 head:eha.issue.3 | eregion | follow | أداء منشآت الإقليم التوضيحي | Performance of the sample region
-hioref | تحويل منتفع إلى جهة متعاقدة | Refer a member to a contracted body | irefer.check.1 ireview.decide.2 cmed.act.3 | iclinic irefer | councils | جراحة مياه بيضاء بسقف ومدة | Cataract surgery, with a ceiling and a period
+hioref | تحويل منتفع إلى جهة متعاقدة | Refer a member to a contracted body | irefer.check.1 ireview.decide.2 cmed.act.3 iclinic.check.2 | iclinic irefer | councils | جراحة مياه بيضاء بسقف ومدة | Cataract surgery, with a ceiling and a period
 hiomove | نقل منتفع إلى النظام الجديد | Move a member to the new system | imembers.check.5 ibranch.approve.3 ubranch.receive.5 | imembers | permanent | نقل 40 منتفعًا مع سجلاتهم | 40 members move with their records
 hiomonth | العلاج الشهري لعيادة شاملة | Monthly treatment for a polyclinic | iclinic.check.2 ibranch.approve.2 head:hio.approve.2 | iclinic | primary | احتياج أدوية القلب للشهر القادم | Heart medicines needed next month`)
 add('staff', 'pharma', `

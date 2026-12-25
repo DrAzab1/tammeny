@@ -59,6 +59,7 @@ export const CONTROLS: Control[] = [
   C('accfirst', 'admin', 'prevent', 'الاعتماد قبل التعاقد', 'Accreditation before a contract', 'سداد لمنشأة غير معتمدة', 'Paying a facility that is not accredited', ['{body.ins}', '{body.ins}']),
   C('fund', 'admin', 'prevent', 'شهادة الصندوق قبل الترخيص', 'Fund certificate before a licence', 'ترخيص يصدر أو يُجدد دون الشهادة', 'A licence issued or renewed without it', 42),
   C('pack', 'care', 'prevent', 'العبوة في مكان واحد وتُصرف مرة', 'A pack is in one place and dispensed once', 'صرف عبوة موقوفة أو منتهية أو صُرفت من قبل', 'Dispensing a stopped, expired or used pack', ['{body.drug2}', '{body.drug2}']),
+  C('onesys', 'admin', 'prevent', 'نظام تأمين واحد لكل مواطن في كل تاريخ', 'One insurance system for each citizen on each date', 'تغطية مزدوجة أو فترة بلا تغطية', 'Double cover, or a time with none', ['{body.ins}', '{body.ins}']),
   C('necessity', 'admin', 'prevent', 'سند للشراء خارج الشراء الموحد', 'A document to buy outside unified procurement', 'شراء مباشر دون ضرورة معتمدة', 'Direct buying with no approved necessity', 101),
   C('publish', 'admin', 'prevent', 'لا نشر قبل القرار النهائي', 'No publishing before a final decision', 'مخالفة تظهر للناس قبل انتهاء التظلم', 'A violation shown to the public before the appeal ends', 42),
   C('log', 'both', 'detect', 'سجل لا يمكن تعديله', 'A log that shows tampering', 'أن يمحو أحد أثر قراره', 'Someone erases their own trace', 24),

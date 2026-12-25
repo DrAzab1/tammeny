@@ -13,6 +13,8 @@ import { renamed } from './storage'
 
 const T0 = Date.now(), fresh = () => initial('both', T0), as = (id: string, s: State = fresh()) => reduce(s, { t: 'sign', id }, T0)
 const act = (s: State, a: Action) => reduce(s, a, T0), file = (id: string) => ({ file: { name: 'محضر', hash: `h-${id}` }, coi: 'none' as const })
+/** Everything any step may ask for, filled in once. */
+const SURE = { result: 'pass', ref: 'x', bed: '4', ceiling: 9000, amount: 100, until: '2030-01-01', n: 2, d1: 'a', d2: 'b', d3: 'c', price: 900, item: 'dialysis', alt: 'pv1', regno: 'R', lot: 'L-801' }
 const people = BODY_DEFS.flatMap((b) => peopleAt(`b:${b.id}`))
 
 describe('bodies around the Ministry', () => {
@@ -30,7 +32,7 @@ describe('bodies around the Ministry', () => {
     for (const id of people) {
       const s = as(id), c = capNow(s)!, own = s.tx.filter((x) => isMine(c, x)); if (c.kind === 'insurer') continue // reviewers work on the approvals page, tested in cover
       expect(own.length, id).toBeGreaterThan(0)
-      const x = own.find((y) => y.at < y.steps.length - 1) ?? own[0], y = act(s, { t: 'txAct', id: x.id, op: 'ok', p: { ...file(id), data: { result: 'pass', ref: 'x' } } }), z = y.tx.find((k) => k.id === x.id)!
+      const x = own.find((y) => y.at < y.steps.length - 1) ?? own[0], y = act(s, { t: 'txAct', id: x.id, op: 'ok', p: { ...file(id), data: SURE } }), z = y.tx.find((k) => k.id === x.id)!
       expect([y.stop, z.trail.length], id).toEqual([null, x.trail.length + 1])
       const to = deskOfRole(holder(z)); if (holder(z) && to?.at !== c.place.slice(2)) crossed++
     }

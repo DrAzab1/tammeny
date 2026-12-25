@@ -3,19 +3,20 @@ import type { Stop } from './controls'
 import { facilityStop, isPriv } from './facility'
 import type { ActInput, StartInput, Tx } from './flow'
 import { no } from './kit'
+import { payerFill, payerStop } from './payer'
 import { trackStart, trackStop } from './track'
 import { fillStart as fillPrac, NEEDS_PRAC, practiceStop } from './practice'
 import type { State } from './state'
 
 // The registers speak before a request moves. Each one answers for its own records, and the first refusal is shown.
 type Guard = (s: State, x: Tx, c: Cap | null, p: ActInput, now: number) => Stop | null
-const GUARDS: Guard[] = [facilityStop, practiceStop, trackStop]
+const GUARDS: Guard[] = [facilityStop, practiceStop, trackStop, payerStop]
 export const recordStop: Guard = (s, x, c, p, now) => { for (const g of GUARDS) { const r = g(s, x, c, p, now); if (r) return r } return null }
 
 /** What the platform already knows is filled in, so nobody types it. */
 export function fillStart(s: State, type: string, p: StartInput): StartInput {
   const b = type === 'expback' ? s.ledger.find((x) => x.id === p.data?.batch) : undefined
-  return fillPrac(s, type, { ...p, ...(b ? { data: { ...p.data, qty: b.qty } } : {}), ...(p.data?.dev ? { on: `dev:${p.data.dev}` } : {}) })
+  return payerFill(s, type, fillPrac(s, type, { ...p, ...(b ? { data: { ...p.data, qty: b.qty } } : {}), ...(p.data?.dev ? { on: `dev:${p.data.dev}` } : {}) }), Date.now())
 }
 /** Requests about one facility, which must name it when the person asking does not work there. */
 export const NEEDS_SITE = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'pvclose', 'violation', 'accvisit', 'accdecide', 'accfollow', 'accevent', 'contract', 'exclude']

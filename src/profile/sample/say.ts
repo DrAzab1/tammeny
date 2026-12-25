@@ -3,6 +3,7 @@ import { BODY_TEXT } from './bodyrows'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
 const TEXT: Record<string, string> = {
+  'قيد': 'Enrolment', 'انتهى الاشتراك': 'The cover ended', 'انتهت المدة': 'The period ended',
   'أجهزة تحليل السكر التراكمي للوحدات': 'HbA1c analysers for the units',
   'ثلاجات تطعيمات للوحدات': 'Vaccine fridges for the units',
   'الموعد بعيد عن الحاجة': 'The date is too far away',

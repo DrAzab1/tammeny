@@ -156,7 +156,7 @@ const DECIDES: Verb[] = ['approve', 'decide']
 export function flowProblems(type: TxType, steps: Step[]): { control: string; msg: L }[] {
   const out: { control: string; msg: L }[] = [], p = (control: string, ar: string, en: string) => out.push({ control, msg: l(ar, en) })
   if (!steps.length) p('reason', 'لا بد من خطوة واحدة على الأقل', 'At least one step is needed')
-  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > (x.role.startsWith('b_') || x.role === 'hospital' ? 90 : 30))) p('deadline', 'مهلة الخطوة أطول من المسموح أو غير صحيحة', 'A step’s deadline is too long or not valid')
+  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > (x.role.startsWith('b_') || x.role === 'hospital' ? 100 : 30))) p('deadline', 'مهلة الخطوة أطول من المسموح أو غير صحيحة', 'A step’s deadline is too long or not valid')
   if (steps.some((x) => x.role === 'audit' && x.verb !== 'check')) p('access', 'المراجعة الداخلية تفحص فقط، ولا تعتمد ولا تنفّذ ولا تصرف', 'Internal Audit only checks; it does not approve, carry out or pay')
   const roles = new Set(steps.map((x) => x.role))
   for (const r of roles) {

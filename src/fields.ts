@@ -1,9 +1,11 @@
-import { siteOfTx } from './facility'
+import { dealAt, siteOfTx, sitesOf } from './facility'
 import type { Tx } from './flow'
 import { ASSESSORS } from './profile/main/facility'
 import { ACTS_CPD } from './profile/main/practice'
 import { NEEDS_PRAC, pracName, pracOfAcct } from './practice'
-import { capOf } from './accounts'
+import { capOf, fileNo } from './accounts'
+import { payerAt } from './payer'
+import { govName, SAMPLE_GOVS } from './places'
 import { goodName } from './money'
 import { devEnded, hereOf } from './track'
 import { l, type L } from './rules'
@@ -11,12 +13,22 @@ import type { State } from './state'
 
 // What a step or a new request asks for besides the note: one short list, shown by the request page.
 export interface Field { k: string; name: L; kind: 'text' | 'date' | 'number'; opts?: [string, L][] }
+/** Services of the curative bodies with a published price. */
+export const PRICED: [string, L][] = [['dialysis', l('جلسة غسيل كلوي', 'Dialysis session')], ['cathlab', l('قسطرة قلب', 'Cardiac catheter')]]
 const LIC = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'renew']
 export function fieldsOf(_s: State, x: Tx): Field[] {
   const st = x.steps[x.at], site = siteOfTx(x)
   if (LIC.includes(x.type) && st.verb === 'decide' && site) return [{ k: 'until', kind: 'date', name: l('تاريخ الانتهاء كما ورد في القرار (اختياري)', 'End date as written in the decision (optional)') }]
   if (x.type === 'accvisit' && x.at === 0) return [{ k: 'assessor', kind: 'text', name: l('المقيّم', 'Assessor'), opts: ASSESSORS.map((a) => [a.id, a.name]) }]
   if (x.type === 'accdecide' && st.verb === 'decide') return [{ k: 'result', kind: 'text', name: l('قرار اللجنة', 'Committee decision'), opts: [['full', l('اعتماد كامل', 'Full accreditation')], ['prelim', l('اعتماد مبدئي', 'Provisional')], ['defer', l('تأجيل', 'Deferred')]] }]
+  if (['refuniv', 'refteach'].includes(x.type) && x.at === 0) return [{ k: 'bed', kind: 'text', name: l('رقم السرير', 'Bed number') }]
+  if (x.type === 'hioref' && st.verb === 'decide') return [{ k: 'ceiling', kind: 'number', name: l('سقف التحويل {money.by}', 'Ceiling in {cur}') }, { k: 'until', kind: 'date', name: l('ينتهي في', 'Ends on') }]
+  if (x.type === 'hiomove' && x.at === 0 && x.pid) return [{ k: 'until', kind: 'date', name: l('يبدأ النظام الجديد في', 'The new system starts on') }]
+  if (x.type === 'state' && x.at === 0) return ['1', '2', '3'].map((n) => ({ k: `d${n}`, kind: 'text' as const, name: l(`طبيب اللجنة ${n}`, `Committee doctor ${n}`) }))
+  if (x.type === 'state' && x.at === 1) return [{ k: 'amount', kind: 'number', name: l('مبلغ القرار {money.by}', 'Amount in {cur}') }]
+  if (x.type === 'exclude' && st.verb === 'decide') return [{ k: 'alt', kind: 'text', name: l('البديل للمرضى', 'Alternative for patients'), opts: sitesOf(_s).filter((y) => dealAt(_s, y.id, Date.now()).st === 'valid' && y.id !== siteOfTx(x)).map((y) => [y.id, y.name]) }]
+  if (x.type === 'govjoin' && st.verb === 'attach') return [{ k: 'until', kind: 'date', name: l('يوم النقل', 'Moving day') }]
+  if (x.type === 'places' && st.verb === 'decide') return [{ k: 'n', kind: 'number', name: l('السعة المعتمدة', 'Approved capacity') }]
   if (x.type === 'expback') return [{ k: 'qty', kind: 'number', name: l('الكمية المستلمة', 'Quantity received') }]
   if (x.type === 'grantkind' && x.at === 1) return [{ k: 'regno', kind: 'text', name: l('رقم تسجيل الصنف', 'Registration number') }, { k: 'until', kind: 'date', name: l('تاريخ الصلاحية', 'Expiry date') }]
   if (x.type === 'necessity' && st.verb === 'attach') return [{ k: 'until', kind: 'date', name: l('نهاية مدة الضرورة', 'End of the necessity period') }]
@@ -42,6 +54,10 @@ export function startFields(s: State, type: string): Field[] {
   if (type === 'need') xs.push({ k: 'qty', kind: 'number', name: l('الكمية السنوية', 'Yearly quantity') })
   if (type === 'trackreg') xs.push({ k: 'until', kind: 'date', name: l('يبدأ المنع في', 'Blocking starts on') })
   if (type === 'recall') xs.push({ k: 'lot', kind: 'text', name: l('رقم التشغيلة', 'Batch number'), opts: [...new Set(s.ledger.filter((b) => !b.who).map((b) => b.no))].map((n) => [n, l(n, n)]) })
+  if (['hiomove', 'hioref'].includes(type)) xs.push({ k: 'who', kind: 'text', name: l('رقم المنتفع', 'Member number'), opts: s.patients.filter((p) => payerAt(s, p.id, Date.now()) === 'hio').map((p) => [p.id, l(fileNo(p.id), fileNo(p.id))]) })
+  if (type === 'govjoin') xs.push({ k: 'gov', kind: 'text', name: l('{governorate}', '{Governorate}'), opts: SAMPLE_GOVS.map((g) => [g.id, govName(g.id)]) })
+  if (type === 'places') xs.push({ k: 'place', kind: 'text', name: l('المكان', 'Place'), opts: sitesOf(s).filter((y) => y.beds > 0).map((y) => [y.id, y.name]) })
+  if (type === 'ccoprice') xs.push({ k: 'item', kind: 'text', name: l('الخدمة', 'Service'), opts: PRICED }, { k: 'price', kind: 'number', name: l('السعر {money.by}', 'Price in {cur}') }, { k: 'until', kind: 'date', name: l('يسري من', 'In force from') })
   if (type === 'expback') xs.push({ k: 'batch', kind: 'text', name: l('التشغيلة المنتهية', 'Expired batch'), opts: s.ledger.filter((b) => b.expiry <= Date.now() && b.qty > 0 && (!here || b.place === here)).map((b) => [b.id, l(`${goodName(b.item).ar} · ${b.no} · ${b.qty}`, `${goodName(b.item).en} · ${b.no} · ${b.qty}`)]) })
   if (type === 'purchase') xs.push({ k: 'via', kind: 'text', name: l('طريق الشراء', 'How it is bought'), opts: [['unified', l('الشراء الموحد', 'Unified procurement')], ['out', l('خارج الشراء الموحد للضرورة', 'Outside it, by necessity')]] })
   if (['devfix', 'repair', 'scrap'].includes(type)) xs.push({ k: 'dev', kind: 'text', name: l('الرقم الوطني للجهاز', 'National device number'), opts: s.devs.filter((x) => !devEnded(x) && (!here || x.place === here)).map((x) => [x.no, l(`${x.name.ar} · ${x.no}`, `${x.name.en} · ${x.no}`)]) })
