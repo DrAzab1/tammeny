@@ -3,11 +3,12 @@ import type { Stop } from './controls'
 import { facilityStop, isPriv } from './facility'
 import type { ActInput, StartInput, Tx } from './flow'
 import { no } from './kit'
+import { NEEDS_PRAC, practiceStop } from './practice'
 import type { State } from './state'
 
 // The registers speak before a request moves. Each one answers for its own records, and the first refusal is shown.
 type Guard = (s: State, x: Tx, c: Cap | null, p: ActInput, now: number) => Stop | null
-const GUARDS: Guard[] = [facilityStop]
+const GUARDS: Guard[] = [facilityStop, practiceStop]
 export const recordStop: Guard = (s, x, c, p, now) => { for (const g of GUARDS) { const r = g(s, x, c, p, now); if (r) return r } return null }
 
 /** Requests about one facility, which must name it when the person asking does not work there. */
@@ -17,6 +18,7 @@ export function startStop(s: State, type: string, p: StartInput, _now: number): 
   if (type === 'deliver' && !s.siteOpts.deliver) return no('access', 'توصيل الدواء مغلق بقرار', 'Home delivery is closed by decision')
   const at = s.acct?.split('@')[1] ?? ''
   if (NEEDS_SITE.includes(type) && s.acct && !/^[pf]:/.test(at) && !p.on) return no('reason', 'اختر المنشأة أولًا', 'Choose the facility first')
+  if (NEEDS_PRAC.includes(type) && s.acct && !p.on) return no('reason', 'اختر الممارس أولًا', 'Choose the practitioner first')
   if (type === 'violation' && p.on && !isPriv(p.on.slice(5))) return no('reason', 'اختر منشأة خاصة', 'Choose a private facility')
   return null
 }

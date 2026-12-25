@@ -17,6 +17,7 @@ import { HOSTS } from './profile/main/hosts'
 import { UN } from './profile/main/units'
 
 import { siteOf } from './facility'
+import { signStop } from './practice'
 import { conActor } from './consult'
 import { isReviewer } from './review'
 // The one table of permissions: post + unit + capacity. The reducer reads it before every action,
@@ -30,7 +31,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
-  sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
+  pracs: [...CARE, 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
   money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], dash: [...LEAD, 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
@@ -38,7 +39,7 @@ export const ACTS: Record<Action['t'], Who> = {
   // Moving around, settings and events the presenter simulates
   nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
-  site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
+  prac: 'all', rotaSet: ['exec', 'body'], pracWhy: [...CARE, 'exec', 'body'], site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
   // The citizen
   me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], cmpSay: ['patient'], txStart: 'all', txAct: 'all',
   // Home visits
@@ -148,6 +149,7 @@ function named(s: State, a: Action): string | null {
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
     case 'siteVisit': case 'visitPlan': return `inspector@gov:${siteOf(s, x.site as string)?.gov ?? 'dma'}`
     case 'violTold': case 'violPub': return `pcare@gov:${siteOf(s, s.viols.find((v) => v.id === x.id)?.site ?? 'pv1')?.gov ?? 'dma'}`
+    case 'rotaSet': return leadOf(`${String(x.place ?? 'mal').startsWith('pv') ? 'p' : 'f'}:${String(x.place ?? 'mal')}`)
     case 'siteOpt': return 'minister@top'
     case 'rvOp': return 'cpharm@f:mal'
     case 'rvSet': return 'hpharm@f:mal'
@@ -192,6 +194,8 @@ export function gate(s: State, a: Action, now: number): { s: State; end: boolean
   }
   if (!c || a.t === 'sign') return open
   if (may(s, c, a)) {
+    const lic = signStop(s, c, a.t, now)
+    if (lic) return { s: halt(s, now, nameOfPerson(c.id), lic), end: true }
     const cap = overLimit(s, c, a)
     if (cap !== null) { const t = txOf(s, (a as unknown as Any).id)!, up = DEMO_ALL.find((id) => { const y = capOf(s, id); return y.roles.includes(holder(t)!) && y.lead && limitOf(id) >= t.amount! }) ?? null; return { s: { ...halt(s, now, nameOfPerson(c.id), no('limit', `المبلغ أكبر من حدّك: ${count(cap, 'pound').ar}`, `Above your limit: ${count(cap, 'pound').en}`)), pass: up }, end: true } }
     const h = a.t === 'txAct' ? holder(txOf(s, a.id)!) : null, part = h ?? (['preAsk', 'billSend', 'billFix'].includes(a.t) ? 'hospital' : null)

@@ -88,8 +88,8 @@ export function nearMe(c: Cap, x: Tx): boolean {
 /** What any member of staff may ask for: their own affairs, and a safety or system report. */
 const PERSONAL = 'leave second2 train travel2 advance settle grievance promote clear accessreq bug incident'.split(' ')
 const BY_KIND: Partial<Record<Cap['kind'], string[]>> = {
-  doctor: ['infection', 'research'], nurse: ['infection'], lab: ['infection'], allied: ['infection', 'research'],
-  stock: ['purchase', 'repair', 'issue', 'move', 'count', 'expiry', 'scrap'], pharm: ['purchase', 'issue', 'move', 'expiry'],
+  doctor: ['infection', 'research', 'renewprac'], nurse: ['infection', 'renewprac'], lab: ['infection', 'renewprac'], rad: ['renewprac'], allied: ['infection', 'research', 'renewprac'],
+  stock: ['purchase', 'repair', 'issue', 'move', 'count', 'expiry', 'scrap'], pharm: ['purchase', 'issue', 'move', 'expiry', 'renewprac'],
 }
 /** The requests this account may start. A manager starts any of them, the Minister only those of that level. */
 export function mayAsk(c: Cap, type: TxType): boolean {

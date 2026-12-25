@@ -1,4 +1,5 @@
 import { ActingCard } from './picks'
+import { pracOfEmp } from './practice'
 import { say } from './profile/sample/say'
 import { useState } from 'react'
 import { ASKS, CHECKERS, daysLeft, empOf, expiring, HR_DEPT, inPost, JOBS, KEY, KINDS, nextFor, PASS, postLine, postOf, QUAL_ST, trainingNeeds, verified, type Employee, type HrView, type Qual } from './hr'
@@ -32,6 +33,7 @@ function Mine() {
   const { s, d } = useApp(), e = empOf(s, s.hr.me), quals = s.quals.filter((q) => q.emp === e.id), asks = s.asks.filter((a) => a.emp === e.id), base = quals.filter((q) => q.kind !== 'licence' && q.st !== 'rejected'), [qual, setQual] = useState(''), at = base.some((q) => q.id === qual) ? qual : base[0]?.id, warn = expiring(s, NOW).find((q) => q.emp === e.id)
   return <><ActingCard />
     {warn ? <div className="card yellow"><b><T ar={`${warn.title}: ينتهي خلال ${count(daysLeft(warn, NOW), 'day', true).ar}. جدّده الآن.`} en={`${say(warn.title).en}: expires in ${count(daysLeft(warn, NOW), 'day').en}. Renew it now.`} /></b></div> : null}
+    {pracOfEmp(s, e.id) ? <div className="card"><div className="line small"><span><b><T ar="رقم الممارس" en="Practitioner number" /></b> <N>{pracOfEmp(s, e.id)!.id}</N></span><Btn kind="sm" ar="ترخيصي" en="My licence" go={() => { d({ t: 'prac', id: null }); d({ t: 'nav', to: 'pracs' }) }} /></div></div> : null}
     <div className="cols two"><div className="stack"><FileOf e={e} /></div><div className="stack">
       <div className="card" data-focus><h2><T ar="مؤهلاتي" en="My qualifications" /></h2>{quals.length ? quals.map((q) => <QualRow key={q.id + q.st} q={q} />) : none}<NewQual /></div>
       <div className="card"><h2><T ar="طلباتي" en="My requests" /></h2>{asks.map((a) => <div key={a.id} className="line small"><span><b><T x={ASKS[a.kind]} /></b><br /><span className="muted">{a.code ? <><T ar="رمز التحقق" en="Verification code" /> <N>{a.code}</N></> : a.st === 'open' ? <><T ar="الرد قبل" en="Answer by" /> <N>{day(a.due)}</N></> : a.note}</span></span><Pill tone={ASK_ST[a.st][0]} x={a.kind === 'cert' ? l('صدرت', 'Issued') : ASK_ST[a.st][1]} /></div>)}

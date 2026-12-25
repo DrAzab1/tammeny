@@ -9,6 +9,7 @@ import { AUTHORITIES } from './people'
 import { capNow } from './accounts'
 import { freeAssessor, siteOfTx } from './facility'
 import { recordStop, startStop } from './guards'
+import { fillStart } from './practice'
 import { master } from './master'
 import { awayOf, usual } from './near'
 import { affiliationAt, facOf, gives, nearest } from './places'
@@ -228,9 +229,9 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const wrong = type.id === 'complaint' ? complaintStop(s, x.p.fac, x.p.about) : null
       if (wrong) return stopped(wrong, ROLES[by])
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
-      const shut = startStop(s, type.id, x.p, now)
+      const p0 = fillStart(s, type.id, x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
-      const r = start(type, by, x.p, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
+      const r = start(type, by, p0, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
       return tx(isStop(r) || !f ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' && x.p.unit ? x.p.unit : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
     }
     case 'txAct': {

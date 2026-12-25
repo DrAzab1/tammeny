@@ -60,6 +60,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'tree', i: 'tree', name: l('هيكل {ministry}', '{ministry.a} structure'), sub: l('الإدارات والمنشآت والوظائف والتفويض', 'Departments, facilities, posts and delegation') },
     { to: 'sites', i: 'home', name: l('سجل المنشآت', 'Facility register'), sub: l('الترخيص والمرور والاعتماد والتعاقد', 'Licence, visits, accreditation and contract') },
     { to: 'find', i: 'legal', name: l('هل المكان مرخص؟', 'Is this place licensed?'), sub: l('بحث عام دون تسجيل دخول', 'A public search with no sign-in') },
+    { to: 'pracs', i: 'card', name: l('السجل المهني', 'Professional register'), sub: l('الترخيص والنقاط والنوبات', 'Licence, points and shifts') },
     { to: 'bodies', i: 'rollout', name: l('الهيئات والجهات', 'Health bodies'), sub: l('صفحة لكل جهة: عملها وهيكلها وعلاقاتها', 'A page for each: work, structure and links') },
     { to: 'master', i: 'master', name: l('البيانات الأساسية', 'Master data'), sub: l('الخدمات والمنشآت ونقل التبعية', 'Services, facilities and transfers') },
   ] },

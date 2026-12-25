@@ -8,6 +8,7 @@ import { parse } from './people'
 import { chartOf } from './platform'
 import { rvLate, rvRows } from './review'
 import { count } from './count'
+import { band, dueSoon, leftDays, mayWork, pracOfAcct } from './practice'
 import { l, type L } from './rules'
 import type { Action, State } from './state'
 
@@ -28,6 +29,10 @@ export function alertsOf(s: State, now: number): Alert[] {
     if (c.kind === 'doctor' && k.dept === s.dept) { const n = nameOf(s, k.pid); add(k.id, 'red', l(`قيمة حرجة: ${n.ar} · ${k.x.ar}`, `Critical value: ${n.en} · ${k.x.en}`), file(k.pid, 'sum')) }
     else if (k.up === c.id) add(k.id, 'red', l(`قيمة حرجة لم يطّلع عليها الطبيب: ${DEPTS[k.dept].name.ar}`, `Critical value no doctor has opened: ${DEPTS[k.dept].name.en}`), [])
   }
+  const own = pracOfAcct(s, c.id), left = own ? band(own, now) : null
+  if (own && left !== null) add(`lic-${left}`, left <= 15 ? 'red' : 'yellow', l(`ترخيصك ينتهي بعد ${leftDays(own, now)} يومًا`, `Your licence ends in ${leftDays(own, now)} days`), [{ t: 'prac', id: null }, { t: 'nav', to: 'pracs' }])
+  if (own && !mayWork(own, now)) add('lic-off', 'red', l('ترخيصك غير سارٍ', 'Your licence is not valid'), [{ t: 'prac', id: null }, { t: 'nav', to: 'pracs' }])
+  if (c.kind === 'exec' && c.lead && /^[fp]:/.test(c.place)) { const xs = dueSoon(s, c, now), n = Math.min(...xs.map((p) => band(p, now) ?? 0)); if (xs.length) add(`staff-${n}-${xs.length}`, 'yellow', l(`تراخيص تنتهي قريبًا: ${xs.length}`, `Licences ending soon: ${xs.length}`), [{ t: 'prac', id: null }, { t: 'nav', to: 'pracs' }]) }
   if (c.kind === 'nurse' && c.dept) for (const p of s.patients) {
     if (s.charts[p.id]?.at !== s.dept) continue
     const by = new Map<string, { due: number; late: boolean; meds: L[] }>()

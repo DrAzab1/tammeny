@@ -30,6 +30,7 @@ const step = (ar: string, en: string, to: Screen, run: Action[] = [], more: Pick
 const does = (...ts: string[]): Step['by'] => (a) => ts.includes(a.t)
 const hosp = (dept: string, pid: string, tab: 'sum' | 'ask'): Action => ({ t: 'hosp', dept, pid, tab }), at = (dept: string): Action => ({ t: 'hosp', dept, tab: 'ask' }), hub = (role: State['role'], tab: State['tab'] = 'mine', sel: string | null = null): Action => ({ t: 'hub', role, tab, sel })
 const mine = (me: string) => [go('hr', 'ملفي الوظيفي', 'My employee file', 'hr', { t: 'hr', me, view: 'me' })]
+const lic = go('card', 'ترخيصي', 'My licence', 'pracs', { t: 'prac', id: null })
 const letters = go('letters', 'البريد', 'Mail', 'letters')
 const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), review = go('done', 'تنتظر المراجعة', 'To review', 'review'), cover = go('cover', 'التغطية والمطالبات', 'Cover and claims', 'cover', hub('hospital')), samples = go('samples', 'العينات', 'Samples', 'samples')
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
@@ -55,16 +56,16 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('hospital', 'مرضى الوحدة', 'Unit patients', 'hospital', hosp('unit', 'p2', 'ask')), go('doctor', 'المتابعة عن بعد', 'Remote follow-up', 'doctor')], patients: [refer, go('rx', 'الروشتات', 'Prescriptions', 'rx'), samples], requests: [cover, letters], file: mine('W-01') } },
     { id: 'nurse', i: 'nurse', name: l('تمريض', 'Nurse'), stories: ['chest'],
       start: [step('افتح مرضى القسم', 'Open the ward patients', 'hospital', [hosp('obgyn', 'p3', 'sum')]), step('سجّل العلامات الحيوية', 'Record vital signs', 'hospital', [{ t: 'emr', view: 'file', tab: 'vit' }], { by: does('vitals') }), step('أعطِ الجرعات المستحقة', 'Give the due doses', 'hospital', [{ t: 'emr', view: 'file', tab: 'meds' }], { by: does('dose') })],
-      menu: { today: [go('hospital', 'مرضى القسم', 'Ward patients', 'hospital', hosp('obgyn', 'p3', 'sum'))], patients: [samples, refer], requests: [letters], file: mine('W-02') } },
+      menu: { today: [go('hospital', 'مرضى القسم', 'Ward patients', 'hospital', hosp('obgyn', 'p3', 'sum'))], patients: [samples, refer], requests: [letters], file: [...mine('W-02'), lic] } },
     { id: 'pharm', i: 'pharm', name: l('صيدلي', 'Pharmacist'), stories: ['rescue'],
       start: [step('افتح الروشتات المنتظرة', 'Open waiting prescriptions', 'rx'), step('اصرف روشتة', 'Dispense a prescription', 'rx', [], { by: does('rxGive') }), step('راجع دواءً ناقصًا', 'Review a missing medicine', 'unit')],
-      menu: { today: [review, go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm')), stock], requests: [letters], file: mine('W-05') } },
+      menu: { today: [review, go('rx', 'روشتات تنتظر الصرف', 'Prescriptions to dispense', 'rx'), go('unit', 'تجهيز الأدوية', 'Packing', 'unit')], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('pharm')), stock], requests: [letters], file: [...mine('W-05'), lic] } },
     { id: 'lab', i: 'lab', name: l('معمل', 'Laboratory'), stories: ['chest'],
       start: [step('استلم عينة', 'Receive a sample', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'received' }), step('سجّل النتيجة', 'Record the result', 'samples', [], { see: 'S-0998', by: (a) => a.t === 'smStep' && a.k === 'result' }), step('راجع عينة بها خطوة ناقصة', 'Review a sample with a missing step', 'samples', [], { see: 'S-0997' })],
-      menu: { today: [samples], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('lab'))], requests: [letters], file: mine('W-11') } },
+      menu: { today: [samples], patients: [go('hospital', 'طلبات الأقسام', 'Ward orders', 'hospital', at('lab'))], requests: [letters], file: [...mine('W-11'), lic] } },
     { id: 'rad', i: 'rad', name: l('أشعة', 'Radiology'), stories: ['chest'],
       start: [step('افتح الطلبات', 'Open the orders', 'hospital', [hosp('rad', 'p3', 'ask')]), step('سجّل النتيجة', 'Record the result', 'hospital', [hosp('rad', 'p3', 'ask')], { by: (a) => a.t === 'orderOp' && (a.op === 'result' || a.op === 'critical') }), step('راجع التغطية', 'Check the cover', 'cover', [hub('hospital')])],
-      menu: { today: [go('hospital', 'طلبات الأشعة', 'Imaging orders', 'hospital', at('rad'))], patients: [cover], requests: [letters], file: mine('W-07') } },
+      menu: { today: [go('hospital', 'طلبات الأشعة', 'Imaging orders', 'hospital', at('rad'))], patients: [cover], requests: [letters], file: [...mine('W-07'), lic] } },
     { id: 'visitor', i: 'visitor', name: l('رائدة صحية', 'Community health visitor'), stories: ['rescue', 'offline'],
       start: [step('سجّل الدخول', 'Sign in', 'login', [], { by: (a) => a.t === 'loginFace' && a.ok === true }), step('قِس ضغط مريض', 'Measure a patient’s blood pressure', 'visits', [], { by: does('finish') }), step('راجع مستلزماتك', 'Check your supplies', 'unit')],
       menu: { today: [go('visits', 'زيارات اليوم', 'Today’s visits', 'login')], patients: [samples, refer], requests: [go('unit', 'مستلزماتي', 'My supplies', 'unit')], file: mine('W-06') } },
@@ -81,7 +82,7 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
       menu: { today: [go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, bodyPage] } },
     { id: 'body', i: 'between', name: l('موظف بهيئة أو جهة', 'Staff of a health body'), stories: ['state'],
       start: [act('نفّذ ما ينتظرك', 'Do what is waiting for you'), step('افتح صفحة جهتك', 'Open your body’s page', 'bodies'), readMail],
-      menu: { today: [bodyPage, go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
+      menu: { today: [bodyPage, go('card', 'السجل المهني', 'Professional register', 'pracs', { t: 'prac', id: null }), go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
   ] },
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],

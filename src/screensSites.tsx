@@ -11,6 +11,7 @@ import { itemsFor, PERIODS } from './profile/main/facility'
 import type { SiteKind } from './profile/sample/sites'
 import { l, type L } from './rules'
 import { StopCard, Tabs } from './screensHospital'
+import { FindPrac } from './screensPrac'
 import type { State } from './state'
 import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
 
@@ -96,8 +97,12 @@ function Inspect({ x, done }: { x: Site; done: () => void }) {
 
 /** For everybody, with no sign-in: is this place licensed and accredited? */
 export function Find() {
+  const [who, setWho] = useState<'site' | 'prac'>('site')
+  return <div className="stack"><p className="small"><Pill tone="yellow" x={l('أسماء توضيحية ببيانات مختلقة', 'Sample names with invented data')} /></p><Tabs<'site' | 'prac'> at={who} go={setWho} xs={[['site', l('المكان', 'Place')], ['prac', l('الطبيب أو الممارس', 'Doctor or practitioner')]]} />{who === 'site' ? <FindSite /> : <FindPrac />}</div>
+}
+function FindSite() {
   const { s } = useApp(), [q, setQ] = useState(''), [at, setAt] = useState<string | null>(null), xs = sitesOf(s).filter((x) => found(q, x.name, kindOf(x), govName(x.gov))), x = at ? siteOf(s, at) : undefined, p = at ? publicOf(s, at, NOW) : null
-  return <div className="stack"><p className="small"><Pill tone="yellow" x={l('منشآت توضيحية ببيانات مختلقة', 'Sample facilities with invented data')} /></p>
+  return <div className="stack">
     {x && p ? <><div className="row"><Btn kind="sm" ar="بحث جديد" en="New search" go={() => setAt(null)} /></div><div className="card" data-focus><h2><T x={x.name} /></h2><p className="small muted"><T x={kindOf(x)} /> · <T x={govName(x.gov)} /></p></div>
       <div className="grid wide"><Tag n={l('هل المكان مرخص؟', 'Is it licensed?')} x={p.lic} /><Tag n={l('هل هو معتمد؟', 'Is it accredited?')} x={p.acc} /><div className="card"><T ar="آخر مرور" en="Last visit" /><p><b><N>{p.visit ? day(p.visit) : '—'}</N></b></p></div></div>
       {p.viols.length ? <div className="card"><h3><T ar="مخالفات نهائية" en="Final violations" /></h3>{p.viols.map((v) => <div key={v.id} className="line small"><T x={itemsFor(x.kind).find((i) => i.id === v.item)!.name} /><Pill tone="green" x={l('أُزيلت', 'Fixed')} /></div>)}</div> : null}</>
