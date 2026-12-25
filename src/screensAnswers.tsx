@@ -25,7 +25,7 @@ export function Price() {
   const { s } = useApp(), t = useT(), xs = Object.keys(ITEMS).filter((k) => priceOf(k) > 0 && ITEMS[k].kind !== 'med'), [item, setItem] = useState(xs[0]), sys = payerAt(s, s.me, NOW), rows = checks(s, s.me, item, NOW), full = priceOn(s, item, NOW) || priceOf(item), free = rows.length > 0 && rows.every((x) => x.ok)
   return <div className="card"><label className="field"><T ar="الخدمة" en="Service" /><select value={item} onChange={(e) => setItem(e.target.value)}>{xs.map((k) => <option key={k} value={k}>{t(ITEMS[k].name)}</option>)}</select></label>
     <div className="line"><T ar="السعر المعلن" en="Published price" /><b><T x={count(full, 'pound')} /></b></div><div className="line"><T ar="نظامك اليوم" en="Your system today" /><b><T x={SYS[sys]} /></b></div>{rows.map((x) => <div key={x.id} className="line small"><T x={x.name} /><span><Pill tone={x.ok ? 'green' : 'yellow'} x={x.say} /></span></div>)}
-    <p><b><T x={free ? l('يدفع نظامك، وعليك المساهمة إن وُجدت', 'Your system pays. You pay the co-payment, if any') : l('راجع ما سبق قبل أن تبدأ الخدمة', 'Settle the points above before the service starts')} /></b></p></div>
+    <p><b><T x={sys === 'cash' ? l('تدفع أنت السعر المعلن', 'You pay the published price') : free ? l('يدفع نظامك، وعليك المساهمة إن وُجدت', 'Your system pays. You pay the co-payment, if any') : l('راجع ما سبق قبل أن تبدأ الخدمة', 'Settle the points above before the service starts')} /></b></p></div>
 }
 export function Where() {
   const { s } = useApp(), xs = s.tx.filter((x) => x.pid === s.me && holder(x))

@@ -5,7 +5,7 @@ import { capNow } from './accounts'
 import { count } from './count'
 import { holder } from './flow'
 import { ITEMS } from './hospital'
-import { amounts, buyLeft, carried, chain, costOf, DUE_L, goodName, openLines, stockOf, STRIP, type Asset, type Batch, type NodeK, type Wanted } from './money'
+import { amounts, buyLeft, carried, chain, costOf, DUE_L, goodName, openLines, stockOf, STRIP, type Asset, type Batch, type Move, type NodeK, type Wanted } from './money'
 import { facOf } from './places'
 import { SOURCES } from './plan'
 import { l, type L } from './rules'
@@ -61,7 +61,7 @@ export function MoneyScreen() {
 
 // ---- The stock ledger ----
 const STATE: Record<Asset['state'], [string, L]> = { ok: ['green', l('يعمل', 'Working')], repair: ['yellow', l('في الصيانة', 'In repair')], out: ['red', l('خارج الخدمة', 'Out of service')] }
-const KIND: Record<string, L> = { in: l('استلام', 'Received'), give: l('صرف لمريض', 'Dispensed'), use: l('استخدام', 'Used'), out: l('إعدام', 'Destroyed'), issue: l('تسليم لرائدة', 'Handed to a visitor') }
+const KIND: Record<Move['kind'], L> = { in: l('استلام', 'Received'), give: l('صرف لمريض', 'Dispensed'), use: l('استخدام', 'Used'), out: l('إعدام', 'Destroyed'), issue: l('تسليم لرائدة', 'Handed to a visitor'), ship: l('شحن إلى منشأة', 'Shipped out'), got: l('وصول شحنة', 'Shipment received') }
 const LOW = 5, SOON = 90 * DAY
 function Lot({ b, mine }: { b: Batch; mine: boolean }) {
   const { s, d } = useApp(), [n, setN] = useState(''), [why, setWhy] = useState(''), old = b.expiry <= NOW, tx = s.tx.find((x) => x.id === b.tx)

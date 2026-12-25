@@ -16,6 +16,7 @@ import { Ambulance, Liability } from './screensRights'
 import { Roles } from './screensRoles'
 import { Sites } from './screensSites'
 import { Track } from './screensTrack'
+import { resolve, STORIES } from './profile/sample/stories'
 import { initial, type Screen, type State } from './state'
 import { Ctx } from './ui'
 
@@ -33,5 +34,12 @@ describe('what each party sees', () => {
     expect(ids.length).toBeGreaterThan(15)
     for (const id of ids) for (const [k, h] of seen(id)) for (const n of NAMES) if (h.includes(n)) bad.push(`${id} ${k} ${n}`)
     expect([...new Set(bad)]).toEqual([])
+  })
+})
+describe('every story in the browser', () => {
+  it('draws the page of each step', { timeout: 90_000 }, () => {
+    const at = new Map<Screen, () => unknown>(PAGES), bad: string[] = []
+    for (const st of STORIES) { let s = initial('both', T0); for (const [i, x] of st.steps.entries()) { for (const a of x.run) s = reduce(s, resolve(a, s), T0); const page = at.get(s.screen); if (page) try { html({ ...s, story: { id: st.id, step: i } } as State, page) } catch (e) { bad.push(`${st.id} ${i + 1} ${s.screen} ${s.acct} ${(e as Error).stack!.split('\n').slice(0, 4).join(' ')}`) } } }
+    expect(bad).toEqual([])
   })
 })
