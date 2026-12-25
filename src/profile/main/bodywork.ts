@@ -55,7 +55,7 @@ drugreg | تسجيل مستحضر | Register a product | dreg.check.20 dinspect.
 trackreg | تسجيل مستحضر في التتبع | Register a product for tracking | dtrack.check.5 dreg.issue.2 | dtrack | digital | تسجيل مستحضر حان موعده في الجدول | A product whose date in the schedule has come
 shortage | بلاغ نقص دواء | Report a medicine shortage | dshort.check.2 pstore.act.5 dshort.issue.1 | hpharm dpharm upharm dshort | contracts | نقص أنسولين في ثلاث منشآت توضيحية | Insulin shortage in three sample facilities
 recall | سحب تشغيلة | Recall a batch | head:drug.decide.0 pstore.receive.15 drecall.issue.5 | dvigil dinspect drecall | quality | نتيجة تحليل غير مطابقة لتشغيلة توضيحية | A sample batch failed its analysis
-expback | مرتجع دواء منتهي الصلاحية | Return expired medicines | pstore.receive.15 pstore.act.15 drecall.issue.30 | hpharm upharm pharm | contracts | مرتجع 4 أصناف منتهية | Return of 4 expired items
+expback | مرتجع دواء منتهي الصلاحية | Return expired medicines | pharm.act.15 pstore.receive.15 pstore.act.15 drecall.issue.30 | hpharm upharm pharm | contracts | مرتجع 4 أصناف منتهية | Return of 4 expired items
 pharmlic | ترخيص صيدلية | Pharmacy licence | ssites.check.3 dinspect.visit.10 dreg.decide.10 | owner ssites | licensing | ترخيص صيدلية توضيحية | Licence for a sample pharmacy
 vigil | تحليل أعراض جانبية | Analyse side effects | dvigil.check.3 head:drug.decide.5 | dvigil | quality | طفح جلدي متكرر مع مضاد حيوي | Repeated rash with an antibiotic`)
 add('staff', 'supply', `

@@ -54,6 +54,7 @@ export function rx(s: State, a: { t: string }, now: number): State | null {
       if (rev) return stopped(rev)
       if (r.o.status === 'new' && rvOf(s, pid, r.o, now)) return stopped({ control: 'clinpharm', msg: l('جهّز الدواء أولًا', 'Prepare the medicine first') })
       if (soft && !r.o.why?.trim()) return stopped({ control: soft.control, msg: l(`${soft.msg.ar}. أعد الروشتة إلى الطبيب ليكتب السبب.`, `${soft.msg.en}. Send it back to the doctor for a written reason.`) })
+      if (stockOf(s, r.pharm, r.o.item, now) < 1 && !r.info.same && s.ledger.some((b) => b.place === r.pharm && b.item === r.o.item && b.held && b.qty > 0)) return stopped({ control: 'pack', msg: l('تشغيلة موقوفة. اختر البديل أو صيدلية أخرى.', 'This batch is stopped. Choose the alternative or another pharmacy.') })
       if (stockOf(s, r.pharm, r.info.same ? r.o.item + ALT : r.o.item, now) < 1) return tell({ ...s, stop: null, rx: info({ short: true }) }, 'yellow', `${n.ar} غير متوفر هنا. اختر البديل أو صيدلية أخرى.`, `${n.en} is out of stock here. Choose the alternative or another pharmacy.`)
       const one = r.o.status === 'new' ? orderStep(chartOf(s, pid), r.o.id, 'accept', 'pharm', s.person, '', now) : chartOf(s, pid)
       if (isStop(one)) return stopped(one)

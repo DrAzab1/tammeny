@@ -95,7 +95,7 @@ export const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-GB', { 
 /** When the app was opened. Enough for validity and due dates, and stable while rendering. */
 export const NOW = Date.now()
 export const day = (ts: number) => {
-  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar', d = new Date(ts).toLocaleDateString(ar ? CALENDAR.ar : CALENDAR.en, { day: 'numeric', month: ar ? 'long' : 'short', ...(Math.abs(NOW - ts) > 300 * 86_400_000 ? { year: 'numeric' } : {}) })
+  const ar = typeof document !== 'undefined' && document.documentElement.lang === 'ar', d = new Date(ts).toLocaleDateString(ar ? CALENDAR.ar : CALENDAR.en, { day: 'numeric', month: ar ? 'long' : 'short', ...(Math.abs(NOW - ts) > 90 * 86_400_000 && new Date(ts).getFullYear() !== new Date(NOW).getFullYear() ? { year: 'numeric' } : {}) })
   return ar ? `\u2067${d}\u2069` : d
 }
 /** Points the way the text is read. */

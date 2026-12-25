@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { opens } from './access'
 import { capNow, fileNo, type Cap } from './accounts'
 import { TYPES } from './catalog'
 import { ROLES } from './flow'
@@ -49,7 +50,7 @@ function Body({ b, c, own, all }: { b: BodyDef; c: Cap | null; own: boolean; all
   return <div className="stack">
     <div className="row"><Btn kind="sm" ar="كل الجهات" en="All bodies" go={all} /></div>
     <div className="card" data-focus><h2><T x={b.name} /></h2><p><T x={b.line} /></p><p className="small muted">{up ? <><T ar="تتبع:" en="Reports to:" /> <T x={placeName(up)} /></> : <T ar="جهة مستقلة" en="Independent body" />}</p><p className="small"><Pill tone="yellow" x={l('نموذج توضيحي ببيانات مختلقة، وليس موقع الهيئة', 'A sample with invented data, not the body’s own site')} /></p></div>
-    <Tabs<Part> at={at} go={setAt} xs={PARTS.filter(([k]) => own || !INSIDE.includes(k))} /><StopCard />
+    <Tabs<Part> at={at} go={setAt} xs={PARTS.filter(([k]) => own || !INSIDE.includes(k))} /><StopCard />{own && opens(capNow(s), 'track') ? <div className="row"><Btn kind="sm" ar="تتبع الدواء والأجهزة" en="Medicine and device tracking" go={() => d({ t: 'nav', to: 'track' })} /></div> : null}
     {at === 'front' ? <><div className="grid wide">{([[l('ينتظر الجهة', 'Waiting here'), w.into.length], [l('فات موعده', 'Past its date'), late], [l('انتهى في 90 يومًا', 'Finished in 90 days'), recent]] as [L, number][]).map(([n, v]) => <div key={n.en} className="card"><T x={n} /><p className="num"><N>{v}</N></p></div>)}</div>
       <div className="card"><h3><T ar="ينتظر قرارًا" en="Waiting for a decision" /></h3>{own ? (w.decide.length ? w.decide.slice(0, 6).map(Row) : none) : <p><T x={count(w.decide.length, 'request')} /></p>}</div>
       <div className="card"><h3><T ar="ما تراه الجهة" en="What the body sees" /></h3><p className="small"><T x={b.sees} /></p></div></>

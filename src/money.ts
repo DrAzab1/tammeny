@@ -1,3 +1,4 @@
+import { PRIV } from './profile/sample/sites'
 import { say } from './profile/sample/say'
 import { areaSum } from './areas'
 import { count } from './count'
@@ -20,8 +21,8 @@ export const DAY = 86_400_000
 export interface Buy { id: string; line: string; name: L; kind: 'stock' | 'asset'; item?: string; qty: number; price: number }
 export interface Goods { kind: 'stock' | 'asset'; item?: string; name: L; qty: number }
 /** A quantity of one item in one place. `who` is the visitor who carries it; without it, it is in the store. */
-export interface Batch { id: string; item: string; no: string; expiry: number; place: string; qty: number; price: number; tx?: string; who?: L; ordered?: boolean }
-export interface Move { id: string; ts: number; kind: 'in' | 'give' | 'use' | 'out' | 'issue'; batch: string; item: string; place: string; qty: number; act?: string; tx?: string; why?: string }
+export interface Batch { id: string; item: string; no: string; expiry: number; place: string; qty: number; price: number; tx?: string; who?: L; ordered?: boolean; /** Stopped by the drug authority. It stays in the count and is never given. */ held?: boolean }
+export interface Move { id: string; ts: number; kind: 'in' | 'give' | 'use' | 'out' | 'issue' | 'ship' | 'got'; batch: string; item: string; place: string; qty: number; act?: string; tx?: string; why?: string; pid?: string; pack?: string }
 export interface Asset { id: string; name: L; qty: number; place: string; keeper: L; state: 'ok' | 'repair' | 'out'; tx: string; ts: number; /** The national device number, kept for life. */ reg?: string; line?: string; check?: number }
 export interface Shift { id: string; ts: number; from: string; to: string; amount: number; why: string }
 export type NodeK = 'act' | 'line' | 'tx' | 'item' | 'asset'
@@ -76,7 +77,7 @@ export function funded(f: Fund, type: string, p: Wanted, title: string, all: Tx[
 // ---- The store ----
 export const STRIP = 'strip', ALT = '+', SEND = 100
 export const goodName = (k: string): L => (k === STRIP ? l('شرائط قياس السكر', 'Glucose test strips') : k.endsWith(ALT) ? l(`${ITEMS[k.slice(0, -1)].name.ar} (منتج بديل)`, `${ITEMS[k.slice(0, -1)].name.en} (alternative product)`) : (ITEMS[k]?.name ?? l(k, k)))
-const usable = (b: Batch, place: string, item: string, now: number) => b.place === place && b.item === item && !b.who && b.qty > 0 && b.expiry > now
+const usable = (b: Batch, place: string, item: string, now: number) => b.place === place && b.item === item && !b.who && !b.held && b.qty > 0 && b.expiry > now
 export const stockOf = (s: Pick<State, 'ledger'>, place: string, item: string, now = Date.now()): number => s.ledger.filter((b) => usable(b, place, item, now)).reduce((n, b) => n + b.qty, 0)
 /** What the visitors carry with them. */
 export const carried = (s: Pick<State, 'ledger'>): Batch[] => s.ledger.filter((b) => b.item === STRIP && b.who)
@@ -84,13 +85,13 @@ const actOf = (s: State, tx?: string) => { const x = tx ? s.tx.find((y) => y.id 
 /** Indicators that are counted from the records follow every movement. */
 const counted = (s: State, moves: Move[]): Act[] => s.acts.map((a) => { const at = moves.filter((m) => m.kind === 'give' && m.act === a.id).length; return a.auto && a.ind.at !== at ? { ...a, ind: { ...a.ind, at } } : a })
 /** Takes from the batch that expires first, and records which purchase it came from. */
-function take(s: State, place: string, item: string, qty: number, kind: Move['kind'], now: number): State {
+function take(s: State, place: string, item: string, qty: number, kind: Move['kind'], now: number, pid?: string): State {
   let need = qty, moves = s.moves
   const from = new Map<string, number>()
   for (const b of s.ledger.filter((x) => usable(x, place, item, now)).sort((a, b) => a.expiry - b.expiry)) {
     const n = Math.min(b.qty, need)
     if (n < 1) break
-    from.set(b.id, n); need -= n; moves = [...moves, { id: `mv${moves.length}`, ts: now, kind, batch: b.id, item, place, qty: n, act: actOf(s, b.tx), tx: b.tx }]
+    from.set(b.id, n); need -= n; moves = [...moves, { id: `mv${moves.length}`, ts: now, kind, batch: b.id, item, place, qty: n, act: actOf(s, b.tx), tx: b.tx, ...(pid ? { pid } : {}) }]
   }
   return from.size ? { ...s, ledger: s.ledger.map((b) => (from.has(b.id) ? { ...b, qty: b.qty - from.get(b.id)! } : b)), moves, acts: counted(s, moves) } : s
 }
@@ -104,7 +105,7 @@ export function stockTick(prev: State, next: State, a: { t: string }, now: numbe
       const it = ITEMS[o.item]
       if (o.status !== 'done' || it?.kind !== 'med' || it.to !== 'pharm' || !prev.charts[pid]?.orders.some((y) => y.id === o.id && y.status !== 'done')) continue
       const r = next.rx[`${pid}:${o.id}`], place = r?.gave ?? r?.pharm ?? next.patients.find((p) => p.id === pid)?.fac ?? 'mal'
-      s = take(s, place, r?.same ? o.item + ALT : o.item, 1, 'give', now)
+      s = take(s, place, r?.same ? o.item + ALT : o.item, 1, 'give', now, pid)
     }
   }
   return s
@@ -136,8 +137,10 @@ export function costOf(s: State, act: string): Cost | null {
 // ---- Where did the money go? ----
 export interface Row { k?: NodeK; id?: string; name: L; sub?: L }
 export interface Link { id: 'goal' | 'act' | 'line' | 'commit' | 'buy' | 'receipt' | 'stock' | 'service' | 'ind'; name: L; rows: Row[]; miss?: L; note?: L }
+/** Places that hold stock and are not on the list of public facilities. */
+export const spot = (id: string): L => (id === 'depot' ? l('المخزن الموحد', 'Unified store') : id === 'maker' ? l('المنتج', 'The maker') : (PRIV.find((p) => p.id === id)?.name ?? l(id, id)))
 const uniq = <X>(xs: X[]) => [...new Set(xs)]
-const egp = (n: number): L => count(n, 'pound'), placeName = (s: State, id: string): L => facOf(s, id)?.name ?? l(id, id)
+const egp = (n: number): L => count(n, 'pound'), placeName = (s: State, id: string): L => facOf(s, id)?.name ?? spot(id)
 /** Walks from any record to both ends. A link with nothing recorded says whose work is missing. */
 export function chain(s: State, k: NodeK, id: string): Link[] {
   const some = <X extends { tx?: string }>(xs: X[], t: Tx[]) => xs.filter((x) => t.some((y) => y.id === x.tx))

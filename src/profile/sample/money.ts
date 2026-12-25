@@ -17,7 +17,12 @@ export function seedMoney(now: number): MoneyState {
     put(q, STRIP, q === 'ash' ? 40 : 600, 200 + i * 9, `S-${300 + i}`, { price: 4 })
   })
   put('mal', 'heparin', 6, -5, 'L-190')
+  // One batch in a hospital, a unit, a private pharmacy and the unified store.
+  for (const b of ledger) if (b.item === 'amox' && ['mal', 'tun', 'psu'].includes(b.place)) b.no = 'L-777'
   const held = (who: L, place: string, qty: number) => put(place, STRIP, qty, 240, 'S-290', { who, price: 4 })
   held(l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud'), 'tun', 120); held(l('الرائدة أمل', 'Visitor Amal R.'), 'ash', 35); held(l('الرائدة نادية', 'Visitor Nadia S.'), 'tun', 18)
-  return { buys: seedBuys(), ledger, moves: [{ id: 'mv0', ts: now - 20 * DAY, kind: 'in', batch: 'as-s0', item: '', place: 'mal', qty: 50, tx: 's0' }], assets: [{ id: 'as-s0', name: l('جهاز قياس ضغط', 'Blood pressure monitor'), qty: 50, place: 'mal', keeper: CUSTODY, state: 'ok', tx: 's0', ts: now - 20 * DAY }], shifts: [], mo: null }
+  // Added last: the records above keep the numbers the stories use.
+  put('pv6', 'amox', 8, 300, 'L-777'); put('depot', 'amox', 120, 340, 'L-790'); put('depot', 'insulin', 90, 300, 'L-801'); put('depot', 'metformin', 400, 500, 'L-802')
+  const gave = ([['mal', 'p3'], ['mal', 'p5'], ['tun', 'p1'], ['tun', 'p2'], ['tun', 'g1'], ['psu', 'f1'], ['psu', 'f2']] as const).map(([place, pid], i) => ({ id: `mv${i + 1}`, ts: now - (12 - i) * DAY, kind: 'give' as const, batch: ledger.find((b) => b.item === 'amox' && b.place === place)!.id, item: 'amox', place, qty: 1, pid }))
+  return { buys: seedBuys(), ledger, moves: [{ id: 'mv0', ts: now - 20 * DAY, kind: 'in', batch: 'as-s0', item: '', place: 'mal', qty: 50, tx: 's0' }, ...gave], assets: [{ id: 'as-s0', name: l('جهاز قياس ضغط', 'Blood pressure monitor'), qty: 50, place: 'mal', keeper: CUSTODY, state: 'ok', tx: 's0', ts: now - 20 * DAY }], shifts: [], mo: null }
 }

@@ -19,6 +19,7 @@ export interface Sample { type: string; by: Role; p: StartInput; steps: number; 
 /** Whom or what each sample is about. */
 const ABOUT: Record<string, { on?: string; data?: Record<string, string> }> = {
   qualeq: { on: 'prac:MP-10025' }, exam: { on: 'prac:MP-10025' }, regmatch: { on: 'prac:MP-10026' }, suspend: { on: 'prac:MP-10023' }, points: { on: 'prac:MP-10024', data: { act: 'inf26' } }, board: { on: 'prac:MP-10024', data: { place: 'mal', sup: 'MP-10022' } },
+  recall: { data: { lot: 'L-801' } }, pharmlic: { data: { who: 'pr3' } }, shortage: { data: { item: 'insulin' } },
   pvmanager: { data: { who: 'MP-10022' } }, accprac: { data: { who: 'MP-10022' } },
 }
 export const bodySamples = (): Sample[] => ROWS.map((r) => { const { by, ...at } = asker(r.type), site = at.unit?.startsWith('p:') ? `site:${at.unit.slice(2)}` : undefined; return { type: r.type, by, p: { title: r.ar, ...(r.pid ? { pid: r.pid } : {}), ...ABOUT[r.type] }, steps: r.at === 'done' ? 99 : r.at === 'back' ? 0 : +r.at, back: r.at === 'back', ago: r.ago, at: { ...at, ...(site ? { on: site } : {}) } } })

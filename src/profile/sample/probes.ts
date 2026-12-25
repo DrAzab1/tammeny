@@ -83,6 +83,8 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   yearly: { try: l('جدولة مرور بعد أكثر من سنة', 'Planning a visit more than a year later'), run: () => go({ t: 'sign', id: 'inspector@gov:dma' }, { t: 'visitPlan', site: 'pv6', at: T0 + 300 * 86_400_000 }) },
   accfirst: { try: l('تعاقد مع منشأة انتهى اعتمادها', 'A contract with a facility whose accreditation expired'), run: () => pass('contract', 'del', 0) },
   fund: { try: l('ترخيص دون شهادة الصندوق', 'A licence with no fund certificate'), run: () => pass('liclab', 'pv4', 3) },
+  pack: { try: l('صرف عبوة صُرفت من قبل', 'Dispensing a pack twice'), run: () => { const s = initial('both', T0), no = s.boxes.find((b) => b.st === 'given')!.id; return go({ t: 'sign', id: 'pharm@f:mal' }, { t: 'packGive', pack: no, pid: 'p1' }) } },
+  necessity: { try: l('سند ضرورة دون موافقة أو مدة', 'A necessity document with no approval or period'), run: () => pass('necessity', 'mal', 2) },
   publish: { try: l('نشر مخالفة لم يصدر فيها قرار نهائي', 'Publishing a violation with no final decision'), run: () => go({ t: 'sign', id: 'pcare@gov:dma' }, { t: 'violPub', id: 'vl1' }) },
   log: { try: l('تعديل سطر قديم في السجل', 'Editing an old log row'), run: async () => { const r = await sealAll(['أ', 'ب', 'ج'].map((what, i) => ({ ts: T0 + i, who: 'x', what }))), at = await firstBroken(r.map((y, i) => (i === 1 ? { ...y, what: 'z' } : y))); return at === 1 ? l('انكسرت السلسلة عند السطر 2', 'The chain broke at row 2') : null } },
 }
