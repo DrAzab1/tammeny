@@ -10,6 +10,7 @@ import { facOf, isSample } from './places'
 import { bodyOf, defOf, type Order } from './relations'
 import { l, type L } from './rules'
 import type { State } from './state'
+import { lowMeds } from './now'
 export { seedDecide, seedCards } from './profile/sample/decide'
 
 // A decision names its problem, the figure that shows it, what was weighed, who answers, the money, a target and a review date.
@@ -60,6 +61,7 @@ const FIXED: Measure[] = [
   { id: 'bp', name: l('مرضى ضغطهم منضبط', 'Patients with controlled pressure'), lower: false, pct: true, now: (s) => control(s) },
   { id: 'miss', name: l('أسر فاتها القياس', 'Families that missed a reading'), lower: true, pct: true, now: (s) => pct(areaSum(s, 'miss'), areaSum(s, 'fam')) },
   { id: 'inf', name: l('حالات العدوى المبلغ عنها', 'Infections reported'), lower: true, now: (s) => rolls(s, 'safety', 'inf') },
+  { id: 'lowmed', name: l('أرصدة أدوية أقل من شهر', 'Medicine balances under a month'), lower: true, now: (s, at) => lowMeds(s, at) },
   { id: 'out', name: l('أصناف نفدت في المنشآت', 'Items run out in facilities'), lower: true, now: (s) => rolls(s, 'stock', 'out') },
 ]
 export const measures = (s: State): Measure[] => [...FIXED, ...s.acts.filter((a) => a.st === 'approved').map((a): Measure => ({ id: a.id, name: a.ind.name, lower: a.ind.target < a.ind.base, now: (x) => x.acts.find((y) => y.id === a.id)?.ind.at ?? 0 }))]

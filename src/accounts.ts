@@ -16,7 +16,7 @@ import { BIG } from './profile/structure'
 
 // Who is signed in. An account is one post in one unit, or one citizen. Everything it may do follows from that.
 // Sign-in is a simulation: no password is asked for, typed or stored.
-export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure' | 'body'
+export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure' | 'body' | 'watch'
 export type Door = 'ask' | 'give' | 'work' | 'lead' | 'body'
 export interface AccountState { acct: string | null; door: Door | null; pass: string | null }
 /** `quiet` keeps the page: it is used when a user is changed in the middle of the work. */
@@ -31,7 +31,7 @@ const KIND: Record<string, Kind> = {
   minister: 'minister', auditor: 'auditor', structure: 'structure', reviewer: 'insurer', upre: 'insurer', visitor: 'visitor', desk: 'desk', records: 'desk', accounts: 'desk', store: 'stock', engineer: 'stock',
   ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', cpharm: 'pharm', hpharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
 }
-const TIER_KIND: Record<Tier, Kind> = { authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
+const TIER_KIND: Record<Tier, Kind> = { state: 'watch', authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
 /** Bodies whose head runs facilities, and so follows the same indicators as a Ministry manager. */
 const RUNS = ['b:hio', 'b:gothi', 'b:cco', 'b:eha']
 function rolesOf(id: string): Role[] {
@@ -62,7 +62,7 @@ function orgOf(s: State, place: string): string {
   if (k === 'gov') return dir(x)
   if (k === 'ds') return x === 'a1' ? 'disA1' : x === 'a2' ? 'disA2' : dir(govOfDistrict(x))
   if (k === 'b') return x
-  if (k === 'p') return place
+  if (k === 'p' || k === 'st') return place
   if (k === 'f') { const f = facOf(s, x), b = f ? affiliationAt(f, Date.now()).body : 'curative'; return ['curative', 'primary', 'preventive'].includes(b) ? orgOf(s, `ds:${f?.district ?? 'a1'}`) : b }
   for (let n: number | null = place === 'top' ? 6 : +place.slice(1); n; n = nodeOf(n).parent) if (UNIT_ORG[n]) return UNIT_ORG[n]
   return 'minister'

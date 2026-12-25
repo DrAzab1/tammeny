@@ -10,7 +10,7 @@ import type { Action, Screen, State } from '../../state'
 import { deep } from '../words'
 
 // Who is using the platform. Each job sees one page: three steps to start with, its own services, and an example.
-export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'audit' | 'gov' | 'privacy' | 'body' | 'inspect'
+export type JobId = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'visitor' | 'admin' | 'insurer' | 'manager' | 'decision' | 'aide' | 'watch' | 'audit' | 'gov' | 'privacy' | 'body' | 'inspect'
 export type GroupId = 'citizen' | 'health' | 'office' | 'lead' | 'oversee'
 export type Via = 'roles' | 'services' | 'about'
 /** What the app offers after an action: the next step of the role, or one natural follow-up. */
@@ -91,6 +91,9 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
     { id: 'aide', i: 'manager', name: l('معاون {leader}', 'Aide to {leader}'), stories: ['plan'],
       start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
       menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')] } },
+    { id: 'watch', i: 'dash', name: l('متابعة وطنية', 'National follow-up'), stories: ['shortage'],
+      start: [step('افتح أرقام اليوم', 'Open today’s figures', 'now'), step('اطّلع على ما ننشره للناس', 'See what is published', 'published'), step('تعرّف على الجهات', 'Meet the bodies', 'bodies')],
+      menu: { today: [go('legal', 'الأساس القانوني', 'Legal basis', 'legal')], team: [go('play', 'القصص', 'Stories', 'stories')], requests: [] } },
     { id: 'decision', i: 'decision', name: l('متخذ القرار', 'Decision maker'), stories: ['plan', 'letter'],
       start: [step('اقرأ الموجز التنفيذي', 'Read the executive brief', 'brief'), step('راجع فجوة التمويل', 'Review the funding gap', 'plan', [{ t: 'pl', tab: 'gap' }]), orders],
       menu: { today: [go('ministry', 'أولويات التدخل', 'Where to act', 'ministry'), brief], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), between, plan, money], requests: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('minister')), letters] } },
@@ -176,7 +179,7 @@ export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['shortage', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

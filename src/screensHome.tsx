@@ -78,6 +78,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'brief', i: 'brief', name: l('الموجز التنفيذي', 'Executive brief'), sub: l('المريض والخدمة والمال والقرار', 'Patient, service, money and decisions') },
     { to: 'published', i: 'published', name: l('ما ننشره للناس', 'What we publish'), sub: l('أرقام مجمعة دون أسماء', 'Totals with no names') },
     { to: 'healthmap', i: 'healthmap', name: l('الخريطة الصحية', 'Health map'), sub: l('وقائية وعلاجية ووبائية ومالية', 'Prevention, treatment, epidemics and finance') },
+    { to: 'now', i: 'decision', name: l('صحة {country} الآن', '{country}’s health now'), sub: l('ستة أرقام تُفتح حتى آخر سجل', 'Six figures, each open to its last record') },
     { to: 'dash', i: 'dash', name: l('لوحة القيادة', 'Leadership dashboard'), sub: l('من الرقم إلى الجهاز وطلب إصلاحه', 'From a figure to the device and its repair') },
     { to: 'kpis', i: 'kpis', name: l('مؤشرات الأداء', 'Performance indicators'), sub: l('تُحسب من أوقات الخدمة', 'Calculated from service times') },
     { to: 'ministry', i: 'ministry', name: l('أولويات التدخل', 'Where to act'), sub: l('المراكز التي تحتاج إلى تدخل', 'Districts that need action') },

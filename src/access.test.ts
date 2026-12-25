@@ -44,7 +44,8 @@ describe('demo users', () => {
     }
   })
   it('lets each person finish one piece of work of their own', () => {
-    for (const id of DEMO_ALL) {
+    // The two follow-up seats read the totals only: now.test.ts proves they can change nothing.
+    for (const id of DEMO_ALL.filter((x) => !x.startsWith('watch@'))) {
       const s = as(id), c = capNow(s)!, a: Action = c.pid ? { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: c.pid } } : { t: 'letterNew', to: partyOf(c.place) === 'audit' ? 'curative' : 'audit', subject: 'طلب بيان', body: 'نص توضيحي', urgent: false }, y = reduce(s, a, T0)
       expect(y.stop, id).toBeNull(); expect(c.pid ? y.tx.length - s.tx.length : y.letters.length - s.letters.length, id).toBe(1)
       if (!c.pid) expect(y.letters.find((x) => !s.letters.some((k) => k.id === x.id))!.from, id).toBe(partyOf(c.place))

@@ -101,7 +101,7 @@ export function Find() {
   const [who, setWho] = useState<'site' | 'prac' | 'pack'>('site')
   return <div className="stack"><p className="small"><Pill tone="yellow" x={l('أسماء توضيحية ببيانات مختلقة', 'Sample names with invented data')} /></p><Tabs<'site' | 'prac' | 'pack'> at={who} go={setWho} xs={[['site', l('المكان', 'Place')], ['prac', l('الطبيب أو الممارس', 'Doctor or practitioner')], ['pack', l('عبوة الدواء', 'Medicine pack')]]} />{who === 'site' ? <FindSite /> : who === 'prac' ? <FindPrac /> : <FindPack />}</div>
 }
-function FindSite() {
+export function FindSite() {
   const { s } = useApp(), [q, setQ] = useState(''), [at, setAt] = useState<string | null>(null), xs = sitesOf(s).filter((x) => found(q, x.name, kindOf(x), govName(x.gov))), x = at ? siteOf(s, at) : undefined, p = at ? publicOf(s, at, NOW) : null
   return <div className="stack">
     {x && p ? <><div className="row"><Btn kind="sm" ar="بحث جديد" en="New search" go={() => setAt(null)} /></div><div className="card" data-focus><h2><T x={x.name} /></h2><p className="small muted"><T x={kindOf(x)} /> · <T x={govName(x.gov)} /></p></div>

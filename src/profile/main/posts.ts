@@ -5,14 +5,15 @@ import { BODY_POSTS, PRIV_POSTS } from './bodies'
 import { l, type L } from '../../rules'
 
 // Every post: its tier, its class, what it sees, what it does and how much it may approve. Proposed values.
-export const TIERS: Record<Tier, L> = { authority: l('السلطة المختصة', 'Competent authority'), aides: l('معاونو {leader}', '{leader.a}’s aides'), upper: l('الإدارة العليا', 'Senior management'), middle: l('الإدارة الوسطى', 'Middle management'), exec: l('الإدارة التنفيذية', 'Operational management'), staff: l('العاملون', 'Staff') }
+export const TIERS: Record<Tier, L> = { state: l('متابعة وطنية، للاطلاع فقط', 'National follow-up, read only'), authority: l('السلطة المختصة', 'Competent authority'), aides: l('معاونو {leader}', '{leader.a}’s aides'), upper: l('الإدارة العليا', 'Senior management'), middle: l('الإدارة الوسطى', 'Middle management'), exec: l('الإدارة التنفيذية', 'Operational management'), staff: l('العاملون', 'Staff') }
 export const CLASSES: Record<Cls, L> = { authority: l('السلطة المختصة', 'Competent authority'), advisory: l('غير تنفيذية، إلا بتفويض', 'Not executive, unless delegated'), leading: l('قيادية', 'Leading'), supervisory: l('إشرافية', 'Supervisory'), none: l('غير إشرافية', 'Not supervisory') }
 export const FAMILIES: Record<Family, L> = { lead: l('القيادات', 'Leadership'), doctor: l('الأطباء', 'Doctors'), nursing: l('التمريض والرائدات', 'Nursing and visitors'), pharmacy: l('الصيادلة', 'Pharmacists'), support: l('الأخصائيون والفنيون', 'Specialists and technicians'), admin: l('الإداريون', 'Administrators'), control: l('الرقابة والشئون القانونية', 'Oversight and legal') }
-export const USUAL: Record<Tier, Cls> = { authority: 'authority', aides: 'advisory', upper: 'leading', middle: 'supervisory', exec: 'supervisory', staff: 'none' }
+export const USUAL: Record<Tier, Cls> = { state: 'none', authority: 'authority', aides: 'advisory', upper: 'leading', middle: 'supervisory', exec: 'supervisory', staff: 'none' }
 export const P = (id: string, seat: Seat, tier: Tier, family: Family, i: IconName, name: L, sees: L, does: L, job: JobId, x: Partial<Post> = {}): Post => ({ id, seat, tier, cls: USUAL[tier], family, i, name, sees, does, limit: 0, job, ...x })
 export const care = l('ملفات مرضى القسم', 'Records of patients in the department'), own = l('طلبات القسم المحوّلة إليه', 'Orders sent to the department')
 export const sign = l('يعتمد الخطابات والقرارات في حدّه', 'Signs letters and decisions within the limit')
 export const POSTS: Post[] = [
+  P('watch', 'state', 'state', 'lead', 'dash', l('مقعد متابعة، للاطلاع فقط', 'Follow-up seat, read only'), l('أرقام مجمعة، دون أسماء', 'Totals only, with no names'), l('يطّلع، ولا يعدّل ولا يعتمد', 'Reads. Edits and approves nothing'), 'watch'),
   P('minister', 'top', 'authority', 'lead', 'decision', l('{leader}', '{Leader}'), l('كل {governorates} و{sectors}', 'All {governorates} and {sectors}'), l('يعتمد القرارات ويصدر التعميمات', 'Approves decisions and issues circulars'), 'decision', { limit: 1_000_000_000 }),
   P('vice', 'top', 'aides', 'lead', 'decision', l('نائب {leader}', 'Deputy {leader.a}'), l('كل {governorates} و{sectors}', 'All {governorates} and {sectors}'), l('يعلّق ويُعدّ المسودة، ويعتمد بالتفويض', 'Comments and drafts, and approves when delegated'), 'aide'),
   P('assistant', 'top', 'aides', 'lead', 'manager', l('مساعد {leader}', 'Assistant {leader.a}'), l('الملفات المسندة إليه', 'The files assigned to the post'), l('يتابع التنفيذ ويرفع تقريرًا', 'Follows delivery and reports'), 'aide'),

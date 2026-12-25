@@ -1,4 +1,6 @@
+import { opens } from './access'
 import { capNow } from './accounts'
+import { NowBoard } from './screensNow'
 import type { Table } from './brief'
 import { causeOf, CLEAR, codeOf, devicesOf, DOORS_OF, figureId, groupName, ITEMS_OF, lateFix, PERIODS, scopeOf, shareOf, UP, viewOf, type Dash, type Dev, type Door, type Look, type Row, type View } from './dash'
 import { Icon } from './Icon'
@@ -45,7 +47,7 @@ export function Dashboard() {
   const { s, d } = useApp(), c = capNow(s), q = s.dash, set = (p: Partial<Dash>) => d({ t: 'dash', ...p })
   if (!scopeOf(s, c).length) return <p className="card muted"><T ar="لا توجد منشآت في نطاق هذه الوظيفة" en="No facilities fall under this post" /></p>
   const doors = <div className="doors no-print">{DOORS_OF.map((x) => <button type="button" key={x.id} className="btn with" aria-pressed={q.door === x.id} onClick={() => set({ door: x.id, ...(q.door === x.id ? {} : { dept: null, item: null, look: 'all' }), ...(q.door === x.id ? { item: null, ...UP } : {}) })}><Icon n={x.i} size={24} /><T x={x.name} /></button>)}</div>
-  if (!q.door) return <><p className="muted"><T ar="اختر بابًا، ثم اضغط على أي رقم لتصل إلى مصدره" en="Choose a door, then press any figure to reach its source" /></p>
+  if (!q.door) return <>{c && opens(c, 'now') ? <NowBoard /> : null}<p className="muted"><T ar="اختر بابًا، ثم اضغط على أي رقم لتصل إلى مصدره" en="Choose a door, then press any figure to reach its source" /></p>
     <div className="grid wide">{DOORS_OF.map((x) => { const v = viewOf(s, c, { ...q, door: x.id }, NOW), worst = v.rows.find((r) => !r.none), go = () => set({ door: x.id, ...CLEAR, ...UP })
       return <button type="button" key={x.id} className="card door-card" onClick={go}><span className="row"><Icon n={x.i} size={28} /><b><T x={x.name} /></b></span>{x.id === 'perf' || !v.sum.total ? null : <><span className="num big">{fmt(v.sum.total)}</span><span><T x={x.unit} /> · <b><N>{shareOf(v.sum)}%</N></b> <T x={x.bad} /></span></>}{worst && v.sum.bad ? <span className="muted"><T ar="الأعلى نسبة:" en="Highest share:" /> <T x={worst.name} /> <b><N>{shareOf(worst)}%</N></b></span> : null}</button> })}</div></>
   const Q = { ...q, door: q.door }, v = viewOf(s, c, Q, NOW), door = DOORS_OF.find((x) => x.id === q.door)!, item = ITEMS_OF[q.door].find((x) => x.id === q.item), good = item?.ok ?? door.ok, bad = item?.bad ?? door.bad, mixed = q.door === 'perf' && !item, max = Math.max(1, ...v.rows.map((x) => x.v)), what = item?.name ?? (q.dept ? groupName(q.dept) : door.name), old = was(v.sum)

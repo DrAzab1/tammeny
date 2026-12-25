@@ -54,7 +54,7 @@ button { cursor: pointer; }
 .en { display: block; font-size: max(1rem, .82em); font-weight: 400; direction: ltr; unicode-bidi: isolate; text-align: start; }
 [dir='rtl'] .en { text-align: right; } .btn .en, .center .en { text-align: center !important; }
 .num { font-weight: 700; font-size: 1.9rem; line-height: 1.15; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
-.num.big { font-size: clamp(2.8rem, 11vw, 4.2rem); } [dir='rtl'] .num { text-align: right; } .center .num { text-align: center !important; }
+.num.big { font-size: clamp(2.8rem, 11vw, 4.2rem); } .num.mid { font-size: 2rem; font-weight: 700; } [dir='rtl'] .num { text-align: right; } .center .num { text-align: center !important; }
 .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; }
 .center { text-align: center; justify-items: center; }
 

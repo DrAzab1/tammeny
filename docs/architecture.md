@@ -21,6 +21,13 @@ One reducer (`engine.ts`) handles every action in this order:
 | Prescriptions, referrals, samples, claims | `rx.ts`, `care2.ts`, `cover.ts`, `claims.ts` |
 | Requests, plan, relations, workforce | `flow.ts`, `catalog.ts`, `plan.ts`, `relations.ts`, `hr.ts`, `workforce.ts` |
 | Controls and legal basis | `controls.ts`, `legal.ts` |
+| Facilities: licence, accreditation, inspection, contract | `facility.ts` |
+| Practitioners: registration, shifts, privileges | `practice.ts` |
+| Products, packs, shipments, recalls, devices | `track.ts` |
+| Payer, entitlement, contracts, prices, study trips | `payer.ts` |
+| Medical liability and ambulance | `liability.ts` |
+| Checks that stop a request before it starts or moves | `guards.ts` |
+| Top board: six figures and three lists | `now.ts` |
 | Local settings and sample records | `profile/` (see below) |
 | Storage | `storage.ts` (the `Store` interface), `files.ts` (attachments) |
 
@@ -118,6 +125,10 @@ Permission = post + unit + capacity. `SCREENS` lists who opens each screen and `
 **Emergency opening.** A written reason opens the record for 4 hours and creates a review due in 48 hours (`config.ts`). The reviewer is never the person who opened it nor their direct manager. A late review goes up one level. The patient is told of the opening and of the outcome.
 
 **Confidential entries.** Mental and reproductive health entries are hidden from teams not treating them, with a note that something is hidden.
+
+### Read-only seats
+
+`watch@st:pres` and `watch@st:cab` are offices, not people. They open the top board, which holds totals and no name. `access.ts` lets them move around (`READS`) and refuses every other action, whatever the screen shows.
 
 ## Registers
 

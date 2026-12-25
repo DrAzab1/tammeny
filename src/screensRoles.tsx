@@ -6,6 +6,7 @@ import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from '
 import { Icon, type IconName } from './Icon'
 import { actorOf, owes, waiting } from './mail'
 import { MyPowers } from './screensPowers'
+import { three } from './now'
 import { NODES } from './org'
 import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
 import { DISTRICTS, SAMPLE_GOVS } from './places'
@@ -13,6 +14,7 @@ import { TIERS, type Tier } from './posts'
 import { examplesOf, FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './profile/main/roles'
 import { isMine } from './duty'
 import { l, type L } from './rules'
+import { Answers } from './lazyAnswers'
 import { StoryList } from './screensHome'
 import { BODY_DEFS } from './profile/main/bodies'
 import { PRIV } from './profile/sample/sites'
@@ -53,7 +55,7 @@ export const DOORS: { id: Door; i: IconName; name: L; line: L }[] = [
 /** Everyone in headquarters and the sample governorates, so any of them can be searched for and signed in. */
 function everyone(): string[] {
   const at = (p: string) => peopleAt(p), sites = [...new Set([...DISTRICTS.map((x) => `ds:${x.id}`)].flatMap((x) => teamOf(`dhead@${x}`)).map((x) => parse(x).place).filter((x) => x.startsWith('f:')))], hosp = ['mal', 'min', 'dei'].map((x) => `f:${x}`)
-  return [...new Set([...at('top'), ...NODES.flatMap((n) => at(`n${n.n}`)), ...Object.keys(AUTHORITIES).flatMap((b) => at(`b:${b}`)), ...PRIV.flatMap((p) => at(`p:${p.id}`)), ...SAMPLE_GOVS.flatMap((g) => at(`gov:${g.id}`)), ...DISTRICTS.flatMap((x) => at(`ds:${x.id}`)), ...sites.flatMap(at), ...hosp.flatMap((h) => [...at(h), ...(placeOf(h.slice(2)).unit ? [] : wardsOf(h.slice(2)).flatMap((w) => peopleAt(h, w)))])])]
+  return [...new Set([...at('top'), ...at('st:pres'), ...at('st:cab'), ...NODES.flatMap((n) => at(`n${n.n}`)), ...Object.keys(AUTHORITIES).flatMap((b) => at(`b:${b}`)), ...PRIV.flatMap((p) => at(`p:${p.id}`)), ...SAMPLE_GOVS.flatMap((g) => at(`gov:${g.id}`)), ...DISTRICTS.flatMap((x) => at(`ds:${x.id}`)), ...sites.flatMap(at), ...hosp.flatMap((h) => [...at(h), ...(placeOf(h.slice(2)).unit ? [] : wardsOf(h.slice(2)).flatMap((w) => peopleAt(h, w)))])])]
 }
 const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
 function SignIn({ door }: { door: Door }) {
@@ -84,6 +86,7 @@ export function blocks(s: State, c: Cap): Block[] {
     const file = (tab: 'where' | 'services' | 'home' | 'record' | 'privacy'): Entry['run'] => [{ t: 'whom', whom: 'self' }, { t: 'me', tab }]
     return [{ i: 'pin', name: l('أقرب مكان', 'Nearest place'), n: null, go: { to: 'me', run: file('where') } }, { i: 'me', name: l('احجز خدمة', 'Book a service'), n: null, go: { to: 'me', run: file('services') } }, { i: 'papers', name: l('مواعيدي ووثائقي', 'Dates and documents'), n: null, go: { to: 'me', run: file('home') } }, { i: 'heart', name: l('ملفي', 'My record'), n: null, go: { to: 'me', run: file('record') } }, { i: 'sms', name: l('رسائلي', 'My messages'), n: s.msgs.filter((m) => m.pid === c.pid).length, go: { to: 'sms' } }]
   }
+  if (c.kind === 'watch') return [{ i: 'decision', name: l('صحة {country} الآن', '{country}’s health now'), n: null, go: { to: 'now' } }, { i: 'hub', name: l('تأخر بين جهتين', 'Late between two bodies'), n: three(s, NOW)[1].xs.length, go: { to: 'now' }, hot: true }, { i: 'rollout', name: l('الجهات', 'The bodies'), n: null, go: { to: 'bodies' } }]
   const wait = s.tx.filter((x) => isMine(c, x)).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [
     c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: claimsIn(s, WAITING).length, go: { to: 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
@@ -103,7 +106,8 @@ function Desk({ c }: { c: Cap }) {
     <div className="desk">{tiles.map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>
     {at === null ? null : <p className="small muted"><T ar="المرضى بالمستشفى الآن:" en="Patients in the hospital now:" /> {((n) => typeof n === 'number' ? <N>{n}</N> : <T x={n} />)(hide(at))}. <T ar="دون أسماء." en="Without names." /></p>}
     <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>
-    {c.pid ? null : <MyPowers id={c.id} />}
+    {c.pid || c.kind === 'watch' ? null : <MyPowers id={c.id} />}
+    {c.pid ? <Answers key={s.me} /> : null}
     {xs.length ? <section className="stack"><h2><T ar="خدمات أخرى" en="Other services" /></h2><Menu xs={xs} /></section> : null}
     <section className="stack"><h2><T ar="شاهد مثالًا" en="See an example" /></h2><StoryList ids={examplesOf(s)} /></section>
   </>

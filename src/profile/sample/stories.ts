@@ -203,6 +203,22 @@ STORIES.push(
     ],
   },
   {
+    id: 'shortage', title: l('من نقص دواء إلى أثر القرار', 'From a shortage to its effect'), sub: l('عشر خطوات بين ست جهات', 'Ten steps across six bodies'),
+    steps: [
+      { cap: l('ستة أرقام أمام {leader}، أحدها أرصدة دواء أقل من شهر.', 'Six figures for {leader}. One is medicine balances under a month.'), run: [{ t: 'sign', id: 'minister@top' }, { t: 'nav', to: 'now' }] },
+      { cap: l('أبلغت صيدلية الوحدة عن نقص الميتفورمين.', 'The unit’s pharmacy reports a metformin shortage.'), run: [{ t: 'sign', id: 'upharm@f:tun' }, { t: 'txStart', type: 'shortage', p: { title: 'نقص ميتفورمين بالوحدة', fac: 'tun', data: { item: 'metformin' } } }, { t: 'nav', to: 'hub' }] },
+      { cap: l('هيئة الدواء تحدد السبب: الرصيد موجود، والتوزيع غير متوازن.', 'The drug authority finds the cause: stock exists, but is badly spread.'), run: [{ t: 'sign', id: 'dshort@b:drug' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'nav', to: 'track' }] },
+      { cap: l('قرار {leader} له بند ومستهدف وموعد مراجعة.', '{Leader} decides, with a budget line, a target and a review date.'), run: [{ t: 'sign', id: 'minister@top' }, { t: 'ordNew', from: 'n6', text: 'توزيع رصيد الميتفورمين على الوحدات الناقصة', to: ['dr-dma'], card: { problem: 'أرصدة دواء أقل من شهر', ind: 'lowmed', opts: [{ name: 'توزيع من المخزن الموحد', cost: 5_000 }, { name: 'شراء كمية جديدة', cost: 80_000 }], pick: 0, why: 'الرصيد موجود في المخزن الموحد', post: 'dr-dma', line: 'ln15', target: 3, days: 30 } }, { t: 'nav', to: 'between' }] },
+      { cap: l('الشراء الموحد يرسل شحنة من المخزن إلى الوحدة.', 'Unified procurement ships from its store to the unit.'), run: [{ t: 'sign', id: 'pstore@b:proc' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'nav', to: 'track' }] },
+      { cap: l('هيئة الدواء تغلق البلاغ بسببه وبديله.', 'The drug authority closes the report with its cause.'), run: [{ t: 'sign', id: 'dshort@b:drug' }, { t: 'txAct', id: '@', op: 'ok', p: {} }, { t: 'nav', to: 'hub' }] },
+      { cap: l('الوحدة تستلم الشحنة، فيزيد رصيدها.', 'The unit receives the shipment, and its balance rises.'), run: [{ t: 'sign', id: 'upharm@f:tun' }, { t: 'shipGot', id: '@', qty: 200 }, { t: 'nav', to: 'stock' }] },
+      { cap: l('صُرف الدواء لفاطمة في اليوم نفسه.', 'Fatma gets her medicine the same day.'), run: [{ t: 'rxGive', pid: 'p2', id: 'rxs4' }, { t: 'nav', to: 'rx' }] },
+      { cap: l('هيئة التأمين ترى من يدفع عن كل منتفع، ولا ترى الملف.', 'The insurance authority sees who pays for each member, not the record.'), run: [{ t: 'sign', id: 'uactuary@b:uhia' }, { t: 'nav', to: 'payer' }] },
+      { cap: l('رئاسة مجلس الوزراء ترى الأثر: نقص الرقم واحدًا، دون أسماء.', 'The Cabinet presidency sees the effect: one fewer, with no names.'), run: [{ t: 'sign', id: 'watch@st:cab' }, { t: 'nav', to: 'now' }] },
+      END,
+    ],
+  },
+  {
     id: 'plan', title: l('من الخطة إلى التمويل', 'From plan to funding'), sub: l('من فجوة التمويل إلى مؤشر يتحرك', 'From a funding gap to an indicator that moves'),
     steps: [
       { cap: l('نشاط في الهدف الأول ينقصه تمويل.', 'An activity under the first goal is short of funds.'), run: [{ t: 'pl', tab: 'gap' }, { t: 'nav', to: 'plan' }] },
@@ -218,7 +234,8 @@ STORIES.push(
 )
 
 /** '@' stands for the latest visitor reading or the latest letter. */
-export function resolve(a: Action, s: { readings: { id: string; by: string }[]; letters: { id: string }[] }): Action {
+export function resolve(a: Action, s: { readings: { id: string; by: string }[]; letters: { id: string }[]; ships: { id: string }[] }): Action {
+  if (a.t === 'shipGot' && a.id === '@') return { ...a, id: s.ships.at(-1)!.id }
   if ('aid' in a && a.aid === 'al-@') return { ...a, aid: 'al-' + s.readings.filter((r) => r.by === 'V-014').at(-1)?.id }
   if ((a.t === 'letterOp' || a.t === 'letterLate') && a.id === '@') return { ...a, id: s.letters[0].id }
   return a

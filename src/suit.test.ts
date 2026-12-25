@@ -23,7 +23,7 @@ describe('examples fit the post', () => {
     expect(waiting(s, actorOf(s, T0)).length).toBeGreaterThan(1); expect(ORGS.minister).toBeDefined()
   })
   it('gives everyone who works here a letter or a request of their own', () => {
-    for (const id of DEMO_ALL.filter((x) => !x.startsWith('pt:'))) { const s = as(id), c = capNow(s)!; expect(waiting(s, actorOf(s, T0)).length + s.tx.filter((x) => isMine(c, x)).length, id).toBeGreaterThan(0) }
+    for (const id of DEMO_ALL.filter((x) => !x.startsWith('pt:') && !x.startsWith('watch@'))) { const s = as(id), c = capNow(s)!; expect(waiting(s, actorOf(s, T0)).length + s.tx.filter((x) => isMine(c, x)).length, id).toBeGreaterThan(0) }
     for (const id of DEMO.lead) expect(blocks(as(id), capNow(as(id))!).some((b) => typeof b.n === 'number' && b.n > 0), id).toBe(true)
   })
   it('keeps each clinical request with the profession that does it', () => {

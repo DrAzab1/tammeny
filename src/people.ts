@@ -54,6 +54,7 @@ const cut = (x: string): [string, string] => { const i = x.search(/ [A-Z]/); ret
 export function nameOfPerson(id: string): L {
   const p = parse(id)
   if (p.post.id === 'minister') return l('معالي {leader}', '{Leader}')
+  if (p.place.startsWith('st:')) return SEATS[p.place.slice(3)]
   if (!named(p.place)) return l('شاغل الوظيفة غير مسجل', 'No holder recorded')
   if (KNOWN[id]) return KNOWN[id]
   if (id === 'consult@f:mal') return nameOfPerson('hhead@f:mal') // one person, two capacities
@@ -75,10 +76,13 @@ export const tierOf = (id: string): Tier => rung(rungOf(id)).tier
 export const clsOf = (id: string): Cls => rung(rungOf(id)).cls
 export function limitOf(id: string): number { const p = parse(id); return p.post.id === 'head' ? LEVEL_LIMITS[levelOf(p)] : p.post.limit }
 
+/** Two offices that read the totals. The office is named, never a person. */
+export const SEATS: Record<string, L> = { pres: l('رئاسة الجمهورية', 'Presidency of the Republic'), cab: l('رئاسة مجلس الوزراء', 'Cabinet presidency') }
 /** The place in one line: the department, the facility or the directorate. */
 export function placeName(place: string): L {
   const [k, x] = place.split(':')
   if (place === 'top') return l('ديوان عام {ministry}', '{ministry.a} headquarters')
+  if (k === 'st') return SEATS[x]
   if (k === 'gov') return directorate(x)
   if (k === 'ds') { const g = govOfDistrict(x), n = districtName(x); return isSample(g) ? n : ZONED.includes(g) ? l(`منطقة ${n.ar} الطبية`, `Medical zone · ${n.en}`) : l(`إدارة ${n.ar} الصحية`, `Health district · ${n.en}`) }
   if (k === 'f') return placeOf(x).name
@@ -112,7 +116,7 @@ const HEAD_CODE = { sector: 'sh', central: 'ch', general: 'gm', unit: 'dm' } as 
 const WARD_NO = Object.keys(DEPTS)
 /** The username is built from the unit, the post and a serial, so it is never typed by hand and nobody shares one. */
 export const userOf = (id: string): string => {
-  const p = parse(id), at = p.place === 'top' ? '0' : p.place.replace(/^(n|gov:|ds:|f:|b:|p:)/, ''), code = p.post.id === 'head' ? (SELF_NAMED.includes(+p.place.slice(1)) ? 'pu' : HEAD_CODE[levelOf(p)]) : CODE[p.post.id] ?? p.post.id
+  const p = parse(id), at = p.place === 'top' ? '0' : p.place.replace(/^(n|st:|gov:|ds:|f:|b:|p:)/, ''), code = p.post.id === 'head' ? (SELF_NAMED.includes(+p.place.slice(1)) ? 'pu' : HEAD_CODE[levelOf(p)]) : CODE[p.post.id] ?? p.post.id
   return `${at}.${code}.${String((p.dept && p.dept !== p.post.dept ? (WARD_NO.indexOf(p.dept) + 1) * 4 : 0) + p.k).padStart(2, '0')}`
 }
 export const byUser = (u: string, from: string[]) => from.find((id) => userOf(id) === u.trim().toLowerCase())
@@ -125,6 +129,7 @@ export function bossOf(id: string): string | null {
   const { post, place, dept } = parse(id), [k, x] = place.split(':')
   if (post.id === 'minister') return null
   if (post.seat === 'top') return TOP
+  if (post.seat === 'state') return null
   if (post.seat === 'node') { if (post.id !== 'head') return make('head', place); const up = nodeOf(+place.slice(1)).parent; return up ? make('head', `n${up}`) : TOP }
   if (post.seat === 'body') return post.id !== 'bodyhead' ? make('bodyhead', place) : underTop(x) ? TOP : null
   if (post.seat === 'priv') return post.id === 'owner' ? null : make('owner', place)
@@ -184,7 +189,7 @@ export function deputyOf(id: string): string | null {
 
 /** The sign-in lists: the posts found at a place, and the departments of a hospital. */
 export function peopleAt(place: string, dept?: string): string[] {
-  const k = place.split(':')[0], seat = place === 'top' ? 'top' : k === 'gov' ? 'gov' : k === 'ds' ? 'dist' : k === 'b' ? 'body' : k === 'p' ? 'priv' : k === 'f' ? (placeOf(place.slice(2)).unit ? 'unit' : 'hosp') : 'node'
+  const k = place.split(':')[0], seat = place === 'top' ? 'top' : k === 'st' ? 'state' : k === 'gov' ? 'gov' : k === 'ds' ? 'dist' : k === 'b' ? 'body' : k === 'p' ? 'priv' : k === 'f' ? (placeOf(place.slice(2)).unit ? 'unit' : 'hosp') : 'node'
   return POSTS.filter((p) => p.seat === seat && (!p.only || place === `n${p.only}`) && (p.id !== 'reviewer' || place === 'b:uhia') && (seat !== 'body' || !p.at || place === `b:${p.at}`) && (seat !== 'hosp' || (dept ? p.dept === 'ward' : p.dept !== 'ward'))).map((p) => make(p.id, place, dept))
 }
 

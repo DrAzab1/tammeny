@@ -32,7 +32,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
   me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
-  liab: ['patient', 'body', 'exec'], amb: ['body', 'doctor', 'desk'], payer: ['patient', 'desk', 'body', 'insurer'], track: ['pharm', 'stock', 'body'], pracs: [...CARE, 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
+  now: ['minister', 'aide', 'watch'], liab: ['patient', 'body', 'exec'], amb: ['body', 'doctor', 'desk'], payer: ['patient', 'desk', 'body', 'insurer'], track: ['pharm', 'stock', 'body'], pracs: [...CARE, 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
   money: PLAN, stock: ['pharm', 'stock', ...PLAN], 'svc-supply': ['pharm', 'stock', ...PLAN], brief: ['minister', 'aide', 'auditor'], dash: [...LEAD, 'auditor'], healthmap: PLAN, 'svc-map': PLAN, kpis: PLAN, ministry: LEAD, overview: PLAN, views: PLAN, security: ['auditor', 'structure'],
 }
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
@@ -65,6 +65,8 @@ export const ACTS: Record<Action['t'], Who> = {
   mdDraft: ['structure'], mdRule: ['structure'], rung: ['structure'], seatState: ['structure'], grant: ['structure'], grantEnd: ['structure'], drawSample: ['auditor'], caseResult: ['auditor'], aud: 'all', audStart: ['auditor'], flowAdvise: ['auditor'], ctlTest: 'all', ctlRun: 'all', passGive: [...LEAD, 'office'], passEnd: [...LEAD, 'office'], passOpen: NET,
 }
 
+/** What a read-only seat may do: move around, and nothing that leaves a mark on a record. */
+const READS: Action['t'][] = ['nav', 'lang', 'big', 'story', 'job', 'step', 'tested', 'leave', 'clearStop', 'toast', 'door', 'sign', 'signOut', 'passOff', 'tree', 'reset', 'site', 'tick', 'sound']
 type Any = { t: string } & Record<string, unknown>
 const txOf = (s: State, id: unknown) => (id === '@' ? (s.tx.find((x) => holder(x)) ?? s.tx[0]) : s.tx.find((x) => x.id === id))
 /** Bodies outside the Ministry have no demo users, so their answers are part of the simulation. */
@@ -98,6 +100,7 @@ const reviewOf = (s: State, id: unknown) => (id === '@' ? s.reviews[0] : s.revie
 export function may(s: State, c: Cap, a: Action): boolean {
   const x = a as unknown as Any, who = ACTS[a.t]
   if (who !== 'all' && !who.includes(c.kind)) return false
+  if (c.kind === 'watch' && !READS.includes(a.t)) return false
   if (c.place === AUDIT && !(who === 'all' ? x.t !== 'txAct' || auditStep(s, x.id) : AUDIT_MAY.includes(a.t) && x.op !== 'ok')) return false
   const r = ranked(c) ? rightsOf(c.id) : null
   if (r && PLANS.includes(x.t) && r.plan !== 'do' && r.plan !== 'ok') return false
