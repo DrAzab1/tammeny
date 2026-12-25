@@ -26,7 +26,7 @@ import { U } from './profile/main/units'
 import { VILLAGE } from './profile/main/places'
 
 const TITLE: Partial<Record<Screen, L>> = {
-  bodies: l('الهيئات والجهات', 'Health bodies'), sites: l('سجل المنشآت', 'Facility register'), find: l('تحقق قبل أن تذهب', 'Check before you go'), pracs: l('السجل المهني', 'Professional register'), track: l('تتبع الدواء والأجهزة', 'Medicine and device tracking'), payer: l('من يدفع', 'Who pays'),
+  bodies: l('الهيئات والجهات', 'Health bodies'), sites: l('سجل المنشآت', 'Facility register'), find: l('تحقق قبل أن تذهب', 'Check before you go'), pracs: l('السجل المهني', 'Professional register'), track: l('تتبع الدواء والأجهزة', 'Medicine and device tracking'), payer: l('من يدفع', 'Who pays'), liab: l('المسئولية الطبية', 'Medical liability'), amb: l('الإسعاف', 'Ambulance'),
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
   family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(U.audit), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
   dash: l('لوحة القيادة', 'Leadership dashboard'), openings: l('الفتح الطارئ للملفات', 'Emergency openings'), hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
@@ -36,7 +36,7 @@ Object.assign(TITLE, { brief: l('الموجز التنفيذي', 'Executive brie
 const PARTS = {
   Physio: () => import('./Physio'),
   About: () => import('./screensAbout'),
-  Bodies: () => import('./screensBodies'), Sites: () => import('./screensSites'), Prac: () => import('./screensPrac'), Track: () => import('./screensTrack'), Payer: () => import('./screensPayer'),
+  Bodies: () => import('./screensBodies'), Sites: () => import('./screensSites'), Prac: () => import('./screensPrac'), Track: () => import('./screensTrack'), Payer: () => import('./screensPayer'), Rights: () => import('./screensRights'),
   Brief: () => import('./screensBrief'),
   Care: () => import('./screensCare'),
   Care2: () => import('./screensCare2'),
@@ -74,6 +74,8 @@ function part<M>(from: () => Promise<M>, pick: (m: M) => Page): Page {
 }
 const BodiesPage = part(PARTS.Bodies, (m) => m.Bodies)
 const PracsPage = part(PARTS.Prac, (m) => m.Pracs)
+const LiabPage = part(PARTS.Rights, (m) => m.Liability)
+const AmbPage = part(PARTS.Rights, (m) => m.Ambulance)
 const PayerPage = part(PARTS.Payer, (m) => m.Payer)
 const TrackPage = part(PARTS.Track, (m) => m.Track)
 const SitesPage = part(PARTS.Sites, (m) => m.Sites), FindPage = part(PARTS.Sites, (m) => m.Find)
@@ -130,7 +132,7 @@ const ConnectPage = part(PARTS.Tour, (m) => m.Connect)
 const OverviewPage = part(PARTS.Tour, (m) => m.Overview)
 const TourismPage = part(PARTS.Tour, (m) => m.Tourism)
 export const VIEW: Record<Screen, () => JSX.Element | null> = {
-  home: () => null, bodies: BodiesPage, sites: SitesPage, find: FindPage, pracs: PracsPage, track: TrackPage, payer: PayerPage, brief: BriefPage, dash: DashPage, published: PublishedPage, rollout: RolloutPage, roles: Roles, login: LoginPage, visits: VisitsPage, verify: VerifyPage, reading: MeasurePage, doctor: DoctorPage, family: FamilyPage, sms: SmsPage, unit: UnitPage, claims: ClaimsPage, ministry: MinistryPage, finale: FinalePage, letters: LettersPage, audit: AuditPage, questions: QuestionsPage, physio: PhysioPage, file: PatientFilePage, log: FullLogPage, hospital: EmrPage, openings: OpeningsPage, me: MePage, hub: HubPage, controls: ControlsPage, about: AboutPage, staff: StaffPage, views: ViewsPage, overview: OverviewPage, connect: ConnectPage, tourism: TourismPage, flows: FlowsPage, healthmap: HealthMapPage, kpis: KpisPage, checkdoc: CheckDocPage, before: BeforeAfterPage, pilot: PilotPage, master: MasterPage, security: SecurityPage, cover: CoverScreenPage, rx: RxScreenPage, review: ReviewPage, refer: ReferScreenPage, samples: SamplesScreenPage, hr: HrPage, between: BetweenPage, plan: PlanPage, built: Built, services: Services, stories: Stories, tree: TreePage, legal: Legal,
+  home: () => null, bodies: BodiesPage, sites: SitesPage, find: FindPage, pracs: PracsPage, track: TrackPage, payer: PayerPage, liab: LiabPage, amb: AmbPage, brief: BriefPage, dash: DashPage, published: PublishedPage, rollout: RolloutPage, roles: Roles, login: LoginPage, visits: VisitsPage, verify: VerifyPage, reading: MeasurePage, doctor: DoctorPage, family: FamilyPage, sms: SmsPage, unit: UnitPage, claims: ClaimsPage, ministry: MinistryPage, finale: FinalePage, letters: LettersPage, audit: AuditPage, questions: QuestionsPage, physio: PhysioPage, file: PatientFilePage, log: FullLogPage, hospital: EmrPage, openings: OpeningsPage, me: MePage, hub: HubPage, controls: ControlsPage, about: AboutPage, staff: StaffPage, views: ViewsPage, overview: OverviewPage, connect: ConnectPage, tourism: TourismPage, flows: FlowsPage, healthmap: HealthMapPage, kpis: KpisPage, checkdoc: CheckDocPage, before: BeforeAfterPage, pilot: PilotPage, master: MasterPage, security: SecurityPage, cover: CoverScreenPage, rx: RxScreenPage, review: ReviewPage, refer: ReferScreenPage, samples: SamplesScreenPage, hr: HrPage, between: BetweenPage, plan: PlanPage, built: Built, services: Services, stories: Stories, tree: TreePage, legal: Legal,
   'svc-rx': RxScreenPage, 'svc-claims': ServicePage, 'svc-supply': StockScreenPage, stock: StockScreenPage, money: MoneyScreenPage, 'svc-hospital': EmrPage, 'svc-map': HealthMapPage,
 }
 const OFFICIAL: Screen[] = ['brief', 'dash', 'published', 'rollout', 'ministry', 'claims', 'unit', 'doctor', 'letters', 'audit', 'questions', 'log', 'hospital', 'openings', 'hub', 'controls', 'staff', 'views', 'overview', 'connect', 'flows', 'healthmap', 'kpis', 'checkdoc', 'before', 'pilot', 'master', 'security', 'cover', 'rx', 'review', 'refer', 'samples', 'hr', 'between', 'plan', 'built', 'tree', 'legal', 'stock', 'money']

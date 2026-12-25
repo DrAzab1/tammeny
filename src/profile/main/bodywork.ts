@@ -81,7 +81,7 @@ ccoprice | لائحة أسعار المؤسسة العلاجية | Curative orga
 ambcall | بلاغ إسعاف وتسليم المريض | Ambulance call and handover | bcall.check.0 bcrew.act.0 hospital.receive.0 | bcall | permanent | ألم شديد بالصدر، رجل بالغ | Severe chest pain, adult man
 ambplace | توزيع سيارات الإسعاف | Place ambulances | bbranch.act.2 broom.check.1 head:amb.approve.1 | broom bbranch | permanent | نقل سيارتين إلى طريق سريع توضيحي | Move two cars to a sample highway`)
 add('staff', 'rights', `
-settle2 | تسوية ودية وتعويض | Settlement and compensation | lsettle.decide.30 lfund.act.15 | lsub | legal | تسوية بعد تقرير نهائي | Settlement after a final report
+settle2 | تسوية ودية وتعويض | Settlement and compensation | lsettle.decide.30 head:liab.approve.5 lfund.act.15 | lsub | legal | تسوية بعد تقرير نهائي | Settlement after a final report
 liabappeal | تظلم من تقرير المسئولية الطبية | Appeal a liability report | lappeal.check.5 head:liab.decide.30 | lappeal | legal | تظلم من تقرير لجنة فرعية | Appeal against a subcommittee report
 fundjoin | شهادة صندوق أخطاء المهن الطبية | Medical errors fund certificate | lfund.check.2 lfund.issue.1 | pvmgr owner uhead hhead | licensing | اشتراك عيادة توضيحية | Membership of a sample clinic`)
 add('patient', 'rights', `

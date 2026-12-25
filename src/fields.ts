@@ -4,8 +4,10 @@ import { ASSESSORS } from './profile/main/facility'
 import { ACTS_CPD } from './profile/main/practice'
 import { NEEDS_PRAC, pracName, pracOfAcct } from './practice'
 import { capOf, fileNo } from './accounts'
+import { errVisits } from './liability'
 import { payerAt } from './payer'
-import { govName, SAMPLE_GOVS } from './places'
+import { DISTRICTS, facOf, govName, SAMPLE_GOVS } from './places'
+import { CAUSES, PANELS, RESULTS } from './profile/main/liability'
 import { goodName } from './money'
 import { devEnded, hereOf } from './track'
 import { l, type L } from './rules'
@@ -15,12 +17,16 @@ import type { State } from './state'
 export interface Field { k: string; name: L; kind: 'text' | 'date' | 'number'; opts?: [string, L][] }
 /** Services of the curative bodies with a published price. */
 export const PRICED: [string, L][] = [['dialysis', l('جلسة غسيل كلوي', 'Dialysis session')], ['cathlab', l('قسطرة قلب', 'Cardiac catheter')]]
+const YES: [string, L][] = [['yes', l('نعم', 'Yes')], ['no', l('لا', 'No')]]
 const LIC = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'renew']
 export function fieldsOf(_s: State, x: Tx): Field[] {
   const st = x.steps[x.at], site = siteOfTx(x)
   if (LIC.includes(x.type) && st.verb === 'decide' && site) return [{ k: 'until', kind: 'date', name: l('تاريخ الانتهاء كما ورد في القرار (اختياري)', 'End date as written in the decision (optional)') }]
   if (x.type === 'accvisit' && x.at === 0) return [{ k: 'assessor', kind: 'text', name: l('المقيّم', 'Assessor'), opts: ASSESSORS.map((a) => [a.id, a.name]) }]
   if (x.type === 'accdecide' && st.verb === 'decide') return [{ k: 'result', kind: 'text', name: l('قرار اللجنة', 'Committee decision'), opts: [['full', l('اعتماد كامل', 'Full accreditation')], ['prelim', l('اعتماد مبدئي', 'Provisional')], ['defer', l('تأجيل', 'Deferred')]] }]
+  if (x.type === 'mederr' && x.at === 0) return [{ k: 'panel', kind: 'text', name: l('اللجنة الفرعية', 'Subcommittee'), opts: PANELS.map((y) => [y.id, y.name]) }]
+  if (x.type === 'mederr' && x.at === 1) return [{ k: 'result', kind: 'text', name: l('نتيجة التقرير', 'Result of the report'), opts: RESULTS }, { k: 'cause', kind: 'text', name: l('السبب', 'Cause'), opts: CAUSES }]
+  if (x.type === 'settle2' && st.verb === 'decide' && x.data?.case) return [{ k: 'yes1', kind: 'text', name: l('موافقة المريض المكتوبة', 'Patient’s written consent'), opts: YES }, { k: 'yes2', kind: 'text', name: l('موافقة الممارس المكتوبة', 'Practitioner’s written consent'), opts: YES }, { k: 'amount', kind: 'number', name: l('التعويض {money.by}', 'Compensation in {cur}') }, { k: 'waive', kind: 'text', name: l('هل تنص على عدم التظلم؟', 'Does it rule out an appeal?'), opts: YES }]
   if (['refuniv', 'refteach'].includes(x.type) && x.at === 0) return [{ k: 'bed', kind: 'text', name: l('رقم السرير', 'Bed number') }]
   if (x.type === 'hioref' && st.verb === 'decide') return [{ k: 'ceiling', kind: 'number', name: l('سقف التحويل {money.by}', 'Ceiling in {cur}') }, { k: 'until', kind: 'date', name: l('ينتهي في', 'Ends on') }]
   if (x.type === 'hiomove' && x.at === 0 && x.pid) return [{ k: 'until', kind: 'date', name: l('يبدأ النظام الجديد في', 'The new system starts on') }]
@@ -55,6 +61,9 @@ export function startFields(s: State, type: string): Field[] {
   if (type === 'trackreg') xs.push({ k: 'until', kind: 'date', name: l('يبدأ المنع في', 'Blocking starts on') })
   if (type === 'recall') xs.push({ k: 'lot', kind: 'text', name: l('رقم التشغيلة', 'Batch number'), opts: [...new Set(s.ledger.filter((b) => !b.who).map((b) => b.no))].map((n) => [n, l(n, n)]) })
   if (['hiomove', 'hioref'].includes(type)) xs.push({ k: 'who', kind: 'text', name: l('رقم المنتفع', 'Member number'), opts: s.patients.filter((p) => payerAt(s, p.id, Date.now()) === 'hio').map((p) => [p.id, l(fileNo(p.id), fileNo(p.id))]) })
+  if (type === 'mederr') { const pid = s.acct && capOf(s, s.acct)?.pid ? s.me : null; if (pid) xs.push({ k: 'visit', kind: 'text', name: l('الزيارة', 'Visit'), opts: errVisits(s, pid).map((v) => { const d = new Date(v.ts).toISOString().slice(0, 10), f = facOf(s, v.fac)?.name; return [v.id, l(`${f?.ar ?? ''} ${d}`, `${f?.en ?? ''} ${d}`)] as [string, L] }) }) }
+  if (type === 'settle2') xs.push({ k: 'case', kind: 'text', name: l('الشكوى', 'Complaint'), opts: s.tx.filter((x) => x.type === 'mederr' && x.status === 'done').map((x) => [x.id, l(x.no, x.no)]) })
+  if (type === 'ambcall') xs.push({ k: 'where', kind: 'text', name: l('مكان البلاغ', 'Where the call is'), opts: DISTRICTS.filter((x) => SAMPLE_GOVS.some((g) => g.id === x.gov)).map((x) => [x.id, x.name]) })
   if (type === 'govjoin') xs.push({ k: 'gov', kind: 'text', name: l('{governorate}', '{Governorate}'), opts: SAMPLE_GOVS.map((g) => [g.id, govName(g.id)]) })
   if (type === 'places') xs.push({ k: 'place', kind: 'text', name: l('المكان', 'Place'), opts: sitesOf(s).filter((y) => y.beds > 0).map((y) => [y.id, y.name]) })
   if (type === 'ccoprice') xs.push({ k: 'item', kind: 'text', name: l('الخدمة', 'Service'), opts: PRICED }, { k: 'price', kind: 'number', name: l('السعر {money.by}', 'Price in {cur}') }, { k: 'until', kind: 'date', name: l('يسري من', 'In force from') })
