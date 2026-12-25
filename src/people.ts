@@ -51,7 +51,7 @@ export function nameOfPerson(id: string): L {
   if (!named(p.place)) return l('شاغل الوظيفة غير مسجل', 'No holder recorded')
   if (KNOWN[id]) return KNOWN[id]
   if (id === 'consult@f:mal') return nameOfPerson('hhead@f:mal') // one person, two capacities
-  const h = hash(id), her = isWoman(id), [a, b] = cut((her ? W : M)[h % (her ? W : M).length]), second = (h >>> 5) % M.length, [c, d] = cut(M[!her && second === h % M.length ? (second + 1) % M.length : second]), [e, f] = cut(F[(h >>> 9) % F.length]), dr = p.post.family === 'doctor' || p.post.family === 'pharmacy' || ['top', 'gov', 'dist', 'hosp', 'unit', 'body'].includes(p.post.seat) && p.post.family === 'lead'
+  const h = hash(id), her = isWoman(id), [a, b] = cut((her ? W : M)[h % (her ? W : M).length]), second = (h >>> 5) % M.length, [c, d] = cut(M[!her && second === h % M.length ? (second + 1) % M.length : second]), [e, f] = cut(F[(h >>> 9) % F.length]), dr = p.post.id !== 'governor' && (p.post.family === 'doctor' || p.post.family === 'pharmacy' || ['top', 'gov', 'dist', 'hosp', 'unit', 'body'].includes(p.post.seat) && p.post.family === 'lead')
   return l(`${dr ? 'د. ' : ''}${a} ${c} ${e}`, `${dr ? 'Dr. ' : ''}${b} ${d} ${f}`)
 }
 export function isWoman(id: string): boolean { const p = parse(id), n = hash(id) >>> 3; if (KNOWN[id]) return WOMEN.includes(id); return p.post.id !== 'minister' && (ONLY_WOMEN.includes(p.post.id) || (p.post.family === 'nursing' ? n % 4 !== 0 : n % 5 < 2)) }
@@ -118,6 +118,8 @@ export function bossOf(id: string): string | null {
   if (post.seat === 'top') return TOP
   if (post.seat === 'node') { if (post.id !== 'head') return make('head', place); const up = nodeOf(+place.slice(1)).parent; return up ? make('head', `n${up}`) : TOP }
   if (post.seat === 'body') return post.id === 'bodyhead' ? TOP : make('bodyhead', place)
+  if (post.id === 'governor') return null // local administration: outside the Ministry's line
+  if (post.id === 'inspector' || post.id === 'examiner') return make('pcare', place)
   if (post.seat === 'gov') return post.id === 'under' ? TOP : make('under', place)
   if (post.seat === 'dist') return post.id === 'dhead' ? make('under', `gov:${govOfDistrict(x)}`) : make('dhead', place)
   const f = placeOf(x), up = over(f.body)
@@ -136,7 +138,8 @@ export function teamOf(id: string): string[] {
     case 'minister': return ['vice', 'assistant', 'aide', 'advisor'].map((p) => make(p, 'top')).concat(NODES.filter((n) => !n.parent).map((n) => make('head', `n${n.n}`)), GOVS.map((g) => make('under', `gov:${g.id}`)), Object.keys(AUTHORITIES).map((b) => make('bodyhead', `b:${b}`)))
     case 'head': { const n = +place.slice(1), kids = NODES.filter((y) => y.parent === n).map((y) => make('head', `n${y.n}`)); return [...kids, make('spec', place), make('spec', place, undefined, 2), make('clerk', place), ...POSTS.filter((y) => y.only === n).map((y) => make(y.id, place)), ...(n === 9 || n === 10 ? ofBody(`n${n}`) : [])] }
     case 'bodyhead': return [...(x === 'uhia' ? [make('reviewer', place)] : []), ...ofBody(place)]
-    case 'under': return [...['depcare', 'depprev', 'dprim', 'dpharm', 'dnurse', 'dhr', 'gspec'].map((p) => make(p, place)), ...districtsOf(x).map((d) => make('dhead', `ds:${d.id}`))]
+    case 'under': return [...['depcare', 'depprev', 'dprim', 'dpharm', 'dnurse', 'dhr', 'pcare', 'gspec'].map((p) => make(p, place)), ...districtsOf(x).map((d) => make('dhead', `ds:${d.id}`))]
+    case 'pcare': return ['inspector', 'examiner'].map((p) => make(p, place))
     case 'depcare': return facs((f) => f.gov === x && over(f.body) === 'dir')
     case 'dhead': return [...['dprev', 'visits', 'stat'].map((p) => make(p, place)), ...facs((f) => f.dist === x && over(f.body) === 'dist')]
     case 'hhead': return [make('hdep', place), ...wardsOf(x).map((w) => make('ward', place, w)), ...['matron', 'hpharm', 'chemist', 'radtech', 'blood', 'physio', 'diet', 'infect', 'quality', 'privacy', 'social', 'desk', 'records', 'accounts', 'store', 'engineer'].map((p) => make(p, place))]
@@ -163,6 +166,7 @@ export function deputyOf(id: string): string | null {
   if (post.id === 'ward') return make('consult', place, dept)
   if (post.id === 'uhead') return make('famdoc', place)
   if (post.id === 'head') return teamOf(id)[0]
+  if (!bossOf(id)) return null
   const twin = teamOf(bossOf(id)!).find((x) => x !== id && parse(x).post.id === post.id)
   return twin ?? bossOf(id)
 }

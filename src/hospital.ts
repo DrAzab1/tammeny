@@ -67,13 +67,13 @@ export const ITEMS: Record<string, Item> = {
   toEr: bed('تحويل للطوارئ', 'Refer to emergency', 'er'), toOpd: bed('تحويل لعيادة المستشفى', 'Refer to hospital clinic', 'opd'), toWard: bed('دخول القسم الداخلي', 'Admit to ward', 'ward'), toIcu: bed('نقل للرعاية المركزة', 'Move to intensive care', 'icu'), toNicu: bed('نقل للحضّانة', 'Move to neonatal unit', 'nicu'),
 }
 
-export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; dx?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean; notBefore?: number; due?: number; /** A consultation with its own question and answer. `keep`: the consultant goes on following. */ cons?: boolean; keep?: boolean }
+export interface Order { id: string; item: string; from: string; ts: number; status: 'new' | 'accepted' | 'done' | 'rejected'; why?: string; dx?: string; consent?: boolean; checks: number[]; result?: L; critical?: boolean; ack?: boolean; notBefore?: number; due?: number; /** A consultation with its own question and answer. `keep`: the consultant goes on following. */ cons?: boolean; keep?: boolean; /** The visit it was asked in. */ visit?: string }
 /** `old` marks something copied from paper that no doctor has confirmed yet. */
 export interface Entry { ts: number; site: Site; dept: string; kind: EntryKind; text: L; secret?: boolean; old?: boolean }
 export interface Med { id: string; name: L; dose: L; from: number; site: Site; stopped?: number }
 export type AllergyType = 'drug' | 'food' | 'contrast' | 'latex' | 'env'
 export interface Allergy { id: string; type: AllergyType; name: L; reaction: L }
-export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string; name?: L }[]; tags?: string[]; female?: boolean }
+export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string; name?: L; visit?: string; tx?: string }[]; tags?: string[]; female?: boolean }
 export type OrderOp = 'consent' | 'decline' | 'accept' | 'reject' | 'check' | 'result' | 'critical' | 'ack'
 export const ALLERGY_TYPES: Record<AllergyType, L> = { drug: l('دواء', 'Medicine'), food: l('طعام', 'Food'), contrast: l('صبغة الأشعة', 'Scan contrast'), latex: l('لاتكس', 'Latex'), env: l('بيئة وحشرات', 'Environment, insects') }
 export const KINDS: Record<EntryKind, L> = { visit: l('زيارات', 'Visits'), lab: l('تحاليل', 'Tests'), img: l('أشعة', 'Imaging'), med: l('أدوية', 'Medicines'), op: l('عمليات', 'Operations'), vacc: l('تطعيمات', 'Vaccines'), note: l('ملاحظات', 'Notes') }

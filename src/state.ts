@@ -1,3 +1,4 @@
+import { linkAll } from './links'
 import type { Rank } from './letters'
 import { INPATIENTS } from './profile/sample/emrSeed'
 import { seedModules, withRx, type ModuleAction, type Modules } from './modules'
@@ -18,11 +19,11 @@ export type Lang = 'ar' | 'en' | 'both'
 
 export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level | 'sugar'; repeat: 'down' | 'still'; online: boolean; camera: boolean }
 export interface Patient { id: string; name: L; age: number; place: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; pregnant?: boolean; withdrawn?: boolean; fac?: string }
-export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; /** No network: the visitor phoned the ambulance and said so. */ phoned?: boolean; called: boolean; done: boolean }
+export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; /** No network: the visitor phoned the ambulance and said so. */ phoned?: boolean; called: boolean; done: boolean; visit?: string }
 export interface PhysioSession { pid: string; ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
 /** Internal Audit work: a suspicion sent by the insurer, a corruption report, or a drawn sample. */
 export interface Case { id: string; pid?: string; kind: 'referral' | 'tip' | 'sample'; claim?: string; by: string; text: L; status: 'open' | 'confirmed' | 'cleared' }
-export interface Alert { id: string; rid?: string; pid: string; level: Level; info: L; ts: number; actions: L[]; closed: boolean; escalated: boolean; ambulance: boolean; symptoms?: boolean }
+export interface Alert { id: string; rid?: string; pid: string; level: Level; info: L; ts: number; actions: L[]; closed: boolean; escalated: boolean; ambulance: boolean; symptoms?: boolean; visit?: string }
 export interface Msg { id: string; pid: string; kind: 'sms' | 'voice' | 'reply'; text: L; ts: number }
 export interface Pack { id: string; pid: string; drug: L; by: L; status: 'topack' | 'packed' | 'short' }
 export interface Toast { id: number; tone: Level | 'info'; text: L }
@@ -79,7 +80,7 @@ const A = (id: string, pid: string, level: Level, info: L, ts: number): Alert =>
 
 export function initial(lang: Lang = 'both', now = Date.now()): State {
   const MIN = 60_000, seeded = seedPlatform(now)
-  return deep({
+  return linkAll(deep({
     lang, screen: 'home', seq: 100, toast: null, story: null, touched: [],
     sim: { face: 'match', gps: 'in', device: 'ok', reading: 'red', repeat: 'still', online: true, camera: false },
     auth: freshAuth(),
@@ -110,5 +111,5 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     recs: [],
     ...seeded, ...seedModules(now), charts: withRx(seeded.charts, now),
     org: 'dirA', rank: 'manager', letterId: null,
-  })
+  }), now)
 }

@@ -10,10 +10,10 @@ export { seedCare2 } from './profile/sample/care2'
 
 // Referrals that stay open until the patient is seen, and samples that travel instead of the patient. Slots are illustrative.
 export interface Slot { id: string; fac: string; spec: string; ts: number; left: number }
-export interface Ref { id: string; pid: string; spec: string; slot: string; fac: string; from: string; ts: number; at: number; dx: string; why: string; info?: L; by?: L; status: 'booked' | 'arrived' | 'missed' }
+export interface Ref { id: string; pid: string; spec: string; slot: string; fac: string; from: string; ts: number; at: number; dx: string; why: string; info?: L; by?: L; status: 'booked' | 'arrived' | 'missed'; /** The visit it was written in, and the visit it led to. */ sent?: string; seen?: string; arrived?: number }
 export type SampleStep = 'taken' | 'sent' | 'received' | 'result'
 export const SAMPLE_STEPS: Record<SampleStep, L> = { taken: l('أُخذت', 'Taken'), sent: l('أُرسلت', 'Sent'), received: l('وصلت المعمل', 'At the lab'), result: l('النتيجة', 'Result') }
-export interface Sample { id: string; pid: string; item: string; fac: string; steps: { k: SampleStep; ts: number }[]; broken?: SampleStep; status: 'open' | 'done' | 'void' }
+export interface Sample { id: string; pid: string; item: string; fac: string; steps: { k: SampleStep; ts: number }[]; broken?: SampleStep; status: 'open' | 'done' | 'void'; order?: string; visit?: string; /** Taken and tested inside one hospital. */ inside?: boolean }
 export interface Care2State { slots: Slot[]; refs: Ref[]; samples: Sample[] }
 export type Care2Action = { t: 'refBook'; pid: string; slot: string; dx: string; why: string } | { t: 'refArrive'; id: string } | { t: 'refPass'; id: string } | { t: 'refAgain'; id: string; slot: string }
   | { t: 'smTake'; pid: string; item: string; fac: string } | { t: 'smStep'; id: string; k: SampleStep } | { t: 'smAgain'; id: string }
@@ -52,14 +52,14 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       if (!r || r.status === 'arrived') return s
       const n = nameOf(s, r.pid), sp = ITEMS[r.spec].name
       if (x.t === 'refPass') return r.status === 'booked' ? refTick({ ...s, seq: s.seq + 1, refs: swap(s.refs, r.id, { at: now - GRACE - 1 }) }, now) : s
-      if (x.t === 'refArrive') return r.status === 'booked' ? did(s, now, WHO.unit, `وصل ${n.ar} إلى ${sp.ar}، وأُغلقت الإحالة`, `${n.en} arrived at ${sp.en}. Referral closed`, { refs: swap(s.refs, r.id, { status: 'arrived' }), charts: { ...s.charts, [r.pid]: note(chartOf(s, r.pid), r.spec === 'bpvisit' ? 'unit' : 'opd', l(`حضر موعد ${sp.ar}`, `Attended ${sp.en}`), now, 'visit') } }) : s
+      if (x.t === 'refArrive') return r.status === 'booked' ? did(s, now, WHO.unit, `وصل ${n.ar} إلى ${sp.ar}، وأُغلقت الإحالة`, `${n.en} arrived at ${sp.en}. Referral closed`, { refs: swap(s.refs, r.id, { status: 'arrived', arrived: now }), charts: { ...s.charts, [r.pid]: note(chartOf(s, r.pid), r.spec === 'bpvisit' ? 'unit' : 'opd', l(`حضر موعد ${sp.ar}`, `Attended ${sp.en}`), now, 'visit') } }) : s
       const slot = s.slots.find((y) => y.id === x.slot)
       if (!slot || slot.left < 1 || slot.ts <= now) return tell(s, 'yellow', 'هذا الموعد لم يعد متاحًا. اختر موعدًا آخر.', 'That slot is no longer free. Choose another.')
       const st = did(s, now, WHO.unit, `تواصل مع ${n.ar} وحجز موعد جديد في ${sp.ar}`, `${n.en} contacted; new ${sp.en} slot booked`, { refs: swap(s.refs, r.id, { status: 'booked', slot: slot.id, fac: slot.fac, at: slot.ts }), slots: swap(s.slots, slot.id, { left: slot.left - 1 }) })
       return { ...st, msgs: [...st.msgs, { id: `${r.id}-${st.seq}`, pid: r.pid, kind: 'sms', ts: now, text: l(`موعدك الجديد في ${sp.ar} · ${facOf(s, slot.fac)!.name.ar}.`, `Your new ${sp.en} appointment is at ${facOf(s, slot.fac)!.name.en}.`) }] }
     }
     case 'smTake': {
-      if (s.samples.some((y) => y.pid === x.pid && y.item === x.item && y.status === 'open')) return stopped(no('dup', 'لهذا التحليل عينة مفتوحة. تابعها.', 'This test already has an open sample. Follow that one.'))
+      if (s.samples.some((y) => y.pid === x.pid && y.item === x.item && y.status === 'open' && !y.inside)) return stopped(no('dup', 'لهذا التحليل عينة مفتوحة. تابعها.', 'This test already has an open sample. Follow that one.'))
       const id = `S-${String(1000 + s.seq + 1)}`, n = ITEMS[x.item].name
       return did(s, now, facOf(s, x.fac)!.name, `أخذ عينة ${id}: ${n.ar}`, `Sample ${id} taken: ${n.en}`, { samples: [{ id, pid: x.pid, item: x.item, fac: x.fac, steps: [{ k: 'taken', ts: now }], status: 'open' }, ...s.samples] })
     }
@@ -76,7 +76,7 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       const st = did(s, now, by, `العينة ${y.id}: ${step.ar}${gap ? ' · خطوة ناقصة' : ''}`, `Sample ${y.id}: ${step.en}${gap ? ' · step missing' : ''}`, { samples: swap(s.samples, y.id, { broken, steps: [...y.steps, { k: x.k, ts: now }], status: x.k === 'result' ? 'done' : 'open' }) })
       if (x.k !== 'result') return st
       const c = chartOf(st, y.pid), r = ITEMS[y.item].ok
-      return { ...st, charts: { ...st.charts, [y.pid]: note({ ...c, orders: [...c.orders, { id: `sm${y.id}`, item: y.item, from: 'unit', ts: now, status: 'done', checks: [], result: r }] }, 'lab', l(`${n.ar}: ${r.ar}`, `${n.en}: ${r.en}`), now, 'lab') }, msgs: [...st.msgs, { id: y.id, pid: y.pid, kind: 'sms', ts: now, text: l(`نتيجة ${n.ar} في ملفك الآن.`, `Your ${n.en} result is in your file now.`) }] }
+      return { ...st, charts: { ...st.charts, [y.pid]: note({ ...c, orders: c.orders.map((o) => (o.id === y.order ? { ...o, status: 'done' as const, result: r } : o)) }, 'lab', l(`${n.ar}: ${r.ar}`, `${n.en}: ${r.en}`), now, 'lab') }, msgs: [...st.msgs, { id: y.id, pid: y.pid, kind: 'sms', ts: now, text: l(`نتيجة ${n.ar} في ملفك الآن.`, `Your ${n.en} result is in your file now.`) }] }
     }
     default: return null
   }

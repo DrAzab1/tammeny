@@ -4,7 +4,7 @@ import type { State } from './state'
 
 // One claim for every service the insurer pays for: a home visit or a service at a facility. Both share the four stamps and one list of statuses.
 export type ClaimStatus = Decision | 'draft' | 'sent' | 'back' | 'asked' | 'review' | 'paidAfter' | 'refused'
-interface Base { id: string; status: ClaimStatus; stamps: Stamps; amount: number; ts: number; fac?: string }
+interface Base { id: string; status: ClaimStatus; stamps: Stamps; amount: number; ts: number; fac?: string; visit?: string; /** The cover on the day of the service. */ plan?: string }
 export interface HomeClaim extends Base { kind: 'home'; rid?: string; site: L; by: string; reason?: L; question?: string }
 export interface Bill extends Base { kind: 'facility'; pid: string; item: string; oid: string; pre?: string; dx?: string; why?: string; tries: number; refusal?: Refusal; note?: string; due?: number }
 export type Claim = HomeClaim | Bill

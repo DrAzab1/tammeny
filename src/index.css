@@ -357,3 +357,6 @@ td .btn { white-space: nowrap; }
 @media (min-width: 900px) { button.dash-row, div.dash-row { grid-template-columns: minmax(260px, 34%) 1fr; align-items: center; gap: 20px; } .dash-row .top { align-items: center; } }
 @media print { .two-tone i, .key i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .dash-row { padding: 4px 0; } }
 .door-card { display: grid; gap: 6px; align-content: start; text-align: start; font: inherit; color: inherit; cursor: pointer; } .door-card:hover { background: #f4f8f7; }
+
+.trail ol { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.trail summary { cursor: pointer; color: var(--teal, inherit); }

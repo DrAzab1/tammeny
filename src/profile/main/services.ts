@@ -111,10 +111,11 @@ shift | جدول النوبات | Duty roster | head.check.2 hospital.approve.2 
 investigate | إحالة لتحقيق | Refer for investigation | head.check.2 legal.act.10 sector.decide.5! | carry
 clear | إخلاء طرف | Clearance on leaving | store.check.1 it.act.1 pay.check.1 hr.issue.1 | trip stamp`)
 add('staff', 'license', `
-facility | ترخيص منشأة طبية | License a medical facility | license.check.3 quality.visit.10 legal.check.3 sector.approve.5 license.issue.2 | id carry stamp trip
+facility | ترخيص منشأة طبية | License a medical facility | pcare.check.3 pcare.visit.10 governor.decide.10 license.issue.2 | id carry stamp trip
 practice | ترخيص مزاولة المهنة | Licence to practise | license.check.3 council.decide.7 license.issue.2 | id stamp trip
 advert | الموافقة على إعلان طبي | Approve a medical advert | license.check.2 council.decide.3! license.issue.1 | carry
-renew | تجديد ترخيص | Renew a licence | license.check.2 quality.visit.7 license.issue.1 | id retype`)
+renew | تجديد ترخيص منشأة | Renew a facility licence | pcare.check.2 pcare.visit.10 governor.decide.10 license.issue.1 | id retype
+renewprac | تجديد القيد للممارس | Renew a practitioner’s registration | license.check.2 council.check.5 license.issue.1 | id retype trip`)
 add('staff', 'quality', `
 inspect | تفتيش على منشأة | Inspect a facility | quality.visit.3 head.check.2 sector.decide.3 | carry book
 capa | خطة تصحيح بعد التفتيش | Correction plan after inspection | hospital.act.14 quality.visit.7 gov.approve.3 | carry

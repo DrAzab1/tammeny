@@ -9,6 +9,7 @@ import { relatives, type Rel } from './family'
 import { activeMeds, DEPTS, isOpenOrder, ITEMS, SITES, uncoded, waitingAck } from './hospital'
 import { DAY } from './kit'
 import { CritCard, RvStatus, SignField } from './screensClinical'
+import { Trail } from './screensLinks'
 import { Icon } from './Icon'
 import { nameOfPerson, titleOf } from './people'
 import { chartOf } from './platform'
@@ -93,7 +94,7 @@ function Meds({ pid }: P) {
 function Labs({ pid }: P) {
   const { s } = useApp(), rows = labRows(s, pid), other = chartOf(s, pid).orders.filter((o) => o.status === 'done' && ITEMS[o.item].kind === 'lab')
   return <section className="card"><h2><T ar="نتائج التحاليل" en="Lab results" /></h2><Limits />{rows.length ? <Tbl head={[l('التحليل', 'Test'), l('النتيجة', 'Result'), l('الطبيعي', 'Normal'), l('التقييم', 'Flag'), l('السابقة', 'Previous'), l('المسار', 'Trend'), l('التاريخ', 'Date')]} rows={rows.map((x) => ({ k: x.key, c: [<b><T x={TESTS[x.key].name} /></b>, <b className={x.flag === 'crit' ? 'danger' : ''}><N>{x.vs.at(-1)} {TESTS[x.key].unit}</N></b>, <N>{x.range[0]} – {x.range[1]}</N>, <Flag f={x.flag} />, x.vs.length > 1 ? <N>{x.vs.at(-2)}</N> : '—', x.vs.length > 1 ? <Spark vs={x.vs} /> : '—', <N>{day(x.at)}</N>] }))} /> : none}
-    {other.length ? <details><summary><T ar="نتائج مكتوبة" en="Written results" /></summary>{other.map((o) => <div key={o.id} className="line"><span><b><T x={ITEMS[o.item].name} /></b><br /><T x={o.result ?? ITEMS[o.item].ok} /></span><N>{day(o.ts)}</N></div>)}</details> : null}</section>
+    {other.length ? <details><summary><T ar="نتائج مكتوبة" en="Written results" /></summary>{other.map((o) => <div key={o.id} className="line"><span><b><T x={ITEMS[o.item].name} /></b><br /><T x={o.result ?? ITEMS[o.item].ok} /><Trail pid={pid} oid={o.id} /></span><N>{day(o.ts)}</N></div>)}</details> : null}</section>
 }
 /** Drawings only. The demo holds no real medical picture. */
 const PIC: Record<Drawing, ReactNode> = { chest: <><path d="M50 14v52M34 24c-14 6-18 26-16 42 10 4 22 0 24-6V28zM66 24c14 6 18 26 16 42-10 4-22 0-24-6V28z" /></>, heart: <path d="M50 74C24 56 20 40 28 30c8-9 18-5 22 4 4-9 14-13 22-4 8 10 4 26-22 44zM38 44l8 8 6-14 6 12h8" />, baby: <><path d="M16 24c22-14 46-14 68 0L62 78H38z" /><circle cx="56" cy="38" r="9" /><path d="M48 44c-12 4-14 18-2 22 10 3 16-4 12-10" /></>, belly: <><path d="M16 24c22-14 46-14 68 0L62 78H38z" /><path d="M36 40c10-8 26-4 24 8s-20 12-24 2z" /><circle cx="46" cy="47" r="2" /><circle cx="52" cy="48" r="2" /></>, head: <><ellipse cx="50" cy="46" rx="26" ry="32" /><path d="M50 14v64M36 30c8 6 8 26 0 34M64 30c-8 6-8 26 0 34" /></> }

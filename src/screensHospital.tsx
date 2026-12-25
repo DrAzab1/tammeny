@@ -1,3 +1,4 @@
+import { Trail } from './screensLinks'
 import { Icon } from './Icon'
 import { useState } from 'react'
 import { stillValid } from './care'
@@ -60,7 +61,7 @@ const ST: Record<Order['status'], [string, L]> = { new: ['yellow', l('جديد',
 export function OrderRow({ o }: { o: Order }) {
   const { s, d } = useApp(), [why, setWhy] = useState(''), c = chartOf(s, s.hospPid), it = ITEMS[o.item], held = it.kind === 'med' && !!rvBlock(s, s.hospPid, o, NOW), ops = orderOps(o, c, s.dept).filter((x) => !held || (x !== 'accept' && x !== 'result')), [tone, n] = ST[o.status]
   return <div className={`card ${waitingAck(o) ? 'red' : ''}`}><div className="row between"><h3><T x={it.name} /></h3><Pill tone={tone} x={n} /></div><p className="small muted"><T x={DEPTS[o.from].name} /><To /><T x={DEPTS[it.to].name} /></p>
-    {it.checks?.map((k, i) => <p key={i} className="small"><Icon n={o.checks[i] ? 'yes' : 'no'} size={18} /> <T x={k} /></p>)}{o.result ? <p><b><T x={o.result} /></b></p> : null}{o.due ? <p className="small"><T ar="يُجرى بين" en="To be done between" /> <N>{day(o.notBefore ?? o.ts)} – {day(o.due)}</N></p> : null}
+    {it.checks?.map((k, i) => <p key={i} className="small"><Icon n={o.checks[i] ? 'yes' : 'no'} size={18} /> <T x={k} /></p>)}{o.result ? <><p><b><T x={o.result} /></b></p><Trail pid={s.hospPid} oid={o.id} /></> : null}{o.due ? <p className="small"><T ar="يُجرى بين" en="To be done between" /> <N>{day(o.notBefore ?? o.ts)} – {day(o.due)}</N></p> : null}
     {it.kind === 'med' ? <RvStatus pid={s.hospPid} o={o} /> : null}
     {ops.includes('reject') ? <label className="field"><T ar="سبب الرفض إن رفضت" en="Reason, if refusing" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
     <div className="row">{ops.map((op) => <Btn key={op} kind={`sm ${op === 'critical' || op === 'reject' || op === 'decline' ? 'red' : op === 'result' || op === 'accept' ? 'fill' : ''}`} x={op === 'result' && !it.test ? l('تم التنفيذ', 'Done') : OPS[op]} go={() => d({ t: 'orderOp', id: o.id, op, text: why })} />)}</div></div>

@@ -22,7 +22,7 @@ export interface Goods { kind: 'stock' | 'asset'; item?: string; name: L; qty: n
 /** A quantity of one item in one place. `who` is the visitor who carries it; without it, it is in the store. */
 export interface Batch { id: string; item: string; no: string; expiry: number; place: string; qty: number; price: number; tx?: string; who?: L; ordered?: boolean }
 export interface Move { id: string; ts: number; kind: 'in' | 'give' | 'use' | 'out' | 'issue'; batch: string; item: string; place: string; qty: number; act?: string; tx?: string; why?: string }
-export interface Asset { id: string; name: L; qty: number; place: string; keeper: L; state: 'ok' | 'repair' | 'out'; tx: string; ts: number }
+export interface Asset { id: string; name: L; qty: number; place: string; keeper: L; state: 'ok' | 'repair' | 'out'; tx: string; ts: number; /** The national device number, kept for life. */ reg?: string; line?: string; check?: number }
 export interface Shift { id: string; ts: number; from: string; to: string; amount: number; why: string }
 export type NodeK = 'act' | 'line' | 'tx' | 'item' | 'asset'
 export interface MoneyState { buys: Buy[]; ledger: Batch[]; moves: Move[]; assets: Asset[]; shifts: Shift[]; mo: { k: NodeK; id: string } | null }

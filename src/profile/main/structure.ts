@@ -148,7 +148,7 @@ export const OWNS = `
 94 grievance
 92 train
 29 investigate opinion case
-42 facility practice advert renew
+42 facility practice advert renew renewprac
 52 inspect capa incident
 79 infection
 38 gap

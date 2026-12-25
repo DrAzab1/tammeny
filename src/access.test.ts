@@ -101,5 +101,5 @@ describe('stories', () => {
     }
   })
   it('keeps an example for every kind of work', () => expect(JOB_GROUPS.flatMap((g) => g.jobs).every((j) => j.stories.length)).toBe(true))
-  it('has a team for every leader in the list', () => { for (const id of DEMO.lead) if (capOf(initial('ar', T0), id).lead && id !== 'head@n109') expect(teamOf(id).length, id).toBeGreaterThan(0) })
+  it('has a team for every leader in the list', () => { for (const id of DEMO.lead) if (capOf(initial('ar', T0), id).lead && !['head@n109', 'governor@gov:dma'].includes(id)) expect(teamOf(id).length, id).toBeGreaterThan(0) })
 })

@@ -3,7 +3,7 @@ import type { Cap } from './accounts'
 import type { TxType } from './flow'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
-import { leadOf, parse } from './people'
+import { leadOf, make, parse, placeOf as siteOf } from './people'
 import { UN } from './profile/main/units'
 
 // One part, such as "the health unit", is several people. This table says which of them does the work,
@@ -34,6 +34,7 @@ const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1
 
 const postsAt = (x: Tx, i: number): string[] | null => {
   const r = x.steps[i]?.role
+  if (r === 'pcare') return x.steps[i].verb === 'check' ? ['examiner', 'pcare'] : x.steps[i].verb === 'visit' ? ['inspector'] : ['pcare']
   return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (HOSPITAL[x.type] ?? ['desk']) : null
 }
 /** The posts that carry out the step this request waits for. Null when the whole part shares it. */
@@ -46,16 +47,19 @@ const sectorFor = (at: string): string => {
   if (/^n\d+$/.test(at)) return UN.permanent
   return at.startsWith('f:') && parse(leadOf(at)).post.id === 'uhead' ? UN.primary : UN.curative
 }
+/** The governorate that decides on a facility: the one it stands in. */
+export const govOfTx = (x: Tx): string | null => (x.fac ? `gov:${siteOf(x.fac).gov}` : x.unit?.startsWith('gov:') ? x.unit : null)
 /** Whether this waiting request is this person's own work. */
 export function isMine(c: Cap, x: Tx): boolean {
   const h = holder(x)
   if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
   const posts = postsFor(x), at = placeOf(x)
+  if (h === 'governor' || h === 'pcare') return (!posts || posts.includes(parse(c.id).post.id)) && (govOfTx(x) ?? c.place) === c.place
   if (posts) return posts.includes(parse(c.id).post.id) && (!at || at === c.place)
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */
-export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x); return !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x); return h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
 /** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */

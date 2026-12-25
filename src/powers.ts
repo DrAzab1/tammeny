@@ -7,7 +7,7 @@ import { UN } from './profile/main/units'
 
 // What each level of the Ministry may do. The reducer, the menus and the page of levels all read this one table.
 // The figures and the rights are our proposal, for the Ministry to review.
-export type LevelId = 'minister' | 'aide' | 'sector' | 'central' | 'general' | 'unit' | 'dir' | 'dep' | 'dist' | 'fac' | 'ward' | 'staff'
+export type LevelId = 'minister' | 'aide' | 'sector' | 'central' | 'general' | 'unit' | 'dir' | 'governor' | 'dep' | 'dist' | 'fac' | 'ward' | 'staff'
 export interface Rights {
   name: L; sees: L
   /** Signs the unit's letters and approves requests, up to a limit. */

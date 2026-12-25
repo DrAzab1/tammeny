@@ -14,6 +14,6 @@ export const SAME: string[][] = [['hhead@f:mal', 'consult@f:mal'], ['spec@n100',
 export const DEMO: Record<Door, string[]> = {
   ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
   give: ['famdoc@f:tun', 'dentist@f:tun', 'unurse@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'cpharm@f:mal', 'hpharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
-  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107', 'privacy@f:mal'],
-  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
+  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'inspector@gov:dma', 'stat@ds:a1', 'reviewer@b:uhia', 'auditor@n28', 'structure@n107', 'privacy@f:mal'],
+  lead: ['minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'governor@gov:dma', 'pcare@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
 }

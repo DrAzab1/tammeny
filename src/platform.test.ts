@@ -109,9 +109,9 @@ describe('unified record', () => {
   })
   it('an unidentified patient is treated, then joined to the real record', () => {
     let s = run(fresh(), { t: 'unknown' })
-    const temp = s.hospPid
+    const temp = s.hospPid, before = s.charts.p4.orders.length
     s = run(s, { t: 'order', item: 'cbc', why: '' }, { t: 'merge', real: 'p4' })
-    expect([s.hospPid, s.charts.p4.at, s.charts.p4.orders.length, s.charts[temp], s.patients.some((p) => p.id === temp)]).toEqual(['p4', 'er', 3, undefined, false])
+    expect([s.hospPid, s.charts.p4.at, s.charts.p4.orders.length, s.charts[temp], s.patients.some((p) => p.id === temp)]).toEqual(['p4', 'er', before + 1, undefined, false])
   })
   it('emergency access is recorded and goes to the data protection officer, not to Internal Audit', () => {
     const s = run(fresh(), { t: 'hosp', dept: 'icu', pid: 'p4' }, { t: 'glass', why: 'غيبوبة' })

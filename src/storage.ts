@@ -1,3 +1,4 @@
+import { linkAll } from './links'
 import { register, settle } from './master'
 import { syncSites } from './people'
 import { syncLadder } from './seats'
@@ -28,7 +29,8 @@ export function load(): State {
     const saved = JSON.parse(raw) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
     register(saved); syncSites(saved.facs); syncLadder(saved)
-    return settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now())
+    // A save made before the records were linked gets its links here.
+    return linkAll(settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now()), Date.now())
   } catch { return fresh }
 }
 export function clear() { try { store.remove(KEY) } catch { /* nothing to clear */ } }

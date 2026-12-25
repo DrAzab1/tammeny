@@ -40,6 +40,8 @@ function rolesOf(id: string): Role[] {
   if (post.seat === 'node') { const own = UNIT_ROLE[n]; return post.id === 'head' ? [...(own ? [own] : []), nodeOf(n).level === BIG ? 'sector' : 'head'] : [...(own ? [own] : []), 'emp'] }
   if (post.id === 'reviewer') return ['insurer']
   if (post.id === 'bodyhead') return place === 'b:uhia' ? ['insurer', 'head'] : ['head']
+  if (post.id === 'governor') return ['governor']
+  if (['pcare', 'inspector', 'examiner'].includes(post.id)) return post.id === 'pcare' ? ['pcare', 'head'] : ['pcare', 'emp']
   if (post.id === 'dhr') return ['hr', 'head']
   if (post.id === 'pharm' || post.id === 'upharm') return ['pharm', 'emp']
   if (post.id === 'store') return ['store', 'emp']

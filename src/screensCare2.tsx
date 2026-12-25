@@ -1,6 +1,7 @@
 import { rvBlock, rvOf } from './review'
 import { RvStatus } from './screensClinical'
 import { Icon } from './Icon'
+import { RefTrail, Trail } from './screensLinks'
 import { say } from './profile/sample/say'
 import { useState } from 'react'
 import { SAMPLE_STEPS, slotsFor, specsOpen, type Ref, type Sample, type SampleStep } from './care2'
@@ -119,7 +120,7 @@ function NewRef() {
 export const REF_ST: Record<Ref['status'], [string, L]> = { booked: ['blue', l('في انتظار المريض', 'Waiting for the patient')], arrived: ['green', l('وصل المريض', 'Patient seen')], missed: ['red', l('لم يصل · تواصل معه', 'Did not arrive · call them')] }
 function RefCard({ r }: { r: Ref }) {
   const { s, d } = useApp(), [open, setOpen] = useState(false), [slot, setSlot] = useState(''), st = REF_ST[r.status], xs = slotsFor(s, r.spec, NOW)
-  return <div className={`card ${r.status === 'missed' ? 'edge-red' : ''}`}><div className="row between"><h3><T x={nameOf(s, r.pid)} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><T x={ITEMS[r.spec].name} /> · <T x={facOf(s, r.fac)!.name} /></p><p className="small muted"><N>{day(r.at)}{r.status === 'booked' ? ` · ${clock(r.at)}` : ''}</N> · {dxName(r.dx) ? <T x={dxName(r.dx)!} /> : null} · <T ar="من" en="From" /> <T x={r.by ?? facOf(s, r.from)!.name} /></p>{r.info ? <p className="small"><T x={r.info} /></p> : null}
+  return <div className={`card ${r.status === 'missed' ? 'edge-red' : ''}`}><div className="row between"><h3><T x={nameOf(s, r.pid)} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><T x={ITEMS[r.spec].name} /> · <T x={facOf(s, r.fac)!.name} /></p><p className="small muted"><N>{day(r.at)}{r.status === 'booked' ? ` · ${clock(r.at)}` : ''}</N> · {dxName(r.dx) ? <T x={dxName(r.dx)!} /> : null} · <T ar="من" en="From" /> <T x={r.by ?? facOf(s, r.from)!.name} /></p>{r.info ? <p className="small"><T x={r.info} /></p> : null}<RefTrail r={r} />
     {r.status === 'booked' ? <div className="row"><Btn kind="sm fill" ar="وصل المريض" en="Patient arrived" go={() => d({ t: 'refArrive', id: r.id })} /><Btn kind="sm" x={l('محاكاة: مرّ الموعد ولم يصل', 'Simulate: the slot passed, no arrival')} go={() => d({ t: 'refPass', id: r.id })} /></div> : null}
     {r.status === 'missed' ? open ? <><Slots spec={r.spec} v={slot || xs[0]?.id} set={setSlot} /><Btn kind="fill" ar="احجز الموعد الجديد" en="Book the new slot" disabled={!xs.length} go={() => { d({ t: 'refAgain', id: r.id, slot: slot || xs[0].id }); setOpen(false) }} /></> : <Btn kind="sm fill" ar="احجز موعدًا آخر" en="Book another slot" go={() => setOpen(true)} /> : null}</div>
 }
@@ -139,13 +140,13 @@ function SampleCard({ x }: { x: Sample }) {
   const { s, d } = useApp(), steps = Object.keys(SAMPLE_STEPS) as SampleStep[], has = (k: SampleStep) => x.steps.find((y) => y.k === k), next = steps.find((k) => !has(k) && k !== x.broken), over = x.status !== 'open'
   return <div data-see={x.id} className={`card ${x.broken && !over ? 'red' : ''} ${s.see === x.id ? 'seen' : ''}`}><div className="row between"><h3><T x={ITEMS[x.item].name} /></h3>{x.status === 'done' ? <Pill tone="green" x={l('النتيجة في الملف', 'Result on file')} /> : x.status === 'void' ? <Pill tone="gray" x={l('ملغاة', 'Cancelled')} /> : x.broken ? <Pill tone="red" x={l('سلسلة ناقصة', 'Broken chain')} /> : <Pill tone="blue" x={l('في الطريق', 'On its way')} />}</div>
     <p className="small"><N>{x.id}</N> · <T x={nameOf(s, x.pid)} /> · <T x={facOf(s, x.fac)!.name} /></p>
-    <ol className="chain">{steps.map((k) => { const y = has(k); return <li key={k} className={y ? 'on' : x.broken === k ? 'cut' : ''}><i aria-hidden="true">{y ? '✓' : x.broken === k ? '✗' : ''}</i><T x={SAMPLE_STEPS[k]} />{y ? <N>{clock(y.ts)}</N> : null}</li> })}</ol>
+    <ol className="chain">{steps.map((k) => { const y = has(k); return <li key={k} className={y ? 'on' : x.broken === k ? 'cut' : ''}><i aria-hidden="true">{y ? '✓' : x.broken === k ? '✗' : ''}</i><T x={SAMPLE_STEPS[k]} />{y ? <N>{clock(y.ts)}</N> : null}</li> })}</ol>{x.order ? <Trail pid={x.pid} oid={x.order} /> : null}
     {over ? null : x.broken ? <><p className="small"><T ar={`خطوة «${SAMPLE_STEPS[x.broken].ar}» غير مسجلة. خذ عينة جديدة.`} en={`“${SAMPLE_STEPS[x.broken].en}” was not recorded. Take a new sample.`} /></p><Btn kind="red fill" ar="خذ عينة جديدة" en="Take a new sample" go={() => d({ t: 'smAgain', id: x.id })} /></>
       : <div className="row">{next ? <Btn kind="sm fill" x={DO[next]} go={() => d({ t: 'smStep', id: x.id, k: next })} /> : null}{next === 'sent' ? <Btn kind="sm" ar="محاكاة: وصلت دون تسجيل الإرسال" en="Simulate: arrived with no dispatch" go={() => d({ t: 'smStep', id: x.id, k: 'received' })} /> : null}</div>}</div>
 }
 export function SamplesScreen() {
   const { s, d } = useApp(), tests = Object.entries(ITEMS).filter(([, x]) => x.kind === 'lab'), [pid, setPid] = useState('p1'), [item, setItem] = useState('kidney'), [tab, setTab] = useState<'list' | 'new'>('list'), fac = facOf(s, s.patients.find((p) => p.id === pid)?.fac)
-  return <><Tabs at={tab} go={setTab} xs={[['list', l('عينات اليوم', 'Today’s samples'), s.samples.filter((x) => x.status === 'open').length], ['new', l('عينة جديدة', 'New sample')]]} /><StopCard />
+  return <><Tabs at={tab} go={setTab} xs={[['list', l('عينات اليوم', 'Today’s samples'), s.samples.filter((x) => x.status === 'open' && !x.inside).length], ['new', l('عينة جديدة', 'New sample')]]} /><StopCard />
     {tab === 'new' ? <div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={setPid} opts={people(s)} /><Pick x={l('التحليل', 'Test')} v={item} set={setItem} opts={tests.map(([k, x]) => [k, x.name])} />{fac ? <p className="small muted"><T x={fac.name} /><To /><T x={SAMPLE_STEPS.received} /> · <T ar={`${priceOf(item)} ج (مثال)`} en={`{cur} ${priceOf(item)} (sample)`} /></p> : null}<Btn kind="fill" ar="خذ العينة" en="Take the sample" go={() => { d({ t: 'smTake', pid, item, fac: fac?.id ?? 'mal' }); setTab('list') }} /></div>
-      : <div className="grid wide" data-focus>{s.samples.map((x) => <SampleCard key={x.id} x={x} />)}</div>}</>
+      : <div className="grid wide" data-focus>{s.samples.filter((x) => !x.inside).map((x) => <SampleCard key={x.id} x={x} />)}</div>}</>
 }

@@ -112,7 +112,7 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'familyStart': case 'physioSave': return !c.pid || !x.pid || mayOpen(s, c.pid, x.pid as string)
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || (!!postsFor(t!) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || ((!!postsFor(t!) || h === 'governor') && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'lineMove': return mine(c, UN.budget)
     case 'revNew': return !x.by || outside(x.by)
     case 'revDoc': case 'revFind': case 'revClose': { const v = reviewOf(s, x.id); return !v || (v.by === AUDIT ? c.place === AUDIT : c.place !== AUDIT) }

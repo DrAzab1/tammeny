@@ -64,6 +64,9 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('complaint', 'citizen', { title: 'انتظار طويل في العيادة', pid: 'h7', about: 'clinic' }, 0, 9, { fac: 'min' })
   own('complaint', 'citizen', { title: 'تأخر صرف العلاج', pid: 'h5', about: 'refill' }, 0, 1, { fac: 'pss' })
   own('purchase', 'emp', { title: 'مضخة مياه', amount: 60_000, vendor: 'المورد د', line: 'ln17', qty: 1, why: 'عطل المضخة القديمة' }, 1, 1, { fac: 'min' })
+  own('facility', 'emp', { title: 'ترخيص معمل تحاليل خاص' }, 0, 1, { unit: 'gov:dma' })
+  own('facility', 'emp', { title: 'ترخيص عيادة خاصة' }, 1, 3, { unit: 'gov:dma' })
+  own('renew', 'emp', { title: 'تجديد ترخيص مركز علاج طبيعي خاص' }, 2, 6, { unit: 'gov:dma' })
   // Two purchases that are approved and not paid yet, so money is committed on their lines.
   for (const [title, amount, vendor, line, buy, qty, unit, ago] of [['أجهزة تحليل السكر التراكمي للوحدات', 900_000, 'المورد هـ', 'ln4', 'b8', 10, 'n106', 2], ['ثلاجات تطعيمات للوحدات', 1_500_000, 'المورد و', 'ln8', 'b9', 60, 'n81', 1]] as const) {
     own('purchase', 'emp', { title, amount, vendor, line, buy, qty }, 0, ago, { unit })
