@@ -173,7 +173,7 @@ export function orderStep(c: Chart, oid: string, op: OrderOp, dept: string, pers
   }
 }
 
-export interface Leaving { dx: string; meds: boolean; follow: boolean }
+export interface Leaving { dx: string; meds: boolean; follow: boolean; /** The number scanned on the mother's wrist, when a newborn leaves. */ band?: string }
 /** Everything that must be settled before the patient can leave. */
 export function beforeDischarge(c: Chart, p: Leaving): L[] {
   // A follow-up test planned for a later date does not keep the patient in.

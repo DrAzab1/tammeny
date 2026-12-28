@@ -2,6 +2,7 @@ import { fits } from './person'
 import { bodyOf, bornAt } from './fit'
 import { fieldsOf, startFields } from './fields'
 import { cleaned } from './values'
+import { bandStop } from './proof'
 import { addRow } from './work'
 import { rvBlock } from './review'
 import { DOCS, docStatus, dueList, requestType } from './care'
@@ -130,7 +131,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (rev) return chart(rev)
       return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
     }
-    case 'leaveHosp': return chart(discharge(c, s.dept, x.p, now))
+    case 'leaveHosp': return (c.at === s.dept ? bandStop(s, s.hospPid, x.p.band, now) : null) ?? chart(discharge(c, s.dept, x.p, now))
     case 'arriveHosp': {
       const p = s.patients.find((y) => y.id === x.pid)
       if (!p || !DEPTS[x.to]) return s

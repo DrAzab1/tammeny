@@ -1,3 +1,4 @@
+import { codeOf } from './proof'
 import { describe, expect, it } from 'vitest'
 import { capNow, capOf } from './accounts'
 import { opens } from './access'
@@ -63,7 +64,7 @@ describe.runIf(MAIN)('five doors for the citizen', () => {
     s = run(s, { t: 'sign', id: 'pt:p3' }, { t: 'apWait', type: a.type, fac: a.fac, at: a.at }); expect(s.stop).toBeNull()
     s = run(s, { t: 'sign', id: 'pt:g1' }, { t: 'apOff', id: a.id }); expect(s.stop).toBeNull(); expect(apptsOf(s, 'p3').some((x) => x.st === 'on' && x.at === a.at)).toBe(true)
   })
-  it('counts who is ahead once the person arrives', () => { let s = as('pt:g1'); const a = apptsOf(s, 'g1').find((x) => x.st === 'on')!; s = reduce(s, { t: 'apHere', id: a.id }, a.at); expect(turnOf(s, s.appts.find((x) => x.id === a.id)!)).toMatchObject({ n: 1, ahead: 0 }) })
+  it('counts who is ahead once the person arrives', () => { let s = as('pt:g1'); const a = apptsOf(s, 'g1').find((x) => x.st === 'on')!; s = reduce(s, { t: 'apHere', id: a.id, code: codeOf(`f:${a.fac}`, a.at) }, a.at); expect(turnOf(s, s.appts.find((x) => x.id === a.id)!)).toMatchObject({ n: 1, ahead: 0 }) })
   it('keeps one patient’s appointment away from another, and from staff elsewhere', () => {
     const s = as('pt:p3'), a = s.appts.find((x) => x.pid === 'g1')!
     for (const x of [{ t: 'apOff', id: a.id }, { t: 'apPrep', id: a.id, text: 'x' }, { t: 'apHere', id: a.id }, { t: 'apMove', id: a.id, at: a.at }] as Action[]) { const y = run(s, x); expect(y.stop, x.t).not.toBeNull(); expect(y.appts).toEqual(s.appts) }

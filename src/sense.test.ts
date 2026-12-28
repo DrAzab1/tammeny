@@ -10,6 +10,8 @@ import { doneAt, headFor, isMine, ownerless } from './duty'
 import { reduce } from './engine'
 import { bodyOf, bornAt, fit } from './fit'
 import { fits, dxFor } from './person'
+import { ACTS } from './access'
+import { bandOf, codeOf, FREE, NEED, shares } from './proof'
 import { mayOpen, relatives } from './family'
 import { daysFrom, slotsOf } from './citizen'
 import { leaveOf, whoFor } from './testkit'
@@ -83,7 +85,7 @@ describe('nobody decides for themselves', () => {
 })
 describe('time', () => {
   it('opens arrival two hours before on the same day only, and never two appointments at once', () => {
-    const s = go(fresh(), { t: 'sign', id: 'pt:g1' }), a = s.appts.find((x) => x.pid === 'g1')!, here = (at: number) => reduce(s, { t: 'apHere', id: a.id }, at)
+    const s = go(fresh(), { t: 'sign', id: 'pt:g1' }), a = s.appts.find((x) => x.pid === 'g1')!, here = (at: number) => reduce(s, { t: 'apHere', id: a.id, code: codeOf(`f:${a.fac}`, at) }, at)
     expect(here(a.at - 3 * 3_600_000).stop).not.toBeNull(); expect(here(a.at - 86_400_000).stop).not.toBeNull(); expect(here(a.at + 86_400_000).stop).not.toBeNull()
     expect(here(a.at - 3_600_000).appts.find((x) => x.id === a.id)!.st).toBe('here')
     expect(go(s, { t: 'apBook', type: 'dental', fac: 'tun', at: a.at }).stop?.control).toBe('dup')
@@ -211,5 +213,41 @@ describe('when a life changes', () => {
     const near = reduce(s, { t: 'remind' }, T0); expect(near.msgs.some((m) => m.id === `near18-${teen}-p5`)).toBe(true); expect(mayOpen(near, 'p5', teen)).toBe(true)
     const own = reduce(near, { t: 'remind' }, T0 + 11 * DAYS); expect([own.patients.find((p) => p.id === teen)!.age, mayOpen(own, 'p5', teen), mayOpen(own, teen, teen)]).toEqual([18, false, true]); expect(own.msgs.some((m) => m.id === `own18-${teen}-p5`)).toBe(true)
     expect(mayOpen({ ...own, agents: { ...own.agents, [teen]: ['p5'] } }, 'p5', teen)).toBe(true)
+  })
+})
+describe('how we know it happened', () => {
+  const sign = (s: State, id: string) => go(s, { t: 'sign', id }), appt = (s: State) => s.appts.find((x) => x.pid === 'g1')!
+  it('gives every action a grade, or says it needs none', () => { const all = Object.keys(ACTS); expect(all.filter((t) => (t in NEED) === FREE.includes(t))).toEqual([]); expect([...Object.keys(NEED), ...FREE].filter((t) => !all.includes(t))).toEqual([]) })
+  it('records arrival only with the code of this half minute', () => {
+    const s = sign(fresh(), 'pt:g1'), a = appt(s), at = a.at - 600_000, here = (code?: string) => reduce(s, { t: 'apHere', id: a.id, code }, at)
+    expect([here().stop?.control, here(codeOf(`f:${a.fac}`, at - 60_000)).stop?.control, here(codeOf('f:tun', at)).stop?.control]).toEqual(['evidence', 'evidence', 'evidence']); expect(here(codeOf(`f:${a.fac}`, at)).appts.find((x) => x.id === a.id)!.st).toBe('here')
+  })
+  it('lets the desk record it with two facts, or the entrance machine with the booking number', () => {
+    const s = sign(fresh(), 'desk@f:mal'), a = appt(s), p = s.patients.find((x) => x.id === 'g1')!, at = a.at - 600_000, go1 = (x: object) => reduce(s, { t: 'apHere', id: a.id, ...x } as Action, at)
+    for (const x of [{}, { full: p.name.ar }, { full: 'اسم آخر', born: dayText(p.born) }, { full: p.name.ar, born: '1990-01-01' }, { no: 'A-9' }]) expect(go1(x).stop?.control, JSON.stringify(x)).toBe('evidence')
+    for (const x of [{ full: p.name.ar, born: dayText(p.born) }, { no: a.no }]) expect(go1(x).appts.find((y) => y.id === a.id)!.st).toBe('here')
+  })
+  it('opens a visit by scanning the patient, ends it with a result, and the patient confirms', () => {
+    const s0 = sign(fresh(), 'pt:g1'), a = appt(s0), at = a.at, one = (s: State) => s.appts.find((x) => x.id === a.id)!, act = (s: State, x: object, ts = at) => reduce(s, { id: a.id, ...x } as Action, ts)
+    const doc = sign(act(s0, { t: 'apHere', code: codeOf(`f:${a.fac}`, at) }), 'doctor@f:mal')
+    expect(act(doc, { t: 'apDone', dx: 'سليم', next: 'لا شيء' }).stop?.control).toBe('evidence'); expect(act(doc, { t: 'apOpen', code: '000' }).stop?.control).toBe('evidence')
+    const open = act(doc, { t: 'apOpen', code: codeOf('pt:g1', at) }); expect(one(open).seen).toBe(at); expect(act(open, { t: 'apDone', dx: '', next: '' }).stop?.control).toBe('checklist')
+    const end = act(open, { t: 'apDone', dx: 'سليم', next: 'متابعة بعد شهر' }); expect(one(end).st).toBe('done'); expect(end.msgs.some((m) => m.pid === 'g1' && m.text.ar.includes('متابعة بعد شهر'))).toBe(true)
+    expect(one(act(sign(end, 'pt:g1'), { t: 'apSure' })).sure).toBe(at)
+  })
+  it('keeps a late person in the queue, and gives a missed place to the next', () => {
+    const s = sign({ ...fresh(), appts: fresh().appts.map((x) => (x.pid === 'g1' ? { ...x, at: T0 } : x.pid === 'p5' ? { ...x, at: T0 + 60_000 } : x)) }, 'desk@f:mal'), a = appt(s)
+    expect(reduce(s, { t: 'apGone', id: a.id }, T0 + 60_000).stop?.control).toBe('evidence')
+    const y = reduce(s, { t: 'apGone', id: a.id }, T0 + 1_860_000); expect([y.appts.find((x) => x.id === a.id)!.st, y.appts.find((x) => x.pid === 'p5')!.st]).toEqual(['gone', 'on'])
+    const d = sign(fresh(), 'desk@f:tun'), q = d.appts.find((x) => x.q === 1)!; expect(go(d, { t: 'apLate', id: q.id }).appts.find((x) => x.id === q.id)!.q).toBe(3)
+  })
+  it('keeps a newborn whose bracelet does not match the mother, and tells security', () => {
+    const s0 = sign(fresh(), 'doctor@f:mal/obgyn'), s = { ...s0, hospPid: 'h4', dept: 'obgyn' }, out = (band?: string) => go(s, { t: 'leaveHosp', p: { dx: 'مولود سليم', meds: true, follow: true, band } })
+    expect([out().stop?.control, out().alarms.length]).toEqual(['evidence', 0]); const bad = out('B-1'); expect([bad.stop?.control, bad.alarms.length, bad.charts.h4.at]).toEqual(['evidence', 1, 'obgyn'])
+    expect(bandOf(s, 'h4')).toBe(bandOf(s, 'k3')); expect(out(bandOf(s, 'k3')).charts.h4.at).toBeNull()
+  })
+  it('goes on when the scanner is down, with a lower grade and the reason', () => {
+    const s = sign(fresh(), 'nurse@f:mal'), row = (y: State) => go(y, { t: 'hosp', pid: 'h2', dept: 'ward' } as unknown as Action, { t: 'bedOut', bed: y.beds.find((b) => b.pid)!.id, days: 2 }).proofs.at(-1)!
+    expect(row(s).got).toBeGreaterThanOrEqual(2); const low = row(go(s, { t: 'scanner', on: false })); expect([low.got, !!low.why]).toEqual([1, true]); expect(shares(s)[0].place).toBe('f:tun')
   })
 })

@@ -1,3 +1,4 @@
+import { bandOf, isNewborn } from './proof'
 import { bodyOf } from './fit'
 import { found } from './search'
 import { Trail } from './screensLinks'
@@ -104,12 +105,13 @@ export function Glass() {
 }
 
 export function EndVisit() {
-  const { s, d } = useApp(), c = chartOf(s, s.hospPid), [dx, setDx] = useState(''), [meds, setMeds] = useState(false), [follow, setFollow] = useState(false), [to, setTo] = useState('clinic'), left = beforeDischarge(c, { dx, meds, follow })
+  const { s, d } = useApp(), c = chartOf(s, s.hospPid), [dx, setDx] = useState(''), [meds, setMeds] = useState(false), [follow, setFollow] = useState(false), [band, setBand] = useState(''), [to, setTo] = useState('clinic'), left = beforeDischarge(c, { dx, meds, follow })
   if (!c.at) return <div className="card"><h3><T ar="المريض ليس في زيارة الآن" en="No visit is open" /></h3><Pick x={l('سجّل وصوله إلى', 'Record arrival at')} v={to} set={setTo} opts={Object.entries(DEPTS).filter(([, x]) => x.kind === 'care').map(([k, x]) => [k, x.name])} /><Btn kind="fill" ar="وصل" en="Arrived" go={() => d({ t: 'arriveHosp', pid: s.hospPid, to })} /></div>
   return <div className="card"><h3><T ar="إنهاء الزيارة" en="End the visit" /></h3><label className="field"><T ar="التشخيص" en="Diagnosis" /><input value={dx} onChange={(e) => setDx(e.target.value)} /></label>
     <label className="row"><input type="checkbox" checked={meds} onChange={(e) => setMeds(e.target.checked)} /><T ar="راجعت أدوية المريض كلها" en="All medicines reviewed" /></label><label className="row"><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /><T ar="حُجز موعد المتابعة في وحدته الصحية" en="Follow-up booked at their health unit" /></label>
     {left.length ? <p className="small"><b><T ar="ما زال ينقصه:" en="Still missing:" /></b> {left.map((x) => <Pill key={x.en} tone="yellow" x={x} />)}</p> : null}
-    <Btn kind="fill" ar="خروج آمن" en="Safe discharge" go={() => d({ t: 'leaveHosp', p: { dx, meds, follow } })} /></div>
+    {isNewborn(s, s.hospPid, NOW) ? <><label className="field"><T ar="رقم سوار الأم" en="The mother’s bracelet number" /><input className="ltr" value={band} onChange={(e) => setBand(e.target.value)} /></label><div><Btn kind="sm" ar="امسح سوار الأم (محاكاة)" en="Scan her bracelet (simulated)" go={() => setBand(bandOf(s, s.hospPid))} /></div></> : null}
+    <Btn kind="fill" ar="خروج آمن" en="Safe discharge" go={() => d({ t: 'leaveHosp', p: { dx, meds, follow, ...(band ? { band } : {}) } })} /></div>
 }
 
 export function AddAllergy() {
