@@ -7,7 +7,7 @@ import { AFFAIRS, SERVICES5 } from './profile/main/doors'
 import { DESKS } from './profile/main/work'
 import { resolve } from './profile/sample/stories'
 import { initial, type Action, type State } from './state'
-import { stepAt, tryData, WORKS } from './work'
+import { stepAt, kgOf, tryData, WORKS } from './work'
 
 const MAIN = import.meta.env.VITE_PROFILE !== 'second', T0 = Date.now(), base = initial('both', T0)
 const run = (s: State, a: Action) => reduce(s, resolve(a, s), T0)
@@ -23,7 +23,7 @@ function walk(w: (typeof WORKS)[number]): string | null {
   if (!id) return `${w.id} (${first}) does not open: ${why.join(' / ')}`
   for (let i = 0; i < 12; i++) {
     const x = s.tx.find((q) => q.id === id)!; if (!holder(x)) return x.status === 'done' && x.trail.length > x.steps.length - 1 && Object.keys(x.did ?? {}).length === x.steps.length ? null : `${w.id} ends without a full record: ${x.status}`
-    const at = stepAt(x), h = headFor(x) ?? (x.pid ? `pt:${x.pid}` : x.owner!), data = tryData(at?.asks ?? [], T0); s = run(s, { t: 'sign', id: at?.other && x.did?.[x.at - 1] === h ? colleague(h, 2) : h }); s = { ...s, stop: null }
+    const at = stepAt(x), h = headFor(x) ?? (x.pid ? `pt:${x.pid}` : x.owner!), data = tryData(at?.asks ?? [], T0, kgOf(s, x.pid)); s = run(s, { t: 'sign', id: at?.other && x.did?.[x.at - 1] === h ? colleague(h, 2) : h }); s = { ...s, stop: null }
     if (at?.many) s = run(s, { t: 'txRow', id, data } as Action)
     s = run(s, { t: 'txAct', id, op: 'ok', p: { data, file: { name: 'photo.jpg', hash: 'a1' } } } as Action); if (s.stop) return `${w.id} stops at ${x.at} (${h}): ${s.stop.msg.en}`
   }

@@ -1,5 +1,7 @@
 import { fits } from './person'
 import { bodyOf, bornAt } from './fit'
+import { fieldsOf, startFields } from './fields'
+import { cleaned } from './values'
 import { addRow } from './work'
 import { rvBlock } from './review'
 import { DOCS, docStatus, dueList, requestType } from './care'
@@ -39,7 +41,7 @@ export type PlatformAction =
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null; /** The request to start from. */ want?: string }
-  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string } | { t: 'txRow'; id: string; data: Record<string, string> }
+  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string } | { t: 'txRow'; id: string; data: Record<string, string>; note?: string }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
   | { t: 'flowSave'; type: string; steps: Step[] } | { t: 'flowSubmit'; type: string } | { t: 'flowReview'; type: string; ok: boolean; note: string } | { t: 'flowPublish'; type: string }
@@ -69,10 +71,16 @@ export function bodyOwner(type: string): string | null {
 export const ownerName = (type: string): L => (bodyOwner(type) ? AUTHORITIES[bodyOwner(type)!] : OWNER[type] ? nodeOf(OWNER[type]).name : l('الإدارة المختصة', 'The competent department'))
 
 /** Returns the new state, or null when the action belongs to another part of the app. */
+/** Numbers typed with Arabic digits or a comma are kept as plain numbers. */
+function tidy(s: State, x: PlatformAction): PlatformAction {
+  const y = x.t === 'txAct' && x.p.data ? s.tx.find((z) => z.id === x.id) : undefined
+  if (x.t === 'txStart' && x.p.data) return { ...x, p: { ...x.p, data: cleaned(startFields(s, x.type), x.p.data) } }
+  return y && x.t === 'txAct' ? { ...x, p: { ...x.p, data: cleaned(fieldsOf(s, y), x.p.data!) } } : x
+}
 export function platform(s: State, a: { t: string }, now: number): State | null {
   const md = master(s, a, now, typesOf(s))
   if (md) return md
-  const x = a as PlatformAction, seq = s.seq + 1, hospital = DEPTS[s.dept].name
+  const x = tidy(s, a as PlatformAction), seq = s.seq + 1, hospital = DEPTS[s.dept].name
   const log = (st: State, who: L, what: L): State => ({ ...st, log: [...st.log, { ts: now, who, what }] })
   /** A refusal changes nothing except the record that it happened. */
   const stopped = (r: Stop, who: L): State => log({ ...s, seq, stop: r, blocked: [...s.blocked, { ts: now, control: r.control, who }] }, who, l(`ضابط "${controlOf(r.control).name.ar}" أوقف إجراء: ${r.msg.ar}`, `Control "${controlOf(r.control).name.en}" stopped an action: ${r.msg.en}`))
@@ -255,7 +263,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'txRow': {
       const y = s.tx.find((z) => z.id === x.id)
-      return y ? tx(addRow(s, y, capNow(s), x.data, now), s.role) : s
+      return y ? tx(addRow(s, y, capNow(s), x.data, now, x.note), s.role) : s
     }
     case 'txLate': {
       const y = s.tx.find((z) => z.id === x.id)

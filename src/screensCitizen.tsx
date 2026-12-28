@@ -31,7 +31,8 @@ import { NearPick } from './screensNear'
 import { FindPack } from './screensTrack'
 import type { Screen, State } from './state'
 import { Btn, clock, day, N, NOW, Pill, RealHelp, T, useApp, useT } from './ui'
-import { tryData, workOf, written } from './work'
+import { Fields } from './screensFields'
+import { aroundOf, kgOf, tryData, workOf, written } from './work'
 
 const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 export const service = (no: number) => SERVICES5.find((x) => x.no === no)!
@@ -46,8 +47,8 @@ export function Ask({ type }: { type: string }) {
       {w ? <ol className="steps-line small">{w.at.map((a, i) => <li key={i} className={x.status === 'done' || i < x.at ? 'ok' : i === x.at ? 'now' : ''}><T x={a.name} /></li>)}</ol> : null}
       {written(x).map((r, i) => <div key={i} className="line small"><T x={r.name} /><b><T x={r.opt ?? say(r.value)} /></b></div>)}<p className="small muted"><N>{x.no}</N> · {x.status === 'done' ? <T ar="محفوظ في السجل" en="Kept in the record" /> : <><T ar="الرد حتى" en="Answer by" /> <N>{day(x.due)}</N></>}</p></div>)}
     <section className="card"><h3><T ar="طلب جديد" en="New request" /></h3><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w ? w.sample : y.name)} /></label>
-      {fs.map((f) => <label key={f.k} className="field"><T x={f.name} />{f.opts ? <select value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })}><option value="">—</option>{f.opts.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select> : <input type={f.kind} value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })} />}</label>)}
-      {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW) })} /></div> : null}
+      <Fields fs={fs} data={data} set={setData} around={aroundOf(s, who ? s.me : undefined, NOW)} why={odd} setWhy={suit?.v === 'ask' ? undefined : setOdd} />
+      {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW, who ? kgOf(s, s.me) : undefined) })} /></div> : null}
       {suit && suit.v !== 'ok' ? <div className="card yellow"><b><T x={suit.why!} /></b>{suit.v === 'ask' ? <label className="field"><T ar="السبب" en="Reason" /><input value={odd} onChange={(e) => setOdd(e.target.value)} /></label> : null}</div> : null}
       {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : who && !placeless(y) ? <NearPick type={y} v={fac} set={setFac} /> : null}
       <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac: fac || undefined, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(odd.trim() ? { unusual: odd.trim() } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>

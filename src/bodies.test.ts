@@ -1,3 +1,4 @@
+import { dayText } from './values'
 import { stepAt, tryData } from './work'
 import { describe, expect, it } from 'vitest'
 import { capNow, capOf, DEMO } from './accounts'
@@ -15,7 +16,7 @@ import { renamed } from './storage'
 const T0 = Date.now(), fresh = () => initial('both', T0), as = (id: string, s: State = fresh()) => reduce(s, { t: 'sign', id }, T0)
 const act = (s: State, a: Action) => reduce(s, a, T0), file = (id: string) => ({ file: { name: 'محضر', hash: `h-${id}` }, coi: 'none' as const })
 /** Everything any step may ask for, filled in once. */
-const SURE = { result: 'pass', ref: 'x', bed: '4', ceiling: 9000, amount: 100, until: '2030-01-01', n: 2, d1: 'a', d2: 'b', d3: 'c', price: 900, item: 'dialysis', alt: 'pv1', regno: 'R', lot: 'L-801', cause: 'late', yes1: 'yes', yes2: 'yes' }
+const SURE = { result: 'pass', ref: 'x', bed: '4', ceiling: 9000, amount: 100, until: dayText(Date.now() + 90 * 86_400_000), n: 2, d1: 'a', d2: 'b', d3: 'c', price: 900, item: 'dialysis', alt: 'pv1', regno: 'R', lot: 'L-801', cause: 'late', yes1: 'yes', yes2: 'yes' }
 const people = BODY_DEFS.flatMap((b) => peopleAt(`b:${b.id}`))
 
 describe('bodies around the Ministry', () => {

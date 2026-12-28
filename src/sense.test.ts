@@ -10,13 +10,14 @@ import { doneAt, headFor, isMine, ownerless } from './duty'
 import { reduce } from './engine'
 import { bodyOf, bornAt, fit } from './fit'
 import { fits, dxFor } from './person'
-import { whoFor } from './testkit'
+import { leaveOf, whoFor } from './testkit'
 import { holder, type Tx } from './flow'
 import { askPlace, near } from './near'
 import { parse, peopleAt, placeOf } from './people'
 import { SERVICES5 } from './profile/main/doors'
 import { initial, type Action, type State } from './state'
-import { stepAt, tryData, workOf } from './work'
+import { stepAt, kgOf, tryData, WORKS, workOf } from './work'
+import { cleaned, dayText, judgeValue, limitStop, numText, type Valued } from './values'
 
 // The whole platform, used the way a person uses it: the place the screen suggests, the values it fills, and the person who really holds each step.
 const T0 = new Date().setHours(11, 0, 0, 0), fresh = () => initial('both', T0), go = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T0), s)
@@ -56,7 +57,7 @@ describe('every service of the citizen, from the screen to its end', () => {
         if (!holder(x)) break
         const who = keeper(s, x), at = stepAt(x)
         if (!who) { bad.push(`${type.id}: nobody holds step ${x.at} ${holder(x)}`); break }
-        const data = at ? tryData(at.asks, T0) : Object.fromEntries(fieldsOf(s, x).map((f) => [f.k, f.kind === 'date' ? '2027-06-01' : f.opts?.[0]?.[0] ?? (f.kind === 'number' ? '1000' : `${f.k}1`)]))
+        const data = at ? tryData(at.asks, T0, kgOf(s, x.pid)) : Object.fromEntries(fieldsOf(s, x).map((f) => [f.k, f.kind === 'date' ? dayText(T0 + 100 * 86_400_000) : f.opts?.[0]?.[0] ?? (f.kind === 'number' ? '100' : `${f.k}1`)]))
         s = go(s, { t: 'sign', id: who }, ...(at?.many ? [{ t: 'txRow', id, data } as Action] : []), { t: 'txAct', id, op: 'ok', p: { note: 'تم', coi: 'none', file: { name: 'محضر', hash: `${id}-${x.at}` }, invoice: `I-${id}`, ...(Object.keys(data).length ? { data } : {}) } })
         const z = s.tx.find((y) => y.id === id)!
         if (z.at === x.at && z.status === x.status) { bad.push(`${type.id} step ${x.at} by ${who}: ${s.stop?.msg.ar}`); break }
@@ -70,7 +71,7 @@ describe('nobody decides for themselves', () => {
   it('moves the approval of a personal request to someone else', () => {
     const bad: string[] = []
     for (const id of ['pcare@gov:dma', 'head@n57', 'head@n109', 'spec@n109', 'payspec@n109', 'hhead@f:mal', 'uhead@f:tun', 'desk@f:mal', 'spec@n100'].filter((x) => MAIN || !/n109|n57/.test(x))) for (const type of ['leave', 'train', ...TYPES.filter((t) => /^e\d/.test(t.id)).map((t) => t.id)]) {
-      const s = go(fresh(), { t: 'sign', id }), w = workOf(type), y = go(s, { t: 'txStart', type, p: { title: 'طلب يخصني', ...(w?.first.length ? { data: tryData(w.first, T0) } : {}) } }), x = y.tx.find((z) => z.title === 'طلب يخصني')
+      const s = go(fresh(), { t: 'sign', id }), w = workOf(type), y = go(s, { t: 'txStart', type, p: { title: 'طلب يخصني', ...(w?.first.length ? { data: tryData(w.first, T0) } : type === 'leave' ? { data: leaveOf(3, T0) } : {}) } }), x = y.tx.find((z) => z.title === 'طلب يخصني')
       if (!x) continue
       x.steps.forEach((st, at) => { const z = { ...x, at }; if (['check', 'approve', 'decide', 'pay'].includes(st.verb) && isMine(capOf(y, id), z)) bad.push(`${id} ${type} ${at}`); if (headFor(z) === id && ['check', 'approve', 'decide', 'pay'].includes(st.verb)) bad.push(`${id} ${type} ${at} head`) })
       const p = headFor(x); if (p && p !== id && !p.startsWith('pt:') && !isMine(capOf(y, p), x)) bad.push(`${id} ${type}: ${p} cannot act`)
@@ -123,5 +124,40 @@ describe('what suits whom', () => {
   it('has no sample request that does not suit its person', () => {
     const bad = s.tx.filter((x) => x.pid && fit({ ...bodyOf(s.patients.find((p) => p.id === x.pid), T0), has: () => true }, { svc: x.type }).v === 'no').map((x) => `${x.type} ${x.pid}`)
     expect(bad).toEqual([])
+  })
+})
+describe('what a value may be', () => {
+  const asks: Valued[] = WORKS.flatMap((w) => [...w.first, ...w.at.flatMap((x) => x.asks)]), say = (f: Valued, x: string, all: Record<string, string> = {}, more = {}) => judgeValue(f, x, (k) => ({ ...all, [f.k]: x })[k] ?? '', { now: T0, ...more })?.v
+  const extra = TYPES.flatMap((t) => startFields(fresh(), t.id)), row = (id: string, k: string) => { const w = workOf(id)!; return [...w.first, ...w.at.flatMap((x) => x.asks)].find((f) => f.k === k)! }
+  it('gives every number and date a limit', () => expect([...asks, ...extra].filter((f) => f.kind !== 'text' && !f.lim).map((f) => f.name.en)).toEqual([]))
+  it('refuses a negative, a huge, a word, and dates in 1990 and 2090, in every field', () => {
+    const bad: string[] = []
+    for (const f of [...asks, ...extra]) if (f.kind === 'number') { for (const x of ['99999999999', 'abc', String((f.lim!.lo < 0 ? f.lim!.lo : 0) - 1)]) if (say(f, x) !== 'no') bad.push(`${f.name.en} ${x}`); if (f.lim!.lo > 0 && say(f, '0') !== 'no') bad.push(`${f.name.en} 0`) }
+      else if (f.kind === 'date') for (const x of ['1990-01-01', '2090-01-01', '2026-13-45']) if (say(f, x, {}, { body: { sex: 'm', age: 20, born: T0 - 20 * 365 * 86_400_000 } }) !== 'no') bad.push(`${f.name.en} ${x}`)
+    expect(bad).toEqual([])
+  })
+  it('accepts the example of every step without asking anything', () => {
+    const bad: string[] = []
+    for (const w of WORKS) { let all: Record<string, string> = {}; for (const xs of [w.first, ...w.at.map((x) => x.asks)]) { all = { ...all, ...tryData(xs, T0) }; const r = limitStop(xs, all, { now: T0 }); if (r) bad.push(`${w.id}: ${r.msg.en}`) } }
+    expect(bad).toEqual([])
+  })
+  it('knows the difference between impossible and unusual', () => {
+    if (!MAIN) return
+    const beat = row('ob1', 'beat'), kg = row('m51', 'now'), grams = row('nic1', 'wt')
+    expect(['99999', '140', '170', '30'].map((x) => say(beat, x))).toEqual(['no', undefined, 'ask', 'no']); expect(['400', '210', '30', '86', '10'].map((x) => say(kg, x))).toEqual(['no', 'ask', 'ask', undefined, 'no'])
+    expect(['1200', '1850', '8000'].map((x) => say(grams, x))).toEqual(['ask', undefined, 'no'])
+    expect([say(kg, '86', {}, { kg: { v: 100, ts: T0 - 5 * 86_400_000 } }), say(kg, '96', {}, { kg: { v: 100, ts: T0 - 5 * 86_400_000 } }), say(kg, '86', {}, { kg: { v: 100, ts: T0 - 90 * 86_400_000 } })]).toEqual(['ask', undefined, undefined])
+    expect([say(row('ob1', 'open'), '3', {}, { rows: [{ open: '5' }] }), say(row('ob1', 'open'), '6', {}, { rows: [{ open: '5' }] })]).toEqual(['ask', undefined])
+    expect([say(row('w84_1', 'refer'), '700', { seen: '598' }), say(row('w84_1', 'refer'), '44', { seen: '598' })]).toEqual(['no', undefined])
+    expect([limitStop([beat], { beat: '170' }, { now: T0 })?.control, limitStop([beat], { beat: '170' }, { now: T0 }, 'حرارة الأم'), limitStop([beat], { beat: '99999' }, { now: T0 }, 'سبب')?.control]).toEqual(['reason', null, 'evidence'])
+  })
+  it('reads Arabic digits and commas', () => {
+    expect(['٨٦', '٣٧٫٥', '1,250', '37,5', '١٬٢٥٠', ' 12 '].map(numText)).toEqual(['86', '37.5', '1250', '37.5', '1250', '12'])
+    expect(cleaned([{ k: 'a', kind: 'number', name: { ar: '', en: '' } }], { a: '٥', b: '٥' })).toEqual({ a: '5', b: '٥' })
+  })
+  it('gives leave a start, an end and a balance', () => {
+    const s = go(fresh(), { t: 'sign', id: 'nurse@f:mal' }), ask = (y: State, data?: Record<string, string>) => go(y, { t: 'txStart', type: 'leave', p: { title: 'إجازة', data } }), ok = ask(s, leaveOf(5, T0))
+    expect(ok.stop).toBeNull(); expect([ask(s).stop?.control, ask(s, { from: leaveOf(5, T0).to, to: leaveOf(5, T0).from }).stop?.control, ask(s, leaveOf(40, T0)).stop?.control, ask(ok, leaveOf(2, T0)).stop?.control]).toEqual(['reason', 'evidence', 'evidence', 'dup'])
+    expect(dayText(T0)).toMatch(/^2\d{3}-\d\d-\d\d$/)
   })
 })

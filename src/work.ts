@@ -1,17 +1,19 @@
 import type { Cap } from './accounts'
 import type { Stop } from './controls'
 import { ROLES, STEP_NAMES, type ActInput, type Role, type Step, type Tx, type TxType, type Verb } from './flow'
-import { DAY, no } from './kit'
+import { no } from './kit'
 import { NODES } from './org'
 import { parse } from './people'
 import { postById } from './posts'
+import { bodyOf } from './fit'
+import { cleaned, limitStop, limOf, workday, type Around, type Lim } from './values'
 import { SETS, WORK_TEXT } from './profile/main/work'
 import { l, type L } from './rules'
 import type { State } from './state'
 
 // Work that belongs to one department, one post or one specialty. Each is an ordinary request in the same engine: named steps,
 // one holder at a time, a period, what must be written at each step, and a record at the end. A row of text defines it.
-export interface Ask { k: string; kind: 'text' | 'number' | 'date'; name: L; opts?: [string, L][]; try: string; free?: boolean; /** Only the first choice lets the work go on. */ must?: boolean }
+export interface Ask { k: string; kind: 'text' | 'number' | 'date'; name: L; opts?: [string, L][]; try: string; free?: boolean; /** What a number or a date may be. Text has none. */ lim?: Lim; /** Only the first choice lets the work go on. */ must?: boolean }
 export interface WorkStep { name: L; asks: Ask[]; /** Someone who has not done an earlier step. */ other?: boolean; /** May be written again and again before it is finished. */ many?: boolean }
 export type WorkKind = 'dept' | 'care' | 'staff' | 'body' | 'citizen'
 export interface Work { id: string; no: string; kind: WorkKind; name: L; from: string[]; owner: number; steps: Step[]; at: WorkStep[]; /** What the person who starts it writes first. */ first: Ask[]; sample: L; pid?: string; fac?: string; /** The specialty that keeps the record. */ in?: string; secret?: boolean }
@@ -22,11 +24,13 @@ const roleOf = (x: string): Role => (/^\d+$/.test(x) ? `d_${x}` : x.startsWith('
 const two = (x: string): L => { const i = x.indexOf('/'); return l(x.slice(0, i).trim(), x.slice(i + 1).trim()) }
 /** "[wt# الوزن/Weight ~54]": a key, its kind (# number, @ date, =SET choices, nothing for text), its name, and a sample value. "?" makes it optional. */
 function askOf(x: string): Ask {
-  const m = /^(\w+)(\?)?(?:(#)|(@)|=(\w+)(!)?)?\s+([^~]+?)(?:\s*~(.*))?$/.exec(x)
+  const m = /^(\w+)(\?)?(?:#(\S*)|@(\S*)|=(\w+)(!)?)?\s+([^~]+?)(?:\s*~(.*))?$/.exec(x)
   if (!m) throw new Error(`bad field ${x}`)
   const opts = m[5] ? SETS[m[5]] : undefined
   if (m[5] && !opts) throw new Error(`unknown choices ${m[5]}`)
-  return { k: m[1], kind: m[3] ? 'number' : m[4] ? 'date' : 'text', name: two(m[7]), opts, try: m[8]?.trim() || (opts?.[0]?.[0] ?? (m[4] ? '30' : m[3] ? '1' : 'تم')), ...(m[2] ? { free: true } : {}), ...(m[6] ? { must: true } : {}) }
+  const kind = m[3] !== undefined ? 'number' : m[4] !== undefined ? 'date' : 'text'
+  // A number or a date without a limit stops the build.
+  return { k: m[1], kind, name: two(m[7]), opts, ...(kind === 'text' ? {} : { lim: limOf(m[3] ?? m[4]) }), try: m[8]?.trim() || (opts?.[0]?.[0] ?? (kind === 'date' ? '30' : kind === 'number' ? '1' : 'تم')), ...(m[2] ? { free: true } : {}), ...(m[6] ? { must: true } : {}) }
 }
 const DO: Record<string, Verb> = { c: 'check', a: 'act', v: 'visit', p: 'approve', d: 'decide', i: 'issue' }
 /** "56.c3 Study/Study [field]": who, what kind of step, in how many days. "^" asks for another person, "*" for a step written many times. */
@@ -66,10 +70,13 @@ const said = (x: Tx, p: ActInput, k: string) => String(p.data?.[k] ?? x.data?.[k
 function valuesStop(asks: Ask[], x: Tx, p: ActInput): Stop | null {
   const gap = asks.find((f) => !f.free && said(x, p, f.k) === '')
   if (gap) return no('reason', `أكمل: ${gap.name.ar}`, `Complete: ${gap.name.en}`)
-  const bad = asks.find((f) => f.kind === 'number' && said(x, p, f.k) !== '' && !(Number.isFinite(+said(x, p, f.k)) && +said(x, p, f.k) >= 0))
-  if (bad) return no('reason', `رقم غير صحيح: ${bad.name.ar}`, `Not a valid number: ${bad.name.en}`)
   const shut = asks.find((f) => f.must && said(x, p, f.k) !== f.opts![0][0])
   return shut ? no('checklist', `توقف: ${shut.name.ar} يلزم: ${shut.opts![0][1].ar}`, `Stop: ${shut.name.en} It must be: ${shut.opts![0][1].en}`) : null
+}
+/** What is already known about the person a value is written for. */
+export function aroundOf(s: State, pid: string | undefined, now: number, rows?: Around['rows'], cap?: number): Around {
+  const p = pid ? s.patients.find((x) => x.id === pid) : undefined, k = pid ? s.clin?.[pid] : undefined
+  return { now, rows, cap, ...(p ? { body: { ...bodyOf(p, now), born: p.born } } : {}), ...(k?.weight ? { kg: { v: k.weight, ts: k.weighed ?? k.since } } : {}) }
 }
 const rowsAt = (x: Tx) => (x.rows ?? []).filter((r) => r.at === x.at)
 export function workStop(s: State, x: Tx, c: Cap | null, p: ActInput, now: number): Stop | null {
@@ -84,19 +91,22 @@ export function workStop(s: State, x: Tx, c: Cap | null, p: ActInput, now: numbe
   return RULES_AT.get(`${x.type}.${x.at}`)?.(s, x, data, c, now) ?? null
 }
 /** Adds one reading, session or visit to the step, without ending it. */
-export function addRow(s: State, x: Tx, c: Cap | null, data: Record<string, string>, now: number): Stop | Tx {
+export function addRow(s: State, x: Tx, c: Cap | null, raw: Record<string, string>, now: number, note?: string): Stop | Tx {
   const at = x.status === 'open' ? stepAt(x) : undefined
   if (!at?.many) return no('access', 'هذه الخطوة لا تُسجل أكثر من مرة', 'This step is not recorded more than once')
-  const bad = valuesStop(at.asks, { ...x, data: undefined }, { data }) ?? RULES_AT.get(`${x.type}.${x.at}`)?.(s, x, { ...x.data, ...data }, c, now)
+  const data = cleaned(at.asks, raw), bad = valuesStop(at.asks, { ...x, data: undefined }, { data }) ?? limitStop(at.asks, data, aroundOf(s, x.pid, now, rowsAt(x).map((r) => r.data)), note) ?? RULES_AT.get(`${x.type}.${x.at}`)?.(s, x, { ...x.data, ...data }, c, now)
   return bad ?? { ...x, data: { ...x.data, ...data }, rows: [...(x.rows ?? []), { ts: now, at: x.at, by: c?.id ?? '', data }] }
 }
 /** What a new request of this kind must say before it starts. */
 export const firstStop = (type: string, p: { data?: Record<string, string | number> }): Stop | null => { const w = BY.get(type), gap = w?.first.find((f) => String(p.data?.[f.k] ?? '').trim() === ''); return gap ? no('reason', `أكمل: ${gap.name.ar}`, `Complete: ${gap.name.en}`) : null }
+/** The last weight on the person’s own record, so an example never contradicts it. */
+export const kgOf = (s: State, pid?: string) => (pid ? s.clin?.[pid]?.weight : undefined)
 /** Sample values for one step, for the demo button and for the sample records. */
-export const tryData = (asks: Ask[], now: number): Record<string, string> => Object.fromEntries(asks.map((f) => [f.k, f.kind === 'date' ? new Date(now + +f.try * DAY).toISOString().slice(0, 10) : f.try]))
+export const tryData = (asks: Ask[], now: number, kg?: number): Record<string, string> => Object.fromEntries(asks.map((f) => [f.k, kg && f.lim?.cls === 'kg' ? String(Math.round(kg)) : f.kind === 'date' ? workday(now, +f.try) : f.try]))
 /** Everything written on the record so far, in the order of the steps. */
 export function written(x: Tx): { name: L; value: string; opt?: L }[] {
   const w = BY.get(x.type)
+  if (x.type === 'leave' && x.data?.from) return [{ name: l('أول يوم', 'First day'), value: String(x.data.from) }, { name: l('آخر يوم', 'Last day'), value: String(x.data.to) }]
   return w && x.data ? [...w.first, ...w.at.flatMap((y) => y.asks)].filter((f, i, all) => x.data![f.k] !== undefined && all.findIndex((g) => g.k === f.k) === i).map((f) => ({ name: f.name, value: String(x.data![f.k]), opt: f.opts?.find(([k]) => k === String(x.data![f.k]))?.[1] })) : []
 }
 /** The work of one account: what it starts, and what passes through its hands. */

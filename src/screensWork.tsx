@@ -1,3 +1,5 @@
+import { fits } from './person'
+import { Fields } from './screensFields'
 import { opens } from './access'
 import { recordsOf } from './shared'
 import { useState } from 'react'
@@ -17,7 +19,7 @@ import type { State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
 import { DayAppts } from './screensCitizen'
 import { pracName, pracOf } from './practice'
-import { worksOf, workOf, written, type Work } from './work'
+import { aroundOf, worksOf, workOf, written, type Work } from './work'
 
 // The work screen of any post: what waits, the register it keeps, what it can start, its specialties and its committees.
 const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
@@ -34,12 +36,12 @@ function Line({ x }: { x: Tx }) {
 /** The steps of a service in one line, so anyone can see who does what. */
 const Path = ({ w }: { w: Work }) => <ol className="steps-line small">{w.at.map((x, i) => <li key={i}><T x={x.name} /></li>)}</ol>
 function Start({ w }: { w: Work }) {
-  const { s, d } = useApp(), t = useT(), [open, setOpen] = useState(false), [title, setTitle] = useState(''), [data, setData] = useState<Record<string, string>>({}), [pid, setPid] = useState(w.pid ?? ''), c = capNow(s)!, own = c.place.startsWith('f:') ? c.place.slice(2) : 'mal', mine = w.kind === 'care' ? s.patients.filter((p) => !!s.charts[p.id] && (s.charts[p.id].at === c.dept || p.id === w.pid)) : []
+  const { s, d } = useApp(), t = useT(), [open, setOpen] = useState(false), [title, setTitle] = useState(''), [data, setData] = useState<Record<string, string>>({}), [odd, setOdd] = useState(''), [pid, setPid] = useState(w.pid ?? ''), suit = pid ? fits(s, pid, { svc: w.id }, NOW) : null, c = capNow(s)!, own = c.place.startsWith('f:') ? c.place.slice(2) : 'mal', mine = w.kind === 'care' ? s.patients.filter((p) => !!s.charts[p.id] && (s.charts[p.id].at === c.dept || p.id === w.pid)) : []
   return <div className="card"><h3><T x={w.name} /></h3><Path w={w} />
     {open ? <div className="stack"><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w.sample)} /></label>
       {mine.length ? <Who v={pid} set={setPid} opts={mine.map((p) => [p.id, p.name])} /> : null}
-      {w.first.map((f) => <label key={f.k} className="field"><T x={f.name} /><input type={f.kind} value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })} /></label>)}
-      <div className="row"><Btn kind="sm fill" ar="ابدأ" en="Start" go={() => { d({ t: 'txStart', type: w.id, p: { title: title.trim() || w.sample.ar, fac: own, unit: c.place.startsWith('f:') ? undefined : c.place, ...(pid ? { pid } : {}), ...(w.first.length ? { data } : {}) } }); setOpen(false) }} /><Btn kind="sm" ar="إلغاء" en="Cancel" go={() => setOpen(false)} /></div></div>
+      <Fields fs={w.first} data={data} set={setData} around={aroundOf(s, pid || undefined, NOW)} why={odd} setWhy={suit?.v === 'ask' ? undefined : setOdd} />{suit && suit.v !== 'ok' ? <div className="card yellow"><b><T x={suit.why!} /></b>{suit.v === 'ask' ? <label className="field"><T ar="السبب" en="Reason" /><input value={odd} onChange={(e) => setOdd(e.target.value)} /></label> : null}</div> : null}
+      <div className="row"><Btn kind="sm fill" ar="ابدأ" en="Start" go={() => { d({ t: 'txStart', type: w.id, p: { title: title.trim() || w.sample.ar, fac: own, unit: c.place.startsWith('f:') ? undefined : c.place, ...(pid ? { pid } : {}), ...(odd.trim() ? { unusual: odd.trim() } : {}), ...(w.first.length ? { data } : {}) } }); setOpen(false) }} /><Btn kind="sm" ar="إلغاء" en="Cancel" go={() => setOpen(false)} /></div></div>
       : <div><Btn kind="sm" ar="طلب جديد" en="New request" go={() => setOpen(true)} /></div>}</div>
 }
 /** One specialty: each path, who is on it now, and how the last one ended. */

@@ -1,4 +1,4 @@
-import { stepAt, tryData, workOf } from '../../work'
+import { stepAt, kgOf, tryData, workOf } from '../../work'
 import { colleague } from '../../accounts'
 import { headFor } from '../../duty'
 import { playerOf } from '../../accounts'
@@ -53,7 +53,7 @@ const ALL: Story[] = [
     st('تابعته عيادة التغذية حتى تحقق الهدف.', 'The nutrition clinic follows him until the goal is reached.', [{ t: 'sign', id: 'pt:h7' }, { t: 'whom', whom: 'child', pid: 'k1' }, { t: 'txStart', type: 'm51', p: { title: 'تغذية لطالب', pid: 'k1', unusual: 'أنيميا في الكشف المدرسي' } }], go('m51', 0, 3)),
     st('ترى إدارة المبادرات العدد فقط، دون اسم.', 'The initiatives department sees the number only, without a name.', [{ t: 'sign', id: 'head@n53' }, { t: 'nav', to: 'work' }]), END] },
   { id: 'employee', title: say('يوم في حياة موظفة', 'An employee’s affairs'), sub: say('إجازة ونوبة وحضور وسؤال عن الراتب', 'Leave, a shift, attendance and a pay question'), steps: [
-    st('طلبت الممرضة إجازة، واعتمدها رئيسها.', 'The nurse asks for leave, and her manager approves.', ask('nurse@f:mal', 'leave', undefined, undefined, 'إجازة اعتيادية'), go('leave', 0, 2)),
+    st('طلبت الممرضة إجازة، واعتمدها رئيسها.', 'The nurse asks for leave, and her manager approves.', ask('nurse@f:mal', 'leave', undefined, { from: day(10), to: day(14) }, 'إجازة اعتيادية'), go('leave', 0, 2)),
     st('اختارت زميلًا ترخيصه سارٍ، فاعتُمد تبديل النوبة.', 'She picks a colleague with a valid licence, and the swap is approved.', ask('nurse@f:mal', 'e5'), go('e5', 0, 1)),
     st('صُحّح يوم في كشف الحضور بعد اعتماد الرئيس.', 'One day on the attendance sheet is corrected after approval.', ask('nurse@f:mal', 'e4'), go('e4', 0, 2)),
     st('سألت عن بدل نوبة لم يظهر، فروجع البند وصُحّح.', 'She asks about a missing shift allowance. It is checked and corrected.', ask('nurse@f:mal', 'e6'), go('e6', 0, 2)),
@@ -82,7 +82,7 @@ export function resolveWork(a: Action, s: State): Action {
   if (!x) return a
   if (a.t === 'sign') { const h = headFor(x) ?? (x.pid ? `pt:${x.pid}` : playerOf(holder(x)!) ?? x.owner!), at = stepAt(x); return { ...a, id: at?.other && x.did?.[x.at - 1] === h ? colleague(h, 2) : h } }
   if (a.t === 'hub') return { ...a, role: holder(x)!, sel: x.id }
-  const at = stepAt(x), fill = at ? tryData(at.asks, Date.now()) : {}
+  const at = stepAt(x), fill = at ? tryData(at.asks, Date.now(), kgOf(s, x.pid)) : {}
   if (a.t === 'txRow') return { ...a, id: x.id, data: { ...fill, ...a.data } }
   return a.t === 'txAct' ? { ...a, id: x.id, p: { ...a.p, data: { ...fill, ...(at?.many ? x.rows?.at(-1)?.data : {}), ...a.p.data } } } : a
 }

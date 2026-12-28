@@ -36,7 +36,7 @@ export interface Procedure { pre: number[]; note?: { by: string; at: number; tex
 export interface Program { growth?: [number, number][]; vacc?: Record<string, number>; born?: number; week?: { n: number; at: number }; seen?: number; plan?: L }
 /** `Encounter` data of the present stay, and everything recorded about the person over time. */
 export interface Clin {
-  bed: string | null; dr: string | null; since: number; why: L; triage?: number; diet?: string; iso?: L; weight?: number; height?: number; before?: string[]
+  bed: string | null; dr: string | null; since: number; why: L; triage?: number; diet?: string; iso?: L; weight?: number; /** When it was last measured. */ weighed?: number; height?: number; before?: string[]
   vit: Observation[]; labs: LabReport[]; imgs: ImagingReport[]; notes: ClinicalNote[]; conds: Condition[]; doses: MedicationAdministration[]; tasks: Task[]
   fall?: number[]; skin?: number[]; risk?: { by: string; at: number }; io: { at: number; by: string; in: number; out: number }[]; care: { name: L; by: string; at: number; end?: number }[]; hand: Handover[]; op?: Procedure
   prog: Program; priv: { k: 'psych' | 'repro'; at: number; text: L }[]; scan?: { by: string; at: number }; new?: boolean
@@ -396,7 +396,7 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       const bad = need('both'); if (bad) return bad
       if (!(x.kg > 1 && x.kg < 250)) return refuse('evidence', 'اكتب وزنًا ممكنًا بالكيلوجرام', 'Write a possible weight in kilograms')
       const g = k.prog.born ? [...(k.prog.growth ?? []), [Math.round(((now - k.prog.born) / DAY / 30.4) * 10) / 10, x.kg] as [number, number]] : k.prog.growth
-      return ok('تسجيل الوزن', 'Weight recorded', { weight: x.kg, prog: { ...k.prog, growth: g } })
+      return ok('تسجيل الوزن', 'Weight recorded', { weight: x.kg, weighed: now, prog: { ...k.prog, growth: g } })
     }
   }
   return null

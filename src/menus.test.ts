@@ -1,3 +1,4 @@
+import { leaveOf } from './testkit'
 import { describe, expect, it } from 'vitest'
 import { capNow, capOf, DEMO, face } from './accounts'
 import { opens } from './access'
@@ -43,13 +44,13 @@ describe('errors found in the review', () => {
     expect(reduce(as('x'), { t: 'sign', id: 'minister@top' }, T0).lost).toBeUndefined()
   })
   it('keeps the affairs of a body inside it, and lets its head ask the Ministry', () => {
-    const ask = (id: string, type: string) => { const y = reduce(as(id), { t: 'txStart', type, p: { title: 'طلب جديد' } }, T0); expect(y.stop, id).toBeNull(); return y.tx.find((z) => z.owner === id && z.title === 'طلب جديد')! }
+    const ask = (id: string, type: string) => { const y = reduce(as(id), { t: 'txStart', type, p: { title: 'طلب جديد', ...(type === 'leave' ? { data: leaveOf(3, T0) } : {}) } }, T0); expect(y.stop, id).toBeNull(); return y.tx.find((z) => z.owner === id && z.title === 'طلب جديد')! }
     expect([ask('areg@b:acc', 'leave').steps[0].role, ask('bodyhead@b:drug', 'leave').steps[0].role, ask('pvmgr@p:pv1', 'leave').steps[0].role, ask('bodyhead@b:drug', 'opinion').owner]).toEqual(['b_h_acc', 'minister', 'b_owner', 'bodyhead@b:drug'])
   })
 })
 describe('every desk reaches its own affairs', () => {
   it('lets every employee ask for leave from the desk', () => {
-    for (const id of all) { const s = as(id), c = capNow(s)!, xs = menuOf(s); expect(xs.some((x) => x.name.en === 'New request') && opens(c, 'hub'), id).toBe(true); if (c.kind === 'minister' || id.startsWith('owner@')) continue; expect(mayAsk(c, typeOf('leave')), id).toBe(true); const y = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة 3 أيام' } }, T0), x = y.tx.find((z) => z.owner === id && z.type === 'leave' && z.title === 'إجازة 3 أيام'); expect([y.stop, x?.owner, !!x && !!headFor(x)], id).toEqual([null, id, true]) }
+    for (const id of all) { const s = as(id), c = capNow(s)!, xs = menuOf(s); expect(xs.some((x) => x.name.en === 'New request') && opens(c, 'hub'), id).toBe(true); if (c.kind === 'minister' || id.startsWith('owner@')) continue; expect(mayAsk(c, typeOf('leave')), id).toBe(true); const y = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة 3 أيام', data: leaveOf(3, T0) } }, T0), x = y.tx.find((z) => z.owner === id && z.type === 'leave' && z.title === 'إجازة 3 أيام'); expect([y.stop, x?.owner, !!x && !!headFor(x)], id).toEqual([null, id, true]) }
   })
   it('lets every licensed practitioner reach the licence', () => {
     for (const id of all) { const s = as(id), c = capNow(s)!; if (!['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'visitor'].includes(c.kind)) continue; expect(menuOf(s).some((x) => x.to === 'pracs') && opens(c, 'pracs'), id).toBe(true) }

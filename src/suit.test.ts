@@ -1,3 +1,4 @@
+import { leaveOf } from './testkit'
 import { workOf } from './work'
 import { describe, expect, it } from 'vitest'
 import { capNow, DEMO, DEMO_ALL } from './accounts'
@@ -54,7 +55,7 @@ describe('examples fit the post', () => {
     const may = (id: string, type: string) => mayAsk(capNow(as(id))!, typeOf(type))
     expect([may('desk@f:mal', 'leave'), may('desk@f:mal', 'purchase'), may('desk@f:mal', 'decision'), may('hhead@f:mal', 'purchase'), may('minister@top', 'decision'), may('minister@top', 'leave')]).toEqual([true, false, false, true, true, false])
     const s = as('desk@f:mal'), r = reduce(s, { t: 'txStart', type: 'purchase', p: { title: 'x', amount: 5, vendor: 'y' } }, T0); expect([r.stop?.control, r.tx.length]).toEqual(['access', s.tx.length])
-    const mine = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة يومين', fac: 'mal' } }, T0); expect(mine.tx[0].owner).toBe('desk@f:mal')
+    const mine = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة يومين', fac: 'mal', data: leaveOf(2, T0) } }, T0); expect(mine.tx[0].owner).toBe('desk@f:mal')
   })
 })
 describe('nearest place', () => {

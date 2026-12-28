@@ -1,3 +1,4 @@
+import { dayText } from '../../values'
 import { typeOf } from '../../catalog'
 import { isStop } from '../../controls'
 import { act, holder, start, type Role, type StartInput, type Tx } from '../../flow'
@@ -39,7 +40,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   tx[0].unit = 'n42'
   mk('state', 'citizen', { title: 'علاج أمراض الكلى', pid: 'p1' }, 1, 2)
   mk('incident', 'emp', { title: 'سقوط مريض في القسم الداخلي' }, 1, 1)
-  mk('leave', 'emp', { title: 'إجازة 5 أيام' }, 0, 3)
+  mk('leave', 'emp', { title: 'إجازة 5 أيام', data: { from: dayText(now + 7 * 86_400_000), to: dayText(now + 11 * 86_400_000) } }, 0, 3)
   tx[0].owner = 'desk@f:mal'
   mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب', line: 'ln17', buy: 'b7', qty: 2 }, 1, 1)
   mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة', pid: 'h5' }, 0, 0)
@@ -56,7 +57,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('train', 'emp', { title: 'تدريب على تغذية مرضى الكلى' }, 0, 1, { unit: 'n112' })
   own('field', 'emp', { title: 'زيارة متابعة لوحدة النور التوضيحية' }, 0, 1, { unit: 'ds:a1' })
   own('meeting', 'emp', { title: 'اجتماع رؤساء {sectors}' }, 0, 1, { unit: 'n5' })
-  own('leave', 'emp', { title: 'إجازة 3 أيام' }, 0, 1, { fac: 'tun' })
+  own('leave', 'emp', { title: 'إجازة 3 أيام', data: { from: dayText(now + 9 * 86_400_000), to: dayText(now + 11 * 86_400_000) } }, 0, 1, { fac: 'tun' })
   tx[tx.length - 1].owner = 'dentist@f:tun'
   own('auditrec', 'emp', { title: 'توصية جرد المخازن كل 3 شهور' }, 1, 5, { fac: 'mal' })
   own('change', 'emp', { title: 'إضافة خانة سبب الإجازة' }, 1, 2, { unit: 'n27' })
