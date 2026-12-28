@@ -11,7 +11,7 @@ import { NOTES_FIT } from './profile/main/fit'
 import { codeOk } from './proof'
 import { l } from './rules'
 import type { State } from './state'
-import { dayText } from './values'
+import { dayText, isOff } from './values'
 
 // Appointments with a day and an hour, and the doses a person marks. Reception, the doctor and the person read the same record.
 export type ApptSt = 'on' | 'wait' | 'here' | 'done' | 'off' | /** On hold while the person is in hospital. */ 'held' | /** Did not come. */ 'gone'
@@ -23,12 +23,12 @@ export type CitizenAction = { t: 'door5'; door?: DoorId; no?: number; ask?: stri
 export const midnight = (ts: number) => new Date(ts).setHours(0, 0, 0, 0)
 const same = (a: Appt, fac: string, type: string, at: number) => a.fac === fac && a.type === type && a.at === at && (a.st === 'on' || a.st === 'here')
 /** The next working days a clinic opens on. */
-export const daysFrom = (now: number): number[] => { const xs: number[] = []; for (let k = 1; xs.length < SLOT.days; k++) { const d = new Date(midnight(now)); d.setDate(d.getDate() + k); if (d.getDay() !== 5) xs.push(d.getTime()) } return xs }
+export const daysFrom = (now: number): number[] => { const xs: number[] = []; for (let k = 1; xs.length < SLOT.days; k++) { const d = new Date(midnight(now)); d.setDate(d.getDate() + k); if (!isOff(d.getTime())) xs.push(d.getTime()) } return xs }
 const hash = (x: string) => { let h = 7; for (const c of x) h = (h * 31 + c.charCodeAt(0)) % 9973; return h }
 /** The hours of one day. In the sample some are already taken by other people, and one day in the list is full. */
 export function slotsOf(s: State, fac: string, type: string, day: number, now: number): { at: number; free: boolean }[] {
   const full = daysFrom(now)[2] === day
-  return Array.from({ length: SLOT.count }, (_, i) => { const at = day + (SLOT.from * 60 + i * SLOT.minutes) * 60_000; return { at, free: at > now && !(type === 'scan' && scanDown(s, fac)) && !full && hash(`${fac}${type}${i}${new Date(day).getDate()}`) % 4 > 0 && !s.appts.some((a) => same(a, fac, type, at)) } })
+  return Array.from({ length: SLOT.count }, (_, i) => { const at = new Date(day).setHours(SLOT.from, i * SLOT.minutes, 0, 0); return { at, free: at > now && !(type === 'scan' && scanDown(s, fac)) && !full && hash(`${fac}${type}${i}${new Date(day).getDate()}`) % 4 > 0 && !s.appts.some((a) => same(a, fac, type, at)) } })
 }
 export const apptsOf = (s: State, pid: string) => s.appts.filter((a) => a.pid === pid && a.st !== 'off').sort((a, b) => a.at - b.at)
 export const nextAppt = (s: State, pid: string, now: number) => apptsOf(s, pid).find((a) => (a.st === 'here' && midnight(a.at) === midnight(now)) || (a.st === 'on' && a.at > now))
@@ -40,7 +40,7 @@ const hhmm = (ts: number) => new Date(ts).toTimeString().slice(0, 5)
 /** Whether a person may say now that they have arrived. */
 export const canArrive = (a: Appt, now: number) => midnight(a.at) === midnight(now) && now >= a.at - EARLY
 /** When the sample appointment is: the next half hour while clinics are open, or the next working morning. */
-const soon = (now: number) => { const d = new Date(now), h = d.getHours(); return h >= 7 && h < 13 && d.getDay() !== 5 ? Math.ceil((now + 60_000) / 1_800_000) * 1_800_000 : daysFrom(now)[0] + 10 * 3_600_000 }
+const soon = (now: number) => { const d = new Date(now), h = d.getHours(); return h >= 7 && h < 13 && !isOff(now) ? Math.ceil((now + 60_000) / 1_800_000) * 1_800_000 : daysFrom(now)[0] + 10 * 3_600_000 }
 /** Everyone at one place on one day, in order. */
 export const dayList = (s: State, fac: string, ts: number) => s.appts.filter((a) => a.fac === fac && a.st !== 'off' && midnight(a.at) === midnight(ts)).sort((a, b) => a.at - b.at)
 /** The number in the queue, how many are ahead, and the expected wait. */

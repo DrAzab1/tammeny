@@ -6,7 +6,7 @@ import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from '
 import { Icon, type IconName } from './Icon'
 import { actorOf, owes, waiting } from './mail'
 import { MyPowers } from './screensPowers'
-import { inMillions, shareIn, six, three } from './now'
+import { three } from './now'
 import { NODES } from './org'
 import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
 import { DISTRICTS, SAMPLE_GOVS } from './places'
@@ -19,7 +19,7 @@ import { dueSoon } from './practice'
 import { say } from './profile/sample/say'
 import { CitizenDoors } from './lazyAnswers'
 import { l, type L } from './rules'
-import { Answers, LeaderFront } from './lazyAnswers'
+import { Answers, LeaderFront, StaffAhead } from './lazyAnswers'
 import { BODY_DEFS } from './profile/main/bodies'
 import { PRIV } from './profile/sample/sites'
 import type { Action, State } from './state'
@@ -114,7 +114,7 @@ function Now({ c }: { c: Cap }) {
   return <>
     <p className="now-line" role="status"><Icon n="bell" size={20} /> <b>{first ? <><T ar="الأهم الآن:" en="Most important now:" /> <T x={item(first).x} /></> : <T ar="لا شيء ينتظرك الآن" en="Nothing is waiting for you now" />}</b></p>
     {top ? <div className="cols three">{LISTS.map((y) => <section key={y.id} className="card"><h2><T x={y.name} /></h2><Items xs={lists[y.id]} /></section>)}</div> : <section className="card"><h2><T ar={`ينتظرني (${mine.length})`} en={`Waiting for me (${mine.length})`} /></h2><Items xs={mine.map(item)} /></section>}
-    {top ? <div className="grid">{six(s, NOW).map((y) => <button type="button" key={y.id} className="card pick" onClick={() => d({ t: 'nav', to: 'now' })}><Icon n={y.i} size={22} /><b><T x={y.name} /></b><span className="big-n"><N>{y.kind === 'share' ? `${shareIn(y)}%` : y.kind === 'money' ? `${inMillions(y.n)}M` : y.n}</N></span></button>)}</div> : null}
+    <StaffAhead key={`f${c.id}`} c={c} />
     {c.lead || c.kind === 'aide' || c.kind === 'upper' ? <LeaderFront key={c.id} c={c} /> : null}
     <button type="button" className="btn fill with work-btn" onClick={() => d({ t: 'nav', to: 'work' })}><Icon n="office" size={22} /><T ar="شاشة عملي" en="My work screen" /></button>
     {team.length > 1 ? <section className="card"><h2><T ar="فريقي" en="My team" /></h2><div className="line"><T ar="في إجازة" en="On leave" /><b><N>{away}</N></b></div><div className="line"><T ar="أعمال متأخرة" en="Late work" /><b className={late.length ? 'danger' : ''}><N>{late.length}</N></b></div><div className="line"><T ar="تراخيص تنتهي قريبًا" en="Licences ending soon" /><b><N>{ends}</N></b></div>{late.length ? <details><summary className="small"><T ar="اعرض المتأخر" en="Show late work" /></summary><Items xs={late.map(item)} /></details> : null}</section> : null}

@@ -34,7 +34,9 @@ const noon = (text: string) => new Date(`${text}T12:00:00`).getTime()
 /** Whole days from today to a written day. */
 export const daysTo = (text: string, now: number) => Math.round((noon(text) - noon(dayText(now))) / DAY)
 /** The next working day on or after a number of days from now. */
-export const workday = (now: number, days: number) => { let n = days; while (n >= 0 && CALENDAR.closed.includes(new Date(now + n * DAY).getDay())) n++; return dayText(now + n * DAY) }
+/** The weekly day off, or a public holiday with a fixed date. */
+export const isOff = (ts: number) => { const d = new Date(ts); return CALENDAR.closed.includes(d.getDay()) || CALENDAR.off.includes(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`) }
+export const workday = (now: number, days: number) => { let n = days; while (n >= 0 && isOff(now + n * DAY)) n++; return dayText(now + n * DAY) }
 
 export interface Around { now: number; body?: Body & { born?: number }; /** The last known weight, and when. */ kg?: { v: number; ts: number }; /** Earlier rows of the same step. */ rows?: Record<string, string | number>[]; /** How much the person of this step may decide on. */ cap?: number }
 export type Verdict = { v: 'no' | 'ask'; say: L } | null
@@ -51,7 +53,7 @@ export function judgeValue(f: Valued, raw: string, all: (k: string) => string, a
     if (d > m.hi) return bad(m.hi <= 0 ? `${n.ar}: التاريخ لم يأتِ بعد` : `${n.ar}: التاريخ بعيد. أقصى مدة ${m.hi} يومًا من اليوم`, m.hi <= 0 ? `${n.en}: this date has not come yet` : `${n.en}: too far ahead. The longest is ${m.hi} days from today`)
     if (m.more && all(m.more) && raw < all(m.more)) return bad(`${n.ar}: النهاية قبل البداية`, `${n.en}: the end is before the start`)
     if (m.ulo !== undefined && d < m.ulo) return odd(`${n.ar}: أقل من ${m.ulo} يومًا`, `${n.en}: less than ${m.ulo} days away`)
-    if (VISIT.includes(f.k) && m.lo >= 0 && CALENDAR.closed.includes(new Date(noon(raw)).getDay())) return odd(`${n.ar}: يوم إجازة أسبوعية`, `${n.en}: a weekly day off`)
+    if (VISIT.includes(f.k) && m.lo >= 0 && isOff(noon(raw))) return odd(`${n.ar}: يوم إجازة`, `${n.en}: a day off`)
     return null
   }
   const v = +numText(raw), young = m.cls === 'kg' && a.body && a.body.age < 18, lo = young ? 0.3 : m.lo, hi = m.cls === 'money' && a.cap ? Math.min(m.hi, a.cap) : m.hi, of = (x: number) => x.toLocaleString('en'), unit = u ?? l('', '')

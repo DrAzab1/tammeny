@@ -53,4 +53,4 @@ export function deep<X>(x: X, seen = new Set<unknown>()): X {
 /** The counted forms of the currency. */
 export const MONEY = pick('جنيه واحد | جنيهان | جنيهين | جنيهات | جنيهًا | جنيه | pound | pounds', 'وحدة نقدية واحدة | وحدتان نقديتان | وحدتين نقديتين | وحدات نقدية | وحدة نقدية | وحدة نقدية | currency unit | currency units')
 /** Dates: the calendar and digits of each language, and the days when clinics close (0 is Sunday). */
-export const CALENDAR = pick({ ar: 'ar-EG-u-nu-latn', en: 'en-GB', closed: [5] }, { ar: 'ar-SA-u-ca-gregory-nu-latn', en: 'en-GB', closed: [0] })
+export const CALENDAR = pick({ ar: 'ar-EG-u-nu-latn', en: 'en-GB', closed: [5], off: ['01-07', '01-25', '04-25', '05-01', '06-30', '07-23', '10-06'] }, { ar: 'ar-SA-u-ca-gregory-nu-latn', en: 'en-GB', closed: [0], off: ['01-01'] })

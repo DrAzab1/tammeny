@@ -371,3 +371,7 @@ p.now-line { display: flex; gap: 8px; align-items: center; margin: 0; padding: 1
 .cols.three { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) }
 .meter { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #cfe3dd 0 21%, #8cc3ab 21% 43%, #ecd9a5 43%); position: relative }
 .meter span { position: absolute; inset-inline-start: 0; top: -3px; height: 16px; border-inline-end: 3px solid #0f3d45 }
+.json { max-height: 320px; overflow: auto; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; display: block; text-align: left; }
+input[type='range'] { width: 100%; min-height: 44px; }
+.tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 22px; height: 22px; }
+input[type='range'], .tick input { accent-color: #0b6b5b; }
