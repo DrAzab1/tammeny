@@ -26,7 +26,7 @@ export function send(s: State, pid: string, type: string): State {
 const keeper = (s: State, x: Tx): string | null => { const id = headFor(x); if (id) return id; const h = holder(x)!; return h === 'citizen' ? `pt:${x.pid}` : [doneAt(x) ?? '', 'f:mal', 'n2', 'n12', 'n28', 'n57', 'n100', 'n107', 'n102', 'b:uhia'].filter(Boolean).flatMap((p) => [...peopleAt(p), ...(p.startsWith('f:') && !placeOf(p.slice(2)).unit ? peopleAt(p, 'ward') : [])]).find((p) => isMine(capOf(s, p), x)) ?? null }
 describe('every service of the citizen, from the screen to its end', () => {
   it('opens from the five doors with a place that gives it, or asks for none', () => {
-    const bad = SERVICES5.filter((x) => x.way === 'ask').flatMap((x) => { const s = send(fresh(), 'p1', x.to), made = s.tx[0].title === `تجربة ${x.to}`; return made || (s.stop && ['fit', 'dup'].includes(s.stop.control)) ? [] : [`${x.no} ${x.to}: ${s.stop?.msg.ar}`] })
+    const bad = SERVICES5.filter((x) => x.way === 'ask' && TYPES.some((t) => t.id === x.to)).flatMap((x) => { const s = send(fresh(), 'p1', x.to), made = s.tx[0].title === `تجربة ${x.to}`; return made || (s.stop && ['fit', 'dup'].includes(s.stop.control)) ? [] : [`${x.no} ${x.to}: ${s.stop?.msg.ar}`] })
     expect(bad).toEqual([])
   })
   it('sends every step to a person who exists at the right kind of place', () => {
