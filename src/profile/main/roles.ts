@@ -88,10 +88,10 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],
       start: [step('راجع ما ينتظر اعتمادك', 'Review what awaits your approval', 'hub', [hub('head')]), step('افتح المؤشرات', 'Open the indicators', 'kpis'), orders],
-      menu: { today: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('head')), letters], team: [go('hr', 'فريقي', 'My team', 'hr', { t: 'hr', me: 'W-10', view: 'board' }), go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff'), between, go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis')], requests: [flows], file: mine('W-10') } },
+      menu: { today: [go('hub', 'تنتظر قراري', 'Waiting for me', 'hub', hub('head')), letters], team: [go('hr', 'فريقي', 'My team', 'hr', { t: 'hr', me: 'W-10', view: 'board' }), go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff'), between, go('overview', 'التقارير والإحصائيات', 'Reports and statistics', 'reports')], requests: [flows], file: mine('W-10') } },
     { id: 'aide', i: 'manager', name: l('معاون {leader}', 'Aide to {leader}'), stories: ['plan'],
       start: [step('اقرأ ما أُحيل إليك', 'Read what was referred to you', 'letters'), step('تابع الوحدات في نطاقك', 'Follow the units in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('افتح المؤشرات', 'Open the indicators', 'kpis')],
-      menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('kpis', 'مؤشرات الأداء', 'Indicators', 'kpis'), between, plan], requests: [go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')] } },
+      menu: { today: [letters, go('ministry', 'أولويات التدخل', 'Where to act', 'ministry')], team: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap'), go('overview', 'التقارير والإحصائيات', 'Reports and statistics', 'reports'), between, plan], requests: [go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')] } },
     { id: 'watch', i: 'dash', name: l('متابعة وطنية', 'National follow-up'), stories: ['shortage'],
       start: [step('افتح أرقام اليوم', 'Open today’s figures', 'now'), step('اطّلع على ما ننشره للناس', 'See what is published', 'published'), step('تعرّف على الجهات', 'Meet the bodies', 'bodies')],
       menu: { today: [go('legal', 'الأساس القانوني', 'Legal basis', 'legal')], team: [go('play', 'القصص', 'Stories', 'stories')], requests: [] } },
@@ -171,11 +171,13 @@ const MORE: Record<string, Entry[]> = {
 const BY_PLACE: Record<string, Entry[]> = { 'b:drug': [track], 'b:proc': [track], 'b:amb': [go('sos', 'بلاغات الإسعاف', 'Ambulance calls', 'amb')], p: [track] }
 const LICENSED = ['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'visitor']
 /** Everything this person can reach from their page, in the order of the headings. */
+/** Everyone with a scope of their own finds the reports in the menu. */
+const REPORTERS = ['exec', 'middle', 'upper', 'minister', 'aide', 'office', 'auditor', 'body']
 export function menuOf(s: State): Entry[] {
   const j = jobOf(s.job), c = capNow(s), all = j ? (Object.keys(HEADS) as Head[]).flatMap((h) => j.menu[h] ?? []) : []
   if (!c) return all
   if (c.pid) return [...all, go('cover', 'من يدفع عني؟', 'Who pays for me?', 'payer'), go('legal', 'المسئولية الطبية', 'Medical liability', 'liab')]
-  const post = parse(c.id).post.id, off = HIDE[post] ?? [], more = [...(MORE[c.id] ?? []), ...(MORE[post] ?? []), ...(BY_PLACE[c.place] ?? BY_PLACE[c.place.split(':')[0]] ?? [])], common = [newReq, letters, lic]
+  const post = parse(c.id).post.id, off = HIDE[post] ?? [], more = [...(MORE[c.id] ?? []), ...(MORE[post] ?? []), ...(BY_PLACE[c.place] ?? BY_PLACE[c.place.split(':')[0]] ?? [])], common = [newReq, letters, lic, ...(REPORTERS.includes(c.kind) ? [go('overview', 'التقارير والإحصائيات', 'Reports and statistics', 'reports')] : [])]
   return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to)), ...(c.kind === 'watch' ? [] : common.filter((x) => ![...more, ...all].some((y) => y.name.en === x.name.en || (y.to === x.to && x.to !== 'hub')) && (x !== lic || LICENSED.includes(c.kind))))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
@@ -186,7 +188,7 @@ export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

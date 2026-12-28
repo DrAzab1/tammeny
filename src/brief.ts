@@ -1,3 +1,4 @@
+import { plainCell } from './sheet'
 import { capNow } from './accounts'
 import { count } from './count'
 import { typeOf } from './catalog'
@@ -88,4 +89,4 @@ export function published(s: State, now: number): Table[] {
   ]
 }
 /** The table as a file that a spreadsheet opens. */
-export const csv = (x: Table, lang: 'ar' | 'en'): string => `\uFEFF${[x.heads, ...x.rows].map((r) => r.map((c) => `"${c[lang].replace(/"/g, '""')}"`).join(',')).join('\r\n')}`
+export const csv = (x: Table, lang: 'ar' | 'en'): string => `\uFEFF${[x.heads, ...x.rows].map((r) => r.map((c) => `"${plainCell(c[lang]).replace(/"/g, '""')}"`).join(',')).join('\r\n')}`

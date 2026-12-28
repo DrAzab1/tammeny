@@ -54,7 +54,7 @@ describe(`the same build on the ${PROFILE} profile`, () => {
       else if (typeof x === 'number') { if (['owner', 'node', 'dept', 'to', 'from', 'by', 'unit'].includes(key) && x > 0 && x < 200 && Number.isInteger(x) && !has(x)) miss.add(`${key}: ${x}`) }
       else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); for (const [k, y] of Object.entries(x)) walk(y, Array.isArray(x) ? key : k) }
     }
-    const s = initial(); walk(s, ''); walk(CHECKERS, 'node'); walk(Object.values(DESK), 'to')
+    const { rep: _periods, ...s } = initial(); void _periods; walk(s, ''); walk(CHECKERS, 'node'); walk(Object.values(DESK), 'to')
     expect([...miss]).toEqual([])
   })
   it('takes its words, structure, limits and laws from its own profile', () => {

@@ -375,3 +375,4 @@ p.now-line { display: flex; gap: 8px; align-items: center; margin: 0; padding: 1
 input[type='range'] { width: 100%; min-height: 44px; }
 .tick { display: flex; gap: 10px; align-items: center; min-height: 44px; } .tick input { flex: none; width: 22px; height: 22px; }
 input[type='range'], .tick input { accent-color: #0b6b5b; }
+.rline { margin: 0; display: grid; gap: 4px; } .rline svg { width: 100%; height: auto; } .reply.grey .kpi-big { color: var(--muted); } .link { background: none; border: 0; padding: 6px 0; min-height: 40px; color: var(--teal); text-decoration: underline; font: inherit; text-align: start; } .line-d summary { min-height: 44px; }

@@ -2,6 +2,7 @@ import { l, type L } from '../../rules'
 import type { Action, Sim, State } from '../../state'
 import { deep } from '../words'
 import { NEW_STORIES, resolveWork } from './stories2'
+import { REPORT_STORIES } from './stories3'
 
 /** `demo` asks the screen to act by itself once the step is shown. */
 export interface Step { cap: L; run: Action[]; demo?: 'tamper' }
@@ -15,7 +16,7 @@ const VERIFY = l('يرمش الحاج محمد مرتين، فيتأكد حضو�
 const END: Step = { cap: l('انتهت القصة. جرّب الخدمة بنفسك.', 'End of the story. Try the service yourself.'), run: [{ t: 'nav', to: 'finale' }] }
 
 export const STORIES: Story[] = deep([
-  ...NEW_STORIES,
+  ...NEW_STORIES, ...REPORT_STORIES,
   {
     id: 'tour', title: l('جولة في 3 دقائق', 'A 3-minute tour'), sub: l('من قراءة في المنزل إلى رد الطبيب والوثيقة', 'From a home reading to the doctor and a document'),
     steps: [
