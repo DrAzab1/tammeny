@@ -16,7 +16,7 @@ const T0 = Date.now()
 beforeAll(async () => { await loadRef() })
 /** Plays actions the way the screens do, one after the other. */
 const play = (s0: State) => { const box = { s: s0 }; return { box, d: (a: Action) => { box.s = reduce(box.s, a, T0) } } }
-const as = (id: string) => reduce(initial('both', T0), { t: 'sign', id }, T0)
+const BASE = initial('both', T0), as = (id: string) => reduce(BASE, { t: 'sign', id }, T0)
 const PRIVATE = ['hospital', 'doctor', 'file', 'rx', 'refer', 'samples', 'visits', 'me'] as const
 
 describe('demo users', () => {

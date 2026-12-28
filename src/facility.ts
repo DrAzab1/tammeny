@@ -1,7 +1,7 @@
 import { capNow, type Cap } from './accounts'
 import type { Stop } from './controls'
 import { holder, start, type ActInput, type Tx } from './flow'
-import { DAY, did, halt, no, swap, tell } from './kit'
+import { DAY, did, halt, no, swap, tell, was } from './kit'
 import { nameOfPerson, parse } from './people'
 import { affiliationAt, facOf, govName, isSample } from './places'
 import { typeOf } from './catalog'
@@ -133,7 +133,7 @@ export function facilityTick(prev: State, next: State, now: number): State {
   }
   if (next.tx === prev.tx) return s
   for (const x of next.tx) {
-    const old = prev.tx.find((y) => y.id === x.id)
+    const old = was(prev.tx, x.id)
     if (!old || old === x) continue
     if (x.type === 'violation' && old.steps[old.at].verb === 'visit' && x.at > old.at) {
       const v = s.viols.find((y) => violTx(s, y)?.id === x.id), by = capNow(next)?.id ?? 'pcare@gov:dma'

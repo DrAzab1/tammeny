@@ -123,5 +123,5 @@ export const judge = (p: Patient | undefined, k: Sign, text: string): ReturnType
 export const VALUES: Record<string, { lo: number; hi: number; ulo?: number; uhi?: number; unit: L }> = {
   kg: { lo: 20, hi: 350, ulo: 35, uhi: 200, unit: l('كيلو', 'kg') }, ht: { lo: 40, hi: 230, unit: l('سنتيمتر', 'cm') }, grams: { lo: 300, hi: 7000, ulo: 1500, uhi: 4500, unit: l('جرام', 'g') },
   weeks: { lo: 20, hi: 45, ulo: 28, unit: l('أسبوع', 'weeks') }, week: { lo: 1, hi: 43, uhi: 41, unit: l('أسبوع', 'weeks') }, open: { lo: 0, hi: 10, unit: l('سنتيمتر', 'cm') }, beat: { lo: 40, hi: 240, ulo: 110, uhi: 160, unit: l('نبضة في الدقيقة', 'beats a minute') },
-  serve: { lo: 0, hi: 100, ulo: 60, unit: l('درجة مئوية', '°C') }, temp: { lo: POSSIBLE.temp[0], hi: POSSIBLE.temp[1], unit: l('درجة مئوية', '°C') },
+  ox: { lo: 50, hi: 100, ulo: 90, unit: l('%', '%') }, serve: { lo: 0, hi: 100, ulo: 60, unit: l('درجة مئوية', '°C') }, temp: { lo: POSSIBLE.temp[0], hi: POSSIBLE.temp[1], unit: l('درجة مئوية', '°C') },
 }

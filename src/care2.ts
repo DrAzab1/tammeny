@@ -1,7 +1,8 @@
 import { fits } from './person'
 import type { Stop } from './controls'
 import { dxName } from './dx'
-import { ITEMS, note } from './hospital'
+import { ENTERS, ITEMS, note, SIGNS } from './hospital'
+import { parse } from './people'
 import { did, halt, nameOf, no, swap, tell } from './kit'
 import { facOf } from './places'
 import { chartOf } from './platform'
@@ -14,7 +15,7 @@ export interface Slot { id: string; fac: string; spec: string; ts: number; left:
 export interface Ref { id: string; pid: string; spec: string; slot: string; fac: string; from: string; ts: number; at: number; dx: string; why: string; info?: L; by?: L; status: 'booked' | 'arrived' | 'missed'; /** The visit it was written in, and the visit it led to. */ sent?: string; seen?: string; arrived?: number }
 export type SampleStep = 'taken' | 'sent' | 'received' | 'result'
 export const SAMPLE_STEPS: Record<SampleStep, L> = { taken: l('أُخذت', 'Taken'), sent: l('أُرسلت', 'Sent'), received: l('وصلت المعمل', 'At the lab'), result: l('النتيجة', 'Result') }
-export interface Sample { id: string; pid: string; item: string; fac: string; steps: { k: SampleStep; ts: number }[]; broken?: SampleStep; status: 'open' | 'done' | 'void'; order?: string; visit?: string; /** Taken and tested inside one hospital. */ inside?: boolean }
+export interface Sample { id: string; pid: string; item: string; fac: string; steps: { k: SampleStep; ts: number }[]; broken?: SampleStep; /** The result is entered and waits for the laboratory doctor. */ draft?: number; status: 'open' | 'done' | 'void'; order?: string; visit?: string; /** Taken and tested inside one hospital. */ inside?: boolean }
 export interface Care2State { slots: Slot[]; refs: Ref[]; samples: Sample[] }
 export type Care2Action = { t: 'refBook'; pid: string; slot: string; dx: string; why: string } | { t: 'refArrive'; id: string } | { t: 'refPass'; id: string } | { t: 'refAgain'; id: string; slot: string }
   | { t: 'smTake'; pid: string; item: string; fac: string } | { t: 'smStep'; id: string; k: SampleStep } | { t: 'smAgain'; id: string }
@@ -73,6 +74,12 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       if (x.t === 'smAgain') { const st = did(s, now, place, `إلغاء العينة ${y.id} لانقطاع سلسلتها`, `Sample ${y.id} cancelled: broken chain`, { samples: swap(s.samples, y.id, { status: 'void' }) }); return care2(st, { t: 'smTake', pid: y.pid, item: y.item, fac: y.fac } as Care2Action, now) }
       if (y.steps.some((z) => z.k === x.k)) return s
       const gap = missingStep(y, x.k)
+      const post = s.acct && !s.acct.startsWith('pt:') ? parse(s.acct).post.id : ''
+      if (x.k === 'result' && !gap && !y.broken && (ENTERS.includes(post) || SIGNS.includes(post))) {
+        if (ENTERS.includes(post) && y.draft) return halt(s, now, l('المعمل', 'Laboratory'), no('sod', 'سُجلت النتيجة. يعتمدها طبيب التحاليل', 'The result is entered. The laboratory doctor approves it'))
+        if (SIGNS.includes(post) && !y.draft) return halt(s, now, l('المعمل', 'Laboratory'), no('checklist', 'لم يُدخل الفني النتيجة بعد', 'The technician has not entered the result yet'))
+        if (ENTERS.includes(post)) return did(s, now, l('المعمل', 'Laboratory'), `العينة ${y.id}: سُجلت النتيجة وتنتظر الاعتماد`, `Sample ${y.id}: result entered, waiting for approval`, { samples: swap(s.samples, y.id, { draft: now }) })
+      }
       const broken = y.broken ?? gap ?? undefined, step = SAMPLE_STEPS[x.k], lab = l('المعمل', 'Laboratory'), by = x.k === 'sent' ? place : lab
       // The lab may physically receive a sample whose dispatch nobody recorded. It is flagged, and no result leaves it.
       if (x.k === 'result' && broken) return halt({ ...s, samples: swap(s.samples, y.id, { broken }) }, now, lab, no('chain', `خطوة «${SAMPLE_STEPS[broken].ar}» غير مسجلة. خذ عينة جديدة.`, `The step “${SAMPLE_STEPS[broken].en}” was not recorded. Take a new sample.`))

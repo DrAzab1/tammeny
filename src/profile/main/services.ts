@@ -37,8 +37,8 @@ bed | سرير رعاية مركزة أو حضّانة | Intensive care or neona
 oplist | قائمة انتظار العمليات | Surgery waiting list | hospital.check.3 council.decide.7 hospital.issue.3 | queue carry
 transport | نقل مريض غير طارئ | Non-emergency transport | hospital.check.1 hospital.act.1 | trip`)
 add('patient', 'test', `
-labtest | طلب تحليل معملي | Request a test | unit.check.1 hospital.act.1 | repeat queue
-scan | طلب فحص أشعة | Request a scan | unit.check.1 hospital.act.3 | repeat queue
+labtest | طلب تحليل معملي | Request a test | unit.check.1 hospital.act.1 hospital.issue.0 | repeat queue
+scan | طلب فحص أشعة | Request a scan | unit.check.1 hospital.act.3 hospital.issue.1 | repeat queue
 explain | شرح النتيجة بلغة بسيطة | Explain my result plainly | unit.act.1 | trip`)
 add('patient', 'med', `
 refill | صرف علاج الأمراض المزمنة الشهري | Monthly refill | unit.check.1 pharm.issue.1 | queue stamp

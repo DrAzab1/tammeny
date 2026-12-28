@@ -3,7 +3,7 @@ import type { Stop } from './controls'
 import { accAt, dealAt, siteOfTx } from './facility'
 import { facClaims } from './claims'
 import type { ActInput, StartInput, Tx } from './flow'
-import { DAY, halt, no, tell } from './kit'
+import { DAY, halt, no, tell, was } from './kit'
 import { govOfDistrict } from './places'
 import { pracName, pracOf } from './practice'
 import { platform } from './platform'
@@ -79,7 +79,7 @@ export function liabTick(prev: State, next: State, now: number): State {
   let s = next
   const err = (id: string, p: Partial<Err>) => { s = { ...s, errs: { ...s.errs, [id]: { ...(s.errs[id] ?? { visit: '' }), ...p } } } }
   for (const x of next.tx) {
-    const old = prev.tx.find((y) => y.id === x.id)
+    const old = was(prev.tx, x.id)
     if (old === x) continue
     if (x.type === 'mederr' && !old && x.data?.visit && !s.errs[x.id]) { const v = s.visits.find((y) => y.id === x.data!.visit); if (v) { err(x.id, { visit: v.id }); s = { ...s, tx: s.tx.map((y) => (y.id === x.id ? { ...y, fac: v.fac, pid: y.pid ?? v.pid } : y)) } } }
     const d = x.data ?? {}, done = x.status === 'done' && old?.status !== 'done', step = !!old && (x.at > old.at || done)

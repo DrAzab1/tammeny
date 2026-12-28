@@ -8,7 +8,7 @@ import { initial } from './state'
 import { reduce } from './engine'
 import { LEFT_OUT, WORKS } from './work'
 
-const MAIN = import.meta.env.VITE_PROFILE !== 'second', T0 = Date.now(), fresh = () => initial('both', T0)
+const MAIN = import.meta.env.VITE_PROFILE !== 'second', T0 = Date.now(), BASE = initial('both', T0), fresh = () => BASE
 describe('work written as rows', () => {
   it('reads every row, and leaves none out in the main profile', () => {
     expect(new Set(WORKS.map((w) => w.id)).size).toBe(WORKS.length)

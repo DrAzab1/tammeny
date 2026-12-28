@@ -144,6 +144,8 @@ export const byUser = (u: string, from: string[]) => from.find((id) => userOf(id
 const TOP = 'minister@top', WARDS = ['er', 'ward', 'icu', 'obgyn', 'or', 'opd', 'nicu', 'dialysis']
 export const wardsOf = (fac: string): string[] => { const k = placeOf(fac).kind.replace('hospital-', ''); return k === 'mental' ? ['psych', 'er', 'opd'] : k === 'women' ? ['obgyn', 'nicu', 'or', 'opd'] : k === 'eye' ? ['opd', 'or'] : k === 'fever' || k === 'chest' ? ['er', 'ward', 'icu', 'opd'] : WARDS }
 
+/** The specialists who answer to the medical director. */
+const CLINICAL = ['labdoc', 'raddoc', 'path', 'toxdoc', 'medphys']
 /** One superior for each person, up to the Minister. */
 export function bossOf(id: string): string | null {
   const { post, place, dept } = parse(id), [k, x] = place.split(':')
@@ -164,6 +166,7 @@ export function bossOf(id: string): string | null {
   if (post.id === 'charge') return make('matron', place)
   if (post.id === 'cpharm' || post.id === 'pharm') return make('hpharm', place)
   if (post.id === 'nurse') return make('charge', place, dept)
+  if (CLINICAL.includes(post.id)) return make('meddir', place)
   return make('hhead', place)
 }
 /** Who works directly under this person. The exact reverse of bossOf. */
@@ -178,7 +181,8 @@ export function teamOf(id: string): string[] {
     case 'pcare': return ['inspector', 'examiner'].map((p) => make(p, place))
     case 'depcare': return facs((f) => f.gov === x && over(f.body) === 'dir')
     case 'dhead': return [...['dprev', 'visits', 'stat'].map((p) => make(p, place)), ...facs((f) => f.dist === x && over(f.body) === 'dist')]
-    case 'hhead': return [make('hdep', place), ...wardsOf(x).map((w) => make('ward', place, w)), ...['matron', 'hpharm', 'chemist', 'radtech', 'blood', 'physio', 'diet', 'infect', 'quality', 'privacy', 'social', 'desk', 'records', 'accounts', 'store', 'engineer'].map((p) => make(p, place))]
+    case 'hhead': return [make('hdep', place), make('meddir', place), ...wardsOf(x).map((w) => make('ward', place, w)), ...['matron', 'hpharm', 'chemist', 'radtech', 'blood', 'physio', 'diet', 'infect', 'quality', 'privacy', 'social', 'desk', 'records', 'accounts', 'store', 'engineer', 'admit', 'ptexp', 'cashier', 'fhr', 'fbuy', 'flaw', 'plant', 'hsafe', 'clean', 'waste', 'porter', 'morgue', 'guard'].map((p) => make(p, place))]
+    case 'meddir': return CLINICAL.map((p) => make(p, place))
     case 'ward': return [make('consult', place, dept), make('doctor', place, dept), make('resident', place, dept), make('resident', place, dept, 2)]
     case 'hpharm': return [make('cpharm', place), make('pharm', place)]
     case 'matron': return wardsOf(x).map((w) => make('charge', place, w))

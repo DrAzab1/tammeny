@@ -1,3 +1,4 @@
+import { afterAll } from 'vitest'
 import { describe, expect, it } from 'vitest'
 import { capOf } from './accounts'
 import { DX } from './dx'
@@ -24,7 +25,7 @@ import { stepAt, kgOf, tryData, WORKS, workOf } from './work'
 import { cleaned, dayText, judgeValue, limitStop, numText, type Valued } from './values'
 
 // The whole platform, used the way a person uses it: the place the screen suggests, the values it fills, and the person who really holds each step.
-const T0 = new Date().setHours(11, 0, 0, 0), fresh = () => initial('both', T0), go = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T0), s)
+const T0 = new Date().setHours(11, 0, 0, 0), BASE = initial('both', T0), SEAL = JSON.stringify(BASE), fresh = () => BASE, go = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T0), s)
 const MAIN = import.meta.env.VITE_PROFILE !== 'second'
 const citizen = TYPES.filter((t) => t.side === 'patient')
 /** Sends a request exactly as the request card does. */
@@ -35,6 +36,8 @@ export function send(s: State, pid: string, type: string): State {
 }
 /** The real account that holds the step now. */
 const keeper = (s: State, x: Tx): string | null => { const id = headFor(x); if (id) return id; const h = holder(x)!; return h === 'citizen' ? `pt:${x.pid}` : [doneAt(x) ?? '', 'f:mal', 'n2', 'n12', 'n28', 'n57', 'n100', 'n107', 'n102', 'b:uhia'].filter(Boolean).flatMap((p) => [...peopleAt(p), ...(p.startsWith('f:') && !placeOf(p.slice(2)).unit ? peopleAt(p, 'ward') : [])]).find((p) => isMine(capOf(s, p), x)) ?? null }
+/** Every check starts from one state, and nothing may have changed it. */
+afterAll(() => expect(JSON.stringify(BASE)).toBe(SEAL))
 describe('every service of the citizen, from the screen to its end', () => {
   it('opens from the five doors with a place that gives it, or asks for none', () => {
     const bad = SERVICES5.filter((x) => x.way === 'ask' && TYPES.some((t) => t.id === x.to)).flatMap((x) => { const s = send(fresh(), 'p1', x.to), made = s.tx[0].title === `تجربة ${x.to}`; return made || (s.stop && ['fit', 'dup'].includes(s.stop.control)) ? [] : [`${x.no} ${x.to}: ${s.stop?.msg.ar}`] })
@@ -112,7 +115,7 @@ describe('what suits whom', () => {
   })
   it('asks for a reason when it is unusual, and accepts it', () => {
     expect([v('p1', { item: 'mammo' }), v('g1', { item: 'kPed' }), v('p1', { item: 'kGer' }), v('p1', { dx: 'K02', at: 'cCardio' }), v('p1', { dx: 'C50' })]).toEqual(['ask', 'ask', 'ok', 'ask', 'ok'])
-    const at = (unusual?: string) => go(s, { t: 'sign', id: 'pt:p1' }, { t: 'txStart', type: 'palliative', p: { title: 'محاولة', pid: 'p1', fac: 'mal', unusual } }).stop?.control
+    const at = (unusual?: string) => go(s, { t: 'sign', id: 'pt:p1' }, { t: 'txStart', type: 'palliative', p: { title: 'محاولة', pid: 'p1', fac: 'tun', unusual } }).stop?.control
     expect([at(), at('ألم متقدم')]).toEqual(['fit', undefined])
   })
   it('never gives a child an adult dose, or a woman who may be pregnant radiation without asking', () => {

@@ -132,6 +132,7 @@ const START: Record<string, [Step, Step, Step]> = {
   under: [approve, step('افتح الخريطة الصحية', 'Open the health map', 'healthmap'), orders],
   dhead: [answer('رد على الخطابات الواردة', 'Answer incoming letters'), monthly, orders],
   hhead: [approve, answer('تابع الردود المطلوبة من الأقسام', 'Follow the answers due from departments'), circular],
+  meddir: [approve, readMail, indicators],
   uhead: [approve, answer('اعتمد خطابات الوحدة', 'Sign the unit’s letters'), circular],
   dhr: [approve, staffing, team], matron: [readMail, staffing, team], depcare: [approve, staffing, indicators], depprev: [approve, indicators, readMail], dprim: [approve, monthly, indicators], dnurse: [approve, staffing, team], dpharm: [approve, readMail, indicators], hdep: [approve, indicators, readMail],
   'spec@n100': [work('راجع توفر البند', 'Check the budget line'), step('تتبّع المال من البند', 'Follow the money from its line', 'money', [{ t: 'mo', k: 'line', id: 'ln17' }]), answer('رد على طلب تأكيد الرصيد', 'Answer the balance request')],

@@ -3,7 +3,7 @@ import { yearsAt } from './fit'
 import { relatives } from './family'
 import { holder, type Tx } from './flow'
 import { DEPTS, emptyChart, note } from './hospital'
-import { DAY, nameOf } from './kit'
+import { DAY, nameOf, was } from './kit'
 import { l, type L } from './rules'
 import type { Patient, State } from './state'
 
@@ -97,7 +97,7 @@ export function lifeTick(prev: State, next: State, now: number): State {
   }
   if (prev.tx !== next.tx) for (const x of next.tx) {
     if (!x.pid || !['death', 'ob1', 'ob4'].includes(x.type) || !s.charts[x.pid]) continue
-    const old = prev.tx.find((y) => y.id === x.id)
+    const old = was(prev.tx, x.id)
     if (old === x) continue
     if (x.type === 'death' && passed(old, x, 0)) s = died(s, x.pid, now, x.id)
     if (x.type === 'ob1' && passed(old, x, 1)) s = born(s, x.pid, now, { sex: x.data?.sex ? String(x.data.sex) : undefined, grams: Number(x.data?.wt) || undefined })

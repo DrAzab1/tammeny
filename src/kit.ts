@@ -12,3 +12,10 @@ export const did = (s: State, now: number, who: L, ar: string, en: string, p: Pa
 export const tell = (s: State, tone: 'green' | 'yellow' | 'red' | 'info', ar: string, en: string): State => ({ ...s, seq: s.seq + 1, toast: { id: s.seq + 1, tone, text: l(ar, en) } })
 export const swap = <T extends { id: string }>(xs: T[], id: string, p: Partial<T>): T[] => xs.map((x) => (x.id === id ? { ...x, ...p } : x))
 export const nameOf = (s: State, pid: string): L => s.patients.find((p) => p.id === pid)?.name ?? l(pid, pid)
+/** The same record before this action. Each list is indexed once, so a long list does not slow every press down. */
+const INDEX = new WeakMap<object, Map<string, unknown>>()
+export function was<T extends { id: string }>(xs: T[], id: string): T | undefined {
+  let m = INDEX.get(xs) as Map<string, T> | undefined
+  if (!m) { m = new Map(); for (const x of xs) if (!m.has(x.id)) m.set(x.id, x); INDEX.set(xs, m) }
+  return m.get(id)
+}

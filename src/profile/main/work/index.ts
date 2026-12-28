@@ -21,6 +21,12 @@ export const SETS: Record<string, [string, L][]> = {
   LEFT: S('home|خروج|Went home\nin|دخول المستشفى|Admitted\nown|مغادرة ضد النصيحة|Left against advice'), STAY: S('stay|يبقى|Stay\nout|ينتقل للقسم|Move to the ward'), CANCEL: S('fit|حالة المريض|Patient’s condition\nroom|غرفة أو جهاز|Room or device\nblood|دم غير جاهز|Blood not ready'),
   TUBE: S('red|حمراء|Red\nlav|بنفسجية|Lavender\nblue|زرقاء|Blue'), ISO: S('touch|تلامس|Contact\ndrop|رذاذ|Droplet\nair|هواء|Airborne'),
   GO: S('go|ابدأ|Start\nwait|أجّل|Postpone\nchange|عدّل|Change'), DOCANS: S('yes|قبل الطبيب|Accepted by the doctor\nno|لم يقبل بسبب|Not accepted, with a reason'), LINE: S('central|خط مركزي|Central line\nside|خط طرفي|Peripheral line'),
+  SCHOOL: S('nursery|حضانة|Nursery\nschool|مدرسة|School\ncamp|رحلة أو نشاط|Trip or activity'), GUARD: S('parent|أحد الوالدين|A parent\nfoster|كفيل|A foster family\nhome|دار رعاية|A care home\ncourt|بقرار محكمة|By court order'),
+  THER: S('talk|تخاطب|Speech therapy\nmove|علاج طبيعي|Physiotherapy\nmind|دعم سلوكي|Behaviour support\nwait|متابعة فقط|Follow-up only'), CHRON: S('thy|الغدة|Thyroid\nepi|الصرع|Epilepsy\nrheu|الروماتيزم|Rheumatic illness\nother|مرض آخر|Another illness'),
+  WOMEN: S('exam|كشف سريري|Clinical examination\nmammo|أشعة الثدي|Mammogram\npap|مسحة عنق الرحم|Cervical smear'), INJ: S('burn|حرق|Burn\nbroken|كسر|Fracture\ncut|جرح|Wound\nother|إصابة أخرى|Another injury'),
+  CAUSE: S('ill|مرض معروف|Known illness\nsudden|وفاة مفاجئة|Sudden death\nacc|حادث|Accident\nunk|غير معروف|Unknown'), LANG: S('sign|لغة إشارة|Sign language\nen|إنجليزية|English\nfr|فرنسية|French\nother|لغة أخرى|Another language'), LANG2: S('en|إنجليزية|English\nfr|فرنسية|French\nother|لغة أخرى|Another language'),
+  FAITH: S('imam|إمام|An imam\npriest|قسيس|A priest\nlisten|شخص يستمع|Someone to listen'), NURSE: S('wound|غيار جرح|Dressing\nshot|حقن|Injections\ntube|متابعة قسطرة|Catheter care\ncare|رعاية يومية|Daily care'), HOMEDEV: S('oxy|جهاز أكسجين|Oxygen device\nbed|سرير طبي|Hospital bed\nchair|كرسي متحرك|Wheelchair\nair|مرتبة هوائية|Air mattress'),
+  PAYER: S('priv|التأمين الخاص|Private insurance\npub|التأمين العام|Public insurance'), REACH: S('call|مكالمة|A call\nkin|قريب موثوق|A trusted relative\nbig|ورق بخط كبير|Large print\nsign|لغة إشارة|Sign language\nread|قراءة صوتية|Read aloud'),
 }
 /** A department’s register and who it works with. */
 export const DESKS: Record<number, { rec: L; near: number[] }> = {}

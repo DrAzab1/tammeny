@@ -2,7 +2,7 @@ import { capNow, type Cap } from './accounts'
 import type { Stop } from './controls'
 import { type ActInput, type StartInput, type Tx } from './flow'
 import { ITEMS } from './hospital'
-import { DAY, did, halt, no, swap, tell } from './kit'
+import { DAY, did, halt, no, swap, tell, was } from './kit'
 import { goodName, stockOf, type Batch, type Move } from './money'
 import { nameOfPerson } from './people'
 import { siteOfTx } from './facility'
@@ -101,13 +101,13 @@ const ship = (s: State, b: Batch, qty: number, to: string, now: number): State =
 /** Packs and device numbers follow the ledger, whichever screen moved it. */
 export function trackTick(prev: State, next: State, now: number): State {
   let s = next
-  if (next.ledger !== prev.ledger) for (const b of next.ledger) if (!prev.ledger.some((y) => y.id === b.id) && !b.who && tracked(s, b.item, now) && !s.boxes.some((x) => x.batch === b.id)) s = { ...s, boxes: [...s.boxes, ...newBoxes(s, b)] }
+  if (next.ledger !== prev.ledger) for (const b of next.ledger) if (!was(prev.ledger, b.id) && !b.who && tracked(s, b.item, now) && !s.boxes.some((x) => x.batch === b.id)) s = { ...s, boxes: [...s.boxes, ...newBoxes(s, b)] }
   if (next.moves !== prev.moves) for (const m of next.moves.slice(prev.moves.length)) {
     if (!['give', 'use', 'out'].includes(m.kind) || m.pack) continue
     const xs = s.boxes.filter((x) => x.batch === m.batch && x.st === 'in').slice(0, m.qty).map((x) => x.id), pid = m.pid
     if (xs.length) s = { ...s, boxes: s.boxes.map((x) => (xs.includes(x.id) ? { ...x, st: m.kind === 'give' ? 'given' as const : 'out' as const, ...(pid ? { pid } : {}) } : x)), moves: s.moves.map((y) => (y.id === m.id ? { ...y, pack: xs[0] } : y)) }
   }
-  if (next.assets !== prev.assets) for (const a of next.assets) if (!prev.assets.some((y) => y.id === a.id)) {
+  if (next.assets !== prev.assets) for (const a of next.assets) if (!was(prev.assets, a.id)) {
     const tx = s.tx.find((y) => y.id === a.tx), from = s.devs.length
     s = { ...s, devs: [...s.devs, ...Array.from({ length: Math.min(a.qty, 200) }, (_, i): Dev => ({ no: `DN-${String(70001 + from + i)}`, name: a.name, place: a.place, asset: a.id, rows: [{ ts: tx?.ts ?? now, k: 'buy', at: a.place, tx: a.tx }, { ts: now, k: 'got', at: a.place, tx: a.tx }] }))] }
   }
@@ -117,7 +117,7 @@ export function trackTick(prev: State, next: State, now: number): State {
   }
   if (next.tx === prev.tx) return s
   for (const x of next.tx) {
-    const old = prev.tx.find((y) => y.id === x.id), lot = String(x.data?.lot ?? '')
+    const old = was(prev.tx, x.id), lot = String(x.data?.lot ?? '')
     if (!old || old === x) continue
     // The stop works from the decision itself, in every place that holds the batch.
     if (x.type === 'recall' && old.at === 0 && x.at === 1 && lot) s = { ...s, lots: [...s.lots, { lot, ts: now, tx: x.id }], ledger: s.ledger.map((b) => (b.no === lot ? { ...b, held: true } : b)) }

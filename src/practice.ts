@@ -3,7 +3,7 @@ import type { Stop } from './controls'
 import { mgrAt, siteOf, siteOfTx } from './facility'
 import { type ActInput, type StartInput, type Tx } from './flow'
 import type { Job } from './hr'
-import { DAY, did, halt, no, swap } from './kit'
+import { DAY, did, halt, no, swap, was } from './kit'
 import { nameOfPerson, parse, placeName } from './people'
 import { ACTS_CPD, PASS_HOURS, POINTS_BY, POINTS_FROM, RENEW_YEARS, TRAIN_AT, WARN_AT } from './profile/main/practice'
 import { l, type L } from './rules'
@@ -116,7 +116,7 @@ export function practiceTick(prev: State, next: State, now: number): State {
   let s = next
   if (next.tx === prev.tx) return s
   for (const x of next.tx) {
-    const old = prev.tx.find((y) => y.id === x.id)
+    const old = was(prev.tx, x.id)
     if (!old || old === x) continue
     const p = subject(s, x), end = x.data?.until ? Date.parse(String(x.data.until)) : NaN, set = (q: Partial<Prac>) => { s = { ...s, pracs: swap(s.pracs, p!.id, q) } }
     if (x.type === 'suspend' && p && old.at === 0 && x.at === 1) { set({ stops: [...p.stops, { ts: now, tx: x.id, ...(Number.isNaN(end) ? {} : { end }) }] }); s = { ...s, log: [...s.log, { ts: now, who: l('السجل المهني', 'Professional register'), what: l(`إيقاف ${p.id}: وصل إلى ${p.works.length} منشآت`, `${p.id} suspended: it reached ${p.works.length} facilities`) }] } }

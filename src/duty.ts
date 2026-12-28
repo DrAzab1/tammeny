@@ -21,7 +21,8 @@ dental: dentist
 refer labtest scan explain refill palliative pregnancy planning refuniv refteach: famdoc
 childvacc newborn screen: unurse`)
 const HOSPITAL = list(`
-clinic transport donate: desk
+clinic transport: desk
+donate: blood
 tele explain sick second state disability: consult doctor
 refer bed death newborn: ward consult doctor
 oplist: consult
@@ -29,8 +30,10 @@ labtest: chemist
 scan: radtech
 approval estimate: accounts
 birthfix copy fix delegate report: records
-mental addiction: social
-rehab palliative device: physio
+mental addiction: psych
+rehab: physio
+palliative: doctor
+device: prosth audio
 incident infection capa auditrec accevent: quality
 exclude: hhead
 devfix: engineer
@@ -38,14 +41,14 @@ ambcall: doctor
 gap shift: hhead hdep
 repair move expiry: hhead hdep`)
 /** The steps where the same request goes to a different post: "type.step". */
-const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1': ['visitor'] }
+const STEP: Record<string, string[]> = { 'homevisit.0': ['famdoc'], 'homevisit.1': ['visitor'], 'device.0': ['consult'], 'labtest.2': ['labdoc'], 'scan.2': ['raddoc'] }
 
 const postsAt = (x: Tx, i: number): string[] | null => {
   const r = x.steps[i]?.role, desk = deskOfRole(r)
   if (desk) return [desk.post]
   if (r === 'pcare' && x.type === 'violation') return ['pcare']
   if (r === 'pcare') return x.steps[i].verb === 'check' ? ['examiner', 'pcare'] : x.steps[i].verb === 'visit' ? ['inspector'] : ['pcare']
-  return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (HOSPITAL[x.type] ?? ['desk']) : null
+  return r === 'unit' ? (STEP[`${x.type}.${i}`] ?? UNIT[x.type] ?? null) : r === 'hospital' ? (STEP[`${x.type}.${i}`] ?? HOSPITAL[x.type] ?? ['desk']) : null
 }
 /** The posts that carry out the step this request waits for. Null when the whole part shares it. */
 export const postsFor = (x: Tx): string[] | null => (holder(x) && holder(x) === x.steps[x.at]?.role ? postsAt(x, x.at) : null)

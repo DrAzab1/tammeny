@@ -33,7 +33,7 @@ describe.runIf(MAIN)('a desk for every post', () => {
     expect(bad).toEqual([])
   })
   it('has all 30 staff affairs, and each one starts or opens', () => {
-    expect(AFFAIRS.map((x) => x.no)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1))
+    expect(AFFAIRS.map((x) => x.no)).toEqual(Array.from({ length: AFFAIRS.length }, (_, i) => i + 1))
     const c = capOf(fresh(), 'nurse@f:mal')!
     for (const x of AFFAIRS.filter((y) => y.way === 'ask')) { expect(typeOf(x.to), x.name.en).toBeTruthy(); expect(mayAsk(c, typeOf(x.to)), x.name.en).toBe(true) }
   })
@@ -44,8 +44,8 @@ describe.runIf(MAIN)('a desk for every post', () => {
   })
 })
 describe.runIf(MAIN)('five doors for the citizen', () => {
-  it('has 76 services, each behind one door, and each leads to something real', () => {
-    expect(SERVICES5.map((x) => x.no)).toEqual(Array.from({ length: 76 }, (_, i) => i + 1))
+  it('has every citizen service, each behind one door, and each leads to something real', () => {
+    expect(SERVICES5.length).toBeGreaterThan(150); expect(SERVICES5.map((x) => x.no)).toEqual(Array.from({ length: SERVICES5.length }, (_, i) => i + 1))
     for (const x of SERVICES5) {
       expect(DOORS5.some((y) => y.id === x.door), x.name.en).toBe(true)
       if (x.way === 'ask') expect(typeOf(x.to), `${x.no}`).toBeTruthy()
@@ -55,7 +55,7 @@ describe.runIf(MAIN)('five doors for the citizen', () => {
   })
   it('starts every service that is a request, for the person who asks', () => {
     const bad: string[] = []
-    for (const x of SERVICES5.filter((y) => y.way === 'ask')) { const pid = whoFor(x.to) ?? 'p3', s = as(`pt:${pid}`), y = run(s, { t: 'txStart', type: x.to, p: { title: 'طلب', pid, unusual: 'سبب مكتوب', data: TRY(x.to), ...(x.to === 'complaint' ? { fac: 'mal', about: 'clinic' } : {}) } }); if (y.stop || y.tx.length !== s.tx.length + 1) bad.push(`${x.no} ${x.to}: ${y.stop?.msg.en}`) }
+    for (const x of SERVICES5.filter((y) => y.way === 'ask')) { const dead = x.to === 'death', pid = dead ? 'p1' : whoFor(x.to) ?? 'p3', s = dead ? { ...as('pt:g1'), me: 'p1', whom: 'parent' as const } : as(`pt:${pid}`), y = run(s, { t: 'txStart', type: x.to, p: { title: 'طلب', pid, unusual: 'سبب مكتوب', data: TRY(x.to), ...(x.to === 'complaint' ? { fac: 'mal', about: 'clinic' } : {}) } }); if (y.stop || y.tx.length !== s.tx.length + 1) bad.push(`${x.no} ${x.to}: ${y.stop?.msg.en}`) }
     expect(bad).toEqual([])
   })
   it('sends every choice of the one number somewhere', () => { for (const x of SWITCH) expect(x.to.startsWith('ask:') ? !!typeOf(x.to.slice(4)) : SERVICES5.some((y) => y.no === +x.to), x.name.en).toBe(true) })

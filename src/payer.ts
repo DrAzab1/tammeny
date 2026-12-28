@@ -3,7 +3,7 @@ import { facClaims } from './claims'
 import type { Stop } from './controls'
 import { accAt, dealAt, good, siteOfTx, sitesOf } from './facility'
 import type { ActInput, StartInput, Tx } from './flow'
-import { DAY, did, halt, no, tell } from './kit'
+import { DAY, did, halt, no, tell, was } from './kit'
 import { nameOfPerson } from './people'
 import { affiliationAt, facOf } from './places'
 import { deskOfRole } from './profile/main/bodywork'
@@ -118,7 +118,7 @@ export function payerTick(prev: State, next: State, now: number): State {
   if (prev.tx === next.tx) return next
   let s = next
   for (const x of next.tx) {
-    const old = prev.tx.find((y) => y.id === x.id), d = x.data ?? {}
+    const old = was(prev.tx, x.id), d = x.data ?? {}
     if (!old || old === x) continue
     const passed = x.at > old.at || (x.status === 'done' && old.status !== 'done') ? old.steps[old.at]?.verb : null, date = d.until ? Date.parse(String(d.until)) : now, last = x.status === 'done' && old.status !== 'done'
     if (REFS.includes(x.type) && passed === 'act' && !last && x.pid) {

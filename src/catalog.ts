@@ -24,7 +24,10 @@ const ADDED = new Map<string, TxType>()
 export function registerType(x: TxType, owner: number): void { ADDED.set(x.id, x); OWNER[x.id] = owner }
 export const typeOf = (id: string): TxType => ADDED.get(id) ?? TYPES.find((x) => x.id === id)!
 /** Every service that can be requested now: the first catalogue plus what master data has approved. */
-export const typesOf = (s: { services: { type: TxType }[] }): TxType[] => [...TYPES, ...s.services.map((x) => x.type)]
+/** Two names for one service. The old name stays on old requests, and a new one opens the service that replaced it. */
+export const MERGED: Record<string, string> = { palliative: 'm57', mental: 'm9', m53: 'm9', donate: 'm11', pregnancy: 'm17' }
+export const nowId = (id: string) => (MERGED[id] && TYPES.some((x) => x.id === MERGED[id]) ? MERGED[id] : id)
+export const typesOf = (s: { services: { type: TxType }[] }): TxType[] => [...TYPES.filter((x) => nowId(x.id) === x.id), ...s.services.map((x) => x.type)]
 
 // ---- Periodic reports ----
 export interface Field { id: string; name: L; auto?: boolean; within?: string }

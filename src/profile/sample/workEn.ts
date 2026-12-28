@@ -1,5 +1,12 @@
 /** English for the sample values typed into the forms of departments and specialties. */
 export const WORK_EN: Record<string, string> = {
+  "الجد": "The grandfather",
+  "الحصبة الألمانية": "Rubella",
+  "تسمية الصور": "Naming pictures",
+  "فحص سمع في المنزل": "A hearing test at home",
+  "عجز نوبة ليلية": "A night shift shortage",
+  "حقيبة يد": "A handbag",
+  "صعود دور دون توقف": "Climb one floor without stopping",
   "إيقاف نقص الوزن": "Stop the weight loss",
   "وجبات صغيرة غنية بالبروتين": "Small meals rich in protein",
   "قليل الملح": "Low salt",

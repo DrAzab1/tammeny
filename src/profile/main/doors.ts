@@ -66,7 +66,7 @@ const ROWS = `
 50 | file | علاج الأورام/Cancer care | ask:m50
 51 | book | عيادة التغذية/Nutrition clinic | ask:m51
 52 | book | العلاج الطبيعي/Physiotherapy | go:physio
-53 | book | خطة وجلسات نفسية/Mental health plan | ask:m53
+53 | book | خطة وجلسات نفسية/Mental health plan | ask:m9
 54 | file | مرض نادر أو وراثي/Rare or genetic illness | ask:m54
 55 | file | زراعة الأعضاء/Transplant file | ask:m55
 56 | rights | طرف صناعي أو جهاز/Limb or device | ask:m56
@@ -90,6 +90,95 @@ const ROWS = `
 74 | book | سرير رعاية أو حضّانة/ICU or incubator bed | ask:bed
 75 | book | رقم واحد للوزارة/One Ministry number | tool:line
 76 | rights | زائر للعلاج/Visitor for treatment | ask:m76
+77 | book | تحليل/A test | ask:labtest
+78 | book | أشعة/A scan | ask:scan
+79 | rights | إخطار وفاة/Report a death | ask:death
+80 | rights | تقرير طبي/Medical report | ask:report
+81 | rights | إجازة مرضية/Sick leave | ask:sick
+82 | rights | الاشتراك في التأمين/Join health insurance | ask:enrol
+83 | rights | بلاغ مرض معدٍ أو تسمم غذائي/Report an infection or food poisoning | ask:outbreak1
+84 | rights | بلاغ مياه/Report a water problem | ask:water
+85 | keep | الاستعداد للحمل/Preparing for pregnancy | ask:m80
+86 | keep | تأخر الإنجاب لزوجين/Fertility care for a couple | ask:m81
+87 | book | حمل عالي الخطورة/High-risk pregnancy | ask:m82
+88 | book | ولادة خارج منشأة/Birth outside a facility | ask:m83
+89 | keep | لبن الأطفال والمكملات/Infant formula and supplements | ask:m84
+90 | keep | تأخر النمو أو الكلام أو السلوك/Delay in growth, speech or behaviour | ask:m85
+91 | keep | سمع ونظر الطفل/A child’s hearing and sight | ask:m86
+92 | rights | شهادة الحضانة أو المدرسة/Nursery or school certificate | ask:m87
+93 | rights | طفل بلا أسرة أو مع كفيل/A child in care or with a guardian | ask:m88
+94 | rights | حماية طفل من الأذى/Protecting a child from harm | ask:m89
+95 | keep | الكشف الدوري السنوي/Yearly check-up | ask:m90
+96 | file | متابعة الضغط والقلب/Blood pressure and heart follow-up | ask:m91
+97 | file | متابعة الربو والصدر/Asthma and chest follow-up | ask:m92
+98 | file | متابعة الكبد/Liver follow-up | ask:m93
+99 | file | متابعة مرض مزمن آخر/Another long-term illness | ask:m94
+100 | keep | صحة المرأة بعد سن الإنجاب/Women’s health in midlife | ask:m95
+101 | keep | فحص الثدي وعنق الرحم/Breast and cervical check | ask:m96
+102 | keep | صحة الرجل/Men’s health | ask:m97
+103 | book | كشف نظر ونظارة/Eye test and glasses | ask:m98
+104 | book | قياس سمع وسماعة/Hearing test and aid | ask:m99
+105 | book | مشكلة جلدية بصورة/A skin problem by photo | ask:m100
+106 | book | النوم والألم المزمن/Sleep and long-term pain | ask:m101
+107 | book | إصابة رياضية أو كسر/Sports injury or fracture | ask:m102
+108 | rights | إصابة أو مرض من العمل/Injury or illness from work | ask:m103
+109 | book | عنف أسري: مساعدة بسرية/Domestic violence: confidential help | ask:m104
+110 | keep | فحص الذاكرة/Memory check | ask:m105
+111 | keep | السقوط والمنزل الآمن/Falls and a safe home | ask:m106
+112 | book | دار مسنين أو رعاية نهارية/Care home or day care | ask:m107
+113 | file | تفضيلات علاجي في المستقبل/My future care wishes | ask:m108
+114 | book | سم أو جرعة زائدة/Poison or overdose | ask:m109
+115 | book | عضة حيوان أو لدغة/Animal bite or sting | ask:m110
+116 | book | حرق أو كسر أو جرح/Burn, fracture or wound | ask:m111
+117 | book | البحث عن قريب في المستشفيات/Finding a relative in hospitals | ask:m112
+118 | book | حجز الدخول وتجهيزه/Booking an admission | ask:m114
+119 | file | أمانات المريض/A patient’s belongings | ask:m115
+120 | file | نداء التمريض/Calling the nurse | ask:m116
+121 | book | مترجم أو لغة إشارة/Interpreter or sign language | ask:m117
+122 | book | دعم ديني وإنساني/Spiritual support | ask:m118
+123 | file | رأيي أثناء الإقامة/My view during the stay | ask:m119
+124 | book | رفض العلاج أو الخروج على مسئوليتي/Refusing treatment or leaving early | ask:m120
+125 | book | النقل بطلب الأسرة/Transfer at the family’s request | ask:m121
+126 | rights | الفاتورة قبل الخروج/The bill before discharge | ask:m122
+127 | book | تمريض منزلي/Nursing at home | ask:m123
+128 | book | سحب عينة من المنزل/A sample taken at home | ask:m124
+129 | rights | أجهزة منزلية مستعارة/Borrowed home equipment | ask:m125
+130 | meds | أدوية وإبر منتهية في البيت/Old medicines and needles at home | ask:m126
+131 | file | رفع نتيجة من خارج المنصة/Adding an outside result | ask:m127
+132 | meds | دوائي أثناء السفر/My medicine while travelling | ask:m128
+133 | meds | دواء خاضع للرقابة/A controlled medicine | ask:m129
+134 | meds | دواء غير موجود في مصر/A medicine not available in Egypt | ask:m130
+135 | meds | دواء مغشوش أو سعر زائد/Fake medicine or overpricing | ask:m131
+136 | rights | غير قادر على الاشتراك/Unable to pay the contribution | ask:m132
+137 | rights | التأمين عند تغيير العمل أو المحافظة/Cover when changing job or governorate | ask:m133
+138 | rights | تأمين خاص مع العام/Private and public cover together | ask:m134
+139 | rights | علاج خارج مصر/Treatment outside Egypt | ask:m135
+140 | book | كشف رخصة القيادة/Driving licence check | ask:m136
+141 | book | كشف عمل أو جامعة/Job or university check | ask:m137
+142 | rights | تقرير بلغة أخرى/A report in another language | ask:m138
+143 | file | نقل ملفي إلى طبيب أو دولة أخرى/Sending my record elsewhere | ask:m139
+144 | file | ملف مقيم أجنبي أو لاجئ/A record for a foreign resident or refugee | ask:m141
+145 | keep | الحج والعمرة/Hajj and Umrah | ask:m142
+146 | file | الانتقال إلى محافظة أخرى/Moving to another governorate | ask:m143
+147 | file | مشاركتي في بحث/Taking part in a study | ask:m144
+148 | rights | رغبتي في التبرع بالأعضاء/My wish on organ donation | ask:m145
+149 | keep | متطوع صحي/Health volunteer | ask:m146
+150 | rights | بلاغ منشأة أو ممارس غير مرخص/Reporting an unlicensed place or person | ask:m147
+151 | rights | رأيي في قرار قبل صدوره/My view on a draft decision | ask:m148
+152 | file | إخفاء جزء من ملفي/Hiding part of my record | ask:m149
+153 | rights | لماذا رُفض طلبي؟/Why was my request refused? | ask:m150
+154 | rights | وفاة في المنزل/A death at home | ask:m151
+155 | rights | نقل متوفى إلى محافظة أخرى/Moving the deceased to another governorate | ask:m152
+156 | rights | ما تحتاجه الأسرة بعد الوفاة/What the family needs after a death | ask:m153
+157 | book | دعم الحزن/Grief support | ask:m154
+158 | rights | طلب ملف متوفى/A deceased person’s record | ask:m155
+159 | file | من لا يملك قراره/A person who cannot decide alone | ask:m156
+160 | file | بطاقة طوارئ على الهاتف المقفول/Emergency card on a locked phone | ask:m113
+161 | file | مصري يعيش بالخارج/An Egyptian living abroad | ask:m140
+162 | meds | أول وصفة والبديل المتاح/A first prescription and its alternative | ask:m158
+163 | meds | طعام أو أعشاب مع دوائي/Food or herbs with my medicine | ask:m159
+164 | file | بلا هاتف أو قراءة، أو كفيف أو أصم/No phone or reading, or blind or deaf | ask:m160
+165 | book | بعد فقد الحمل/After losing a pregnancy | ask:m162
 `
 export const SERVICES5: Service5[] = ROWS.trim().split('\n').map((r) => { const [no, door, name, way] = r.split('|').map((x) => x.trim()), i = way.indexOf(':'); return { no: +no, door: door as DoorId, name: two(name), way: way.slice(0, i) as Way5, to: way.slice(i + 1) } })
 /** One number for the Ministry. The person says what they need, and the switch sends them to the right desk. */
@@ -163,5 +252,22 @@ const STAFF_ROWS = `
 28 | الرد على ما نُسب إليّ/Answer a charge | ask:e28
 29 | إخلاء طرف وتسليم/Handover and clearance | ask:e29
 30 | بلاغ فساد سري/Confidential corruption report | ask:e30
+31 | سكن العاملين/Staff housing | ask:e34
+32 | استقالة/Resignation | ask:e35
+33 | بلوغ المعاش/Reaching retirement | ask:e36
+34 | العودة من الإجازة/Return from leave | ask:e38
+35 | عمل إضافي أو استدعاء/Overtime or call-out | ask:e39
+36 | العمل في مكان آخر/Work in another place | ask:e40
+37 | إفصاح عن تعارض مصالح/Conflict of interest statement | ask:e41
+38 | هدية أو ضيافة/Gift or hospitality | ask:e42
+39 | إثبات تقديم إقرار الذمة المالية/Proof of filing the asset statement | ask:e43
+40 | قرابة في مكان العمل/A relative at work | ask:e44
+41 | اعتداء على موظف/Assault on an employee | ask:e45
+42 | تطعيم وفحص العاملين/Staff vaccines and checks | ask:e46
+43 | دعم سري بعد حادث/Confidential support after an incident | ask:e47
+44 | حماية موظفة حامل/Protecting a pregnant employee | ask:e48
+45 | تسليم منصب/Handing over a post | ask:e51
+46 | مؤشر خرج عن الحد/An indicator outside its limit | ask:e52
+47 | بدل عدوى ونوبات/Infection and shift allowance | ask:e53
 `
 export const AFFAIRS = STAFF_ROWS.trim().split('\n').map((r) => { const [no, name, way] = r.split('|').map((x) => x.trim()), i = way.indexOf(':'); return { no: +no, name: two(name), way: way.slice(0, i) as 'ask' | 'go', to: way.slice(i + 1) } })

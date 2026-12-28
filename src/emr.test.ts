@@ -65,7 +65,8 @@ describe('at the bedside', () => {
     const h = openDoses(clinOf(s, 'h1'), s.charts.h1).find((x) => x.med === 'heparin')!, y = { ...s }, t = h.due; expect(reduce(y, { t: 'dose', id: h.id, five: 5, how: 'give', second: s.acct! }, t).stop?.control).toBe('twoperson'); expect(reduce(y, { t: 'dose', id: h.id, five: 5, how: 'give', second: 'nurse@f:mal/icu#2' }, t).stop).toBeNull()
   })
   it('turns a finished test into numbers, and a new medicine into hours', () => {
-    const o = base.charts.h1.orders.find((x) => x.item === 'kidney')!, before = clinOf(base, 'h1').labs.length; let s = run(as('chemist@f:mal'), at('h1'), { t: 'orderOp', id: o.id, op: 'accept' }, { t: 'orderOp', id: o.id, op: 'result' }); expect(s.stop).toBeNull(); expect(clinOf(s, 'h1').labs.length).toBe(before + 1)
+    const o = base.charts.h1.orders.find((x) => x.item === 'kidney')!, before = clinOf(base, 'h1').labs.length; let s = run(as('chemist@f:mal'), at('h1'), { t: 'orderOp', id: o.id, op: 'accept' }, { t: 'orderOp', id: o.id, op: 'result' }); expect(s.stop).toBeNull(); expect(clinOf(s, 'h1').labs.length).toBe(before)
+    expect(run(s, { t: 'orderOp', id: o.id, op: 'result' }).stop?.control).toBe('sod'); s = run(s, { t: 'sign', id: 'labdoc@f:mal' }, at('h1'), { t: 'orderOp', id: o.id, op: 'result' }); expect(s.stop).toBeNull(); expect(clinOf(s, 'h1').labs.length).toBe(before + 1)
     s = run(doc('ward'), at('h2'), { t: 'stopMed', id: 'para' }); expect(openDoses(clinOf(s, 'h2'), s.charts.h2).some((x) => x.med === 'para')).toBe(false)
   })
   it('checks every order of a ready set', () => {

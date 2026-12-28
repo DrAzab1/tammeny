@@ -205,6 +205,7 @@ lfund | liab | fund | middle | admin | money | مسئول صندوق التأم�
 broom | amb | room | middle | control | sos | مدير غرفة البلاغات | Call room manager | يتابع زمن الوصول | Follows arrival times | 50000
 bcall | amb | room | staff | support | sms | متلقي بلاغ | Call taker | يسجل البلاغ ويوجّه السيارة | Records the call and sends the car |
 bcrew | amb | crews | staff | support | heart | مسعف | Paramedic | ينقل ويسلّم بتوقيع الطرفين | Transports and hands over with both signatures |
+bdriver | amb | crews | staff | support | flows | سائق إسعاف | Ambulance driver | يفحص السيارة ويسجل الرحلة | Checks the vehicle and records the trip |
 fsinsp | fsafe | inspect | staff | control | controls | مفتش أغذية | Food inspector | يعاين المكان ويأخذ العينة | Inspects the place and takes the sample |
 fsafe | fsafe | reports | middle | control | findings | مدير البلاغات | Reports manager | يتابع البلاغ حتى إغلاقه | Follows the report until it is closed |
 fslab | fsafe | labs | staff | support | lab | مسئول معامل الغذاء | Food laboratory officer | يطابق نتيجة العينة | Matches the sample result |

@@ -9,9 +9,9 @@ import { DOCS, docStatus, dueList, requestType } from './care'
 import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
 import { rightsDue } from './rights'
-import { typeOf, typesOf } from './catalog'
+import { nowId, typeOf, typesOf } from './catalog'
 import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
-import { AUTHORITIES, pairOf, placeOf as placeAt } from './people'
+import { AUTHORITIES, pairOf, parse, placeOf as placeAt } from './people'
 import { capNow } from './accounts'
 import { barred, isMine, kinStaff, ownerless, stepsFor } from './duty'
 import { freeAssessor, siteOfTx } from './facility'
@@ -23,7 +23,7 @@ import { knownDx, needsReason } from './dx'
 import { controlOf, isStop, type Stop } from './controls'
 import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
-import { addAllergy, allergenOf, arrive, breakGlass, confirmOld, conflicts, DEPTS, discharge, DONE_ON_FILE, emptyChart, ITEMS, merge, note, orderStep, place, stopMed, warnings, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
+import { addAllergy, allergenOf, arrive, breakGlass, confirmOld, conflicts, DEPTS, discharge, DONE_ON_FILE, emptyChart, ENTERS, ITEMS, merge, note, orderStep, place, SIGNS, stopMed, warnings, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
 import { complaintStop, needsAction } from './cards'
 import { no, tell } from './kit'
 import { received } from './money'
@@ -129,6 +129,14 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (bad) return chart({ control: bad.control, msg: bad.msg })
       const rev = o && ITEMS[o.item].kind === 'med' && ['accept', 'result'].includes(x.op) ? rvBlock(s, s.hospPid, o, now) : null
       if (rev) return chart(rev)
+      const post = s.acct && !s.acct.startsWith('pt:') ? parse(s.acct).post.id : '', enter = ENTERS.includes(post), sign = SIGNS.includes(post)
+      // A technician enters the result, and a doctor of the specialty approves it. A dangerous laboratory value is told at once.
+      if (o && ITEMS[o.item].test && ['result', 'critical'].includes(x.op) && (enter || sign)) {
+        if (enter && x.op === 'critical' && post !== 'chemist') return chart(refuse('sod', 'الفني يصوّر، والتقرير يكتبه الطبيب المختص', 'The technician takes the image. The specialist doctor writes the report'))
+        if (enter && o.draft) return chart(refuse('sod', 'سُجلت النتيجة. يعتمدها الطبيب المختص', 'The result is entered. The specialist doctor approves it'))
+        if (sign && !o.draft) return chart(refuse('checklist', 'لم يُدخل الفني النتيجة بعد', 'The technician has not entered the result yet'))
+        if (enter && x.op === 'result') { const r = orderStep(c, o.id, x.op, s.dept, s.person, x.text ?? '', now), n = ITEMS[o.item].name; return chart(isStop(r) ? r : note({ ...c, orders: c.orders.map((y) => (y.id === o.id ? { ...y, draft: now } : y)) }, s.dept, l(`${n.ar}: سُجلت وتنتظر اعتماد الطبيب`, `${n.en}: entered, and waits for the doctor’s approval`), now)) }
+      }
       return chart(orderStep(c, x.id === '@' ? (c.orders.at(-1)?.id ?? '') : x.id, x.op, s.dept, s.person, x.text ?? '', now))
     }
     case 'leaveHosp': return (c.at === s.dept ? bandStop(s, s.hospPid, x.p.band, now) : null) ?? chart(discharge(c, s.dept, x.p, now))
@@ -237,7 +245,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, want: x.want, stop: null }
     case 'txStart': {
-      const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = { ...base, steps: stepsFor(live ? { ...base, steps: live } : base, s.acct) }, by = type.side === 'patient' ? 'citizen' : s.role
+      const base = typeOf(nowId(x.type)), live = s.flows?.[base.id]?.live, type = { ...base, steps: stepsFor(live ? { ...base, steps: live } : base, s.acct) }, by = type.side === 'patient' ? 'citizen' : s.role
       // The place is an id from the lists: the one chosen, or the closest facility that gives the service.
       const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', at = by !== 'citizen' && s.acct?.includes('@f:') ? s.acct.split('@f:')[1].split(/[#/]/)[0] : undefined, f = x.p.fac ?? at ? facOf(s, (x.p.fac ?? at)!) : (by === 'citizen' && x.p.pid ? usual(s, x.p.pid, type, now) : undefined) ?? nearest(s.facs, home, type), trip = by === 'citizen' && x.p.pid === s.me ? awayOf(s, now) : null
       const wrong = type.id === 'complaint' ? complaintStop(s, x.p.fac, x.p.about) : null
