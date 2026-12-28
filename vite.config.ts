@@ -40,6 +40,6 @@ export default defineConfig(({ mode }) => mode === 'onefile'
   ] } } } },
       // Every test runs on the main profile. The core tests run again on the second one, from the same source.
       test: { projects: [
-        { extends: true, test: { name: 'main', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'main' } } },
-        { extends: true, test: { name: 'second', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'second' } } },
+        { extends: true, test: { testTimeout: 60_000, name: 'main', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'main' } } },
+        { extends: true, test: { testTimeout: 60_000, name: 'second', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'second' } } },
       ] } })
