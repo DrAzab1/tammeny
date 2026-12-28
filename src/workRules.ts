@@ -20,5 +20,7 @@ export function setRules(): void {
   RULES_AT.set('iv1.5', (_s, _x, d, _c, now) => (past(d.use, now) ? no('checklist', 'انتهت صلاحية المحلول. أعده إلى الصيدلية', 'This mixture has expired. Return it to the pharmacy') : null))
   RULES_AT.set('on2.1', (_s, _x, d, _c, now) => (Date.parse(String(d.lab)) < now - WORK_LIMITS.chemoLab * DAY || !d.lab ? no('checklist', `التحليل أقدم من ${WORK_LIMITS.chemoLab} أيام. اطلب تحليلًا جديدًا قبل الدورة`, `The blood test is older than ${WORK_LIMITS.chemoLab} days. Order a new one before the cycle`) : null))
   RULES_AT.set('on2.5', (_s, _x, d, _c, now) => (past(d.use, now) ? no('checklist', 'انتهت صلاحية التحضير. أوقف الجلسة', 'This preparation has expired. Stop the session') : null))
+  // A small group can be recognised even without names.
+  RULES_AT.set('w99_3.1', (_s, _x, d) => (+(d.min ?? 0) < 10 ? no('checklist', 'أصغر مجموعة أقل من 10. ادمجها مع غيرها قبل التسليم', 'The smallest group is under 10. Join it with another before handing over') : null))
   RULES_AT.set('e5.0', (s, _x, d, _c, now) => { const p = pracOf(s, String(d.with)); return p && !mayWork(p, now) ? no('licvalid', 'ترخيص الزميل البديل غير سارٍ', 'The colleague’s licence is not valid') : null })
 }

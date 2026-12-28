@@ -38,6 +38,8 @@ export interface State extends Platform, Places, MasterState, Modules {
   packs: Pack[]
   log: { ts: number; who: L; what: L }[]; supervisor: L[]; /** Priorities already turned into a letter. */ recs: string[]
   filePid: string; fileFrom: Screen; views: { pid: string; who: L; ts: number; as?: L; why?: string }[]; big: boolean
+  /** The request a search asked to start. */
+  want?: string
   org: string; rank: Rank; letterId: string | null
   touched: string[]; toast: Toast | null; story: { id: string; step: number } | null; seq: number
 }

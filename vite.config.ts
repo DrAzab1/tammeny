@@ -31,7 +31,13 @@ const policy = (inline: boolean): Plugin => ({
 // Relative paths: the same build runs inside the APK, from a link and locally.
 export default defineConfig(({ mode }) => mode === 'onefile'
   ? { base: './', publicDir: false, plugins: [react(), policy(true), oneFile()], build: { outDir: 'dist-onefile', sourcemap: false, minify: true, assetsInlineLimit: () => true, rolldownOptions: { output: { codeSplitting: false } } } }
-  : { base: './', plugins: [react(), policy(false)], build: { sourcemap: false, minify: true },
+  : { base: './', plugins: [react(), policy(false)], build: { sourcemap: false, minify: true, rolldownOptions: { output: { codeSplitting: { groups: [
+    // The parts load side by side, and an update to one leaves the others in the visitor's cache.
+    { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 3 },
+// Each group takes what it needs with it, and none of these needs a later one.
+    { name: 'text', test: /src[\\/]profile[\\/](sample[\\/]say|main[\\/](legal|rollout|agreements|fronts|doors))\.ts$/, priority: 2 },
+    { name: 'base', test: /src[\\/](profile[\\/](main[\\/]roles|sample[\\/]stories)|brief)\.ts$/, priority: 1 },
+  ] } } } },
       // Every test runs on the main profile. The core tests run again on the second one, from the same source.
       test: { projects: [
         { extends: true, test: { name: 'main', include: ['src/**/*.test.ts'], env: { VITE_PROFILE: 'main' } } },

@@ -54,7 +54,7 @@ export function PatientFile() {
 
 /** The full decision log, sealed row by row, with a live demonstration of tampering. */
 export function FullLog() {
-  const { s } = useApp(), t = useT(), [rows, setRows] = useState<Sealed[] | null>(null), [orig, setOrig] = useState<Sealed[]>([]), [broken, setBroken] = useState(-1), can = !!globalThis.crypto?.subtle
+  const { s } = useApp(), t = useT(), [rows, setRows] = useState<Sealed[] | null>(null), [orig, setOrig] = useState<Sealed[]>([]), [broken, setBroken] = useState(-1), [q, setQ] = useState(''), can = !!globalThis.crypto?.subtle
   const demo = STORIES.find((x) => x.id === s.story?.id)?.steps[s.story?.step ?? 0]?.demo === 'tamper'
   useEffect(() => { if (can) void sealAll(s.log.map((x) => ({ ts: x.ts, who: t(x.who), what: t(x.what) }))).then((r) => { setRows(r); setOrig(r); setBroken(-1) }) }, [s.log, s.lang]) // eslint-disable-line react-hooks/exhaustive-deps
   const check = (r: Sealed[]) => { setRows(r); void firstBroken(r).then(setBroken) }, mid = Math.floor(orig.length / 2), ok = broken < 0
@@ -67,7 +67,8 @@ export function FullLog() {
     {orig.length ? <>
       <div className={`card ${ok ? 'green' : 'red'}`} role="status" data-focus><h2>{ok ? <T ar={`السجل سليم: ${count(orig.length, 'row').ar}`} en={`The log is intact: ${count(orig.length, 'row').en}`} /> : <T ar={`تم العبث بالسجل: الكسر عند السطر ${broken + 1}`} en={`The log was tampered with: it breaks at row ${broken + 1}`} />}</h2></div>
       <div className="row"><Btn kind="sm red" ar="جرّب تعديل سطر" en="Try editing a row" disabled={!ok} go={edit} /><Btn kind="sm red" ar="جرّب حذف سطر" en="Try deleting a row" disabled={!ok || orig.length < 2} go={() => check(orig.filter((_, i) => i !== Math.min(mid, orig.length - 2)))} />{ok ? null : <Btn kind="sm" ar="استرجع الأصل" en="Restore" go={() => check(orig)} />}</div>
-      <div className="card">{(rows ?? []).map((r, i) => <div key={i} className={`line small ${!ok && i >= broken ? 'cut' : ''}`}><span>{i + 1}. {r.who}: {r.what}<br /><span className="muted"><N>{r.seal.slice(0, 16)}…</N></span></span><N>{day(r.ts)} {clock(r.ts)}</N></div>)}</div>
+      <label className="field"><T ar="ابحث باسم الشخص أو التاريخ" en="Search by person or date" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={new Date().toISOString().slice(0, 10)} /></label>
+      <div className="card">{(rows ?? []).map((r, i) => (q.trim() && !`${r.who} ${r.what} ${new Date(r.ts).toISOString().slice(0, 10)}`.toLowerCase().includes(q.trim().toLowerCase()) ? null : <div key={i} className={`line small ${!ok && i >= broken ? 'cut' : ''}`}><span>{i + 1}. {r.who}: {r.what}<br /><span className="muted"><N>{r.seal.slice(0, 16)}…</N></span></span><N>{day(r.ts)} {clock(r.ts)}</N></div>))}</div>
       <p className="small muted"><T ar="في هذه التجربة يُحسب الختم على جهازك." en="In this demo, seals are computed on your device." /></p>
     </> : <div className="card center muted"><T ar="السجل فارغ. نفّذ أي إجراء أو شغّل قصة، ثم عد إلى هنا." en="The log is empty. Take any action and come back." /></div>}
   </>

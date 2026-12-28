@@ -36,7 +36,7 @@ export type PlatformAction =
   | { t: 'leaveHosp'; p: Leaving } | { t: 'arriveHosp'; pid: string; to: string; why?: L } | { t: 'glass'; why: string }
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
-  | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null }
+  | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null; /** The request to start from. */ want?: string }
   | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string } | { t: 'txRow'; id: string; data: Record<string, string> }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
@@ -222,7 +222,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (cur.status !== 'reviewed') return stopped(refuse('sod', 'لا يُنشر سير العمل قبل فحص الشئون القانونية', 'A workflow is not published before Legal Affairs checks it'), dept)
       return put({ ...cur, status: 'approved', v: cur.v + 1, live: cur.steps, ts: now }, l(`مدير ${dept.ar}`, `Head of ${dept.en}`), name(l(`اعتماد مدير الإدارة ونشر الإصدار ${cur.v + 1}، ويسري على الطلبات الجديدة`, `Version ${cur.v + 1} approved by the department head and published for new requests`)))
     }
-    case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, stop: null }
+    case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, want: x.want, stop: null }
     case 'txStart': {
       const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = { ...base, steps: stepsFor(live ? { ...base, steps: live } : base, s.acct) }, by = type.side === 'patient' ? 'citizen' : s.role
       // The place is an id from the lists: the one chosen, or the closest facility that gives the service.

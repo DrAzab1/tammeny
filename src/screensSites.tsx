@@ -33,13 +33,15 @@ const Tag = ({ n, x }: { n: L; x: Now }) => <div className="card"><T x={n} /><p>
 
 type Tab = 'list' | 'plan' | 'rules'
 export function Sites() {
-  const { s, d } = useApp(), c = capNow(s), all = sitesOf(s).filter((x) => inView(s, c, x)), at = s.siteAt ? all.find((x) => x.id === s.siteAt) : all.length === 1 ? all[0] : undefined, [tab, setTab] = useState<Tab>('list'), [q, setQ] = useState(''), field = c && ['inspector', 'pcare'].includes(parse(c.id).post.id), lead = c?.kind === 'minister'
+  const { s, d } = useApp(), c = capNow(s), all = sitesOf(s).filter((x) => inView(s, c, x)), at = s.siteAt ? all.find((x) => x.id === s.siteAt) : all.length === 1 ? all[0] : undefined, [tab, setTab] = useState<Tab>('list'), [q, setQ] = useState(''), [only, setOnly] = useState<'' | 'end' | 'viol' | 'late'>(''), field = c && ['inspector', 'pcare'].includes(parse(c.id).post.id), lead = c?.kind === 'minister'
   if (at) return <One key={at.id} x={at} back={all.length > 1} />
-  const xs = all.filter((x) => found(q, x.name, kindOf(x), govName(x.gov)))
+  const late = new Set(schedule(s, null, NOW).filter((x) => x.due < NOW).map((x) => x.id)), st = (x: (typeof all)[number]) => (isPriv(x.id) ? licAt(s, x.id, NOW) : accAt(s, x.id, NOW)), ends = (x: (typeof all)[number]) => { const y = st(x); return y.st === 'expired' || y.st === 'stopped' || ('ev' in y && !!y.ev?.to && y.ev.to < NOW + 90 * DAY) }, is = (x: (typeof all)[number]) => !only || (only === 'viol' ? openViols(s, x.id).length > 0 : only === 'late' ? late.has(x.id) : ends(x))
+  const xs = all.filter((x) => is(x) && found(q, x.name, kindOf(x), govName(x.gov)))
   return <div className="stack"><StopCard />
     {field || lead ? <Tabs<Tab> at={tab} go={setTab} xs={[['list', l('المنشآت', 'Facilities')], ['plan', l('جدول المرور', 'Visit plan')], ['rules', l('المدد والإعدادات', 'Periods and settings')]]} /> : null}
     {tab === 'plan' ? <Plan gov={c?.place.startsWith('gov:') ? c.place.slice(4) : null} may={!!field} /> : tab === 'rules' ? <Rules may={lead} /> : <>
       <label className="field"><T ar="ابحث باسم المنشأة أو نوعها" en="Search by name or kind" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <div className="row">{([['', l('الكل', 'All')], ['end', l('ينتهي أو انتهى', 'Ending or ended')], ['viol', l('مخالف', 'With a violation')], ['late', l('لم يُزر في موعده', 'Visit overdue')]] as ['' | 'end' | 'viol' | 'late', L][]).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={only === k} go={() => setOnly(k)} />)}</div>
       <div className="card">{xs.length ? xs.map((x) => <button type="button" key={x.id} className="node-btn" onClick={() => d({ t: 'site', id: x.id })}><span><b><T x={x.name} /></b><br /><span className="small muted"><T x={kindOf(x)} /> · <T x={govName(x.gov)} /></span></span><span className="row">{openViols(s, x.id).length ? <Pill tone="red" x={l('مخالفة', 'Violation')} /> : null}<Pill tone={ST[isPriv(x.id) ? licAt(s, x.id, NOW).st : accAt(s, x.id, NOW).st][0]} x={isPriv(x.id) ? l(`الترخيص: ${ST[licAt(s, x.id, NOW).st][1].ar}`, `Licence: ${ST[licAt(s, x.id, NOW).st][1].en}`) : l(`الاعتماد: ${ST[accAt(s, x.id, NOW).st][1].ar}`, `Accreditation: ${ST[accAt(s, x.id, NOW).st][1].en}`)} /></span></button>) : none}</div></>}
   </div>
 }

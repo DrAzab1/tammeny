@@ -1,3 +1,4 @@
+import { GROUPS } from './groups'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { capNow } from './accounts'
@@ -13,7 +14,7 @@ import { plain } from './search'
 const OPEN = ['about', 'rollout', 'before', 'security', 'legal', 'built', 'pilot', 'connect', 'questions']
 const PAGE: Record<string, L> = { security: l('أمان البيانات', 'Data security') }
 const EXTRA: Record<string, L> = { rollout: l('خطة التطبيق', 'Implementation plan') }
-const nameOf = (id: string): L => CATALOG.flatMap((g) => g.xs).find((x) => x.to === id)?.name ?? PAGE[id] ?? EXTRA[id]
+const nameOf = (id: string): L => CATALOG.flatMap((g) => g.xs).find((x) => x.to === id)?.name ?? PAGE[id] ?? EXTRA[id] ?? GROUPS.flat().find(([x]) => x === id)![1]
 
 /** The services, requests, controls and removed steps that stand on a rule. */
 export function usesOf(id: string): L[] {
@@ -48,7 +49,7 @@ export function Legal() {
     <div className="card note"><T ar="مراجعة بحثية أولية، وليست رأيًا قانونيًا." en="An initial research review, not legal advice." /></div>
     <div className="grid three">{(Object.keys(STATES) as LegalState[]).map((k) => <button type="button" key={k} className={`card pick law-n ${at === k ? 'on' : ''}`} aria-pressed={at === k} onClick={() => setAt(at === k ? null : k)}><span className="big-n"><N>{LEGAL.filter((x) => x.state === k).length}</N></span><b><T x={STATES[k].name} /></b></button>)}</div>
     <div className="row no-print"><label className="field grow"><T ar="ابحث برقم القانون أو بكلمة" en="Search by law number or word" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: 151', 'e.g. 151'))} /></label><Btn kind="sm" ar="اطبع القائمة" en="Print the list" go={() => window.print()} /></div>
-    {xs.map((x) => <div key={x.id} className="card"><Rule x={x} /><p className="small"><T ar="تستخدمه:" en="Used by:" /> {usesOf(x.id).map((u, i) => <span key={u.en}>{i ? ' · ' : ''}{t(u)}</span>)}</p></div>)}
+    {xs.map((x) => <details key={x.id + !!q.trim()} className="card" open={!!q.trim() || undefined}><summary><b><T x={x.rule} /></b> <Pill tone={STATES[x.state].tone} x={STATES[x.state].name} /></summary><Rule x={x} /><p className="small"><T ar="تستخدمه:" en="Used by:" /> {usesOf(x.id).map((u, i) => <span key={u.en}>{i ? ' · ' : ''}{t(u)}</span>)}</p></details>)}
     {xs.length ? null : <div className="card center muted"><T ar="لا توجد قاعدة بهذا البحث." en="No rule matches this search." /></div>}
   </>
 }

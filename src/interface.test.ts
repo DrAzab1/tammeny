@@ -6,6 +6,7 @@ import { CATALOG } from './screensHome'
 import { initial, type State } from './state'
 import { STORIES } from './profile/sample/stories'
 import { PROFILE } from './profile/id'
+import { MERGED } from './groups'
 
 const T0 = Date.now()
 const SRC = Object.fromEntries(Object.entries(import.meta.glob(['./*.{ts,tsx}', './profile/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).filter(([f]) => !f.includes('.test.')))
@@ -43,7 +44,7 @@ describe('the way in', () => {
     for (const k of [all.map((x) => x.to), all.map((x) => x.name.ar), all.map((x) => x.name.en), all.map((x) => x.i)]) expect(new Set(k).size).toBe(k.length)
   })
   it('leaves no service out', () => {
-    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal', 'rollout']
+    const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal', 'rollout', ...MERGED]
     expect(Object.keys(VIEW).filter((x) => !inside.includes(x) && !all.some((y) => y.to === x))).toEqual([])
   })
   it('groups every story once', () => { const all = Object.values(STORY_GROUPS).flat(), have = STORIES.map((x) => x.id); expect(new Set(all).size).toBe(all.length); expect(have.filter((x) => !all.includes(x))).toEqual([]); if (import.meta.env.VITE_PROFILE !== 'second') expect(all.sort()).toEqual(have.sort()) })

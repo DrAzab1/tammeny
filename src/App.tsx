@@ -6,6 +6,8 @@ import { l, type L } from './rules'
 import { Built, Suggest } from './screensBuilt'
 import { Closed, DOORS, NextBar, PassBar, Roles } from './screensRoles'
 import { opens } from './access'
+import { SAME_PAGE, tabsOf } from './groups'
+import { Tabs } from './screensHospital'
 import { capNow, face } from './accounts'
 import { Home, Services, Stories } from './screensHome'
 import { Acting, hasPeople, hasSim, TxSim, VISIT } from './picks'
@@ -142,9 +144,10 @@ const OFFICIAL: Screen[] = ['brief', 'dash', 'published', 'rollout', 'ministry',
 /** Name and post, once when the post is already in the name. */
 const post = (w: { name: L; title: L }, k: 'ar' | 'en') => (w.name[k].includes(w.title[k]) ? w.name[k] : `${w.name[k]} · ${w.title[k]}`)
 /** Language and text size, and a clean start. */
-function Settings({ close }: { close: () => void }) {
+function Settings({ close, sim }: { close: () => void; sim?: () => void }) {
   const { s, d } = useApp()
   return <Sheet title={l('القائمة', 'Menu')} close={close}>
+    {sim ? <button type="button" className="btn with" onClick={sim}><Icon n="sim" size={18} /><T ar="المحاكاة: جرّب ما يحدث" en="Simulation: try what happens" /></button> : null}
     <div className="stack"><b><T ar="اللغة" en="Language" /></b><div className="row" role="group" aria-label="Language">{([['ar', 'العربية'], ['en', 'English'], ['both', 'العربية + English']] as [Lang, string][]).map(([k, n]) => <Btn key={k} kind="sm" x={l(n, n)} pressed={s.lang === k} go={() => d({ t: 'lang', lang: k })} />)}</div></div>
     <div className="stack"><b><T ar="حجم الخط" en="Text size" /></b><div className="row"><Btn kind="sm" ar="عادي" en="Normal" pressed={!s.big} go={() => d({ t: 'big', on: false })} /><Btn kind="sm" ar="كبير" en="Large" pressed={!!s.big} go={() => d({ t: 'big', on: true })} /></div></div>
     <div className="stack"><b><T ar="صوت التنبيه" en="Alert sound" /></b><div className="row"><Btn kind="sm" ar="مغلق" en="Off" pressed={!s.sound} go={() => d({ t: 'sound', on: false })} /><Btn kind="sm" ar="مفتوح" en="On" pressed={s.sound} go={() => { d({ t: 'sound', on: true }); chime() }} /></div></div>
@@ -251,8 +254,8 @@ export default function App() {
   const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = !cap ? l('الدخول', 'Sign in') : cap.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !story && !opens(cap, s.screen)
   // Dates read the page language while they are drawn, so it is set before the page and not after it.
   if (typeof document !== 'undefined') document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar'
-  const View = VIEW[s.screen], back = backOf(s), dark = OFFICIAL.includes(s.screen), en = s.lang === 'en', patient = s.job === 'patient' || s.screen === 'me'
-  const title = s.screen === 'roles' ? cap ? desk : DOORS.find((x) => x.id === s.door)?.name ?? l('من أنت؟', 'Who are you?') : TITLE[s.screen] ?? APP.platform
+  const group = shut ? [] : tabsOf(cap, s.screen), View = VIEW[s.screen], back = backOf(s), dark = OFFICIAL.includes(s.screen), en = s.lang === 'en', patient = s.job === 'patient' || s.screen === 'me'
+  const title = s.screen === 'roles' ? cap ? desk : DOORS.find((x) => x.id === s.door)?.name ?? l('من أنت؟', 'Who are you?') : TITLE[group[0]?.[0] ?? SAME_PAGE[s.screen] ?? s.screen] ?? APP.platform
   const Bar = s.screen === 'home' ? 'p' : 'h1', name = `${en ? title.en : title.ar} · ${en ? APP.platform.en : APP.platform.ar}`
   useEffect(() => { document.title = s.screen === 'home' ? (en ? APP.platform.en : APP.platform.ar) : name }, [name, s.screen, en])
   const goBack = () => d({ t: 'nav', to: back! })
@@ -267,14 +270,13 @@ export default function App() {
         <Bar className="grow bar-title"><T x={title} />{who && s.screen !== 'roles' ? <span className="whoami">{post(who, en ? 'en' : 'ar')}</span> : null}</Bar>
         <button type="button" className="menu-btn lang-btn" lang={en ? 'ar' : 'en'} aria-label={en ? 'العربية: تغيير اللغة' : 'English: change the language'} onClick={() => d({ t: 'lang', lang: en ? 'ar' : 'en' })}><Icon n="globe" size={22} /><span>{en ? 'العربية' : 'English'}</span></button>
         <button type="button" className="menu-btn set-btn" aria-expanded={panel === 'menu'} aria-label={en ? 'Menu' : 'القائمة'} onClick={() => setPanel('menu')}><Icon n="menu" size={22} /><span>{en ? 'Menu' : 'القائمة'}</span></button></div>
-      {!story && (up || sos || sim) ? <div className="bar-2">{up ? <p className="crumb"><button type="button" onClick={() => d({ t: 'nav', to: up[1] })}><T x={up[0]} /></button><span aria-hidden="true">›</span><span><T x={title} /></span></p> : null}<span className="grow" />
-        {sim ? <button type="button" className="btn sm with" aria-expanded={panel === 'sim'} onClick={() => setPanel('sim')}><Icon n="sim" size={18} /><T ar="المحاكاة" en="Simulation" /></button> : null}
+      {!story && (up || sos) ? <div className={`bar-2 ${sos ? '' : 'wide-only'}`}>{up ? <p className="crumb"><button type="button" onClick={() => d({ t: 'nav', to: up[1] })}><T x={up[0]} /></button><span aria-hidden="true">›</span><span><T x={title} /></span></p> : null}<span className="grow" />
         {sos ? <button type="button" className="sos" onClick={() => { d({ t: 'whom', whom: 'street' }); d({ t: 'nav', to: 'me' }) }}><Icon n="sos" size={20} /><T ar="طوارئ" en="Emergency" /></button> : null}</div> : null}
       {s.screen === 'home' ? null : <AlertBar />}
     </header>
     {PROFILE !== 'main' ? <div className="proto"><T ar="بلد توضيحي مؤلف" en="Invented sample country" /> <button type="button" className="back-main" onClick={() => openProfile('main')}><T ar="العودة إلى الملف الأساسي" en="Back to the main profile" /></button></div> : null}
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
-    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<Suspense fallback={<p className="muted" role="status"><T ar="جارٍ فتح الصفحة" en="Opening the page" /></p>}><View /></Suspense></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
+    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<Suspense fallback={<p className="muted" role="status"><T ar="جارٍ فتح الصفحة" en="Opening the page" /></p>}>{group.length && !story ? <Tabs<Screen> xs={group} at={s.screen} go={(to) => d({ t: 'nav', to })} /> : null}<View /></Suspense></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
       <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><Contact /><button type="button" className="linkbtn" onClick={() => setPanel('privacy')}><T ar="الخصوصية" en="Privacy" /></button><span className="ltr">© {AUTHOR.year}</span></footer></main>
     <NextBar /><PassBar />
     <div className="toasts" role="alert">{s.toast?.tone === 'red' ? note : null}</div><div className="toasts" role="status">{s.toast && s.toast.tone !== 'red' ? note : null}</div>
@@ -285,6 +287,6 @@ export default function App() {
       <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><span className="tab-i"><Icon n="role" /><AlertCount /></span><T x={desk} /></button>
       <button type="button" aria-current={s.screen === 'services' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'services' })}><Icon n="services" /><T ar="كل الخدمات" en="All services" /></button>
     </nav>}
-    {panel === 'privacy' ? <Privacy close={() => setPanel(null)} /> : panel === 'menu' ? <Settings close={() => setPanel(null)} /> : panel === 'sim' ? <Presenter close={() => setPanel(null)} /> : null}
+    {panel === 'privacy' ? <Privacy close={() => setPanel(null)} /> : panel === 'menu' ? <Settings close={() => setPanel(null)} sim={sim ? () => setPanel('sim') : undefined} /> : panel === 'sim' ? <Presenter close={() => setPanel(null)} /> : null}
   </div></Ctx.Provider>
 }

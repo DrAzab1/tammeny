@@ -41,6 +41,6 @@ export function seedNet(now: number): NetState {
       { id: 'rvs1', no: 'A-11', by: 'x-aud', dept: N(100), title: l('صرف مستحقات الموردين', 'Supplier payments'), ts: ago(12), docs: [{ id: 'dcs1', name: 'كشف المدفوعات', due: ago(6), given: 'كشف 214' }, { id: 'dcs2', name: 'محاضر الاستلام', due: ago(1) }], finds: [{ id: 'fds1', text: 'فاتورتان دون محضر استلام', ts: ago(4), st: 'open' }, { id: 'fds2', text: 'تأخر تسجيل ثلاث دفعات', ts: ago(4), plan: { act: 'تسجيل الدفعة في يومها', owner: 'مدير الحسابات', due: now + 9 * DAY }, st: 'plan' }] },
       { id: 'rvs2', no: 'A-12', by: 'x-adm', dept: N(101), title: l('إجراءات الشراء المباشر', 'Direct purchase steps'), ts: ago(7), docs: [{ id: 'dcs3', name: 'سجل عروض الأسعار', due: now + 2 * DAY }], finds: [{ id: 'fds3', text: 'عرض سعر واحد في عملية شراء', ts: ago(2), plan: { act: 'ثلاثة عروض على الأقل', owner: 'مدير التعاقدات', due: now + 5 * DAY }, proof: 'نموذج معدل رقم 7', st: 'fixed' }] },
     ],
-    net: { tab: 'map', body: 'dr-dma', rel: null, sel: null },
+    net: { tab: 'reqs', body: 'dr-dma', rel: null, sel: null },
   }
 }

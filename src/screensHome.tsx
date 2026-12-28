@@ -7,6 +7,11 @@ import { l, type L } from './rules'
 import { STORIES } from './profile/sample/stories'
 import { Doors } from './screensRoles'
 import type { Screen } from './state'
+import { capNow } from './accounts'
+import { typesOf } from './catalog'
+import { mayAsk } from './duty'
+import { SERVICES5 } from './profile/main/doors'
+import { Tabs } from './screensHospital'
 import { Btn, RealHelp, T, useApp, useT } from './ui'
 import { U } from './profile/main/units'
 import { found } from './search'
@@ -42,7 +47,6 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
   ] },
   { name: l('التأمين والدفع', 'Insurance and payment'), xs: [
     { to: 'cover', i: 'cover', name: l('التغطية والمطالبات', 'Cover and claims'), sub: l('موافقة قبل الخدمة ومطالبة بعدها', 'Approval before the service, a claim after') },
-    { to: 'claims', i: 'claims', name: l('مطالبات الزيارات', 'Home visit claims'), sub: l('مراجعة بأربعة أختام', 'Review with four stamps') },
   ] },
   { name: l('العاملون', 'Staff'), xs: [
     { to: 'hr', i: 'hr', name: dep(U.staff), sub: l('ملف الموظف ومؤهلاته وتدريبه', 'Employee file, qualifications and training') },
@@ -81,19 +85,24 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'published', i: 'published', name: l('ما ننشره للناس', 'What we publish'), sub: l('أرقام مجمعة دون أسماء', 'Totals with no names') },
     { to: 'healthmap', i: 'healthmap', name: l('الخريطة الصحية', 'Health map'), sub: l('وقائية وعلاجية ووبائية ومالية', 'Prevention, treatment, epidemics and finance') },
     { to: 'now', i: 'decision', name: l('صحة {country} الآن', '{country}’s health now'), sub: l('ستة أرقام تُفتح حتى آخر سجل', 'Six figures, each open to its last record') },
-    { to: 'dash', i: 'dash', name: l('لوحة القيادة', 'Leadership dashboard'), sub: l('من الرقم إلى الجهاز وطلب إصلاحه', 'From a figure to the device and its repair') },
     { to: 'kpis', i: 'kpis', name: l('مؤشرات الأداء', 'Performance indicators'), sub: l('تُحسب من أوقات الخدمة', 'Calculated from service times') },
-    { to: 'ministry', i: 'ministry', name: l('أولويات التدخل', 'Where to act'), sub: l('المراكز التي تحتاج إلى تدخل', 'Districts that need action') },
-    { to: 'overview', i: 'overview', name: l('لوحة عامة', 'Overview'), sub: l('أرقام ورسوم من بيانات التجربة', 'Figures and charts from the demo data') },
-    { to: 'views', i: 'views', name: l('أرقام كل طرف', 'Figures for each party'), sub: l('المريض والمالية والرقابة والمجتمع', 'Patient, finance, oversight and the public') },
   ] },
 ]
+/** What a citizen opens. Everything else belongs to those who work here. */
+const FOR_ALL: Screen[] = ['me', 'family', 'sms', 'physio', 'find', 'payer', 'liab', 'tourism', 'checkdoc', 'published']
 export function Services() {
-  const { d } = useApp(), t = useT(), [q, setQ] = useState(''), hit = (...xs: L[]) => found(q, ...xs), shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => hit(x.name, x.sub, g.name)) })).filter((g) => g.xs.length)
+  const { s, d } = useApp(), t = useT(), c = capNow(s), [q, setQ] = useState(''), [who, setWho] = useState<'ask' | 'work'>(c && !c.pid ? 'work' : 'ask'), hit = (...xs: L[]) => found(q, ...xs), k = q.trim()
+  const shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => (k ? hit(x.name, x.sub, g.name) : FOR_ALL.includes(x.to) === (who === 'ask'))) })).filter((g) => g.xs.length)
+  // A search finds the service itself, and opens it for whoever may use it.
+  const own = !k ? [] : !c || c.pid ? SERVICES5.filter((x) => hit(x.name)).slice(0, 8).map((x) => ({ id: `c${x.no}`, name: x.name, go: () => { if (!c) d({ t: 'sign', id: 'pt:p1' }); d({ t: 'door5', no: x.no }); d({ t: 'nav', to: 'roles' }) } }))
+    : typesOf(s).filter((x) => x.side === 'staff' && mayAsk(c, x) && hit(x.name)).slice(0, 8).map((x) => ({ id: x.id, name: x.name, go: () => { d({ t: 'hub', tab: 'new', sel: null, want: x.id }); d({ t: 'nav', to: 'hub' }) } }))
+  const Card = (x: (typeof CATALOG)[number]['xs'][number]) => <button type="button" key={x.to} className="card pick menu" onClick={() => d({ t: 'nav', to: x.to })}><Icon n={x.i} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>
   return <>
     <label className="field"><T ar="ابحث عن خدمة" en="Find a service" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: روشتة', 'e.g. prescription'))} /></label>
-    {shown.map((g) => <section key={g.name.en} className="stack"><h2><T x={g.name} /></h2><div className="grid wide">{g.xs.map((x) => <button type="button" key={x.to} className="card pick menu" onClick={() => d({ t: 'nav', to: x.to })}><Icon n={x.i} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>)}</div></section>)}
-    {shown.length ? null : <div className="card center muted"><T ar="لا توجد خدمة بهذا الاسم. جرّب كلمة أخرى." en="No service by that name. Try another word." /></div>}
+    {k ? null : <Tabs<'ask' | 'work'> at={who} go={setWho} xs={[['ask', l('للمواطن', 'For citizens')], ['work', l('للعاملين', 'For staff')]]} />}
+    {own.length ? <section className="card"><h2><T ar="ابدأ الخدمة" en="Start the service" /></h2><div className="row">{own.map((x) => <Btn key={x.id} kind="sm fill" x={x.name} go={x.go} />)}</div></section> : null}
+    {who === 'work' && !k ? shown.map((g, i) => <details key={g.name.en} className="card" open={!i}><summary><b><T x={g.name} /></b> <span className="count">{g.xs.length}</span></summary><div className="grid wide">{g.xs.map(Card)}</div></details>) : <div className="grid wide">{shown.flatMap((g) => g.xs).map(Card)}</div>}
+    {shown.length || own.length ? null : <div className="card center muted"><T ar="لا توجد خدمة بهذا الاسم. جرّب كلمة أخرى." en="No service by that name. Try another word." /></div>}
     <Btn ar="شاهد القصص" en="See the stories" go={() => d({ t: 'nav', to: 'stories' })} />
   </>
 }

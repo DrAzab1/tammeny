@@ -1,3 +1,5 @@
+import { opens } from './access'
+import { recordsOf } from './shared'
 import { useState } from 'react'
 import { capNow, face, type Cap } from './accounts'
 import { typeOf } from './catalog'
@@ -83,5 +85,7 @@ export function WorkScreen() {
 export function Linked({ x }: { x: Tx }) {
   const { s, d } = useApp(), c = capNow(s), from = x.on?.startsWith('tx:') ? x.on.slice(3) : null
   const xs = s.tx.filter((y) => y.id !== x.id && (y.id === from || y.on === `tx:${x.id}` || (!!x.pid && y.pid === x.pid && !!workOf(y.type)) || (!!x.on && !from && y.on === x.on)) && (!c || isMine(c, y) || nearMe(c, y) || y.owner === c.id || (!!c.pid && y.pid === s.me))).slice(0, 6)
-  return xs.length ? <div className="card"><h3><T ar="مرتبط بـ" en="Linked to" /></h3>{xs.map((y) => <div key={y.id} className="line small"><span><Icon n="connect" size={16} /> <T x={typeOf(y.type).name} /> · <N>{y.no}</N></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: y.id })} />{holder(y) ? null : <Pill tone="green" x={l('انتهى', 'Ended')} />}</div>)}</div> : null
+  // The same fact is written once: the request opens the record that holds it.
+  const go = recordsOf(x).filter((y) => opens(c, y.to))
+  return xs.length || go.length ? <div className="card"><h3><T ar="مرتبط بـ" en="Linked to" /></h3>{go.length ? <div className="row">{go.map((y) => <Btn key={y.name.en} kind="sm" x={y.name} go={() => { if (y.first) d(y.first); d({ t: 'nav', to: y.to }) }} />)}</div> : null}{xs.map((y) => <div key={y.id} className="line small"><span><Icon n="connect" size={16} /> <T x={typeOf(y.type).name} /> · <N>{y.no}</N></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: y.id })} />{holder(y) ? null : <Pill tone="green" x={l('انتهى', 'Ended')} />}</div>)}</div> : null
 }

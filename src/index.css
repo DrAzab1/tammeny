@@ -92,7 +92,7 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem; } th, td { text
 .has-story .wrap { padding-bottom: calc(var(--foot, 250px) + 20px); }
 .node { opacity: .28; transition: opacity .6s; } .node.on { opacity: 1; }
 .near { display: grid; gap: 6px; text-align: start; width: 100%; }
-@media (max-width: 560px) { .bar .bar-title { font-size: 1rem; } .set-btn { padding: 0 10px; } .set-btn span { display: none; } }
+@media (max-width: 560px) { .wide-only, .crumb { display: none; } .bar .bar-title { font-size: 1rem; } .whoami, .bar-title > :first-child { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; } .bar-title > :first-child { -webkit-line-clamp: 2; } .set-btn { padding: 0 10px; } .set-btn span { display: none; } }
 .lang-btn { border-color: var(--teal); color: var(--teal); } .bar.dark .lang-btn { border-color: #7fd6c2; color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 [data-focus] { scroll-margin-top: 150px; }
