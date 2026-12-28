@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { capNow } from './accounts'
 import { DAY } from './kit'
-import { dueSoon, handed, leftDays, LIC, licence, mayWork, needsPoints, pointsOf, pracName, pracOfAcct, pracsFor, rotaOf, worksAt, type Prac } from './practice'
+import { dueSoon, handed, leftDays, LIC, licence, mayWork, needsPoints, pointsDue, pointsOf, pracName, pracOfAcct, pracsFor, rotaOf, worksAt, type Prac } from './practice'
 import { parse, placeName } from './people'
-import { POINTS, PRAC_RULES } from './profile/main/practice'
+import { PRAC_RULES } from './profile/main/practice'
 import { l } from './rules'
 import { StopCard, Tabs } from './screensHospital'
 import { found } from './search'
@@ -33,7 +33,7 @@ function One({ p, back, mine }: { p: Prac; back: boolean; mine: boolean }) {
       {mine && !mayWork(p, NOW) ? <><label className="field"><T ar="سبب العمل في حالة طوارئ" en="Reason for working in an emergency" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label><Btn kind="sm" ar="سجّل السبب" en="Record the reason" go={() => d({ t: 'pracWhy', why })} /></> : null}
       {mine ? <Btn kind="sm fill" ar="اطلب التجديد" en="Ask for renewal" go={() => { d({ t: 'txStart', type: 'renewprac', p: { title: `تجديد القيد ${p.id}` } }); d({ t: 'hub', tab: 'mine', sel: null }); d({ t: 'nav', to: 'hub' }) }} /> : null}</div>
     <div className="card"><div className="line small"><T ar="السجل المركزي" en="Central register" /><N>{p.reg ? day(p.reg) : '—'}</N></div><div className="line small"><T ar="جدول النقابة" en="Syndicate roll" /><N>{p.roll ? day(p.roll) : '—'}</N></div>{p.reg !== p.roll ? <p className="small"><Pill tone="red" x={l('السجلان مختلفان', 'The two registers differ')} /></p> : null}<div className="line small"><T ar="اختبار المجلس" en="Council exam" /><T x={p.exam ? l('اجتازه', 'Passed') : l('لا نتيجة', 'No result')} /></div><div className="line small"><T ar="شهادة الصندوق" en="Fund certificate" /><N>{p.fund ? day(p.fund) : '—'}</N></div>
-      {needsPoints(p) || p.cpd.length ? <><div className="line small"><T ar="نقاط التطوير" en="Development points" /><N>{`${pts} / ${POINTS}`}</N></div><progress max={POINTS} value={Math.min(pts, POINTS)} aria-label="points" /></> : null}</div>
+      {needsPoints(p) ? <><div className="line small"><T ar="نقاط التطوير" en="Development points" /><N>{`${pts} / ${pointsDue(NOW)}`}</N></div><progress max={pointsDue(NOW)} value={Math.min(pts, pointsDue(NOW))} aria-label="points" /></> : null}</div>
     {train ? null : <div className="card"><h3><T ar="أماكن العمل" en="Places of work" /></h3>{worksAt(s, p).map((x) => <p key={x.en} className="small"><T x={x} /></p>)}</div>}
     {gone.length && !train ? <div className="card yellow"><h3><T ar="مرضاه الآن" en="Patients now" /></h3>{gone.map((x) => <p key={x.place} className="small"><T x={placeName(x.place)} /> · <T x={x.to ? l(`انتقلوا إلى ${pracName(x.to).ar}`, `Moved to ${pracName(x.to).en}`) : l('ينتظرون تكليف زميل', 'Waiting for a colleague')} /></p>)}</div> : null}
   </div>

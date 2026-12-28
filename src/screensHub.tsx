@@ -31,7 +31,7 @@ import { NEEDS_SITE } from './guards'
 import { sitesOf } from './facility'
 import { facOf } from './places'
 import { l, type L } from './rules'
-import { Pick, StopCard, Tabs, TX_ST } from './screensHospital'
+import { Pick, StopCard, Tabs, txState } from './screensHospital'
 import { PlacePick, Where } from './screensPlace'
 import { opens } from './access'
 import { total, type Wanted } from './money'
@@ -65,7 +65,7 @@ function Act({ x, role }: { x: Tx; role: Role }) {
     <Seat r={role} /></div>
 }
 function Detail({ x }: { x: Tx }) {
-  const { s, d } = useApp(), t = useT(), type = typeOf(x.type), h = holder(x), me = capNow(s), [tone, n] = TX_ST[x.status], hide = type.secret && !['audit', 'gov', 'hospital'].includes(s.role)
+  const { s, d } = useApp(), t = useT(), type = typeOf(x.type), h = holder(x), me = capNow(s), [tone, n] = txState(s, x), hide = type.secret && !['audit', 'gov', 'hospital'].includes(s.role)
   return <div className="stack" data-focus>
     <div className="row"><Btn kind="sm" ar="كل المعاملات" en="All requests" go={() => d({ t: 'hub', sel: null })} /></div>
     <div className="card"><div className="row between"><h2 className="h1"><T x={type.name} /></h2><Pill tone={tone} x={n} /></div><LawTag ids={BY_TYPE[x.type]} /><p>{hide ? <T ar="تفاصيل سرية" en="Confidential" /> : <T x={say(x.title)} />}</p><p className="small muted"><N>{x.no}</N>{x.amount ? <> · <N><T x={l('{cur}', '{cur}')} /> {egp(x.amount)}</N></> : null}{x.vendor ? ` · ${x.vendor}` : ''} · <T x={ownerName(x.type)} /></p>{x.unit ? <p className="small"><T ar="الجهة الطالبة:" en="Requested by:" /> <T x={placeName(x.unit)} /></p> : <Where fac={x.fac} ts={x.ts} body={x.body} />}
@@ -79,7 +79,7 @@ function Detail({ x }: { x: Tx }) {
     {h && !x.escalated && !me ? <Btn kind="sm" ar="محاكاة: فات الموعد" en="Simulate: deadline passed" go={() => d({ t: 'txLate', id: x.id })} /> : null}
     <div className="cols two"><div className="card"><h3><T ar="من فعل ماذا ومتى" en="Who did what, and when" /></h3>{x.trail.map((e, i) => <div key={i} className="line small"><span><b>{type.secret && e.role === 'citizen' ? t(l('مقدم الطلب (سري)', 'Requester (confidential)')) : e.role === 'system' ? t(l('النظام', 'System')) : t(ROLES[e.role])}</b>: {hide ? '•••' : t(e.what)}</span><N>{day(e.ts)}</N></div>)}</div></div></div>
 }
-const Row = ({ x }: { x: Tx }) => { const { s, d } = useApp(), h = holder(x), [tone, n] = TX_ST[x.status]; return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {typeOf(x.type).secret ? <T ar="سري" en="confidential" /> : <T x={say(x.title)} />}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar="لدى" en="With" /> <T x={whoNow(s, x)} /></> : null}</span>{x.unit ? null : <Where fac={x.fac} ts={x.ts} body={x.body} />}</span><span className="row">{isLateTx(x, NOW) ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone={tone} x={n} />}<Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: x.id })} /></span></div> }
+const Row = ({ x }: { x: Tx }) => { const { s, d } = useApp(), h = holder(x), [tone, n] = txState(s, x); return <div className="line small"><span><b><T x={typeOf(x.type).name} /></b> · {typeOf(x.type).secret ? <T ar="سري" en="confidential" /> : <T x={say(x.title)} />}<br /><span className="muted"><N>{x.no}</N>{h ? <> · <T ar="لدى" en="With" /> <T x={whoNow(s, x)} /></> : null}</span>{x.unit ? null : <Where fac={x.fac} ts={x.ts} body={x.body} />}</span><span className="row">{isLateTx(x, NOW) ? <Pill tone="red" x={l('متأخر', 'Late')} /> : <Pill tone={tone} x={n} />}<Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hub', sel: x.id })} /></span></div> }
 
 function NewTx() {
   const { s, d } = useApp(), [q, setQ] = useState(''), [type, setType] = useState(''), [title, setTitle] = useState(''), [amount, setAmount] = useState(''), [vendor, setVendor] = useState(''), [w, setW] = useState<Wanted>({}), me = capNow(s), own = me?.place.startsWith('f:') ? me.place.slice(2) : null, [fac, setFac] = useState(own ?? 'mal'), [site, setSite] = useState(''), [data, setData] = useState<Record<string, string>>({}), t = useT(), mine = typesOf(s).filter((x) => x.side === 'staff' && (!me || mayAsk(me, x))), y = typeOf(mine.some((x) => x.id === type) ? type : (mine.find((x) => x.id === 'leave') ?? mine[0]).id), xs = mine.filter((x) => !q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase()))

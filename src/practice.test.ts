@@ -30,7 +30,7 @@ describe('path B: a practitioner from the degree to the renewal', () => {
   it('renews from the registration date, with points and the certificate', () => {
     let s = fresh(), id: string; [s, id] = ask(s, 'spec@n42', 'renewprac', 'MP-10024'); s = run(s, 'head@n42', ok(id), 'head@n57', ok(id)); expect(s.stop?.control).toBe('qualify')
     for (const act of ['saf26', 'inf26', 'web26', 'cpr26']) { let p: string; [s, p] = ask({ ...s, tx: s.tx.filter((x) => x.title !== 'ط-points') }, 'hroll@b:council', 'points', 'MP-10024', { act }); s = run(s, 'hcpd@b:council', ok(p)); if (act === 'web26') expect(s.stop?.control).toBe('qualify'); else if (act === 'cpr26') expect(s.stop?.control).toBe('dup'); else { s = run(s, 'hroll@b:council', ok(p)); expect(s.stop, act).toBeNull() } }
-    expect(pointsOf(P(s, 'MP-10024'), T0)).toBe(210)
+    expect(pointsOf(P(s, 'MP-10024'), T0)).toBe(120)
     s = { ...s, pracs: s.pracs.map((p) => (p.id === 'MP-10024' ? { ...p, cpd: [...p.cpd, { act: 'x', n: 50, ts: T0 }] } : p)) }; const was = P(s, 'MP-10024'), want = nextEnd(was, T0)
     s = run(s, 'head@n57', ok(id), 'head@n42', ok(id)); expect([s.stop, P(s, 'MP-10024').until]).toEqual([null, want]); expect(want).toBeGreaterThan(was.until!)
     expect(new Date(want).getUTCMonth()).toBe(new Date(was.reg!).getUTCMonth())

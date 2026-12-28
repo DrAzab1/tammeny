@@ -13,7 +13,7 @@ export function seedPractice(now: number): PracticeState {
     p('MP-10021', 'د. شادي عطية', 'Dr. Shady Attia', 'doctor', S.surg, ['mal', 'ax1', 'pv1'], 11, 900),
     p('MP-10022', 'د. مروة الجندي', 'Dr. Marwa El-Gendy', 'doctor', S.surg, ['mal', 'ax1', 'pv3'], 14, 700),
     p('MP-10023', 'د. طارق نصار', 'Dr. Tarek Nassar', 'doctor', S.anaes, ['pv8', 'dei'], 9, -40),
-    p('MP-10024', 'د. نجلاء رمزي', 'Dr. Naglaa Ramzy', 'doctor', S.anaes, ['mal', 'dei'], 3, 150, { cpd: [{ act: 'cpr26', n: 20, ts: now - 90 * DAY }, { act: 'old1', n: 90, ts: now - 400 * DAY }] }),
+    p('MP-10024', 'د. نجلاء رمزي', 'Dr. Naglaa Ramzy', 'doctor', S.anaes, ['mal', 'dei'], 3, 150, { cpd: [{ act: 'cpr26', n: 20, ts: now - 90 * DAY }] }),
     p('MP-10025', 'د. يوسف حلمي', 'Dr. Youssef Helmy', 'doctor', S.doc, ['tun'], 0, 0, { reg: undefined, roll: undefined, first: undefined, until: undefined, exam: undefined, foreign: true, cpd: [] }),
     p('MP-10026', 'رشا مجدي', 'Rasha Magdy', 'nurse', S.nur, ['mal'], 6, 800, { roll: now - 5 * Y + 760 * DAY }),
     p('pr1', 'د. عصام البنا', 'Dr. Essam El-Banna', 'doctor', S.surg, ['pv1'], 20, 1000, { accts: ['pvmgr@p:pv1'] }),

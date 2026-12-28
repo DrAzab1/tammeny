@@ -7,6 +7,7 @@ import { typeOf, typesOf } from './catalog'
 import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
 import { AUTHORITIES } from './people'
 import { capNow } from './accounts'
+import { stepsFor } from './duty'
 import { freeAssessor, siteOfTx } from './facility'
 import { fillStart, recordStop, startStop } from './guards'
 import { master } from './master'
@@ -222,16 +223,16 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, stop: null }
     case 'txStart': {
-      const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = live ? { ...base, steps: live } : base, by = type.side === 'patient' ? 'citizen' : s.role
+      const base = typeOf(x.type), live = s.flows?.[base.id]?.live, type = { ...base, steps: stepsFor(live ? { ...base, steps: live } : base, s.acct) }, by = type.side === 'patient' ? 'citizen' : s.role
       // The place is an id from the lists: the one chosen, or the closest facility that gives the service.
-      const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', f = x.p.fac ? facOf(s, x.p.fac) : (by === 'citizen' && x.p.pid ? usual(s, x.p.pid, type, now) : undefined) ?? nearest(s.facs, home, type), trip = by === 'citizen' && x.p.pid === s.me ? awayOf(s, now) : null
+      const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', at = by !== 'citizen' && s.acct?.includes('@f:') ? s.acct.split('@f:')[1].split(/[#/]/)[0] : undefined, f = x.p.fac ?? at ? facOf(s, (x.p.fac ?? at)!) : (by === 'citizen' && x.p.pid ? usual(s, x.p.pid, type, now) : undefined) ?? nearest(s.facs, home, type), trip = by === 'citizen' && x.p.pid === s.me ? awayOf(s, now) : null
       const wrong = type.id === 'complaint' ? complaintStop(s, x.p.fac, x.p.about) : null
       if (wrong) return stopped(wrong, ROLES[by])
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const p0 = fillStart(s, type.id, x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
-      const r = start(type, by, p0, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
-      return tx(isStop(r) || !f ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, fac: f.id, body: affiliationAt(f, now).body, unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' && x.p.unit ? x.p.unit : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
+      const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
+      return tx(isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)

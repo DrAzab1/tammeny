@@ -41,6 +41,13 @@ export const parse = (id: string): Person => {
   const m = /^(\w+)@([\w.:]+)(?:\/(\w+))?(?:#(\d+))?$/.exec(id)!, post = postById(m[1])
   return { id, post, place: m[2], dept: m[3] ?? post.dept, k: +(m[4] ?? 1) }
 }
+/** Whether an id written in an old link or an old saved state still names a post in a place that exists. */
+export function realPerson(id: string): boolean {
+  if (id.startsWith('pt:')) return id.length > 3
+  const m = /^(\w+)@([\w.:]+)(?:\/(\w+))?(?:#(\d+))?$/.exec(id), post = m && postById(m[1])
+  if (!post) return false
+  try { return !!placeName(m[2])?.ar && (!post.at || m[2] === `b:${post.at}` || (post.at === 'priv' && m[2].startsWith('p:'))) } catch { return false }
+}
 export const make = (post: string, place: string, dept?: string, k = 1) => `${post}@${place}${dept && dept !== postById(post).dept ? `/${dept}` : ''}${k > 1 ? `#${k}` : ''}`
 
 /** Authorities that report to the Minister and own facilities. */

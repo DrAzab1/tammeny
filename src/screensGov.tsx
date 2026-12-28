@@ -24,7 +24,6 @@ export const SERVICES: Svc[] = [
   { id: 'cover', to: 'cover', live: true, name: l('التغطية والمطالبات', 'Cover and claims'), sub: l('موافقة قبل الخدمة، ومطالبة تُجمع وحدها بعدها', 'Approval before the service, a claim that builds itself after') },
   { id: 'refer', to: 'refer', live: true, name: l('الإحالات', 'Referrals'), sub: l('تبقى مفتوحة حتى يصل المريض', 'Open until the patient is seen') },
   { id: 'samples', to: 'samples', live: true, name: l('العينات', 'Samples'), sub: l('العينة تنتقل، والمريض في مكانه', 'The sample travels, the patient stays') },
-  { id: 'claims', to: 'svc-claims', name: l('مطالبات التأمين', 'Insurance claims'), sub: l('الدفع للرعاية الموثّقة', 'Pay for verified care'), see: [{ to: 'claims', t: l('مراجعة بالأختام الأربعة', 'Review with four stamps') }] },
   { id: 'supply', to: 'stock', live: true, name: l('الإمداد والتموين', 'Supply chain'), sub: l('من المخزن حتى المريض', 'From warehouse to patient'), see: [{ to: 'unit', t: l('شرائط السكر والأدوية الناقصة', 'Strips and missing medicines') }] },
   { id: 'map', to: 'healthmap', live: true, name: l('الخريطة الصحية', 'Health map'), sub: l('بيانات لصانع القرار', 'Data for decision makers'), see: [{ to: 'ministry', t: l('لوحة {ministry}', '{Ministry} dashboard') }] },
 ]
@@ -43,12 +42,6 @@ export function Share() {
   return <div className="card center"><h2><T ar="افتحه على هاتفك" en="Open it on your phone" /></h2><img src={qr} width="180" height="180" alt={LINK} /><p className="small ltr" style={{ userSelect: 'all' }}>{LINK}</p>
     <div className="row" style={{ justifyContent: 'center' }}>{([[LINK, l('انسخ الرابط', 'Copy link')], [TOUR_LINK, l('انسخ رابط الجولة بالعربية', 'Copy the Arabic tour link')]] as [string, L][]).map(([x, n]) => <Btn key={x} kind="sm" x={copied === x ? l('تم النسخ ✓', 'Copied ✓') : n} go={copy(x)} />)}</div></div>
 }
-export function Service() {
-  const { s, d } = useApp(), x = SERVICES.find((y) => y.to === s.screen)!
-  return <div className="card"><Pill tone="yellow" x={l('مرحلة قادمة', 'Coming phase')} /><h2 className="h1"><T x={x.name} /></h2><p><T x={x.sub} /></p>
-    <h2><T ar="شاهد بدايتها في طمّني" en="See where it starts in Tammeny" /></h2><div className="row">{x.see!.map((y) => <Btn key={y.to} kind="fill" x={y.t} go={() => d({ t: 'nav', to: y.to })} />)}</div></div>
-}
-
 export function Unit() {
   const { s, d } = useApp(), t = useT(), refs = s.refs.filter((r) => r.spec === 'bpvisit')
   return <>

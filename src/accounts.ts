@@ -2,8 +2,8 @@ import type { Role } from './flow'
 import { DEPTS } from './hospital'
 import type { Rank } from './letters'
 import { nodeOf } from './org'
-import { AUTHORITIES, isLead, leadOf, make, nameOfPerson, parse, placeName, tierOf, titleOf, userOf } from './people'
-import { affiliationAt, facOf, govOfDistrict } from './places'
+import { AUTHORITIES, isLead, leadOf, make, nameOfPerson, parse, placeName, realPerson, tierOf, titleOf, userOf } from './people'
+import { affiliationAt, facOf, govName, govOfDistrict } from './places'
 import type { Tier } from './posts'
 import type { JobId } from './profile/main/roles'
 import { l, type L } from './rules'
@@ -18,7 +18,7 @@ import { BIG } from './profile/structure'
 // Sign-in is a simulation: no password is asked for, typed or stored.
 export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure' | 'body' | 'watch'
 export type Door = 'ask' | 'give' | 'work' | 'lead' | 'body'
-export interface AccountState { acct: string | null; door: Door | null; pass: string | null }
+export interface AccountState { acct: string | null; door: Door | null; pass: string | null; /** The last sign-in asked for an account that does not exist. */ lost?: boolean }
 /** `quiet` keeps the page: it is used when a user is changed in the middle of the work. */
 export type AccountAction = { t: 'door'; door: Door | null } | { t: 'sign'; id: string; quiet?: boolean } | { t: 'signOut' } | { t: 'passOff' }
 export const seedAccounts = (): AccountState => ({ acct: null, door: null, pass: null })
@@ -82,8 +82,10 @@ export const capNow = (s: State): Cap | null => (s.acct ? capOf(s, s.acct) : nul
 export function face(s: State, id: string): { name: L; title: L; unit: L; user: string } {
   if (id.startsWith('pt:')) { const p = s.patients.find((x) => x.id === id.slice(3))!, mine = s.kin.some((k) => k.a === p.id && k.rel === 'child'); return { name: p.name, title: mine ? l('ولي أمر', 'Parent') : l('مريض', 'Patient'), unit: p.place, user: fileNo(p.id) } }
   const p = parse(id)
-  return { name: nameOfPerson(id), title: titleOf(id), unit: placeName(p.place), user: userOf(id) }
+  return { name: nameOfPerson(id), title: titleOf(id), unit: p.post.id === 'governor' ? officeOf(p.place) : placeName(p.place), user: userOf(id) }
 }
+/** The governor sits in the governorate, not in the health directorate that works under it. */
+export const officeOf = (place: string): L => { const g = govName(place.slice(4)); return l(g.ar.startsWith('ال') ? `ديوان ${g.ar}` : `ديوان {governorate.a} ${g.ar}`, `${g.en} {governorate} office`) }
 /** An invented file number. It never comes from the national ID. */
 export const fileNo = (pid: string) => { let h = 7; for (const c of pid) h = (h * 131 + c.charCodeAt(0)) % 900_000; return `p-${100_000 + h}` }
 
@@ -104,7 +106,7 @@ export const fileOwner = (emp: string) => Object.keys(FILES).find((k) => FILES[k
 /** Signing in sets every screen for this person: their part, their body, their department and their own file. */
 export function signIn(s: State, id: string): State {
   const c = capOf(s, id), here = c.dept ?? s.dept, at = s.patients.find((p) => s.charts[p.id]?.at === here)?.id
-  return { ...s, stop: null, acct: id, pass: null, door: null, job: c.job, group: null, role: c.roles[0], sel: null, person: parse2(id), rank: c.rank, ...(c.org ? { org: c.org } : {}), dept: here, ...(c.dept && at ? { hospPid: at } : {}), ...(c.emp ? { hr: { ...s.hr, me: c.emp, view: 'me' as const } } : {}), ...(c.pid ? { user: c.pid, me: c.pid, whom: null, need: null, meTab: 'services' as const } : {}), ...(c.body && c.kind !== 'minister' ? { net: { ...s.net, body: c.body } } : {}) }
+  return { ...s, stop: null, acct: id, lost: undefined, pass: null, door: null, job: c.job, group: null, role: c.roles[0], sel: null, person: parse2(id), rank: c.rank, ...(c.org ? { org: c.org } : {}), dept: here, ...(c.dept && at ? { hospPid: at } : {}), ...(c.emp ? { hr: { ...s.hr, me: c.emp, view: 'me' as const } } : {}), ...(c.pid ? { user: c.pid, me: c.pid, whom: null, need: null, meTab: 'services' as const } : {}), ...(c.body && c.kind !== 'minister' ? { net: { ...s.net, body: c.body } } : {}) }
 }
 const parse2 = (id: string) => (id.startsWith('pt:') ? 1 : Math.min(2, parse(id).k))
 /** A colleague in the same post, for work that two different people must do. */
@@ -112,7 +114,8 @@ export const colleague = (id: string, k: number) => { const p = parse(id); retur
 
 export function accounts(s: State, a: { t: string }): State | null {
   const x = a as AccountAction
-  if (x.t === 'door') return { ...s, stop: null, acct: null, job: null, group: null, door: x.door, pass: null, screen: 'roles', next: null, see: null, via: null }
+  if (x.t === 'door') return { ...s, stop: null, acct: null, job: null, group: null, door: x.door, lost: undefined, pass: null, screen: 'roles', next: null, see: null, via: null }
+  if (x.t === 'sign' && !realPerson(x.id)) return { ...s, stop: null, acct: null, job: null, group: null, door: null, pass: null, screen: 'roles', next: null, see: null, via: null, lost: true }
   if (x.t === 'sign') return x.quiet ? { ...signIn(s, x.id), sel: s.sel, via: s.via, hospPid: s.hospPid, next: null } : { ...signIn(s, x.id), screen: 'roles', next: null, see: null, via: null }
   if (x.t === 'signOut') return { ...s, stop: null, acct: null, job: null, group: null, door: null, pass: null, screen: 'home', next: null, see: null, via: null }
   return x.t === 'passOff' ? { ...s, pass: null } : null

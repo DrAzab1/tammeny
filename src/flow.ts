@@ -49,7 +49,7 @@ export interface Tx {
   did?: Record<number, string>
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput extends Wanted { title: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
+export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number; data?: Record<string, string | number> }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })
@@ -77,7 +77,7 @@ export function start(type: TxType, by: Role, p: StartInput, all: Tx[], id: stri
   const title = p.title.trim(), vendor = p.vendor?.trim()
   if (!title) return stop('reason', 'اكتب المطلوب باختصار', 'Say briefly what is needed')
   if ((by === 'citizen') !== (type.side === 'patient')) return stop('access', 'هذا النوع ليس من صلاحيتك', 'You cannot start this type')
-  if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && holder(x))) return stop('dup', 'الطلب نفسه مفتوح بالفعل', 'The same request is already open')
+  if (all.some((x) => x.type === type.id && x.by === by && x.pid === p.pid && x.title === title && (!p.owner || !x.owner || x.owner === p.owner) && holder(x))) return stop('dup', 'الطلب نفسه مفتوح بالفعل', 'The same request is already open')
   let steps = type.steps, split = false, from: { line?: string; buy?: string; why?: string; goods?: Goods } = {}
   const amount = type.money ? p.amount : undefined
   if (type.money) {

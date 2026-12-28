@@ -36,6 +36,7 @@ const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), review = go
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and devices', 'stock'), money = go('money', 'أين ذهب المال؟', 'Where did the money go?', 'money')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
+const newReq = go('newReq', 'معاملة جديدة', 'New request', 'hub', { t: 'hub', tab: 'new', sel: null }), track = go('stock', 'التتبع', 'Tracking', 'track')
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const work = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')]), act = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')], { by: does('txAct') })
@@ -158,18 +159,23 @@ const START: Record<string, [Step, Step, Step]> = {
   ...Object.fromEntries((['physio', 'diet', 'infect', 'social', 'blood'] as const).map((k) => [k, [step('افتح الطلبات المحوّلة إليك', 'Open the orders sent to you', 'hospital', [at(k)]), step('سجّل النتيجة', 'Record the result', 'hospital', [at(k)], { by: does('orderOp') }), readMail] as [Step, Step, Step]])),
 }
 /** The names and buttons of a menu change with the post: a ward doctor has no unit patients, and a dentist no heart readings. */
-const HIDE: Record<string, Screen[]> = { dentist: ['doctor', 'samples', 'cover'], ward: ['doctor'], consult: ['doctor', 'cover'], doctor: ['doctor', 'cover'], resident: ['doctor', 'cover'], radtech: ['cover'], desk: ['checkdoc'], blood: ['samples'], infect: ['refer'], diet: ['refer', 'samples'], physio: ['samples'] }
+const HIDE: Record<string, Screen[]> = { pharm: ['review'], upharm: ['review'], dpharm: ['review'], dentist: ['doctor', 'samples', 'cover'], ward: ['doctor'], consult: ['doctor', 'cover'], doctor: ['doctor', 'cover'], resident: ['doctor', 'cover'], radtech: ['cover'], desk: ['checkdoc'], blood: ['samples'], infect: ['refer'], diet: ['refer', 'samples'], physio: ['samples'] }
 const PATIENTS: Record<string, L> = { dentist: l('مرضى عيادة الأسنان', 'Dental patients'), ward: l('مرضى القسم', 'Ward patients'), consult: l('مرضى القسم', 'Ward patients'), doctor: l('مرضى القسم', 'Ward patients'), resident: l('مرضى القسم', 'Ward patients'), unurse: l('مرضى الوحدة', 'Unit patients'), physio: l('طلبات العلاج الطبيعي', 'Physiotherapy orders'), diet: l('طلبات التغذية', 'Nutrition orders'), infect: l('حالات العزل', 'Isolation cases') }
 const MORE: Record<string, Entry[]> = {
+  'minister@top': [go('decision', 'موقف اليوم', 'Today’s position', 'now'), go('staff', 'القوى العاملة', 'Workforce', 'staff'), go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')],
   desk: [refer], accounts: [cover], stat: [go('kpis', 'التقارير الدورية', 'Periodic reports', 'between', { t: 'net', tab: 'reports' })], structure: [go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')], 'spec@n100': [plan, money], 'spec@n109': [go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff')],
   'head@n36': [plan], 'head@n5': [plan, money], hhead: [stock], uhead: [stock], under: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], 'head@n1': [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], store: [stock], engineer: [stock],
 }
+/** What a whole body or a private facility reaches from its desks. */
+const BY_PLACE: Record<string, Entry[]> = { 'b:drug': [track], 'b:proc': [track], 'b:amb': [go('sos', 'بلاغات الإسعاف', 'Ambulance calls', 'amb')], p: [track] }
+const LICENSED = ['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'visitor']
 /** Everything this person can reach from their page, in the order of the headings. */
 export function menuOf(s: State): Entry[] {
   const j = jobOf(s.job), c = capNow(s), all = j ? (Object.keys(HEADS) as Head[]).flatMap((h) => j.menu[h] ?? []) : []
-  if (!c || c.pid) return all
-  const post = parse(c.id).post.id, off = HIDE[post] ?? [], more = [...(MORE[c.id] ?? []), ...(MORE[post] ?? [])]
-  return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
+  if (!c) return all
+  if (c.pid) return [...all, go('cover', 'من يدفع عني؟', 'Who pays for me?', 'payer'), go('legal', 'المسئولية الطبية', 'Medical liability', 'liab')]
+  const post = parse(c.id).post.id, off = HIDE[post] ?? [], more = [...(MORE[c.id] ?? []), ...(MORE[post] ?? []), ...(BY_PLACE[c.place] ?? BY_PLACE[c.place.split(':')[0]] ?? [])], common = [newReq, letters, lic]
+  return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to)), ...(c.kind === 'watch' ? [] : common.filter((x) => ![...more, ...all].some((y) => y.name.en === x.name.en || (y.to === x.to && x.to !== 'hub')) && (x !== lic || LICENSED.includes(c.kind))))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
 const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], cpharm: ['critical'], hpharm: ['critical'], nurse: ['critical', 'chest'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'machines'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }

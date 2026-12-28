@@ -32,6 +32,8 @@ export const payRowAt = (s: Pick<State, 'payRows'>, pid: string, ts: number): Pa
 /** One system for each person on each date. Nobody is left with none: paying directly is a system too. */
 export const payerAt = (s: Pick<State, 'payRows'>, pid: string, ts: number): Sys => payRowAt(s, pid, ts)?.sys ?? 'cash'
 export const payRowsOf = (s: Pick<State, 'payRows'>, pid: string) => s.payRows.filter((r) => r.pid === pid).sort((a, b) => a.from - b.from)
+/** The system that pays today, and those that have ended. One that starts later is in neither. */
+export const payNow = (s: Pick<State, 'payRows'>, pid: string, now: number) => { const xs = payRowsOf(s, pid), on = xs.filter((r) => r.from <= now && (r.to === undefined || r.to > now)); return { live: on.at(-1), past: xs.filter((r) => r.to !== undefined && r.to <= now).reverse() } }
 const clash = (s: State, r: Omit<PayRow, 'id' | 'why'>) => s.payRows.some((y) => y.pid === r.pid && y.sys !== 'cash' && y.from < (r.to ?? Infinity) && (y.to ?? Infinity) > r.from && y.from !== y.to)
 /** Closes what is open at that moment and opens the next, so there is no gap and no overlap. */
 export function moved(s: State, pid: string, sys: Sys, from: number, why: string, tx?: string, to?: number): State {

@@ -5,7 +5,7 @@ import { type ActInput, type StartInput, type Tx } from './flow'
 import type { Job } from './hr'
 import { DAY, did, halt, no, swap } from './kit'
 import { nameOfPerson, parse, placeName } from './people'
-import { ACTS_CPD, PASS_HOURS, POINTS, POINTS_FROM, RENEW_YEARS, TRAIN_AT, WARN_AT } from './profile/main/practice'
+import { ACTS_CPD, PASS_HOURS, POINTS_BY, POINTS_FROM, RENEW_YEARS, TRAIN_AT, WARN_AT } from './profile/main/practice'
 import { l, type L } from './rules'
 import type { State } from './state'
 export { seedPractice } from './profile/sample/practice'
@@ -36,7 +36,10 @@ export function licence(p: Prac, ts: number): LicSt {
 export const mayWork = (p: Prac, ts: number) => ['valid', 'soon'].includes(licence(p, ts))
 export const band = (p: Prac, ts: number): number | null => (licence(p, ts) === 'soon' ? [...WARN_AT].reverse().find((n) => leftDays(p, ts) <= n) ?? null : null)
 export const pointsOf = (p: Prac, now: number) => p.cpd.filter((x) => x.ts > now - RENEW_YEARS * 365 * DAY).reduce((a, x) => a + x.n, 0)
-export const needsPoints = (p: Prac) => (p.first ?? 0) >= POINTS_FROM
+/** Physicians only: a dentist, a pharmacist or a nurse is not asked for points yet. */
+export const needsPoints = (p: Prac) => p.job === 'doctor' && !p.accts.some((a) => a.startsWith('dentist@')) && (p.first ?? 0) >= POINTS_FROM
+/** The points a renewal needs in that year. */
+export const pointsDue = (now: number): number => { const y = new Date(now).getUTCFullYear(); return POINTS_BY.find(([k]) => k >= y)?.[1] ?? POINTS_BY.at(-1)![1] }
 /** The next end date: five years at a time from the first registration, never from the day of the request. */
 export function nextEnd(p: Prac, now: number): number { const d = new Date(p.reg ?? now); do d.setUTCFullYear(d.getUTCFullYear() + RENEW_YEARS); while (d.getTime() <= Math.max(now, p.until ?? 0)); return d.getTime() }
 
@@ -93,7 +96,7 @@ export function practiceStop(s: State, x: Tx, _c: Cap | null, p: ActInput, now: 
     if (!me.exam) return no('qualify', 'لا نتيجة اختبار من المجلس', 'No exam result from the Council')
   }
   if (['practice', 'renewprac'].includes(x.type) && st.verb === 'issue' && !((me.fund ?? 0) > now)) return no('fund', 'لا ترخيص ولا تجديد دون شهادة صندوق سارية', 'No licence or renewal without a valid fund certificate')
-  if (x.type === 'renewprac' && x.at === 1 && needsPoints(me) && pointsOf(me, now) < POINTS) return no('qualify', `النقاط ${pointsOf(me, now)} من ${POINTS}`, `Points: ${pointsOf(me, now)} of ${POINTS}`)
+  if (x.type === 'renewprac' && x.at === 1 && needsPoints(me) && pointsOf(me, now) < pointsDue(now)) return no('qualify', `النقاط ${pointsOf(me, now)} من ${pointsDue(now)}`, `Points: ${pointsOf(me, now)} of ${pointsDue(now)}`)
   if (x.type === 'points' && x.at === 0) {
     const act = ACTS_CPD.find((a) => a.id === (p.data?.act ?? x.data?.act))
     if (!act?.ok) return no('qualify', 'النشاط ليس من جهة معتمدة', 'The activity is not from an approved provider')

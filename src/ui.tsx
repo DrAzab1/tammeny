@@ -102,7 +102,7 @@ export const day = (ts: number) => {
 export const To = () => { const { s } = useApp(); return <span aria-hidden="true">{s.lang === 'en' ? ' → ' : ' ← '}</span> }
 
 /** The page above each screen, for someone who did not come in through a role. */
-const ABOUT: Screen[] = ['built', 'rollout', 'connect', 'before', 'security', 'pilot', 'questions', 'legal', 'svc-claims']
+const ABOUT: Screen[] = ['built', 'rollout', 'connect', 'before', 'security', 'pilot', 'questions', 'legal']
 export const BACK: Partial<Record<Screen, Screen>> = {
   roles: 'home', services: 'home', about: 'home', stories: 'services', finale: 'stories', verify: 'visits', reading: 'visits', log: 'controls',
   ...Object.fromEntries(ABOUT.map((x) => [x, 'about'])),

@@ -5,7 +5,10 @@ import { stillValid } from './care'
 import { controlOf } from './controls'
 import { count } from './count'
 import { knownDx, needsReason } from './dx'
+import { capNow } from './accounts'
+import { isMine } from './duty'
 import type { Tx } from './flow'
+import type { State } from './state'
 import { COVERAGE, access, activeMeds, ALLERGY_TYPES, beforeDischarge, DEPTS, G, isOpenOrder, ITEMS, KINDS, orderOps, SITES, waitingAck, warnings, type AllergyType, type EntryKind, type Order, type OrderOp } from './hospital'
 import { seesSecret } from './family'
 import { rvBlock } from './review'
@@ -125,3 +128,5 @@ export function Hospital() {
 }
 
 export const TX_ST: Record<Tx['status'], [string, L]> = { open: ['blue', l('قيد التنفيذ', 'In progress')], returned: ['yellow', l('يحتاج إلى استكمال', 'Needs completing')], done: ['green', l('اكتمل', 'Done')], refused: ['red', l('رُفض بسبب', 'Refused, with reason')] }
+/** The state as this reader sees it: whoever holds the step is told it waits for them. */
+export const txState = (s: State, x: Tx): [string, L] => { const c = capNow(s); return x.status === 'open' && c && isMine(c, x) ? ['yellow', l('ينتظر قرارك', 'Waiting for you')] : TX_ST[x.status] }

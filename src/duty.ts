@@ -1,6 +1,6 @@
 import { BIG } from './profile/structure'
 import type { Cap } from './accounts'
-import type { TxType } from './flow'
+import type { Step, TxType } from './flow'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
 import { leadOf, make, parse, placeOf as siteOf } from './people'
@@ -74,7 +74,7 @@ export function isMine(c: Cap, x: Tx): boolean {
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */
-export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
 /** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */
@@ -91,12 +91,21 @@ const BY_KIND: Partial<Record<Cap['kind'], string[]>> = {
   doctor: ['infection', 'research', 'renewprac'], nurse: ['infection', 'renewprac'], lab: ['infection', 'renewprac'], rad: ['renewprac'], allied: ['infection', 'research', 'renewprac'],
   stock: ['purchase', 'repair', 'issue', 'move', 'count', 'expiry', 'scrap'], pharm: ['purchase', 'issue', 'move', 'expiry', 'renewprac'],
 }
+/** What the staff of a body or a private facility ask for from their own head. */
+const OUTSIDE = ['leave', 'train', 'accessreq', 'bug']
+/** Their own affairs are decided inside the body. The head of one asks the Minister, and a private facility asks its owner. */
+export function stepsFor(type: TxType, acct: string | null): Step[] {
+  const [post, at] = acct?.split('@') ?? [], k = at?.slice(2)
+  if (!at || !/^[bp]:/.test(at) || !['leave', 'train', 'accessreq'].includes(type.id)) return type.steps
+  const up: Step['role'] = at[0] === 'p' ? 'b_owner' : post === 'bodyhead' ? 'minister' : `b_h_${k}`
+  return [{ role: up, verb: 'approve', days: 2 }, ...type.steps.filter((x) => x.role === 'it')]
+}
 /** The requests this account may start. A manager starts any of them, the Minister only those of that level. */
 export function mayAsk(c: Cap, type: TxType): boolean {
   if (type.from) { if (c.pid) return type.side === 'patient'; const p = parse(c.id); return type.from.some((f) => f === p.post.id || f === `${p.post.id}@${p.place}`) }
   if (type.side === 'patient') return true
   if (c.place.startsWith('p:') && ['renew', 'advert'].includes(type.id)) return true
-  if (c.kind === 'body' || c.kind === 'insurer') return false
+  if (c.kind === 'body' || c.kind === 'insurer' || c.place.startsWith('b:') && !c.lead) return OUTSIDE.includes(type.id) && !c.id.startsWith('owner@') || c.lead && c.place.startsWith('b:') && type.id === 'opinion'
   if (c.kind === 'minister') return ['decision', 'committee', 'project', 'protocol', 'grant', 'investigate'].includes(type.id)
   if (c.lead || c.kind === 'aide' || PERSONAL.includes(type.id) || BY_KIND[c.kind]?.includes(type.id)) return true
   return !c.place.startsWith('f:') && type.steps.some((x) => !WIDE.includes(x.role) && c.roles.includes(x.role))

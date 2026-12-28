@@ -13,6 +13,7 @@ import { DISTRICTS, SAMPLE_GOVS } from './places'
 import { TIERS, type Tier } from './posts'
 import { examplesOf, FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './profile/main/roles'
 import { isMine } from './duty'
+import { holder } from './flow'
 import { l, type L } from './rules'
 import { Answers } from './lazyAnswers'
 import { StoryList } from './screensHome'
@@ -89,7 +90,7 @@ export function blocks(s: State, c: Cap): Block[] {
   if (c.kind === 'watch') return [{ i: 'decision', name: l('صحة {country} الآن', '{country}’s health now'), n: null, go: { to: 'now' } }, { i: 'hub', name: l('تأخر بين جهتين', 'Late between two bodies'), n: three(s, NOW)[1].xs.length, go: { to: 'now' }, hot: true }, { i: 'rollout', name: l('الجهات', 'The bodies'), n: null, go: { to: 'bodies' } }]
   const wait = s.tx.filter((x) => isMine(c, x)).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [
-    c.kind === 'insurer' ? { i: 'claims', name: l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: claimsIn(s, WAITING).length, go: { to: 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
+    c.kind === 'insurer' ? { i: 'claims', name: c.id.startsWith('upre@') ? l('موافقات تنتظر قراري', 'Approvals waiting for me') : l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: c.id.startsWith('upre@') ? s.tx.filter((x) => x.type === 'approval' && holder(x) === 'insurer').length : claimsIn(s, WAITING).length, go: { to: c.id.startsWith('upre@') ? 'cover' : 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
     { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
     c.kind === 'visitor' ? { i: 'visits', name: l('زيارات اليوم', 'Today’s visits'), n: s.todo.length, go: { to: 'login' } } : isReviewer(c.id) ? { i: 'done', name: l('تنتظر المراجعة', 'To review'), n: rvRows(s, NOW).filter((x) => x.r.st === 'wait').length, go: { to: 'review' }, hot: true } : c.kind === 'pharm' ? { i: 'rx', name: l('روشتات تنتظر الصرف', 'To dispense'), n: null, go: { to: 'rx' } } : c.kind === 'lab' ? { i: 'samples', name: l('العينات', 'Samples'), n: null, go: { to: 'samples' } } : c.dept && c.kind !== 'desk' && opens(c, 'hospital') ? { i: 'hospital', name: l('مرضى القسم الآن', 'Patients here now'), n: here, go: { to: 'hospital', run: [{ t: 'hosp', dept: c.dept }] } } : c.kind === 'auditor' ? { i: 'audit', name: l('الحالات المفتوحة', 'Open cases'), n: s.cases.filter((x) => x.status === 'open').length, go: { to: 'audit' } } : c.lead && teamOf(c.id).length > 0 && { i: 'staff', name: l('فريقي المباشر', 'My direct team'), n: teamOf(c.id).length, go: { to: 'tree', run: [{ t: 'tree', tab: 'tree', at: c.place }] } },
     opens(c, 'dash') ? { i: 'dash', name: l('لوحة القيادة', 'Leadership dashboard'), n: null, go: { to: 'dash' } } : opens(c, 'kpis') && { i: 'kpis', name: l('مؤشراتي', 'My indicators'), n: null, go: { to: 'kpis' } },
@@ -118,7 +119,8 @@ export function Doors() {
 }
 /** "My desk" once someone is signed in, and the sign-in page before that. */
 export function Roles() {
-  const { s } = useApp(), c = capNow(s)
+  const { s, d } = useApp(), c = capNow(s)
+  if (!c && s.lost) return <div className="card center"><h2><T ar="هذا الحساب غير موجود" en="This account does not exist" /></h2><Btn kind="fill" ar="ارجع واختر حسابًا" en="Go back and choose an account" go={() => d({ t: 'door', door: null })} /></div>
   return c ? <Desk key={c.id} c={c} /> : s.door ? <SignIn key={s.door} door={s.door} /> : <><h2><T ar="من أنت؟" en="Who are you?" /></h2><Doors /></>
 }
 

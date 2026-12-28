@@ -5,7 +5,7 @@ import { dealAt, siteOf, sitesOf } from './facility'
 import { typeOf } from './catalog'
 import { nameOf } from './kit'
 import { bodyName, facOf, govName, SAMPLE_GOVS } from './places'
-import { left, owed, payerAt, payRowsOf, priceOn, stateDecOf, toPlace, unplaced, visitsOf, type Fate, type StateDec } from './payer'
+import { left, owed, payerAt, payNow, payRowsOf, priceOn, stateDecOf, toPlace, unplaced, visitsOf, type Fate, type StateDec } from './payer'
 import { PAYER_RULES, STAYS, SYS, type Sys } from './profile/main/payer'
 import { PRICED } from './fields'
 import { l, type L } from './rules'
@@ -24,11 +24,12 @@ export function Payer() {
     {now === 'people' ? <People /> : now === 'owed' ? <Owed at={at} /> : now === 'deals' ? <Deals /> : now === 'entry' ? <EntryPage edit={at === 'eha'} /> : now === 'reports' ? <Reports /> : now === 'prices' ? <Prices /> : <div className="card">{PAYER_RULES.map((r) => <div key={r.name.en} className="line small"><T x={r.name} /><span className="muted"><T x={r.src} /></span></div>)}</div>}</div>
 }
 function Mine({ pid }: { pid: string }) {
-  const { s } = useApp(), sys = payerAt(s, pid, NOW), g = stateDecOf(s, pid, NOW), trip = visitsOf(s, pid)
+  const { s } = useApp(), sys = payerAt(s, pid, NOW), g = stateDecOf(s, pid, NOW), trip = visitsOf(s, pid), { live, past } = payNow(s, pid, NOW)
   return <div className="stack"><div className="card green" data-focus><p className="small muted"><T ar="من يدفع عنك اليوم" en="Who pays for you today" /></p><h2><T x={SYS[sys]} /></h2></div>
     {g ? <DecCard g={g} /> : null}
     {trip.length ? <div className="card"><h3><T ar="رحلة علاجك" en="Your treatment journey" /></h3>{trip.map((v) => <div key={v.no} className="line small"><span><b><T x={bodyName(s, v.at)} /></b> · <N>{v.no}</N>{v.plan ? <><br /><T ar="خطة العودة عند طبيب الأسرة" en="Return plan is with your family doctor" /></> : null}</span><span><T x={SYS[v.payer]} /><br /><N>{day(v.ts)}</N></span></div>)}</div> : null}
-    <div className="card"><h3><T ar="أنظمتك من قبل" en="Your systems so far" /></h3>{payRowsOf(s, pid).slice().reverse().map((r) => <div key={r.id} className="line small"><T x={SYS[r.sys]} /><span><N>{day(r.from)}</N>{r.to ? <> – <N>{day(r.to)}</N></> : null}</span></div>)}</div>
+    {live ? <div className="card"><h3><T ar="نظامك الآن" en="Your system now" /></h3><div className="line small"><b><T x={SYS[live.sys]} /></b><span><T ar="منذ" en="since" /> <N>{day(live.from)}</N>{live.to ? <><br /><T ar="حتى" en="until" /> <N>{day(live.to)}</N></> : null}</span></div></div> : null}
+    {past.length ? <div className="card"><h3><T ar="من قبل" en="Before" /></h3>{past.map((r) => <div key={r.id} className="line small"><T x={SYS[r.sys]} /><span><N>{day(r.from)}</N>{r.to ? <> – <N>{day(r.to)}</N></> : null}</span></div>)}</div> : null}
     <p className="small muted"><T ar="الإسعاف والتطعيم وتنظيم الأسرة مجانًا في كل الأنظمة." en="Ambulance, vaccination and family planning are free in every system." /></p></div>
 }
 function DecCard({ g, act }: { g: StateDec; act?: boolean }) {
