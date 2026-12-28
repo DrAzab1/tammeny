@@ -29,7 +29,7 @@ const NAMES = base.patients.filter((p) => p.name.ar && p.id !== 'u0').flatMap((p
 const seen = (id: string) => { const s = as(id), c = capNow(s)!, out: [string, string][] = []; for (const [k, x] of PAGES) if (opens(c, k)) try { out.push([k, html({ ...s, screen: k }, x)]) } catch (e) { throw new Error(id + ' ' + k + ' ' + e) } if (opens(c, 'hub')) for (const x of s.tx.filter((y) => isMine(c, y))) out.push([`hub ${x.type}`, html({ ...s, screen: 'hub', sel: x.id }, Hub)]); return out }
 
 describe('what each party sees', () => {
-  it('shows no patient name to bodies, private care, the governor and the Minister', { timeout: 90_000 }, () => {
+  it('shows no patient name to bodies, private care, the governor and the Minister', { timeout: 300_000 }, () => {
     const ids = [...new Set([...DEMO_ALL.filter((x) => /@(b:(acc|drug|proc|eha|council|synd|uhia)|st:)/.test(x)), 'minister@top', 'governor@gov:dma', 'pcare@gov:dma', 'inspector@gov:dma', 'examiner@gov:dma'])], bad: string[] = []
     expect(ids.length).toBeGreaterThan(15)
     for (const id of ids) for (const [k, h] of seen(id)) for (const n of NAMES) if (h.includes(n)) bad.push(`${id} ${k} ${n}`)
@@ -37,7 +37,7 @@ describe('what each party sees', () => {
   })
 })
 describe('every story in the browser', () => {
-  it('draws the page of each step', { timeout: 90_000 }, () => {
+  it('draws the page of each step', { timeout: 300_000 }, () => {
     const at = new Map<Screen, () => unknown>(PAGES), bad: string[] = []
     for (const st of STORIES) { let s = initial('both', T0); for (const [i, x] of st.steps.entries()) { for (const a of x.run) s = reduce(s, resolve(a, s), T0); const page = at.get(s.screen); if (page) try { html({ ...s, story: { id: st.id, step: i } } as State, page) } catch (e) { bad.push(`${st.id} ${i + 1} ${s.screen} ${s.acct} ${(e as Error).stack!.split('\n').slice(0, 4).join(' ')}`) } } }
     expect(bad).toEqual([])

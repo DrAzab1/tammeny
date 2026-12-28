@@ -21,7 +21,7 @@ import { awayOf, usual } from './near'
 import { affiliationAt, facOf, gives, nearest } from './places'
 import { knownDx, needsReason } from './dx'
 import { controlOf, isStop, type Stop } from './controls'
-import { act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
+import { FIRST_NO, act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
 import { addAllergy, allergenOf, arrive, breakGlass, confirmOld, conflicts, DEPTS, discharge, DONE_ON_FILE, emptyChart, ENTERS, ITEMS, merge, note, orderStep, place, SIGNS, stopMed, warnings, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
 import { complaintStop, needsAction } from './cards'
@@ -254,7 +254,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const p0 = fillStart(s, type.id, type.money && by === 'citizen' && x.p.amount === undefined && x.p.data?.amount ? { ...x.p, amount: +x.p.data.amount } : x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
-      const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(1000 + seq)}`, now, s)
+      const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(FIRST_NO + seq)}`, now, s)
       const made = isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined, ...(x.p.pid && home && placeAt(trip && f && f.id !== home ? f.id : home).unit ? { home: pairOf(trip && f && f.id !== home ? f.id : home, true) } : {}), ...(x.p.pid ? { bar: kinStaff(s, x.p.pid) } : {}) }
       // Every step must have somebody to do it before anyone starts to wait.
       if (!isStop(made) && ownerless(made)) return stopped(refuse('access', 'لا يوجد من ينفّذ إحدى الخطوات في هذا المكان. اختر مكانًا آخر', 'Nobody at this place can do one of the steps. Choose another place'), ROLES[by])

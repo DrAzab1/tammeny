@@ -39,8 +39,9 @@ export function Published() {
   const { s, d } = useApp(), xs = published(s, NOW), [at, setAt] = useState(s.story?.id === 'state' ? 'decisions' : xs[0].id), x = xs.find((y) => y.id === at)!, untested = Object.keys(s.tests).length < x.rows.length
   // The first time the controls are opened, each one is tried on a copy and its result is recorded.
   useEffect(() => { if (at !== 'controls' || !untested) return; let on = true; void firstTest(() => on).then((got) => { if (on) d({ t: 'ctlRun', got }) }); return () => { on = false } }, [at, untested, d])
+  const told = s.story?.id === 'reminder'
   return <><h2 className="h1"><T ar="ما ننشره للناس" en="What we publish" /></h2><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
-    <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
+    {told ? <Register /> : null}<div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><div className="row between"><h2><T x={x.name} /></h2><Btn kind="sm" ar="نزّل الجدول" en="Download the table" go={() => save(x, s.lang === 'en' ? 'en' : 'ar')} /></div><p className="small"><T ar="بتاريخ" en="As of" /> <N>{day(NOW)}</N></p>
-      <Rows heads={x.heads} rows={x.rows} /></div>{s.rs.list.length ? <Register /> : null}</>
+      <Rows heads={x.heads} rows={x.rows} /></div>{s.rs.list.length && !told ? <Register /> : null}</>
 }

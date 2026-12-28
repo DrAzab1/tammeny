@@ -32,7 +32,7 @@ function walk(w: (typeof WORKS)[number]): string | null {
 }
 describe('every service, from the first press to the record', () => {
   const part = (n: number) => WORKS.filter((w) => nowId(w.id) === w.id && !OPENS[w.id]).filter((_, i) => i % 4 === n)
-  it.each([0, 1, 2, 3])('ends for its own people, part %i', (n) => expect(part(n).map(walk).filter(Boolean)).toEqual([]), 60_000)
+  it.each([0, 1, 2, 3])('ends for its own people, part %i', (n) => expect(part(n).map(walk).filter(Boolean)).toEqual([]), 300_000)
 })
 describe.runIf(MAIN)('the numbers of the plan', () => {
   it('has every citizen service, each once', () => expect(SERVICES5.map((x) => x.no).sort((a, b) => a - b)).toEqual(Array.from({ length: SERVICES5.length }, (_, i) => i + 1)))

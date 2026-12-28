@@ -31,6 +31,7 @@ describe('catalogue', () => {
     expect(new Set(TYPES.map((x) => x.id)).size).toBe(TYPES.length)
     for (const x of TYPES) { expect(GROUPS[x.group], x.id).toBeDefined(); for (const c of x.cuts) expect(CUTS[c], `${x.id} ${c}`).toBeDefined() }
   })
+  it('never gives two requests the same number', () => { const s = reduce(reduce(initial('ar', NOW), { t: 'sign', id: 'pt:p1' }, NOW), { t: 'txStart', type: 'clinic', p: { title: 'باطنة', pid: 'p1' } }, NOW), nos = s.tx.map((x) => x.no); expect(s.tx.length).toBe(initial('ar', NOW).tx.length + 1); expect(nos.filter((x, i) => nos.indexOf(x) !== i)).toEqual([]) })
   it('every service finishes, whoever starts it, and nobody decides twice', () => {
     for (const type of TYPES) for (const by of (type.side === 'patient' ? ['citizen'] : Object.keys(ROLES).filter((r) => r !== 'citizen')) as Role[]) {
       const x = start(type, by, { title: 'x', amount: 2_000_000, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1 }, [], 't', 'n', NOW, FUND)

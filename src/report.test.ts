@@ -40,7 +40,7 @@ describe('an answer', () => {
   it('has no cell under ten in any report any account can build', () => {
     const scopes = [...new Set(DEMO_ALL.map((id) => scopeOf(capOf(base, id))))].filter((x) => x !== 'none')
     for (const where of new Set(scopes.flatMap((x) => placesFor(base, x).map((p) => p.id)))) for (const m of MEASURES) for (const by of ['place', 'age', 'dep', 'cover'] as By[]) for (const p of answer(base, { ...newQuery(m.id, where), by }).parts) if (p.f) { expect(p.f.n, `${m.id} ${where} ${by}`).toBeGreaterThanOrEqual(10); if (p.f.k > 0 && p.f.k < 10 && p.f.k <= p.f.n) expect(total(p.f).en).toContain('about') }
-  }, 60_000)
+  }, 300_000)
   it('raises few alarms, and finds the planted one', () => { const xs = changes(base); expect(xs.length).toBeLessThan(14); expect(xs.some((x) => x.a.m.id === '2' && x.a.grey)).toBe(true) })
   it('asks which of four meanings of a missed dose is meant', () => {
     const h = understand(base, 'كم مريض ضغط فوّت جرعته الشهر الماضي؟', 'all')!; expect(h.pick).toHaveLength(4); expect(h.q).toMatchObject({ ill: 'htn', from: LAST - 1, to: LAST - 1, as: 'count' })

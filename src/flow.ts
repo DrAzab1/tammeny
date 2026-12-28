@@ -2,6 +2,8 @@ import { count } from './count'
 import { isStop, type Stop } from './controls'
 import { amountsOf, funded, type Fund, type Goods, type Wanted } from './money'
 import { l, type L } from './rules'
+/** Requests made by a visitor are numbered after this, so no sample request can share a number. */
+export const FIRST_NO = 5000
 export { LIMITS } from './profile/limits'
 import { LIMITS } from './profile/limits'
 export { ROLES } from './profile/main/steps'
