@@ -366,3 +366,8 @@ td .btn { white-space: nowrap; }
 .steps-line li.ok { background: #e3f2ec; border-color: #8cc3ab }
 .steps-line li.now { background: #fff4d9; border-color: #d9a93a; font-weight: 700 }
 .item { padding-top: 10px; border-top: 1px solid var(--line, #d5ddda) }
+p.now-line { display: flex; gap: 8px; align-items: center; margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff4d9 }
+.work-btn { min-height: 56px; justify-content: center; font-size: 1.1em }
+.cols.three { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) }
+.meter { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #cfe3dd 0 21%, #8cc3ab 21% 43%, #ecd9a5 43%); position: relative }
+.meter span { position: absolute; inset-inline-start: 0; top: -3px; height: 16px; border-inline-end: 3px solid #0f3d45 }

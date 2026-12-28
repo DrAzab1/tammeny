@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react'
+import { kept } from './citizen'
+import { isMine, nearMe } from './duty'
+import { holder, stepName } from './flow'
+import { SPECIALTIES } from './profile/main/work'
+import { workOf as planOf } from './work'
 import { capNow, colleague, face, fileNo } from './accounts'
 import { groupOfAge, NOT_ADVICE, ORDER_SETS, TRIAGE } from './clinical'
 import { count } from './count'
 import { needsReason } from './dx'
-import { clinOf, erNext, lookalikes, patientOf, sideOf, STEPS, unitLists, workOf, type Bed, type EmrTab, type EmrView } from './emr'
+import { clinOf, erNext, lookalikes, patientOf, sideOf, STEPS, unitLists, workOf, type Bed, type EmrTab, type EmrView, dangers } from './emr'
 import { access, DEPTS, isOpenOrder, ITEMS, warnings, COVERAGE } from './hospital'
 import { DAY } from './kit'
 import { nameOfPerson, titleOf } from './people'
@@ -38,6 +43,7 @@ export function PatientBar({ pid }: { pid: string }) {
       <div className="pmain"><h2 className="h1"><T x={p.name} /><Mark pid={pid} /></h2><p><T x={ageOf(s, pid)} /> · {pid.startsWith('u') ? <T ar="النوع غير مؤكد" en="Sex not confirmed" /> : c.female || p.pregnant ? <T ar="أنثى" en="Female" /> : <T ar="ذكر" en="Male" />} · <N>{fileNo(pid)}</N></p></div>
       <div className="pfacts">
         {c.allergies.length ? <Pill tone="danger" x={l(`حساسية: ${c.allergies.map((a) => a.name.ar).join('، ')}`, `Allergy: ${c.allergies.map((a) => a.name.en).join(', ')}`)} /> : <Pill tone="gray" x={pid.startsWith('u') ? l('الحساسية غير معروفة', 'Allergies unknown') : l('لا حساسية مسجلة', 'No recorded allergies')} />}
+        {(() => { const x = dangers(s, pid); return <>{x.fall ? <Pill tone="yellow" x={l('خطر سقوط', 'Fall risk')} /> : null}{x.food ? <Pill tone="yellow" x={l('خطر تغذية', 'Nutrition risk')} /> : null}{x.high.length ? <Pill tone="danger" x={l(`دواء عالي الخطورة: ${x.high.map((y) => y.ar).join('، ')}`, `High-risk medicine: ${x.high.map((y) => y.en).join(', ')}`)} /> : null}<span><T ar="كرياتينين" en="Creatinine" /> <b><N>{x.cr}</N></b></span></> })()}
         {k.iso ? <Pill tone="danger" x={l(`عزل: ${k.iso.ar}`, `Isolation: ${k.iso.en}`)} /> : null}{p.pregnant ? <Pill tone="yellow" x={k.prog.week ? l(`حامل، أسبوع ${k.prog.week.n}`, `Pregnant, week ${k.prog.week.n}`) : l('حامل', 'Pregnant')} /> : null}
         <span><T ar="الفصيلة" en="Blood" /> <b><N>{c.blood}</N></b></span><span><T ar="الوزن" en="Weight" /> <b>{k.weight ? <N>{k.weight} kg</N> : '—'}</b></span>
         <span><b><T x={c.at ? deptName(c.at) : l('ليس في زيارة', 'No open visit')} /></b>{bed ? <> · <T ar={`سرير ${bed.n}`} en={`Bed ${bed.n}`} /></> : null}</span>{k.dr ? <span><T x={nameOfPerson(k.dr)} /></span> : null}
@@ -108,16 +114,28 @@ export function OrderSets({ pid }: { pid: string }) {
 }
 
 const TABS: [EmrTab, L][] = [['sum', l('الملخص', 'Summary')], ['orders', l('الطلبات', 'Orders')], ['vit', l('العلامات الحيوية', 'Vital signs')], ['meds', l('الأدوية', 'Medicines')], ['labs', l('التحاليل', 'Lab results')], ['imgs', l('الأشعة', 'Imaging')], ['notes', l('الملاحظات', 'Notes')], ['conds', l('المشكلات والتشخيصات', 'Problems and diagnoses')], ['visits', l('الزيارات', 'Visits')], ['ops', l('العمليات', 'Operations')], ['nurse', l('التمريض', 'Nursing')], ['prog', l('البرامج', 'Programmes')], ['family', l('الأسرة', 'Family')], ['docs', l('المستندات', 'Documents')], ['end', l('الخروج', 'Discharge')]]
+/** Five groups instead of a long row, and the group each role starts from. */
+const FIVE: { id: string; name: L; tabs: EmrTab[] }[] = [{ id: 'now', name: l('الآن', 'Now'), tabs: ['sum', 'vit', 'nurse'] }, { id: 'req', name: l('الطلبات والنتائج', 'Orders and results'), tabs: ['orders', 'labs', 'imgs', 'ops'] }, { id: 'med', name: l('الأدوية', 'Medicines'), tabs: ['meds'] }, { id: 'plan', name: l('الملاحظات والخطة', 'Notes and plan'), tabs: ['notes', 'conds', 'prog', 'end'] }, { id: 'old', name: l('التاريخ والوثائق', 'History and documents'), tabs: ['visits', 'family', 'docs'] }]
+/** What the whole team is doing for this patient: a line for each specialty, with who holds it and when it is due. */
+function Shared({ pid }: { pid: string }) {
+  const { s, d } = useApp(), c = capNow(s), xs = s.tx.filter((x) => x.pid === pid && !!planOf(x.type)?.in), k = kept(s, pid, NOW)
+  return <><section className="card"><h2><T ar="الخطة المشتركة" en="Shared plan" /></h2>{xs.length ? xs.map((x) => { const y = planOf(x.type)!, h = holder(x); return <div key={x.id} className="line small"><span><b><T x={SPECIALTIES[y.in!]} /></b> · <T x={y.name} /></span><span className="row">{h ? <span><T x={stepName(x.type, x.at, x.steps[x.at].verb)} /> · <N>{day(x.due)}</N></span> : <Pill tone="green" x={l('تم الهدف', 'Goal reached')} />}{c && (isMine(c, x) || nearMe(c, x)) ? <Btn kind="sm" ar="افتح" en="Open" go={() => { d({ t: 'hub', tab: 'mine', sel: x.id }); d({ t: 'nav', to: 'hub' }) }} /> : null}</span></div> }) : <p className="small muted"><T ar="لا خطة لتخصص آخر الآن" en="No other specialty has a plan now" /></p>}{k.all ? <p className="small"><T ar={`جرعات المنزل في 7 أيام: ${k.took} من ${k.all}`} en={`Home doses in 7 days: ${k.took} of ${k.all}`} /></p> : null}</section></>
+}
+/** From the first complaint to the last follow-up, wherever it happened. */
+function TimeLine({ pid }: { pid: string }) {
+  const { s } = useApp(), [all, setAll] = useState(false), xs = [...chartOf(s, pid).entries].filter((e) => !e.secret).sort((a, b) => b.ts - a.ts)
+  return <section className="card"><h2><T ar="الخط الزمني" en="Timeline" /></h2>{xs.slice(0, all ? undefined : 10).map((e, i) => <div key={i} className="line small"><T x={e.text} /><span><T x={deptName(e.dept)} /> · <N>{day(e.ts)}</N></span></div>)}{xs.length > 10 && !all ? <Btn kind="sm" ar="المزيد" en="More" go={() => setAll(true)} /> : null}</section>
+}
 function Record() {
   const { s, d } = useApp(), [ask, setAsk] = useState(false), doc = capNow(s)?.kind === 'doctor', pid = s.hospPid, c = chartOf(s, pid), right = access(c, s.dept), unit = sideOf(s) === 'unit', care = DEPTS[s.dept].kind === 'care', here = s.patients.filter((p) => s.charts[p.id]?.at === s.dept), open = c.orders.filter((o) => isOpenOrder(o)).length
-  const tabs = TABS.filter(([k]) => (unit ? !['ops', 'nurse'].includes(k) : !['prog', 'family'].includes(k) || !!clinOf(s, pid).prog.week || !!clinOf(s, pid).prog.born) && (k !== 'end' || care)), at = tabs.some(([k]) => k === s.emr.tab) ? s.emr.tab : 'sum', e = s.ends.find((x) => x.pid === pid && x.dept === s.dept && x.until > NOW)
+  const tabs = TABS.filter(([k]) => (unit ? !['ops', 'nurse'].includes(k) : !['prog', 'family'].includes(k) || !!clinOf(s, pid).prog.week || !!clinOf(s, pid).prog.born) && (k !== 'end' || care)), at = tabs.some(([k]) => k === s.emr.tab) ? s.emr.tab : 'sum', five = FIVE.find((f) => f.tabs.includes(at))!, inner = tabs.filter(([k]) => five.tabs.includes(k)), e = s.ends.find((x) => x.pid === pid && x.dept === s.dept && x.until > NOW)
   if (right === 'limited') return <><section className="card"><h2 className="h1"><T x={patientOf(s, pid)!.name} /></h2><p><T ar={`عدد الخدمات: ${c.orders.length} · ${c.at ? 'زيارة مفتوحة' : 'لا توجد زيارة'}`} en={`Services: ${c.orders.length} · ${c.at ? 'visit open' : 'no open visit'}`} /></p><p className="muted"><T ar="بيانات إدارية فقط. لا يظهر لك المحتوى الطبي." en="Administrative data only. Medical content is hidden from you." /></p></section></>
   if (right === 'none') return <><section className="card"><h2 className="h1"><T x={patientOf(s, pid)!.name} /></h2></section><Glass /></>
   return <div className="emr">
     {care && here.length > 1 ? <nav className="card plist" aria-label={s.lang === 'en' ? 'Patients' : 'المرضى'}><h2><T ar="مرضى القسم" en="Patients here" /></h2>{here.map((p) => <button type="button" key={p.id} aria-pressed={p.id === pid} className="task" onClick={() => d({ t: 'emr', pid: p.id, tab: at })}><T x={p.name} /><Mark pid={p.id} /></button>)}</nav> : null}
     <div className="stack"><PatientBar pid={pid} />{e ? <div className="card yellow"><p><b><T ar="فتح طارئ مؤقت حتى" en="Emergency access until" /> <N>{clock(e.until)}</N></b> · <T ar="سيُراجع خلال 48 ساعة" en="Reviewed within 48 hours" /></p></div> : null}
       {doc && c.at === s.dept && c.at !== 'dental' ? ask ? <ConsNew key={pid} pid={pid} close={() => setAsk(false)} /> : <div className="row"><Btn kind="sm fill" ar="استشارة" en="Consultation" go={() => setAsk(true)} /></div> : null}{at === 'sum' && doc ? <ConsOf pid={pid} /> : null}
-      <div className="strip" role="region" aria-label={s.lang === 'en' ? 'Record sections' : 'أقسام الملف'}><Tabs<EmrTab> at={at} go={(tab) => d({ t: 'emr', tab })} xs={tabs.map(([k, n]) => [k, n, k === 'orders' ? open : 0])} /></div><StopCard /><TabBody key={`${pid}-${at}`} pid={pid} tab={at} /></div>
+      <div className="strip" role="region" aria-label={s.lang === 'en' ? 'Record sections' : 'أقسام الملف'}><Tabs<string> at={five.id} go={(id) => d({ t: 'emr', tab: FIVE.find((f) => f.id === id)!.tabs.find((k) => tabs.some(([y]) => y === k)) ?? 'sum' })} xs={FIVE.map((f) => [f.id, f.name, f.id === 'req' ? open : 0])} />{inner.length > 1 ? <Tabs<EmrTab> at={at} go={(tab) => d({ t: 'emr', tab })} xs={inner.map(([k, n]) => [k, n])} /> : null}</div><StopCard />{five.id === 'plan' ? <Shared pid={pid} /> : null}<TabBody key={`${pid}-${at}`} pid={pid} tab={at} />{five.id === 'old' ? <TimeLine pid={pid} /> : null}</div>
   </div>
 }
 

@@ -225,12 +225,19 @@ export function emrAfter(prev: State, next: State, a: { t: string } & Record<str
 }
 
 // ---- Writing in the record ----
+/** Each role opens the record at what it came for. The safety strip stays above every tab. */
+export const startTab = (post: string | null): EmrTab => (post === 'diet' ? 'vit' : ['pharm', 'cpharm', 'oncpharm', 'ivpharm', 'drugpharm'].includes(post ?? '') ? 'meds' : ['nurse', 'charge', 'oncnurse', 'midwife'].includes(post ?? '') ? 'nurse' : 'sum')
+/** What could hurt this patient, read from what the team already recorded. */
+export function dangers(s: State, pid: string): { fall: boolean; food: boolean; high: L[]; cr: number } {
+  const c = chartOf(s, pid), k = clinOf(s, pid)
+  return { fall: (k.fall?.length ?? 0) > 1, food: !!k.skin?.includes(2) || s.tx.some((x) => x.pid === pid && x.status === 'open' && ['diet1', 'diet3', 'diet4'].includes(x.type)), high: c.meds.filter((m) => !m.stopped && REGIMEN[m.id]?.high).map((m) => m.name), cr: c.creatinine }
+}
 export function emr(s: State, a: { t: string }, now: number): State | null {
   const x = a as EmrAction
   if (!EMR_ACTS.includes(x.t)) return null
   const cap = capNow(s)
   if (x.t === 'emr') {
-    const pid = x.pid ?? s.hospPid, st: State = { ...s, stop: null, hospPid: pid, emr: { view: x.view ?? (x.pid ? 'file' : s.emr.view), tab: x.tab ?? (x.pid ? 'sum' : s.emr.tab) } }
+    const pid = x.pid ?? s.hospPid, st: State = { ...s, stop: null, hospPid: pid, emr: { view: x.view ?? (x.pid ? 'file' : s.emr.view), tab: x.tab ?? (x.pid ? startTab(cap && !cap.pid ? parse(cap.id).post.id : null) : s.emr.tab) } }
     return x.pid && cap && !cap.pid && access(chartOf(s, pid), s.dept) === 'full' ? { ...st, seq: s.seq + 1, views: [...s.views, { pid, who: DEPTS[s.dept].name, ts: now, as: titleOf(cap.id) }] } : st
   }
   const me = cap && !cap.pid ? cap.id : null, w = me ? nameOfPerson(me) : l('زائر', 'Visitor'), refuse = (id: string, ar: string, en: string) => halt(s, now, w, no(id, ar, en))

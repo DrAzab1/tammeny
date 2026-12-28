@@ -5,6 +5,7 @@ import { holder } from './flow'
 import { NODES } from './org'
 import { DESKS, SPECIALTIES } from './profile/main/work'
 import { initial } from './state'
+import { reduce } from './engine'
 import { LEFT_OUT, WORKS } from './work'
 
 const MAIN = import.meta.env.VITE_PROFILE !== 'second', T0 = Date.now(), fresh = () => initial('both', T0)
@@ -30,7 +31,14 @@ describe('work written as rows', () => {
     expect(idle).toEqual([])
   })
   it('ends every sample with a record of who did each step', () => {
-    if (!MAIN) return
     for (const x of fresh().tx) if (WORKS.some((w) => w.id === x.type) && x.status === 'done') { expect(Object.keys(x.did ?? {}).length, x.type).toBe(x.steps.length); expect(Object.keys(x.data ?? {}).length + x.trail.length, x.type).toBeGreaterThan(1) }
+  })
+  it('records which patient agreed to a procedure', () => {
+    const s0 = fresh(), x = s0.tx.find((y) => y.type === 'm45' && y.status === 'open' && y.at === 1)!
+    for (const acct of [null, `pt:${x.pid}`]) {
+      const s = reduce({ ...s0, acct, user: x.pid!, me: x.pid!, role: 'citizen' }, { t: 'txAct', id: x.id, op: 'ok', p: { data: { ok: 'yes' } } }, T0)
+      expect(s.stop).toBeNull()
+      expect(s.tx.find((y) => y.id === x.id)!.did?.[1]).toBe(`pt:${x.pid}`)
+    }
   })
 })

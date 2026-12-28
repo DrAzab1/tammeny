@@ -53,6 +53,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين {sectors} و{directorates}', 'Letters between {sectors} and {directorates}') },
     { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
     { to: 'work', i: 'office', name: l('شاشة عملي', 'My work screen'), sub: l('ما ينتظرني وسجل عملي وتخصصي ولجاني', 'My waiting work, register, specialty and committees') },
+    { to: 'affairs', i: 'papers', name: l('شئوني الوظيفية', 'My job affairs'), sub: l('إجازة وحضور ونوبات وعهدة وراتب', 'Leave, attendance, shifts, items and pay') },
     { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
     { to: 'money', i: 'money', name: l('أين ذهب المال؟', 'Where did the money go?'), sub: l('من البند إلى الخدمة، وبالعكس', 'From the line to the service, and back') },
     { to: 'stock', i: 'stock', name: l('رصيد المخازن والأجهزة', 'Stock and devices'), sub: l('الصنف والتشغيلة والصلاحية والمكان', 'Item, batch, expiry and place') },

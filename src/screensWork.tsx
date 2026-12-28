@@ -13,6 +13,7 @@ import { l, type L } from './rules'
 import { StopCard, Tabs, txState } from './screensHospital'
 import type { State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
+import { DayAppts } from './screensCitizen'
 import { pracName, pracOf } from './practice'
 import { worksOf, workOf, written, type Work } from './work'
 
@@ -69,6 +70,7 @@ export function WorkScreen() {
   return <><h2><T x={face(s, c.id).unit} /></h2>
     <div className="grid"><Kpi x={l('ينتظرني الآن', 'Waiting for me')} v={wait.length} /><Kpi x={l('متأخر', 'Late')} v={late.length} tone={late.length ? 'red' : 'green'} /><Kpi x={l('انتهى في موعده', 'Ended on time')} v={onTime === null ? '-' : `${onTime}%`} /></div>
     <Tabs<Tab> at={at} go={setTab} xs={tabs} /><StopCard />
+    {at === 'now' && c.place.startsWith('f:') && ['desk', 'doctor', 'nurse'].includes(c.kind) ? <DayAppts fac={c.place.slice(2)} /> : null}
     {at === 'now' ? <div className="card">{wait.length ? [...wait].sort((a, b) => a.due - b.due).map((x) => <Line key={x.id} x={x} />) : none}</div> : null}
     {at === 'care' ? <Specialty xs={care} all={all} /> : null}
     {at === 'record' ? <>{kinds.length > 1 ? <label className="field"><T ar="الخدمة" en="Service" /><select value={type} onChange={(e) => setType(e.target.value)}><option value="">{t(l('كل الخدمات', 'All services'))}</option>{kinds.map((k) => <option key={k} value={k}>{t(typeOf(k).name)}</option>)}</select></label> : null}

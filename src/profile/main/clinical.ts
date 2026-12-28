@@ -51,3 +51,5 @@ export const REVIEW = { wards: ['ward', 'icu', 'obgyn', 'nicu', 'or', 'cardio', 
 
 /** Hours to answer a consultation, by urgency. */
 export const CONSULT_HOURS = { now: 1, today: 12, two: 48 }
+/** PROVISIONAL: the usual adult range of the body mass index. It only suggests a visit. A medical committee must approve it. */
+export const BMI = { low: 18.5, high: 25 }

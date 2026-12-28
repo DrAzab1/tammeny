@@ -20,7 +20,7 @@ export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
   for (let i = 0; i < steps && holder(y); i++) {
     const form = stepAt(y)
     if (form) { const data = tryData(form.asks, now), n = form.many ? 3 : 0; y = { ...y, data: { ...y.data, ...data }, ...(n ? { rows: [...(y.rows ?? []), ...Array.from({ length: n }, (_, k) => ({ ts: now + k * 3_600_000, at: y.at, by: headFor(y) ?? '', data }))] } : {}) } }
-    const who = form ? headFor(y) : null, at = y.at, r0 = act(y, holder(y)!, 'ok', { file: { name: 'محضر', hash: `${y.id}-${y.at}` }, invoice: `INV-${y.id}`, coi: 'none' }, all, now), r = isStop(r0) || !who ? r0 : { ...r0, did: { ...y.did, [at]: who } }
+    const who = form ? headFor(y) ?? (holder(y) === 'citizen' && y.pid ? `pt:${y.pid}` : null) : null, at = y.at, r0 = act(y, holder(y)!, 'ok', { file: { name: 'محضر', hash: `${y.id}-${y.at}` }, invoice: `INV-${y.id}`, coi: 'none' }, all, now), r = isStop(r0) || !who ? r0 : { ...r0, did: { ...y.did, [at]: who } }
     if (isStop(r)) throw new Error(`${x.type}: ${r.msg.en}`)
     y = r
   }

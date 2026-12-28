@@ -6,21 +6,24 @@ import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from '
 import { Icon, type IconName } from './Icon'
 import { actorOf, owes, waiting } from './mail'
 import { MyPowers } from './screensPowers'
-import { three } from './now'
+import { inMillions, shareIn, six, three } from './now'
 import { NODES } from './org'
 import { AUTHORITIES, bossOf, nameOfPerson, parse, peopleAt, placeOf, teamOf, titleOf, wardsOf } from './people'
 import { DISTRICTS, SAMPLE_GOVS } from './places'
 import { TIERS, type Tier } from './posts'
-import { examplesOf, FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './profile/main/roles'
-import { isMine } from './duty'
-import { holder } from './flow'
+import { FOLLOW, menuOf, stepKey, stepsOf, type Entry } from './profile/main/roles'
+import { isMine, nearMe } from './duty'
+import { holder, isLateTx, stepName, type Tx } from './flow'
+import { typeOf } from './catalog'
+import { dueSoon } from './practice'
+import { say } from './profile/sample/say'
+import { CitizenDoors } from './lazyAnswers'
 import { l, type L } from './rules'
 import { Answers } from './lazyAnswers'
-import { StoryList } from './screensHome'
 import { BODY_DEFS } from './profile/main/bodies'
 import { PRIV } from './profile/sample/sites'
 import type { Action, State } from './state'
-import { Btn, N, NOW, T, useApp, useT } from './ui'
+import { Btn, day, N, NOW, T, useApp, useT } from './ui'
 
 type D = (a: Action) => void
 /** The same button serves many people, so it opens on the part, body and department of whoever is signed in. */
@@ -98,19 +101,37 @@ export function blocks(s: State, c: Cap): Block[] {
   ]
   return xs.filter((x): x is Block => !!x).slice(0, 5)
 }
+const LISTS: { id: 'decide' | 'follow' | 'know'; name: L }[] = [{ id: 'decide', name: l('أقرر', 'I decide') }, { id: 'follow', name: l('أتابع', 'I follow') }, { id: 'know', name: l('أعلم', 'I should know') }]
+interface Item { x: L; sub: L; due?: number; late?: boolean; go: () => void }
+const Items = ({ xs }: { xs: Item[] }) => <>{xs.slice(0, 5).map((y, i) => <button type="button" key={i} className={`task ${y.late ? 'red' : ''}`} onClick={y.go}><span><b><T x={y.x} /></b><br /><span className="small"><T x={y.sub} /></span></span>{y.due ? <span className="small">{y.late ? <T ar="متأخر" en="Late" /> : <N>{day(y.due)}</N>}</span> : null}</button>)}{xs.length ? null : <p className="small muted"><T ar="لا شيء الآن" en="Nothing now" /></p>}</>
+/** The top of every desk: the most important thing, up to five that wait, the work screen, the team and the three fixed buttons. */
+function Now({ c }: { c: Cap }) {
+  const { s, d } = useApp(), open = (id: string) => () => { d({ t: 'hub', tab: 'mine', sel: id }); d({ t: 'nav', to: 'hub' }) }, hid = (x: Tx) => typeOf(x.type).secret || (c.lead && !!x.pid && !['doctor', 'nurse', 'pharm'].includes(c.kind))
+  const item = (x: Tx): Item => ({ x: hid(x) ? typeOf(x.type).name : say(x.title), sub: l(`${typeOf(x.type).name.ar} · ${stepName(x.type, x.at, x.steps[x.at]?.verb ?? 'check').ar}`, `${typeOf(x.type).name.en} · ${stepName(x.type, x.at, x.steps[x.at]?.verb ?? 'check').en}`), due: x.due, late: isLateTx(x, NOW), go: open(x.id) })
+  const mine = s.tx.filter((x) => isMine(c, x)).sort((a, b) => +isLateTx(b, NOW) - +isLateTx(a, NOW) || a.due - b.due), first = mine[0], near = c.lead ? s.tx.filter((x) => holder(x) && !isMine(c, x) && nearMe(c, x)) : [], late = near.filter((x) => isLateTx(x, NOW)), top = c.kind === 'minister', team = c.lead ? teamOf(c.id) : [], away = s.tx.filter((x) => x.type === 'leave' && x.status === 'done' && !!x.owner && team.includes(x.owner)).length, ends = c.lead ? dueSoon(s, c, NOW).length : 0
+  const run = (xs: Action[]) => () => xs.forEach((a) => d(a)), due3 = top ? three(s, NOW) : [], follow: Item[] = top ? [...s.orders.filter((o) => o.from === 'minister').map((o) => ({ x: o.text, sub: l(`توجيه ${o.no}`, `Directive ${o.no}`), go: run([{ t: 'net', tab: 'orders', sel: o.id } as Action, { t: 'nav', to: 'between' }]) })), ...due3[1].xs.map((y) => ({ x: y.x, sub: y.sub, late: true, go: run(y.run) }))] : []
+  const know: Item[] = top ? [...due3[2].xs.map((y) => ({ x: y.x, sub: y.sub, go: run(y.run) })), ...s.tx.filter((x) => x.type.startsWith('w75_') || x.type === 'outbreak' || x.type === 'shortage').filter((x, i, all) => all.findIndex((y) => y.title === x.title) === i).map((x) => ({ x: say(x.title), sub: typeOf(x.type).name, go: open(x.id) }))] : [], lists = { decide: mine.map(item), follow, know }
+  return <>
+    <p className="now-line" role="status"><Icon n="bell" size={20} /> <b>{first ? <><T ar="الأهم الآن:" en="Most important now:" /> <T x={item(first).x} /></> : <T ar="لا شيء ينتظرك الآن" en="Nothing is waiting for you now" />}</b></p>
+    {top ? <div className="cols three">{LISTS.map((y) => <section key={y.id} className="card"><h2><T x={y.name} /></h2><Items xs={lists[y.id]} /></section>)}</div> : <section className="card"><h2><T ar={`ينتظرني (${mine.length})`} en={`Waiting for me (${mine.length})`} /></h2><Items xs={mine.map(item)} /></section>}
+    {top ? <div className="grid">{six(s, NOW).map((y) => <button type="button" key={y.id} className="card pick" onClick={() => d({ t: 'nav', to: 'now' })}><Icon n={y.i} size={22} /><b><T x={y.name} /></b><span className="big-n"><N>{y.kind === 'share' ? `${shareIn(y)}%` : y.kind === 'money' ? `${inMillions(y.n)}M` : y.n}</N></span></button>)}</div> : null}
+    <button type="button" className="btn fill with work-btn" onClick={() => d({ t: 'nav', to: 'work' })}><Icon n="office" size={22} /><T ar="شاشة عملي" en="My work screen" /></button>
+    {team.length > 1 ? <section className="card"><h2><T ar="فريقي" en="My team" /></h2><div className="line"><T ar="في إجازة" en="On leave" /><b><N>{away}</N></b></div><div className="line"><T ar="أعمال متأخرة" en="Late work" /><b className={late.length ? 'danger' : ''}><N>{late.length}</N></b></div><div className="line"><T ar="تراخيص تنتهي قريبًا" en="Licences ending soon" /><b><N>{ends}</N></b></div>{late.length ? <details><summary className="small"><T ar="اعرض المتأخر" en="Show late work" /></summary><Items xs={late.map(item)} /></details> : null}</section> : null}
+    <div className="row"><Btn ar="معاملة جديدة" en="New request" go={() => { d({ t: 'hub', tab: 'new', sel: null }); d({ t: 'nav', to: 'hub' }) }} /><Btn ar="شئوني الوظيفية" en="My job affairs" go={() => d({ t: 'nav', to: 'affairs' })} /><Btn ar="البريد" en="Mail" go={() => d({ t: 'nav', to: 'letters' })} /></div>
+  </>
+}
 function Desk({ c }: { c: Cap }) {
   const { s, d } = useApp(), f = face(s, c.id), boss = c.pid ? null : bossOf(c.id), steps = stepsOf(s), tiles = blocks(s, c), done = s.steps[stepKey(s)] ?? [], now = [0, 1, 2].find((n) => !done.includes(n)), other = capsOf(c.id).filter((x) => x !== c.id)
   const xs = menuOf(s).filter((x) => fits(c, x) && !tiles.some((b) => b.go.to === x.to)), at = c.kind === 'exec' && parse(c.id).post.seat === 'hosp' ? s.patients.filter((p) => { const w = s.charts[p.id]?.at; return !!w && !['unit', 'clinic', 'home'].includes(w) }).length : null
   return <>
     <section className="card me-card"><div className="row between"><div><h2><T x={f.name} /></h2><p><T x={f.title} /> · <T x={f.unit} /></p>{boss ? <p className="small muted"><T ar="الرئيس المباشر:" en="Reports to:" /> <T x={titleOf(boss)} /> · <T x={nameOfPerson(boss)} /></p> : null}</div><span className="code ltr">{f.user}</span></div>
       <div className="row">{other.map((x) => <Btn key={x} kind="sm" x={{ ar: `بدّل الصفة: ${face(s, x).title.ar}`, en: `Switch to: ${face(s, x).title.en}` }} go={() => d({ t: 'sign', id: x })} />)}<Btn kind="sm" ar="خروج" en="Sign out" go={() => d({ t: 'signOut' })} /></div></section>
-    <div className="desk">{tiles.map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>
+    {c.pid ? <CitizenDoors key={s.me} /> : c.kind === 'watch' ? null : <Now c={c} />}
+    {c.pid ? null : <div className="desk">{tiles.filter((b) => c.kind === 'watch' || b.go.to !== 'hub').map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>}
     {at === null ? null : <p className="small muted"><T ar="المرضى بالمستشفى الآن:" en="Patients in the hospital now:" /> {((n) => typeof n === 'number' ? <N>{n}</N> : <T x={n} />)(hide(at))}. <T ar="دون أسماء." en="Without names." /></p>}
-    <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>
-    {c.pid || c.kind === 'watch' ? null : <MyPowers id={c.id} />}
-    {c.pid ? <Answers key={s.me} /> : null}
-    {xs.length ? <section className="stack"><h2><T ar="خدمات أخرى" en="Other services" /></h2><Menu xs={xs} /></section> : null}
-    <section className="stack"><h2><T ar="شاهد مثالًا" en="See an example" /></h2><StoryList ids={examplesOf(s)} /></section>
+    {c.pid || now === undefined ? null : <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>}
+    {c.pid && !s.door5.no && !s.door5.ask ? <Answers key={s.me} /> : null}
+    {c.pid ? null : <details className="card"><summary><b><T ar="كل خدماتي" en="All my services" /></b></summary>{xs.length ? <Menu xs={xs} /> : null}{c.kind === 'watch' ? null : <MyPowers id={c.id} />}</details>}
   </>
 }
 export function Doors() {
