@@ -10,6 +10,8 @@ import { doneAt, headFor, isMine, ownerless } from './duty'
 import { reduce } from './engine'
 import { bodyOf, bornAt, fit } from './fit'
 import { fits, dxFor } from './person'
+import { mayOpen, relatives } from './family'
+import { daysFrom, slotsOf } from './citizen'
 import { leaveOf, whoFor } from './testkit'
 import { holder, type Tx } from './flow'
 import { askPlace, near } from './near'
@@ -159,5 +161,55 @@ describe('what a value may be', () => {
     const s = go(fresh(), { t: 'sign', id: 'nurse@f:mal' }), ask = (y: State, data?: Record<string, string>) => go(y, { t: 'txStart', type: 'leave', p: { title: 'إجازة', data } }), ok = ask(s, leaveOf(5, T0))
     expect(ok.stop).toBeNull(); expect([ask(s).stop?.control, ask(s, { from: leaveOf(5, T0).to, to: leaveOf(5, T0).from }).stop?.control, ask(s, leaveOf(40, T0)).stop?.control, ask(ok, leaveOf(2, T0)).stop?.control]).toEqual(['reason', 'evidence', 'evidence', 'dup'])
     expect(dayText(T0)).toMatch(/^2\d{3}-\d\d-\d\d$/)
+  })
+})
+describe('when a life changes', () => {
+  const DAYS = 86_400_000, sign = (s: State, id: string) => go(s, { t: 'sign', id })
+  /** Takes a request to its end, each step by whoever holds it. */
+  const finish = (s0: State, id: string, given: Record<string, string> = {}, stop = 12) => {
+    let s = s0
+    for (let k = 0; k < stop; k++) {
+      const x = s.tx.find((y) => y.id === id)!; if (!holder(x)) break
+      const at = stepAt(x), data = { ...(at ? tryData(at.asks, T0, kgOf(s, x.pid)) : {}), ...given }
+      s = go(sign(s, keeper(s, x)!), ...(at?.many ? [{ t: 'txRow', id, data } as Action] : []), { t: 'txAct', id, op: 'ok', p: { note: 'تم', coi: 'none', data } }); expect(s.stop?.msg.en ?? null).toBeNull()
+    }
+    return s
+  }
+  const start = (s: State, by: string, type: string, pid: string) => { const y = go(sign(s, by), { t: 'txStart', type, p: { title: `حدث ${type}`, pid, unusual: 'سبب مكتوب', data: tryData(workOf(type)?.first ?? [], T0) } }); expect(y.stop?.msg.en ?? null).toBeNull(); return { s: y, id: y.tx.find((x) => x.title === `حدث ${type}`)!.id } }
+  it('a death stops appointments, medicines, messages, insurance and requests, and the record stays', () => {
+    const s0 = fresh(), pid = 'p1', kid = relatives(s0, pid)[0].pid
+    let { s, id } = start({ ...s0, me: pid, whom: 'parent' }, `pt:${kid}`, 'death', pid); expect(s.patients.find((p) => p.id === pid)!.died).toBeUndefined()
+    s = { ...s, appts: [...s.appts, { id: 'zz', no: 'A-1', pid, fac: 'tun', type: 'unitvisit', at: T0 + 3 * DAYS, st: 'on' }] }
+    s = finish(s, id); const me = s.patients.find((p) => p.id === pid)!
+    expect(me.died).toBeTruthy(); expect(s.appts.filter((a) => a.pid === pid && !['off', 'done'].includes(a.st))).toEqual([]); expect(s.charts[pid].meds.filter((m) => !m.stopped)).toEqual([])
+    expect(s.payRows.filter((r) => r.pid === pid && (r.to === undefined || r.to > T0))).toEqual([]); expect(s.tx.filter((x) => x.pid === pid && holder(x) && !['mederr', 'complaint'].includes(x.type)).map((x) => x.type)).toEqual([])
+    expect(s.charts[pid].entries.length).toBeGreaterThan(s0.charts[pid].entries.length); expect(s.msgs.some((m) => m.pid === kid && m.id.startsWith('gone-'))).toBe(true)
+    const later = go(s, { t: 'remind' }); expect(later.msgs.filter((m) => m.pid === pid).length).toBe(s.msgs.filter((m) => m.pid === pid).length)
+    for (const type of ['donate', 'clinic', 'refill', 'screen']) if (typeOf(type)) expect(go(sign(s, `pt:${pid}`), { t: 'txStart', type, p: { title: 'بعد الوفاة', pid, unusual: 'سبب' } }).stop?.control, type).toBe('fit')
+    expect(go(sign(s, `pt:${pid}`), { t: 'apBook', type: 'clinic', fac: 'mal', at: slotsOf(s, 'mal', 'clinic', daysFrom(T0)[0], T0).find((x) => x.free)!.at }).stop?.control).toBe('fit')
+  })
+  it.runIf(MAIN)('a birth opens the child’s record and closes the pregnancy', () => {
+    const s0 = fresh(), open = start(s0, 'midwife@f:mal/obgyn', 'ob1', 'r8'), s = finish(open.s, open.id, { sex: 'f', wt: '3300' }), b = s.charts.r8.births!.at(-1)!, kid = s.patients.find((p) => p.id === b.kid)!
+    expect([kid.sex, kid.age, s.clin[kid.id].weight, s.clin[kid.id].vit.length]).toEqual(['f', 0, 3.3, 0]); expect(s.patients.find((p) => p.id === 'r8')!.pregnant).toBeFalsy(); expect(relatives(s, 'r8', 'child').map((x) => x.pid)).toContain(kid.id)
+    expect(fits(s, kid.id, { svc: 'newborn' }, T0).v).toBe('ok'); expect(fits(s, 'r8', { svc: 'pregnancy' }, T0).v).not.toBe('ok'); expect(s.tx.filter((x) => x.pid === 'r8' && ['pregnancy', 'm17'].includes(x.type) && holder(x))).toEqual([])
+    expect(s.charts.r8.births!.length).toBe((s0.charts.r8.births?.length ?? 0) + 1)
+  })
+  it.runIf(MAIN)('the loss of a pregnancy stops every message about it', () => {
+    const s0 = fresh(), open = start({ ...s0, msgs: [...s0.msgs, { id: 'q', pid: 'p3', kind: 'sms', ts: T0, text: { ar: 'حان موعد متابعة الحمل', en: 'Antenatal visit' } }] }, 'midwife@f:mal/obgyn', 'ob4', 'p3'), s = finish(open.s, open.id, {}, 1)
+    expect(s.patients.find((p) => p.id === 'p3')!.pregnant).toBeFalsy(); expect(s.msgs.filter((m) => m.pid === 'p3' && /حمل|مولود/.test(m.text.ar))).toEqual([]); expect(s.tx.filter((x) => x.pid === 'p3' && ['pregnancy', 'm17'].includes(x.type) && holder(x))).toEqual([])
+    expect(fits(s, 'p3', { svc: 'm17' }, T0).v).not.toBe('ok'); expect(fits(s, 'r11', { svc: 'm18' }, T0).v).not.toBe('ok'); expect(go(s, { t: 'remind' }).msgs.filter((m) => m.pid === 'p3' && /حمل|الجنين/.test(m.text.ar))).toEqual([])
+  })
+  it('a stay in hospital puts outside appointments on hold and refuses home services', () => {
+    const s0 = fresh(), pid = 'g1', a = s0.appts.find((x) => x.pid === pid && x.st === 'on')!, inn = go(sign(s0, 'erdoc@f:mal'), { t: 'arriveHosp', pid, to: 'er' }), was = inn.appts.find((x) => x.id === a.id)!
+    if (inn.stop) throw new Error(inn.stop.msg.en)
+    expect([inn.charts[pid].at, was.st]).toEqual(['er', 'held'])
+    const old = s0.patients.find((p) => p.id === 'p2')!.id, at = { ...s0, charts: { ...s0.charts, [old]: { ...s0.charts[old], at: 'ward' } } }; expect(go(sign(at, `pt:${old}`), { t: 'txStart', type: 'deliver', p: { title: 'توصيل', pid: old, unusual: 'سبب' } }).stop?.control).toBe('evidence')
+    const moved = go(sign(inn, `pt:${pid}`), { t: 'apMove', id: a.id, at: slotsOf(inn, a.fac, a.type, daysFrom(T0)[1], T0).find((x) => x.free)!.at }); expect(moved.appts.find((x) => x.id === a.id)!.st).toBe('on')
+  })
+  it('at 18 the record passes to its owner', () => {
+    const s0 = fresh(), teen = 'r10', born = T0 - 18 * 365.25 * DAYS + 10 * DAYS, s = { ...s0, kin: [...s0.kin, { a: 'p5', b: teen, rel: 'child' as const }], patients: s0.patients.map((p) => (p.id === teen ? { ...p, born, age: 17 } : p)) }
+    const near = reduce(s, { t: 'remind' }, T0); expect(near.msgs.some((m) => m.id === `near18-${teen}-p5`)).toBe(true); expect(mayOpen(near, 'p5', teen)).toBe(true)
+    const own = reduce(near, { t: 'remind' }, T0 + 11 * DAYS); expect([own.patients.find((p) => p.id === teen)!.age, mayOpen(own, 'p5', teen), mayOpen(own, teen, teen)]).toEqual([18, false, true]); expect(own.msgs.some((m) => m.id === `own18-${teen}-p5`)).toBe(true)
+    expect(mayOpen({ ...own, agents: { ...own.agents, [teen]: ['p5'] } }, 'p5', teen)).toBe(true)
   })
 })

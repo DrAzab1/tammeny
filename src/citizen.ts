@@ -6,10 +6,11 @@ import { DAY, did, halt, nameOf, no, swap, tell } from './kit'
 import { nameOfPerson } from './people'
 import { facOf } from './places'
 import { SLOT, type DoorId } from './profile/main/doors'
+import { NOTES_FIT } from './profile/main/fit'
 import type { State } from './state'
 
 // Appointments with a day and an hour, and the doses a person marks. Reception, the doctor and the person read the same record.
-export type ApptSt = 'on' | 'wait' | 'here' | 'done' | 'off'
+export type ApptSt = 'on' | 'wait' | 'here' | 'done' | 'off' | /** On hold while the person is in hospital. */ 'held'
 export interface Appt { id: string; no: string; pid: string; fac: string; type: string; at: number; st: ApptSt; prep?: string; q?: number }
 export interface Dose { pid: string; med: string; ts: number; took: boolean }
 export interface CitizenState { appts: Appt[]; taken: Dose[]; /** What is open on the citizen's first page. */ door5: { door?: DoorId; no?: number; ask?: string } }
@@ -27,6 +28,7 @@ export function slotsOf(s: State, fac: string, type: string, day: number, now: n
 }
 export const apptsOf = (s: State, pid: string) => s.appts.filter((a) => a.pid === pid && a.st !== 'off').sort((a, b) => a.at - b.at)
 export const nextAppt = (s: State, pid: string, now: number) => apptsOf(s, pid).find((a) => (a.st === 'here' && midnight(a.at) === midnight(now)) || (a.st === 'on' && a.at > now))
+const WHY_DEAD = NOTES_FIT.dead
 const EARLY = 2 * 3_600_000
 const hhmm = (ts: number) => new Date(ts).toTimeString().slice(0, 5)
 /** Whether a person may say now that they have arrived. */
@@ -49,9 +51,11 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
   const c = capNow(s), one = 'id' in x ? s.appts.find((y) => y.id === x.id) : undefined
   // A person changes only their own appointment. Staff act only at the place where they work.
   if (one && (x.t === 'apDone' || (x.t === 'apHere' && c && !c.pid) ? c?.place !== `f:${one.fac}` : one.pid !== s.me)) return no('access', 'هذا الموعد لا يخصك', 'This appointment is not yours')
-  if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait')) return no('checklist', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
+  if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait') && !((x.t === 'apOff' || x.t === 'apMove') && one.st === 'held')) return no('checklist', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
   // Arrival opens two hours before, on the day itself, and closes when the day ends.
   if (one && x.t === 'apHere' && !canArrive(one, now)) return now < one.at ? no('evidence', `يفتح تسجيل الوصول في يوم الموعد الساعة ${hhmm(one.at - EARLY)}`, `Arrival opens at ${hhmm(one.at - EARLY)} on the day of the appointment`) : no('evidence', 'فات يوم هذا الموعد. احجز موعدًا آخر.', 'The day of this appointment has passed. Book another.')
+  const p = s.patients.find((y) => y.id === s.me)
+  if (p?.died && x.t !== 'apOff') return { control: 'fit', msg: WHY_DEAD }
   if (x.t === 'apBook' || x.t === 'apMove') {
     const twice = s.appts.find((y) => y.pid === s.me && y.st === 'on' && y.id !== one?.id && Math.abs(y.at - x.at) < SLOT.minutes * 60_000)
     if (twice) return no('dup', `لديك موعد آخر في الساعة نفسها: ${typeOf(twice.type).name.ar}. انقل أحدهما.`, `You have another appointment at that hour: ${typeOf(twice.type).name.en}. Move one of them.`)
@@ -73,7 +77,7 @@ export function citizen(s: State, a: { t: string }, now: number): State | null {
   switch (x.t) {
     case 'apBook': return say(did(s, now, who, `حجز موعد: ${typeOf(x.type).name.ar}`, `Booked: ${typeOf(x.type).name.en}`, { appts: [...s.appts, { id, no: `A-${2000 + s.seq}`, pid: s.me, fac: x.fac, type: x.type, at: x.at, st: 'on' }] }), 'تأكد موعدك', 'Your appointment is confirmed')
     case 'apWait': return say(did(s, now, who, 'دخل قائمة انتظار موعد', 'Joined a waiting list', { appts: [...s.appts, { id, no: `A-${2000 + s.seq}`, pid: s.me, fac: x.fac, type: x.type, at: x.at, st: 'wait' }] }), 'أنت في قائمة الانتظار، وأول مكان يفرغ لك', 'You are on the waiting list. The first free place is yours')
-    case 'apMove': return say(did(s, now, who, `غيّر موعده ${one!.no}`, `Changed appointment ${one!.no}`, { appts: swap(s.appts, one!.id, { at: x.at }) }), 'تغيّر الموعد', 'The appointment was changed')
+    case 'apMove': return say(did(s, now, who, `غيّر موعده ${one!.no}`, `Changed appointment ${one!.no}`, { appts: swap(s.appts, one!.id, { at: x.at, st: 'on' }) }), 'تغيّر الموعد', 'The appointment was changed')
     case 'apOff': {
       // The first person waiting for that day takes the free place.
       const next = one!.st === 'on' ? s.appts.find((y) => y.st === 'wait' && y.fac === one!.fac && y.type === one!.type && midnight(y.at) === midnight(one!.at)) : undefined

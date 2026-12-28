@@ -7,7 +7,7 @@ import { MORE } from './more'
 const S = (x: string): [string, L][] => x.trim().split('\n').map((r) => { const [k, ar, en] = r.split('|').map((y) => y.trim()); return [k, l(ar, en)] })
 export const SETS: Record<string, [string, L][]> = {
   /** Filled from the professional register when the form opens. */ PRACS: [],
-  YES: S('yes|نعم|Yes\nno|لا|No'), RISK: S('low|منخفض|Low\nmid|متوسط|Medium\nhigh|مرتفع|High'), RES: S('ok|مطابقة|Within limits\nbad|غير مطابقة|Outside limits'),
+  SEX: S('f|أنثى|Female\nm|ذكر|Male'), YES: S('yes|نعم|Yes\nno|لا|No'), RISK: S('low|منخفض|Low\nmid|متوسط|Medium\nhigh|مرتفع|High'), RES: S('ok|مطابقة|Within limits\nbad|غير مطابقة|Outside limits'),
   DEC: S('ok|موافقة|Approved\nno|رفض بسبب|Refused with a reason\nlater|تأجيل|Postponed'), TEND: S('renew|تجديد|Renew\ntender|طرح جديد|New tender'),
   LATE: S('home|رعاية منزلية غير جاهزة|Home care not ready\nplace|ينتظر مكانًا آخر|Waiting for another place\ntest|ينتظر تحليلًا أو تقريرًا|Waiting for a test or report'),
   BED: S('full|لا يوجد سرير|No free bed\nstaff|عجز تمريض|Nursing shortage\nother|تخصص غير متوفر|Specialty not available'), BLOOD: S('Oneg|O سالب|O negative\nOpos|O موجب|O positive\nAneg|A سالب|A negative\nBneg|B سالب|B negative\nABneg|AB سالب|AB negative'),

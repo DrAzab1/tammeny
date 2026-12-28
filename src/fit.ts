@@ -51,7 +51,7 @@ const says = (c: Chart | undefined, re: RegExp) => !!c?.problems.some((x) => re.
 export function chartHas(n: Need, b: Body, c: Chart | undefined, now: number): boolean {
   switch (n) {
     case 'preg': return !!b.pregnant
-    case 'birth': return !!c?.births?.some((x) => now - x.ts < 366 * 86_400_000)
+    case 'birth': return !!c?.births?.some((x) => !x.lost && now - x.ts < 366 * 86_400_000)
     case 'dm': return !!c?.tags?.includes('dm') || says(c, /سكر|diabet/i)
     case 'ckd': return says(c, /قصور.*كل|kidney disease/i)
     case 'onco': return says(c, /ورم|سرطان|tumou?r|cancer/i)

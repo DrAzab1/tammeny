@@ -9,7 +9,9 @@ import { payerFill, payerStop } from './payer'
 import { trackStart, trackStop } from './track'
 import { fillStart as fillPrac, NEEDS_PRAC, practiceStop } from './practice'
 import { fieldsOf, startFields } from './fields'
+import { DEPTS } from './hospital'
 import { leaveStop } from './leave'
+import { AT_HOME } from './life'
 import { limitOf } from './people'
 import { cleaned, limitStop } from './values'
 import { aroundOf, firstStop, stepAt, workStop } from './work'
@@ -40,6 +42,7 @@ export function startStop(s: State, type: string, p: StartInput, now: number): S
   // Whoever asks, and from whichever link: the service has to suit the person it is for.
   const suit = p.pid && s.patients.some((x) => x.id === p.pid) ? [fits(s, p.pid, { svc: type }, now), ...(p.item ? [fits(s, p.pid, { item: p.item }, now)] : [])].filter((x) => x.v !== 'ok').sort((a, b) => +(b.v === 'no') - +(a.v === 'no'))[0] : undefined
   if (suit && (suit.v === 'no' || !p.unusual?.trim())) return { control: 'fit', msg: suit.why! }
+  if (p.pid && AT_HOME.includes(type) && s.charts[p.pid]?.at && DEPTS[s.charts[p.pid].at!].site === 'hosp') return no('evidence', 'هو في المستشفى الآن. تُطلب خدمة المنزل بعد الخروج.', 'The person is in hospital now. Ask for a home service after they leave.')
   const fs = startFields(s, type), odd = limitStop(fs, cleaned(fs, p.data ?? {}), aroundOf(s, p.pid, now), p.unusual) ?? (type === 'leave' ? leaveStop(s, s.acct, p.data, now) : null)
   if (odd) return odd
   const t = trackStart(s, type, p, now) ?? firstStop(type, p)

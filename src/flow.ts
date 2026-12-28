@@ -32,7 +32,7 @@ export interface TxType { id: string; side: 'patient' | 'staff'; group: string; 
 export interface Trail { ts: number; role: Role | 'system'; what: L; verb?: Verb }
 export interface Tx {
   id: string; no: string; type: string; by: Role; pid?: string; item?: string; title: string; amount?: number; vendor?: string; steps: Step[]; at: number
-  status: 'open' | 'returned' | 'done' | 'refused'; ts: number; due: number; escalated: boolean; files: { name: string; hash: string }[]; invoice?: string; trail: Trail[]
+  status: 'open' | 'returned' | 'done' | 'refused' | /** Ended by something in the person's life, not by a decision. */ 'closed'; ts: number; due: number; escalated: boolean; files: { name: string; hash: string }[]; invoice?: string; trail: Trail[]
   /** Where the service is given, and the body it belonged to. Fixed once the request is closed. */
   fac?: string; body?: string
   /** The department that asked, when it is not a facility. */

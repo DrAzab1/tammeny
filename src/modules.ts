@@ -36,6 +36,7 @@ import { meets, type MeetAction, type MeetState } from './meets'
 import { seedMeets } from './profile/sample/meets'
 import { BODY_DEFS } from './profile/main/bodies'
 import { seedStamps, stampTick, type StampState } from './stamps'
+import { ageTick, lifeTick } from './life'
 import { suggest, type Idea, type IdeaAction } from './suggest'
 
 // The parts that sit on the shared foundation: each one keeps its own data and answers its own actions.
@@ -43,14 +44,14 @@ export interface Modules extends NowState, LiabState, PayerState, TrackState, Pr
 export type ModuleAction = CitizenAction | MeetAction | LiabAction | PayerAction | TrackAction | PracticeAction | FacilityAction | CoverAction | RxAction | Care2Action | FamilyAction | HrAction | IdeaAction | NetAction | PlanAction | RoleAction | SeatAction | AccountAction | MailAction | EmrAction | MoneyAction | CardAction | AgreeAction | AssureAction | DecideAction | RvAction | ConsAction | AlertAction | DashAction
 
 const PARTS = [cover, rx, care2, family, hr, suggest, network, planning, roles, seats, accounts, mail, emr, money, cards, agree, assure, decide, review, consult, alerts, dash, facility, practice, track, payer, liability, meets, citizen]
-export const before = (s: State, now: number): State => reqTick(emrTick(mailTick(refTick(s, now), now), now), now)
+export const before = (s: State, now: number): State => reqTick(emrTick(mailTick(refTick(ageTick(s, now), now), now), now), now)
 export const refused = guard
 export function extra(s: State, a: { t: string }, now: number): State | null {
   for (const f of PARTS) { const r = f(s, a, now); if (r) return r }
   return null
 }
 /** What follows from any action, wherever it was handled. */
-export const after = (prev: State, next0: State, a: { t: string }, now: number): State => { const next = ['sign', 'signOut', 'whom'].includes(a.t) && next0.door5.no ? { ...next0, door5: {} } : next0; return liabTick(prev, payerTick(prev, trackTick(prev, practiceTick(prev, facilityTick(prev, cardTick(prev, linkTick(prev, stampTick(prev, areaTick(prev, journey(prev, behalf(prev, billNew(prev, stockTick(prev, emrAfter(prev, next, a as { t: string } & Record<string, unknown>, now), a, now), now), a, now), a), now), now), now), now), now), now), now), now), now) }
+export const after = (prev: State, next0: State, a: { t: string }, now: number): State => { const next = ['sign', 'signOut', 'whom'].includes(a.t) && next0.door5.no ? { ...next0, door5: {} } : next0; return lifeTick(prev, liabTick(prev, payerTick(prev, trackTick(prev, practiceTick(prev, facilityTick(prev, cardTick(prev, linkTick(prev, stampTick(prev, areaTick(prev, journey(prev, behalf(prev, billNew(prev, stockTick(prev, emrAfter(prev, next, a as { t: string } & Record<string, unknown>, now), a, now), now), a, now), a), now), now), now), now), now), now), now), now), now), now) }
 
 /** The sample people, by the numbers the records use. */
 const PEOPLE = ['p1', 'p2', 'p3', 'p4', 'p5', 'f1', 'f2', 'g1', 'c1', ...Object.keys(seedInpatients(0))]
