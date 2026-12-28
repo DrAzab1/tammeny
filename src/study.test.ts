@@ -62,7 +62,7 @@ describe.runIf(PROFILE === 'main')('research on platform data', () => {
 })
 describe.runIf(PROFILE === 'main')('from a study to the person and the decision', () => {
   it('ends with a decision taken from the comparison, never before the measure', () => {
-    const s = upto('reminder', 5); expect(s.rs.list[0].reply!.res).toBe('try'); expect(s.rs.list[0].trial!.end!.ok).toBe(true); expect(s.stop).toBeNull()
+    const s = upto('reminder', 5); expect(s.rs.list[0].reply!.res).toBe('try'); expect(s.rs.list[0].trial!.end!.ok).toBe(true); expect(upto('reminder', 3).rs.look).toBe(s.rs.list[0].id); expect(s.stop).toBeNull()
     expect(run(upto('reminder', 2), { t: 'rsRule', id: '@', ok: true, why: 'سبب واضح' }).stop).not.toBeNull()
     expect(run(upto('reminder', 1), as('head@n55'), { t: 'rsReply', id: '@', res: 'take', why: 'سبب واضح' }).stop).not.toBeNull()
   })

@@ -168,7 +168,7 @@ export function studies(s: State, a: { t: string }, now: number): State | null {
     const k = x.t === 'rsNo' ? 'no' : 'ask', xs = s.rs[k].filter((p) => p !== c.pid), name = x.t === 'rsNo' ? l('استخدام بياناتي في الأبحاث', 'Use of my data in research') : l('دعوتي إلى دراسة', 'Inviting me to a study'), on = x.t === 'rsNo' ? !x.on : x.on
     return did(s, now, who, `${name.ar}: ${on ? 'مسموح' : 'غير مسموح'}`, `${name.en}: ${on ? 'allowed' : 'not allowed'}`, put({ [k]: x.on ? [...xs, c.pid] : xs }))
   }
-  if (x.t === 'rsLook') return { ...s, stop: null, ...put({ look: x.id }) }
+  if (x.t === 'rsLook') return { ...s, stop: null, ...put({ look: x.id === '@' ? s.rs.list[0]?.id ?? null : x.id }) }
   if (x.t === 'rsNew') {
     if (!mayStudy(c)) return stop('access', 'يبدأ الدراسة باحث أو من يعالج', 'A researcher or a clinician starts a study')
     if (x.title.trim().length < 5 || Object.values(x.proto).some((v) => v.trim().length < 5)) return stop('evidence', 'أكمل العنوان وأجزاء البروتوكول الخمسة', 'Complete the title and the five parts of the protocol')
