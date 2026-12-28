@@ -14,8 +14,8 @@ export const SAME: string[][] = [['hhead@f:mal', 'consult@f:mal'], ['spec@n100',
 /** Posts whose departments exist only in the full structure. */
 const NEW = pick({
   give: ['resco@f:mal', 'educator@f:tun', 'ivpharm@f:mal', 'oncpharm@f:mal', 'drugpharm@f:mal', 'oncnurse@f:mal', 'anaes@f:mal', 'midwife@f:mal', 'psych@f:mal', 'diet@f:mal', 'physio@f:mal', 'social@f:mal', 'blood@f:mal', 'kitchen@f:mal', 'sterile@f:mal', 'bedco@f:mal', 'coder@f:mal', 'rps@f:mal', 'labdoc@f:mal', 'path@f:mal', 'histo@f:mal', 'raddoc@f:mal', 'rttech@f:mal', 'medphys@f:mal', 'speech@f:mal', 'resp@f:mal', 'occther@f:mal', 'audio@f:mal', 'optic@f:mal', 'prosth@f:mal', 'toxdoc@f:mal', 'porter@f:mal', 'admit@f:mal', 'ptexp@f:mal', 'cashier@f:mal', 'fhr@f:mal', 'fbuy@f:mal', 'flaw@f:mal', 'plant@f:mal', 'hsafe@f:mal', 'clean@f:mal', 'waste@f:mal', 'morgue@f:mal', 'guard@f:mal'],
-  work: ['volco@ds:a1', 'schooldoc@ds:a1', 'occdoc@gov:dma', 'vector@gov:dma', 'convoy@n111', 'call@n37', 'offmgr@n31', 'crisis@n41', 'spokes@n34', 'protocol@n33', 'payspec@n109'],
-  body: ['bdriver@b:amb', 'fsinsp@b:fsafe', 'dpreview@b:dpc', 'ethsec@b:ethics'],
+  work: ['volco@ds:a1', 'schooldoc@ds:a1', 'occdoc@gov:dma', 'vector@gov:dma', 'convoy@n111', 'call@n37', 'offmgr@n31', 'crisis@n41', 'spokes@n34', 'protocol@n33', 'payspec@n109', 'dkeeper@n99', 'accsec@n99', 'biostat@n99', 'repan@n99', 'spec@n97', 'outcheck@n97', 'grepan@gov:dma', 'hrepan@f:mal'],
+  body: ['bdriver@b:amb', 'fsinsp@b:fsafe', 'dpreview@b:dpc', 'uresearch@b:univ', 'ethsec@b:ethics'],
   lead: ['meddir@f:mal'],
 }, { give: [], work: [], body: [], lead: [] })
 /** The short lists on the sign-in page. */

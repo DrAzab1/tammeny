@@ -52,6 +52,7 @@ export const CONTROLS: Control[] = [
   C('answered', 'admin', 'prevent', 'لا إغلاق قبل الرد', 'No closing before a reply', 'إغلاق خطاب لم يرد عليه أحد', 'Closing a letter nobody answered', ['الجهة صاحبة البريد', 'The unit that owns the mailbox']),
   C('adviser', 'admin', 'prevent', 'لا اعتماد دون تفويض', 'No approval without delegation', 'معاون أو مستشار يعتمد دون تفويض مكتوب', 'An aide or adviser approving with no written delegation', 6),
   C('file', 'both', 'prevent', 'مرفقات آمنة', 'Safe attachments', 'ملف مريض يُرسل لمن لا يحق له', 'A patient file sent to someone not allowed to see it', 97),
+  C('study', 'both', 'prevent', 'بيانات البحث لسؤالها فقط', 'Research data serve one question', 'متغير زائد، أو سؤال آخر، أو جدول يكشف شخصًا', 'An extra variable, another question, or a table that reveals someone', 99),
   C('licvalid', 'both', 'prevent', 'لا عمل دون ترخيص سارٍ', 'No work without a valid licence', 'ممارس أو منشأة يعملان بترخيص منتهٍ أو موقوف', 'A practitioner or facility working on an expired or suspended licence', 42),
   C('assessor', 'admin', 'prevent', 'استقلال المقيّم', 'Independent assessor', 'أن يقيّم المنشأة من درّبها أو له مصلحة فيها', 'An assessor who trained the facility or gains from it', ['{body.acc2}', '{body.acc2}']),
   C('examiner', 'admin', 'prevent', 'من عاين لا يقرر', 'Inspectors do not decide', 'شخص واحد يعاين ويصدر القرار', 'One person inspects and decides', 42),

@@ -1,3 +1,5 @@
+import { ITEMS } from './hospital'
+import { CHAPTER, REFS } from './profile/main/refs'
 import { GROUPS } from './groups'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -50,6 +52,7 @@ export function Legal() {
     <div className="grid three">{(Object.keys(STATES) as LegalState[]).map((k) => <button type="button" key={k} className={`card pick law-n ${at === k ? 'on' : ''}`} aria-pressed={at === k} onClick={() => setAt(at === k ? null : k)}><span className="big-n"><N>{LEGAL.filter((x) => x.state === k).length}</N></span><b><T x={STATES[k].name} /></b></button>)}</div>
     <div className="row no-print"><label className="field grow"><T ar="ابحث برقم القانون أو بكلمة" en="Search by law number or word" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: 151', 'e.g. 151'))} /></label><Btn kind="sm" ar="اطبع القائمة" en="Print the list" go={() => window.print()} /></div>
     {xs.map((x) => <details key={x.id + !!q.trim()} className="card" open={!!q.trim() || undefined}><summary><b><T x={x.rule} /></b> <Pill tone={STATES[x.state].tone} x={STATES[x.state].name} /></summary><Rule x={x} /><p className="small"><T ar="تستخدمه:" en="Used by:" /> {usesOf(x.id).map((u, i) => <span key={u.en}>{i ? ' · ' : ''}{t(u)}</span>)}</p></details>)}
+    {REFS.length && !q.trim() && !at ? <details className="card"><summary><b><T ar="مراجع طبية وفنية" en="Clinical and technical references" /></b></summary>{REFS.map((x) => <div key={x.name.en} className="line small"><span><b><T x={x.name} /></b><br /><span className="muted"><T x={x.note} /></span></span>{x.url ? <a href={x.url} target="_blank" rel="noreferrer"><T ar="افتح" en="Open" /></a> : null}</div>)}<h3><T ar="جرعات الأطفال: الفصل المطلوب مراجعته" en="Child doses: the chapter to review" /></h3>{Object.entries(CHAPTER).map(([id, ch]) => <div key={id} className="line small"><T x={ITEMS[id]?.name ?? l(id, id)} /><b><T x={ch} /></b></div>)}<p className="small muted"><T ar="لا جرعة طفل قبل مراجعة صيدلي إكلينيكي وطبيب أطفال." en="No child dose before a clinical pharmacist and a paediatrician review it." /></p></details> : null}
     {xs.length ? null : <div className="card center muted"><T ar="لا توجد قاعدة بهذا البحث." en="No rule matches this search." /></div>}
   </>
 }

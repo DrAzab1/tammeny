@@ -87,6 +87,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'healthmap', i: 'healthmap', name: l('الخريطة الصحية', 'Health map'), sub: l('وقائية وعلاجية ووبائية ومالية', 'Prevention, treatment, epidemics and finance') },
     { to: 'now', i: 'decision', name: l('صحة {country} الآن', '{country}’s health now'), sub: l('ستة أرقام تُفتح حتى آخر سجل', 'Six figures, each open to its last record') },
     { to: 'reports', i: 'overview', name: l('التقارير والإحصائيات', 'Reports and statistics'), sub: l('اسأل بالكلام، وشاهد كيف حُسب الرقم', 'Ask in words, and see how it was counted') },
+    { to: 'study', i: 'findings', name: l('بحث على بيانات المنصة', 'Research on platform data'), sub: l('من السؤال إلى نتيجة مفحوصة، دون هوية', 'From a question to a checked result, with no identity') },
     { to: 'kpis', i: 'kpis', name: l('مؤشرات الأداء', 'Performance indicators'), sub: l('تُحسب من أوقات الخدمة', 'Calculated from service times') },
   ] },
 ]

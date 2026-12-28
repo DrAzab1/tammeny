@@ -7,6 +7,7 @@ import { NODES } from './org'
 import { BODY_DEFS } from './profile/main/bodies'
 import { DISTRICTS, isSample, SAMPLE_GOVS } from './places'
 import { l, type L } from './rules'
+import { Week } from './screensOurs'
 import { Pick, StopCard } from './screensHospital'
 import { Btn, day, N, NOW, T, useApp } from './ui'
 
@@ -26,10 +27,10 @@ function Visit() {
     <label className="field"><T ar="ملاحظات الزيارة" en="Notes from the visit" /><input value={note} onChange={(e) => setNote(e.target.value)} /></label>
     <b className="small"><T ar="تكليف بعد الزيارة" en="Assign after the visit" /></b><Quick key={at} fac={at} about={note.trim() || f.name.ar} /></div>
 }
-const Box = ({ p, open, at }: { p: Part; open?: boolean; at: string }) => <details className="card" open={open}><summary><b><T x={p.name} /></b> <span className="count"><N>{p.n}</N></span>{p.late ? <span className="small danger"> · <T ar={`متأخر ${p.late}`} en={`${p.late} late`} /></span> : null}</summary>
-  <div className="stack">{p.tool === 'order' ? <Quick /> : p.tool === 'visit' ? <Visit /> : p.tool === 'ask' ? <Quick ask={at} /> : null}{p.xs.map((x, i) => <Row key={i} x={x} />)}{p.xs.length ? null : <p className="small muted"><T ar="لا شيء الآن" en="Nothing now" /></p>}</div></details>
+const Box = ({ p, open, at, top }: { p: Part; open?: boolean; at: string; top: boolean }) => <details className="card" open={open}><summary><b><T x={p.name} /></b> <span className="count"><N>{p.n}</N></span>{p.late ? <span className="small danger"> · <T ar={`متأخر ${p.late}`} en={`${p.late} late`} /></span> : null}</summary>
+  <div className="stack">{p.tool === 'order' ? <Quick /> : p.tool === 'visit' ? <Visit /> : p.tool === 'ask' ? <Quick ask={at} /> : null}{p.id === 'today' && top ? <Week /> : null}{p.xs.map((x, i) => <Row key={i} x={x} />)}{p.xs.length ? null : <p className="small muted"><T ar="لا شيء الآن" en="Nothing now" /></p>}</div></details>
 export function Front({ c }: { c: Cap }) {
   const { s } = useApp(), ps = frontOf(s, c, NOW), top = c.kind === 'minister'
   if (!ps.length || !capNow(s)) return null
-  return <><StopCard />{top ? <h2><Icon n="decision" size={22} /> <T ar="أعمال المكتب" en="The office’s work" /></h2> : null}<div className="cols three">{ps.map((p) => <Box key={p.id} p={p} open={!top && !p.tool} at={c.place} />)}</div></>
+  return <><StopCard />{top ? <h2><Icon n="decision" size={22} /> <T ar="أعمال المكتب" en="The office’s work" /></h2> : null}<div className="cols three">{ps.map((p) => <Box key={p.id} p={p} open={!top && !p.tool} at={c.place} top={top} />)}</div></>
 }

@@ -7,6 +7,7 @@ import { count } from './count'
 import { SAMPLE_GOVS } from './places'
 import { l, type L } from './rules'
 import { Open } from './screensEmr'
+import { MyNumbers } from './screensOurs'
 import { StopCard } from './screensHospital'
 import { Btn, clock, day, N, NOW, Pill, T, useApp, useT } from './ui'
 
@@ -74,7 +75,7 @@ function Outage() {
 }
 export function StaffAhead({ c }: { c: Cap }) {
   if (c.kind === 'minister') return <><Results8 /><TryIt /><Fair /></>
-  return <>{c.kind === 'doctor' ? <Ready c={c} /> : null}{c.kind === 'pharm' ? <Outage /> : null}{c.lead || ['doctor', 'nurse', 'pharm', 'stock', 'desk'].includes(c.kind) ? <Warns c={c} /> : null}</>
+  return <>{c.kind === 'doctor' ? <Ready c={c} /> : null}{c.kind === 'pharm' ? <Outage /> : null}{c.lead || ['doctor', 'nurse', 'pharm', 'stock', 'desk'].includes(c.kind) ? <Warns c={c} /> : null}<MyNumbers c={c} /></>
 }
 function Results8() {
   const { s, d } = useApp(), xs = results(s), [at, setAt] = useState(''), x = xs.find((y) => y.id === at)

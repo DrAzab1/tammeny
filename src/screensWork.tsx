@@ -2,7 +2,7 @@ import { fits } from './person'
 import { Fields } from './screensFields'
 import { opens } from './access'
 import { recordsOf } from './shared'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { capNow, face, type Cap } from './accounts'
 import { typeOf } from './catalog'
 import { isMine, nearMe } from './duty'
@@ -63,13 +63,14 @@ function Committee({ m }: { m: Meet }) {
       {x.task ? <p className="small"><T ar="تكليف:" en="Task:" /> <T x={say(x.task.what)} /> · <T x={nameOfPerson(x.task.who)} /> · <N>{day(x.task.due)}</N> {x.task.done ? <Pill tone="green" x={l('تم', 'Done')} /> : x.task.who === c.id || chair ? <Btn kind="sm" ar="تم التنفيذ" en="Done" go={() => d({ t: 'meetDone', id: m.id, item: x.id })} /> : null}</p> : null}</div> })}
     {chair ? <div className="row"><label className="field grow"><T ar="بند جديد" en="New item" /><input value={title} onChange={(e) => setTitle(e.target.value)} /></label><Btn kind="sm" ar="أضف" en="Add" go={() => { d({ t: 'meetAdd', id: m.id, title }); setTitle('') }} /></div> : null}</div>
 }
-type Tab = 'now' | 'care' | 'record' | 'new' | 'meets'
+type Tab = 'now' | 'care' | 'record' | 'new' | 'meets' | 'ours'
+const LateOurs = lazy(() => import('./screensOurs').then((m) => ({ default: m.OurNumbers })))
 export function WorkScreen() {
   const { s } = useApp(), c = capNow(s), [tab, setTab] = useState<Tab | null>(null), [type, setType] = useState(''), t = useT()
   if (!c) return null
   const ws = worksOf(c), all = registerOf(s, c), wait = s.tx.filter((x) => isMine(c, x)), done = all.filter((x) => x.status === 'done'), late = all.filter((x) => isLateTx(x, NOW)), node = /^n\d+$/.test(c.place) ? +c.place.slice(1) : null, desk = node ? DESKS[node] : undefined, sits = meetsOf(s, c), care = ws.all.filter((w) => w.kind === 'care' && w.in)
   const onTime = done.length ? Math.round((done.filter((x) => (x.trail.at(-1)?.ts ?? x.ts) <= x.due).length / done.length) * 100) : null, at = tab ?? (wait.length ? 'now' : care.length ? 'care' : 'record')
-  const tabs = ([['now', l('ينتظرني', 'Waiting for me'), wait.length], ...(care.length ? [['care', l('تخصصي', 'My specialty')]] : []), ['record', desk?.rec ?? l('السجل', 'Register'), all.length], ...(ws.start.length ? [['new', l('خدمة جديدة', 'New service')]] : []), ...(sits.length ? [['meets', l('اللجان', 'Committees'), sits.length]] : [])]) as [Tab, L, number?][]
+  const tabs = ([['now', l('ينتظرني', 'Waiting for me'), wait.length], ...(care.length ? [['care', l('تخصصي', 'My specialty')]] : []), ['record', desk?.rec ?? l('السجل', 'Register'), all.length], ...(ws.start.length ? [['new', l('خدمة جديدة', 'New service')]] : []), ...(sits.length ? [['meets', l('اللجان', 'Committees'), sits.length]] : []), ...(node ? [['ours', l('أرقامنا', 'Our figures')]] : [])]) as [Tab, L, number?][]
   const kinds = [...new Set(all.map((x) => x.type))]
   return <><h2><T x={face(s, c.id).unit} /></h2>
     <div className="grid"><Kpi x={l('ينتظرني الآن', 'Waiting for me')} v={wait.length} /><Kpi x={l('متأخر', 'Late')} v={late.length} tone={late.length ? 'red' : 'green'} /><Kpi x={l('انتهى في موعده', 'Ended on time')} v={onTime === null ? '-' : `${onTime}%`} /></div>
@@ -81,7 +82,8 @@ export function WorkScreen() {
       <div className="card">{all.length ? all.filter((x) => !type || x.type === type).slice(0, 40).map((x) => <Line key={x.id} x={x} />) : none}</div>
       {desk ? <p className="small"><b><T ar="تعمل مع:" en="Works with:" /></b> {desk.near.map((n, i) => <span key={n}>{i ? ' · ' : ''}<T x={nodeOf(n).name} /></span>)}</p> : null}</> : null}
     {at === 'new' ? <div className="grid wide">{ws.start.map((w) => <Start key={w.id} w={w} />)}</div> : null}
-    {at === 'meets' ? sits.map((m) => <Committee key={m.id} m={m} />) : null}</>
+    {at === 'meets' ? sits.map((m) => <Committee key={m.id} m={m} />) : null}
+    {at === 'ours' && node ? <Suspense fallback={null}><LateOurs n={node} /></Suspense> : null}</>
 }
 /** Records joined to this one: the one it came from, those that came from it, and the same patient’s work. Only those this account may open. */
 export function Linked({ x }: { x: Tx }) {

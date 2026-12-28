@@ -1,3 +1,4 @@
+import { mineNow } from './study'
 import { isReviewer, rvRows } from './review'
 import { claimsIn, WAITING } from './claims'
 import { useMemo, useState } from 'react'
@@ -96,6 +97,7 @@ export function blocks(s: State, c: Cap): Block[] {
   const xs: (Block | false)[] = [
     c.kind === 'insurer' ? { i: 'claims', name: c.id.startsWith('upre@') ? l('موافقات تنتظر قراري', 'Approvals waiting for me') : l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: c.id.startsWith('upre@') ? s.tx.filter((x) => x.type === 'approval' && holder(x) === 'insurer').length : claimsIn(s, WAITING).length, go: { to: c.id.startsWith('upre@') ? 'cover' : 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
     inAudit(c) && { i: 'audit', name: l('فحوص المراجعة', 'Audit checks'), n: checksLeft(s), go: { to: 'checks' } },
+    mineNow(s, c.id, NOW).length > 0 && { i: 'findings', name: l('دراسات تنتظر خطوتي', 'Studies waiting for me'), n: mineNow(s, c.id, NOW).length, go: { to: 'study' }, hot: true },
     { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
     c.kind === 'visitor' ? { i: 'visits', name: l('زيارات اليوم', 'Today’s visits'), n: s.todo.length, go: { to: 'login' } } : isReviewer(c.id) ? { i: 'done', name: l('تنتظر المراجعة', 'To review'), n: rvRows(s, NOW).filter((x) => x.r.st === 'wait').length, go: { to: 'review' }, hot: true } : c.kind === 'pharm' ? { i: 'rx', name: l('روشتات تنتظر الصرف', 'To dispense'), n: null, go: { to: 'rx' } } : c.kind === 'lab' ? { i: 'samples', name: l('العينات', 'Samples'), n: null, go: { to: 'samples' } } : c.dept && c.kind !== 'desk' && opens(c, 'hospital') ? { i: 'hospital', name: l('مرضى القسم الآن', 'Patients here now'), n: here, go: { to: 'hospital', run: [{ t: 'hosp', dept: c.dept }] } } : c.kind === 'auditor' ? { i: 'audit', name: l('الحالات المفتوحة', 'Open cases'), n: s.cases.filter((x) => x.status === 'open').length, go: { to: 'audit' } } : c.lead && teamOf(c.id).length > 0 && { i: 'staff', name: l('فريقي المباشر', 'My direct team'), n: teamOf(c.id).length, go: { to: 'tree', run: [{ t: 'tree', tab: 'tree', at: c.place }] } },
     opens(c, 'dash') ? { i: 'dash', name: l('لوحة القيادة', 'Leadership dashboard'), n: null, go: { to: 'dash' } } : opens(c, 'reports') && c.kind !== 'pharm' && { i: 'overview', name: l('التقارير والإحصائيات', 'Reports and statistics'), n: null, go: { to: 'reports' } },

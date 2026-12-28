@@ -7,6 +7,7 @@ import { NODES } from './org'
 import { CLASSES, TIERS, type Cls, type Tier } from './posts'
 import { useRef27 } from './ref'
 import { l, type L } from './rules'
+import { gradeOf } from './profile/main/refs'
 import { Pick, StopCard, Tabs } from './screensHospital'
 import { Levels } from './screensPowers'
 import { ACTING, FOLLOWS, holderOf } from './seats'
@@ -47,6 +48,7 @@ function Unit({ at }: { at: string }) {
   const { s, d } = useApp(), up = unitAbove(at), lead = leadOf(at), hold = holderOf(s, lead, NOW), fac = at.startsWith('f:') ? placeOf(at.slice(2)) : null, two = fac ? parentsOf(fac.body, fac.gov) : null, staff = peopleAt(at).filter((x) => x !== lead), edit = s.role === 'master' && named(at) && at !== 'top', [no, setNo] = useState('')
   return <div className="stack"><div className="card" data-focus><h2><T x={placeName(at)} /></h2>
     <div className="line"><T ar="المستوى" en="Level" /><b><T x={levelName(at)} /></b></div>
+    {gradeOf(at) ? <div className="line"><T ar="المستوى الوظيفي" en="Job grade" /><b><T x={gradeOf(at)!} /></b></div> : null}
     {at.startsWith('b:') ? <div className="row"><Btn kind="sm" ar="صفحة الجهة" en="The body’s page" go={() => { d({ t: 'net', body: at.replace(':', '-') }); d({ t: 'nav', to: 'bodies' }) }} /></div> : null}
     {two ? <><div className="line"><T ar="الإشراف الفني" en="Technical parent" /><b><T x={two.technical} /></b></div><div className="line"><T ar="الإشراف الإداري" en="Administrative parent" /><b><T x={two.admin} /></b></div></> : up ? <div className="line"><T ar="يتبع" en="Reports to" /><b><T x={placeName(up)} /></b></div> : null}
     <div className="line"><T ar="الوظيفة الرئيسة" en="Leading post" /><b><T x={titleOf(lead)} /></b></div>

@@ -179,6 +179,7 @@ const ROWS = `
 163 | meds | طعام أو أعشاب مع دوائي/Food or herbs with my medicine | ask:m159
 164 | file | بلا هاتف أو قراءة، أو كفيف أو أصم/No phone or reading, or blind or deaf | ask:m160
 165 | book | بعد فقد الحمل/After losing a pregnancy | ask:m162
+166 | file | بياناتي والأبحاث/My data and research | tool:study
 `
 export const SERVICES5: Service5[] = ROWS.trim().split('\n').map((r) => { const [no, door, name, way] = r.split('|').map((x) => x.trim()), i = way.indexOf(':'); return { no: +no, door: door as DoorId, name: two(name), way: way.slice(0, i) as Way5, to: way.slice(i + 1) } })
 /** One number for the Ministry. The person says what they need, and the switch sends them to the right desk. */

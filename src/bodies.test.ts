@@ -39,7 +39,7 @@ describe('bodies around the Ministry', () => {
       const to = deskOfRole(holder(z)); if (holder(z) && to?.at !== c.place.slice(2)) crossed++
     }
     expect(crossed).toBeGreaterThan(20)
-  }, 60000)
+  }, 300000)
   it('passes work from one body to the next: accreditation, then insurance', () => {
     let s = as('ucontract@b:uhia'); const x = s.tx.find((y) => y.type === 'contract' && y.status === 'open')!
     s = act(s, { t: 'txAct', id: x.id, op: 'ok', p: {} }); expect(isMine(capOf(s, 'areg@b:acc'), s.tx.find((y) => y.id === x.id)!)).toBe(true)

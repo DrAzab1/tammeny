@@ -1,5 +1,5 @@
 import { INVOICED, parseStep, type TxType } from './flow'
-import { OWNER } from './org'
+import { NODES, OWNER } from './org'
 import { l, type L } from './rules'
 export { CUTS, GROUPS, REPORTS } from './profile/main/services'
 import { OFFERS, REPORTS, SERVICES } from './profile/main/services'
@@ -27,7 +27,9 @@ export const typeOf = (id: string): TxType => ADDED.get(id) ?? TYPES.find((x) =>
 /** Two names for one service. The old name stays on old requests, and a new one opens the service that replaced it. */
 export const MERGED: Record<string, string> = { palliative: 'm57', mental: 'm9', m53: 'm9', donate: 'm11', pregnancy: 'm17' }
 export const nowId = (id: string) => (MERGED[id] && TYPES.some((x) => x.id === MERGED[id]) ? MERGED[id] : id)
-export const typesOf = (s: { services: { type: TxType }[] }): TxType[] => [...TYPES.filter((x) => nowId(x.id) === x.id), ...s.services.map((x) => x.type)]
+/** Old services that became one page. Requests already open keep their steps, and a new one opens the page. */
+export const OPENS: Record<string, 'study'> = NODES.some((x) => x.n === 99) ? { w99_3: 'study', research: 'study', gresearch: 'study', buniv1: 'study', beth1: 'study' } : {}
+export const typesOf = (s: { services: { type: TxType }[] }): TxType[] => [...TYPES.filter((x) => nowId(x.id) === x.id && !OPENS[x.id]), ...s.services.map((x) => x.type)]
 
 // ---- Periodic reports ----
 export interface Field { id: string; name: L; auto?: boolean; within?: string }

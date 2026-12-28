@@ -9,7 +9,7 @@ import { DOCS, docStatus, dueList, requestType } from './care'
 import { count } from './count'
 import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce'
 import { rightsDue } from './rights'
-import { nowId, typeOf, typesOf } from './catalog'
+import { nowId, OPENS, typeOf, typesOf } from './catalog'
 import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
 import { AUTHORITIES, pairOf, parse, placeOf as placeAt } from './people'
 import { capNow } from './accounts'
@@ -245,6 +245,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'hub': return { ...s, role: x.role ?? s.role, tab: x.tab ?? s.tab, sel: x.sel === undefined ? (x.role || x.tab ? null : s.sel) : x.sel, want: x.want, stop: null }
     case 'txStart': {
+      if (OPENS[x.type]) return { ...s, screen: OPENS[x.type], stop: null }
       const base = typeOf(nowId(x.type)), live = s.flows?.[base.id]?.live, type = { ...base, steps: stepsFor(live ? { ...base, steps: live } : base, s.acct) }, by = type.side === 'patient' ? 'citizen' : s.role
       // The place is an id from the lists: the one chosen, or the closest facility that gives the service.
       const home = by === 'citizen' ? s.patients.find((y) => y.id === x.p.pid)?.fac : 'mal', at = by !== 'citizen' && s.acct?.includes('@f:') ? s.acct.split('@f:')[1].split(/[#/]/)[0] : undefined, f = x.p.fac ?? at ? facOf(s, (x.p.fac ?? at)!) : (by === 'citizen' && x.p.pid ? usual(s, x.p.pid, type, now) : undefined) ?? nearest(s.facs, home, type), trip = by === 'citizen' && x.p.pid === s.me ? awayOf(s, now) : null

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { capNow, capOf } from './accounts'
 import { opens } from './access'
@@ -152,7 +152,8 @@ function Articles({ group }: { group: string }) {
   return <>{group === 'aid' ? <div className="card red"><RealHelp /></div> : null}{group ? null : <label className="field"><T ar="ابحث في الموضوعات" en="Search topics" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: نوم', 'e.g. sleep'))} /></label>}
     {xs.map((x) => <section key={x.id} className="card"><h3><T x={x.name} /></h3><ol>{x.lines.map((y) => <li key={y.en}><T x={y} /></li>)}</ol><p className="small muted"><T x={nodeOf(x.owner).name} /> · <T ar={`روجع منذ ${count(x.seen, 'month', true).ar}`} en={`Reviewed ${count(x.seen, 'month').en} ago`} /></p></section>)}{xs.length ? null : <div className="card">{none}</div>}<p className="small muted"><T x={ART_NOTE} /></p></>
 }
-const TOOL: Record<string, () => React.ReactNode> = { bmi: () => <Bmi />, init: () => <Initiatives />, talk: () => <Talk />, alert: () => <Alerts />, where: () => <Where />, slot: () => <><MyAppts /><Slots /></>, turn: () => <MyAppts />, plan: () => <Plan />, dose: () => <Doses />, lines: () => <Lines3 />, results: () => <Results />, day: () => <HospitalDay />, pack: () => <FindPack />, find: () => <FindMed />, price: () => <Price />, claims: () => <Claims />, line: () => <OneLine /> }
+const LateMine = lazy(() => import('./screensMyData').then((m) => ({ default: m.MyData }))), MyStudies = () => <Suspense fallback={null}><LateMine /></Suspense>
+const TOOL: Record<string, () => React.ReactNode> = { bmi: () => <Bmi />, init: () => <Initiatives />, talk: () => <Talk />, alert: () => <Alerts />, where: () => <Where />, slot: () => <><MyAppts /><Slots /></>, turn: () => <MyAppts />, plan: () => <Plan />, study: () => <MyStudies />, dose: () => <Doses />, lines: () => <Lines3 />, results: () => <Results />, day: () => <HospitalDay />, pack: () => <FindPack />, find: () => <FindMed />, price: () => <Price />, claims: () => <Claims />, line: () => <OneLine /> }
 export const TOOLS5 = Object.keys(TOOL)
 
 /** One thing on top: the closest thing this person needs today. */

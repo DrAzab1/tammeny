@@ -191,6 +191,7 @@ cmed | cco | med | middle | lead | hospital | مدير الشئون الطبية
 cprice | cco | price | middle | admin | money | مدير التسعير والتعاقدات | Pricing and contracts manager | يعد لائحة الأسعار | Prepares the price list | 250000
 vmanage | univ | manage | upper | lead | manager | مدير عام مستشفيات جامعة | Director of university hospitals | يتابع مستشفيات الجامعة | Follows the university’s hospitals | 1000000
 vbeds | univ | beds | staff | admin | refer | منسق الإحالات والأسرّة | Referral and bed coordinator | يؤكد السرير ويستقبل المحوّل | Confirms the bed and receives the patient |
+uresearch | univ | train | staff | admin | gov | باحث علمي | Researcher | يرى دراسته فقط، دون هوية | Sees only their own study, with no identity |
 vtrain | univ | train | staff | admin | gov | منسق التدريب والتكليف | Training and placement coordinator | يوزع أماكن التدريب | Shares training places |
 hexam | council | exam | middle | control | papers | مدير الاختبارات | Exams manager | يعتمد نتيجة الاختبار | Approves exam results |
 hcpd | council | cpd | middle | lead | gov | مدير التطوير المهني | Professional development manager | يعتمد النقاط | Approves development points |

@@ -6,6 +6,7 @@ interface Noun { one: string; two: string; obl: string; few: string; many: strin
 /** one | two (subject) | two (after a verb or preposition) | 3 to 10 | 11 to 99 | 100 | English one, many */
 const noun = (row: string): Noun => { const [one, two, obl, few, many, all, a, b] = row.split('|').map((x) => x.trim()); return { one, two, obl, few, many, all, en: [a, b] } }
 export const NOUNS = {
+  person: noun('شخص واحد | شخصان | شخصين | أشخاص | شخصًا | شخص | person | people'),
   row: noun('سطر واحد | سطران | سطرين | أسطر | سطرًا | سطر | row | rows'),
   reading: noun('قراءة واحدة | قراءتان | قراءتين | قراءات | قراءة | قراءة | reading | readings'),
   rep: noun('تكرار واحد | تكراران | تكرارين | تكرارات | تكرارًا | تكرار | rep | reps'),

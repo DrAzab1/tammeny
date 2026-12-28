@@ -1,6 +1,9 @@
 /** English for the sample values typed into the forms of departments and specialties. */
 export const WORK_EN: Record<string, string> = {
   "نموذج طلب زي عمل": "A work uniform request form",
+  "من صُرف له الدواء مرتين": "Whoever collected the medicine twice",
+  "أضف مجموعة مقارنة": "Add a comparison group",
+  "سجل الزيارات": "The visits register",
   "الجد": "The grandfather",
   "الحصبة الألمانية": "Rubella",
   "تسمية الصور": "Naming pictures",

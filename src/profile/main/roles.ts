@@ -117,7 +117,12 @@ const write = step('جهّز مذكرة عرض', 'Prepare a brief', 'letters', [
 const approve = work('راجع ما ينتظر اعتمادك', 'Review what awaits your approval'), indicators = step('افتح المؤشرات', 'Open the indicators', 'kpis'), staffing = step('راجع العجز في التخصصات', 'Review staff shortages', 'staff'), monthly = step('راجع التقارير الدورية', 'Review the periodic reports', 'between', [{ t: 'net', tab: 'reports', sel: null }])
 const deals = step('راجع الاتفاقيات القائمة', 'Review current agreements', 'plan', [{ t: 'pl', tab: 'deals' }]), units = step('تابع الجهات التابعة', 'Follow the units below', 'between', [{ t: 'net', tab: 'map' }])
 /** By account first, for a department with its own work, and then by post. */
+const STUDIES = step('افتح الدراسات', 'Open the studies', 'study'), ASKED_REPORT = step('افتح التقارير', 'Open the reports', 'reports')
 const START: Record<string, [Step, Step, Step]> = {
+  uresearch: [step('ابدأ دراسة', 'Start a study', 'study', [], { by: does('rsNew') }), step('افتح دراستك', 'Open your study', 'study'), readMail], resco: [STUDIES, work('افتح معاملاتك', 'Open your requests'), readMail],
+  dkeeper: [STUDIES, step('راجع طلب متغيرات', 'Review the variables asked for', 'study', [], { by: does('rsKeep') }), work('افتح معاملاتك', 'Open your requests')], accsec: [STUDIES, step('سجّل قرار اللجنة', 'Record the committee’s decision', 'study', [], { by: does('rsBoard') }), work('افتح معاملاتك', 'Open your requests')],
+  outcheck: [STUDIES, step('افحص جدولًا قبل خروجه', 'Check a table before it leaves', 'study', [], { by: does('rsJudge') }), work('افتح معاملاتك', 'Open your requests')], biostat: [work('راجع خطة تحليل', 'Review an analysis plan'), STUDIES, readMail],
+  ...Object.fromEntries(['repan', 'hrepan', 'grepan'].map((k) => [k, [ASKED_REPORT, step('اسأل عن رقم', 'Ask for a figure', 'reports', [], { by: does('rpAsk') }), readMail] as [Step, Step, Step]])),
   vice: [answer('أبدِ رأيك فيما أُحيل إليك', 'Give your opinion on what was referred'), step('تابع {sectors} في نطاقك', 'Follow the {sectors} in your scope', 'between', [{ t: 'net', tab: 'map' }]), step('حدّد أولويات التدخل', 'See where to act first', 'ministry')],
   assistant: [answer('تابع تنفيذ الملف المسند إليك', 'Follow the file assigned to you'), indicators, write],
   aide: [write, readMail, units],
@@ -162,7 +167,9 @@ const START: Record<string, [Step, Step, Step]> = {
 /** The names and buttons of a menu change with the post: a ward doctor has no unit patients, and a dentist no heart readings. */
 const HIDE: Record<string, Screen[]> = { pharm: ['review'], upharm: ['review'], dpharm: ['review'], dentist: ['doctor', 'samples', 'cover'], ward: ['doctor'], consult: ['doctor', 'cover'], doctor: ['doctor', 'cover'], resident: ['doctor', 'cover'], radtech: ['cover'], desk: ['checkdoc'], blood: ['samples'], infect: ['refer'], diet: ['refer', 'samples'], physio: ['samples'] }
 const PATIENTS: Record<string, L> = { dentist: l('مرضى عيادة الأسنان', 'Dental patients'), ward: l('مرضى القسم', 'Ward patients'), consult: l('مرضى القسم', 'Ward patients'), doctor: l('مرضى القسم', 'Ward patients'), resident: l('مرضى القسم', 'Ward patients'), unurse: l('مرضى الوحدة', 'Unit patients'), physio: l('طلبات العلاج الطبيعي', 'Physiotherapy orders'), diet: l('طلبات التغذية', 'Nutrition orders'), infect: l('حالات العزل', 'Isolation cases') }
+const research = go('findings', 'الأبحاث', 'Research', 'study')
 const MORE: Record<string, Entry[]> = {
+  ...Object.fromEntries('uresearch resco dkeeper accsec outcheck biostat ethsec dpreview privacy epi gdean gtrain vtrain'.split(' ').map((k) => [k, [research]])), 'head@n99': [research], 'head@n97': [research], 'spec@n97': [research], 'head@n87': [research], 'bodyhead@b:ethics': [research],
   'minister@top': [go('decision', 'موقف اليوم', 'Today’s position', 'now'), go('staff', 'القوى العاملة', 'Workforce', 'staff'), go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')],
   desk: [refer], accounts: [cover], stat: [go('kpis', 'التقارير الدورية', 'Periodic reports', 'between', { t: 'net', tab: 'reports' })], structure: [go('tree', 'هيكل {ministry}', '{ministry.a} structure', 'tree')], 'spec@n100': [plan, money], 'spec@n109': [go('staff', 'العجز والتكليف', 'Shortage and placement', 'staff')],
   'head@n36': [plan], 'head@n5': [plan, money], hhead: [stock], uhead: [stock], under: [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], 'head@n1': [go('healthmap', 'الخريطة الصحية', 'Health map', 'healthmap')], store: [stock], engineer: [stock],
@@ -188,7 +195,7 @@ export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps', 'audit3'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps', 'audit3', 'thesis', 'reminder'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

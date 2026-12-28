@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { capNow } from './accounts'
+import { Register } from './screensStudy'
 import { brief, csv, published, type Block, type Fig, type Table } from './brief'
 import { firstTest } from './profile/sample/probes'
 import { l } from './rules'
@@ -41,5 +42,5 @@ export function Published() {
   return <><h2 className="h1"><T ar="ما ننشره للناس" en="What we publish" /></h2><p className="small muted"><T ar="أرقام مجمعة دون أسماء. بيانات توضيحية." en="Totals with no names. Illustrative data." /></p>
     <div className="row">{xs.map((y) => <Btn key={y.id} kind="sm" x={y.name} pressed={y.id === at} go={() => setAt(y.id)} />)}</div>
     <div className="card" data-focus><div className="row between"><h2><T x={x.name} /></h2><Btn kind="sm" ar="نزّل الجدول" en="Download the table" go={() => save(x, s.lang === 'en' ? 'en' : 'ar')} /></div><p className="small"><T ar="بتاريخ" en="As of" /> <N>{day(NOW)}</N></p>
-      <Rows heads={x.heads} rows={x.rows} /></div></>
+      <Rows heads={x.heads} rows={x.rows} /></div>{s.rs.list.length ? <Register /> : null}</>
 }
