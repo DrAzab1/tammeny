@@ -26,7 +26,13 @@ export function slotsOf(s: State, fac: string, type: string, day: number, now: n
   return Array.from({ length: SLOT.count }, (_, i) => { const at = day + (SLOT.from * 60 + i * SLOT.minutes) * 60_000; return { at, free: at > now && !full && hash(`${fac}${type}${i}${new Date(day).getDate()}`) % 4 > 0 && !s.appts.some((a) => same(a, fac, type, at)) } })
 }
 export const apptsOf = (s: State, pid: string) => s.appts.filter((a) => a.pid === pid && a.st !== 'off').sort((a, b) => a.at - b.at)
-export const nextAppt = (s: State, pid: string) => apptsOf(s, pid).find((a) => a.st === 'on' || a.st === 'here')
+export const nextAppt = (s: State, pid: string, now: number) => apptsOf(s, pid).find((a) => (a.st === 'here' && midnight(a.at) === midnight(now)) || (a.st === 'on' && a.at > now))
+const EARLY = 2 * 3_600_000
+const hhmm = (ts: number) => new Date(ts).toTimeString().slice(0, 5)
+/** Whether a person may say now that they have arrived. */
+export const canArrive = (a: Appt, now: number) => midnight(a.at) === midnight(now) && now >= a.at - EARLY
+/** When the sample appointment is: the next half hour while clinics are open, or the next working morning. */
+const soon = (now: number) => { const d = new Date(now), h = d.getHours(); return h >= 7 && h < 13 && d.getDay() !== 5 ? Math.ceil((now + 60_000) / 1_800_000) * 1_800_000 : daysFrom(now)[0] + 10 * 3_600_000 }
 /** Everyone at one place on one day, in order. */
 export const dayList = (s: State, fac: string, ts: number) => s.appts.filter((a) => a.fac === fac && a.st !== 'off' && midnight(a.at) === midnight(ts)).sort((a, b) => a.at - b.at)
 /** The number in the queue, how many are ahead, and the expected wait. */
@@ -44,7 +50,11 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
   // A person changes only their own appointment. Staff act only at the place where they work.
   if (one && (x.t === 'apDone' || (x.t === 'apHere' && c && !c.pid) ? c?.place !== `f:${one.fac}` : one.pid !== s.me)) return no('access', 'هذا الموعد لا يخصك', 'This appointment is not yours')
   if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait')) return no('checklist', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
+  // Arrival opens two hours before, on the day itself, and closes when the day ends.
+  if (one && x.t === 'apHere' && !canArrive(one, now)) return now < one.at ? no('evidence', `يفتح تسجيل الوصول ${hhmm(one.at - EARLY)} يوم الموعد`, `Arrival opens at ${hhmm(one.at - EARLY)} on the day of the appointment`) : no('evidence', 'فات يوم هذا الموعد. احجز موعدًا آخر.', 'The day of this appointment has passed. Book another.')
   if (x.t === 'apBook' || x.t === 'apMove') {
+    const twice = s.appts.find((y) => y.pid === s.me && y.st === 'on' && y.id !== one?.id && Math.abs(y.at - x.at) < SLOT.minutes * 60_000)
+    if (twice) return no('dup', `لديك موعد آخر في الساعة نفسها: ${typeOf(twice.type).name.ar}. انقل أحدهما.`, `You have another appointment at that hour: ${typeOf(twice.type).name.en}. Move one of them.`)
     const a = x.t === 'apMove' ? s.appts.find((y) => y.id === x.id) : { fac: x.fac, type: x.type }
     if (!a) return no('access', 'الموعد غير موجود', 'No such appointment')
     if (x.t === 'apBook' && s.appts.some((y) => y.pid === s.me && y.type === x.type && y.st === 'on')) return no('dup', 'لديك موعد مفتوح لهذه الخدمة. غيّر وقته أو ألغه.', 'You already have an appointment for this service. Change or cancel it.')
@@ -80,7 +90,7 @@ export function seedCitizen(now: number, meds: Record<string, string[]>): Citize
   const at = (h: number) => midnight(now) + h * 3_600_000, full = daysFrom(now)[2] + 9 * 3_600_000
   return {
     door5: {},
-    appts: [{ id: 'aps1', no: 'A-1001', pid: 'p2', fac: 'tun', type: 'unitvisit', at: at(9), st: 'here', q: 1 }, { id: 'aps2', no: 'A-1002', pid: 'p4', fac: 'tun', type: 'unitvisit', at: at(9.5), st: 'here', q: 2 }, { id: 'aps3', no: 'A-1003', pid: 'g1', fac: 'mal', type: 'clinic', at: at(10), st: 'on' }, { id: 'aps4', no: 'A-1004', pid: 'p5', fac: 'mal', type: 'clinic', at: full, st: 'wait' }],
+    appts: [{ id: 'aps1', no: 'A-1001', pid: 'p2', fac: 'tun', type: 'unitvisit', at: at(9), st: 'here', q: 1 }, { id: 'aps2', no: 'A-1002', pid: 'p4', fac: 'tun', type: 'unitvisit', at: at(9.5), st: 'here', q: 2 }, { id: 'aps3', no: 'A-1003', pid: 'g1', fac: 'mal', type: 'clinic', at: soon(now), st: 'on' }, { id: 'aps4', no: 'A-1004', pid: 'p5', fac: 'mal', type: 'clinic', at: full, st: 'wait' }],
     taken: Object.entries(meds).flatMap(([pid, xs]) => xs.flatMap((med) => [1, 2, 3, 4, 5].map((k) => ({ pid, med, ts: now - k * DAY, took: k !== 3 })))),
   }
 }

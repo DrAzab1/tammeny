@@ -5,7 +5,8 @@ import { typeOf } from './catalog'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
 import { seatOf, startsWork } from './work'
-import { leadOf, make, parse, placeOf as siteOf } from './people'
+import { SAME } from './profile/main/accounts'
+import { bossOf, deputyOf, leadOf, make, pairOf, parse, peopleAt, placeOf as siteOf } from './people'
 import { UN } from './profile/main/units'
 import { deskOfRole } from './profile/main/bodywork'
 import { privOf } from './profile/sample/sites'
@@ -53,7 +54,7 @@ const placeOf = (x: Tx) => x.unit ?? (x.fac ? `f:${x.fac}` : null)
 /** The private facility a request is about. */
 export const siteId = (x: Tx): string | null => (x.on?.startsWith('site:pv') ? x.on.slice(5) : x.unit?.startsWith('p:') ? x.unit.slice(2) : null)
 /** A step at a facility stays with the facility, even when a body or its owner asked. */
-const doneAt = (x: Tx) => (x.fac && x.unit && /^[bp]:/.test(x.unit) ? `f:${x.fac}` : placeOf(x))
+export const doneAt = (x: Tx) => { const h = holder(x); return x.fac && x.pid && (h === 'unit' || h === 'hospital') ? nearOf(x)[h === 'unit' ? 'unit' : 'hosp'] : x.fac && x.unit && /^[bp]:/.test(x.unit) ? `f:${x.fac}` : placeOf(x) }
 /** The one person who holds a step that belongs to a body or a private facility. */
 const deskFor = (x: Tx): string | null => { const y = deskOfRole(holder(x)); return !y ? null : make(y.post, y.at === 'priv' ? `p:${siteId(x) ?? 'pv1'}` : `b:${y.at}`) }
 /** The sector above a place: up the structure for a department, primary care for a health unit, curative care for the rest. */
@@ -65,7 +66,20 @@ const sectorFor = (at: string): string => {
 /** The governorate that decides on a facility: the one it stands in. */
 export const govOfTx = (x: Tx): string | null => (siteId(x) ? `gov:${privOf(siteId(x)!).gov}` : x.fac ? `gov:${siteOf(x.fac).gov}` : x.unit?.startsWith('gov:') ? x.unit : null)
 /** The places closest to the facility a request names, for steps that a post elsewhere takes. */
-export const nearOf = (x: Tx) => { const f = siteOf(x.fac ?? 'mal'); return { gov: `gov:${f.gov}`, dist: `ds:${f.dist}`, hosp: `f:${f.unit ? 'mal' : f.id}`, unit: `f:${f.unit ? f.id : String(x.data?.unit ?? 'tun')}` } }
+export const nearOf = (x: Tx) => { const f = siteOf(x.fac ?? 'mal'); return { gov: `gov:${f.gov}`, dist: `ds:${f.dist}`, hosp: `f:${pairOf(f.id, false)}`, unit: `f:${f.unit ? f.id : String(x.data?.unit ?? x.home ?? pairOf(f.id, true))}` } }
+/** The same person in every capacity: one who works here and is a patient there. */
+const selves = (id: string) => SAME.find((g) => g.includes(id)) ?? [id]
+/** Steps that judge. Whoever asked for something for themselves never takes one of them. */
+const JUDGES = ['check', 'approve', 'decide', 'pay']
+/** Whether this account must leave the step to someone else. A department that starts its own work still studies it, but never approves it. */
+export function barred(id: string, x: Tx): boolean {
+  if (x.status !== 'open') return false
+  const st = x.steps[x.at], own = !!x.owner && selves(x.owner).includes(id)
+  if (own && JUDGES.includes(st.verb)) return st.verb !== 'check' || /^e\d/.test(x.type) || PERSONAL.includes(x.type)
+  return !!x.pid && st.role !== 'citizen' && (!!x.bar?.includes(id) || (selves(id).length > 1 && selves(id).includes(`pt:${x.pid}`)))
+}
+/** Who takes the step when its usual holder must not: the deputy, a colleague, or the one above. */
+function standIn(id: string, x: Tx): string { const up = [deputyOf(id), bossOf(id), bossOf(id) && bossOf(bossOf(id)!)].find((y) => y && !barred(y, x)); return up ?? make('structure', UN.structure) }
 /** A step of a department belongs to its staff, and an approval to its head. A step of a post belongs to that post in the same place. */
 function worksAt(c: Cap, x: Tx, h: string): boolean {
   const st = x.steps[x.at], seat = seatOf(h, x, nearOf(x), st.verb)!, [post, at] = seat.split('@'), [place, dept] = at.split('/')
@@ -73,6 +87,11 @@ function worksAt(c: Cap, x: Tx, h: string): boolean {
 }
 /** Whether this waiting request is this person's own work. */
 export function isMine(c: Cap, x: Tx): boolean {
+  if (barred(c.id, x)) return false
+  const usual = holder(x) && x.owner ? seatFor(x) : null
+  return usual && barred(usual, x) && standIn(usual, x) === c.id ? true : usualMine(c, x)
+}
+function usualMine(c: Cap, x: Tx): boolean {
   const h = holder(x)
   if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
   const desk = deskFor(x)
@@ -84,7 +103,8 @@ export function isMine(c: Cap, x: Tx): boolean {
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */
-export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h && /^[dp]_/.test(h) ? seatOf(h, x, nearOf(x), x.steps[x.at].verb) : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+export const headFor = (x: Tx): string | null => { const id = seatFor(x); return id && barred(id, x) ? standIn(id, x) : id }
+const seatFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h && /^[dp]_/.test(h) ? seatOf(h, x, nearOf(x), x.steps[x.at].verb) : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
 /** Whether a department stands under this place in the structure. */
@@ -127,3 +147,15 @@ export function mayAsk(c: Cap, type: TxType): boolean {
   if (c.lead || c.kind === 'aide' || PERSONAL.includes(type.id) || BY_KIND[c.kind]?.includes(type.id)) return true
   return !c.place.startsWith('f:') && type.steps.some((x) => !WIDE.includes(x.role) && c.roles.includes(x.role))
 }
+/** The first step of a request that has nobody to do it at its place, in words, or null when each one has a holder. */
+export function ownerless(x: Tx): string | null {
+  for (let at = x.at; at < x.steps.length; at++) {
+    const y = { ...x, at, status: 'open' as const }, id = headFor(y), r = x.steps[at].role, posts = postsAt(y, at), place = doneAt(y)
+    const has = (post: string, where: string) => [undefined, 'ward'].some((d) => peopleAt(where, d).some((p) => parse(p).post.id === post))
+    if (id && !id.startsWith('pt:')) { const p = parse(id); if (!has(p.post.id, p.place)) return `${at} ${r} ${id}` }
+    else if (posts && place?.startsWith('f:') && !posts.some((p) => has(p, place))) return `${at} ${r} ${place}`
+  }
+  return null
+}
+/** Staff who are the patient, or a registered relative of the patient. */
+export const kinStaff = (s: { kin: { a: string; b: string }[] }, pid: string): string[] => [pid, ...s.kin.flatMap((k) => (k.a === pid ? [k.b] : k.b === pid ? [k.a] : []))].flatMap((p) => selves(`pt:${p}`)).filter((x) => !x.startsWith('pt:'))

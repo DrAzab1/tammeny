@@ -1,5 +1,5 @@
 import type { TxType } from './flow'
-import { DISTRICTS, facOf, gives, isSample, kindOfType, type Fac } from './places'
+import { DISTRICTS, facOf, gives, isSample, kindOfType, placeless, type Fac } from './places'
 import { l, type L } from './rules'
 import { pausedAt } from './decide'
 import type { State } from './state'
@@ -43,3 +43,5 @@ export function near(s: State, pid: string, type: TxType, now: number): Near[] {
 }
 /** The place a booking goes to when none was chosen: the registered unit at home, the closest one while away. */
 export const usual = (s: State, pid: string, type: TxType, now: number): Fac | undefined => (awayOf(s, now) ? near(s, pid, type, now)[0]?.fac : undefined)
+/** The place a request card suggests first: none for a service that needs no place. */
+export const askPlace = (s: State, pid: string, type: TxType, now: number): string | undefined => (placeless(type) ? undefined : near(s, pid, type, now)[0]?.fac.id)

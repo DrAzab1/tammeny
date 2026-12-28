@@ -39,6 +39,10 @@ export interface Tx {
   unit?: string
   /** The account of the member of staff who asked. */
   owner?: string
+  /** The health unit of the person it is for, so a step of the unit goes there while the hospital does its own. */
+  home?: string
+  /** Accounts that may not work on it: whoever asked, in any capacity, and staff who are relatives of the patient. */
+  bar?: string[]
   /** Asked for while staying away from home: the reason, and the unit where the person is registered. */
   /** The approved budget line it draws on, what it buys, and the item in the yearly plan. `why` is written when the item is outside the plan. */
   line?: string; goods?: Goods; buy?: string; why?: string

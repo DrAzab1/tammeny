@@ -1,7 +1,7 @@
 import { capNow, capOf, colleague, DEMO_ALL, fileOwner, placeOfBody, playerOf, workerIn, writerFor, type Cap, type Kind } from './accounts'
 import { typeOf } from './catalog'
 import { mayOpen } from './family'
-import { headFor, isMine, mayAsk, postsFor } from './duty'
+import { headFor, doneAt, isMine, mayAsk, postsFor } from './duty'
 import { holder, type Role } from './flow'
 import { halt, no } from './kit'
 import { OWNER } from './org'
@@ -125,7 +125,7 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'familyStart': case 'physioSave': return !c.pid || !x.pid || mayOpen(s, c.pid, x.pid as string)
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || ((!!postsFor(t!) || h === 'governor' || /^[dp]_/.test(h)) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h)) return isMine(c, t!); if ((!!postsFor(t!) || h === 'governor' || /^[dp]_/.test(h)) && !isMine(c, t!)) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'txRow': { const t = txOf(s, x.id); return !!t && isMine(c, t) }
     case 'meetOut': case 'meetVote': case 'meetEnd': case 'meetDone': case 'meetAdd': return !s.meets.some((m) => m.id === x.id) || meetsOf(s, c).some((m) => m.id === x.id)
     case 'lineMove': return mine(c, UN.budget)
@@ -158,7 +158,7 @@ function named(s: State, a: Action): string | null {
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'physioSave': case 'familyStart': return x.pid ? `pt:${x.pid as string}` : null
-    case 'txRow': case 'txAct': { const t = txOf(s, x.id), h = t && holder(t), again = t && stepAt(t)?.other ? headFor(t) : null; if (again && t!.did?.[t!.at - 1] === again) return colleague(again, 2); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
+    case 'txRow': case 'txAct': { const t = txOf(s, x.id), h = t && holder(t), again = t && stepAt(t)?.other ? headFor(t) : null; if (again && t!.did?.[t!.at - 1] === again) return colleague(again, 2); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, doneAt(t!) ?? (postById(p).seat === 'unit' ? 'f:tun' : 'f:mal')))[0] ?? playerOf(h) : null }
     case 'siteVisit': case 'visitPlan': return `inspector@gov:${siteOf(s, x.site as string)?.gov ?? 'dma'}`
     case 'violTold': case 'violPub': return `pcare@gov:${siteOf(s, s.viols.find((v) => v.id === x.id)?.site ?? 'pv1')?.gov ?? 'dma'}`
     case 'rotaSet': return leadOf(`${String(x.place ?? 'mal').startsWith('pv') ? 'p' : 'f'}:${String(x.place ?? 'mal')}`)

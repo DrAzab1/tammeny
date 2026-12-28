@@ -16,7 +16,7 @@ import type { Level } from './org'
 // Places: top, n13 (approved structure), gov:dma, ds:a1, f:mal, b:gothi.
 /** Facilities as they stand now, kept in step with the master data (transfers and additions). */
 const SITES = new Map<string, Fac>(seedPlaces(0).facs.map((f) => [f.id, f]))
-export const syncSites = (facs: Fac[]) => { for (const f of facs) SITES.set(f.id, f) }
+export const syncSites = (facs: Fac[]) => { for (const f of facs) SITES.set(f.id, f); PAIRS.clear() }
 interface Site { id: string; name: L; gov: string; dist: string; body: string; unit: boolean; kind: string }
 /** Real facilities by id, built once for each loaded list. */
 let index: { of: Ref; at: Map<string, Site> } | null = null
@@ -30,6 +30,19 @@ export function placeOf(id: string): Site {
   const f = SITES.get(id)
   if (f) return { id, name: f.name, gov: f.gov, dist: f.district, body: affiliationAt(f, Date.now()).body, unit: kindOfType(f.type) !== 'hospital', kind: f.type }
   return real().get(id) ?? { id, name: l(id, id), gov: 'dma', dist: 'a1', body: 'curative', unit: false, kind: 'hospital' }
+}
+/** The closest facility of the other kind: a general hospital for a unit, and a health unit for a hospital. Same district first, then same governorate. */
+const PAIRS = new Map<string, string>()
+export function pairOf(id: string, unit: boolean): string {
+  const key = `${id}${unit}`, known = PAIRS.get(key)
+  if (known) return known
+  const found = findPair(id, unit)
+  PAIRS.set(key, found)
+  return found
+}
+function findPair(id: string, unit: boolean): string {
+  const f = placeOf(id), far = (x: Site) => (x.dist === f.dist ? 0 : 1) + (x.kind === 'hospital-mental' || x.kind === 'office' ? 2 : 0)
+  return f.unit === unit ? id : [...SITES.keys()].map(placeOf).filter((x) => x.unit === unit && x.gov === f.gov).sort((a, b) => far(a) - far(b))[0]?.id ?? (unit ? 'tun' : 'mal')
 }
 /** Which office a facility reports to: the directorate, the district, a secretariat of the Ministry or an authority. */
 const over = (body: string) => (body === 'curative' ? 'dir' : body === 'primary' || body === 'preventive' ? 'dist' : body === 'smc' ? UN.centres : body === 'mental' ? UN.mental : `b:${body}`)

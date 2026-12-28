@@ -6,9 +6,9 @@ import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce
 import { rightsDue } from './rights'
 import { typeOf, typesOf } from './catalog'
 import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
-import { AUTHORITIES } from './people'
+import { AUTHORITIES, pairOf, placeOf as placeAt } from './people'
 import { capNow } from './accounts'
-import { stepsFor } from './duty'
+import { barred, isMine, kinStaff, ownerless, stepsFor } from './duty'
 import { freeAssessor, siteOfTx } from './facility'
 import { fillStart, recordStop, startStop } from './guards'
 import { master } from './master'
@@ -230,19 +230,24 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       const wrong = type.id === 'complaint' ? complaintStop(s, x.p.fac, x.p.about) : null
       if (wrong) return stopped(wrong, ROLES[by])
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
-      const p0 = fillStart(s, type.id, x.p), shut = startStop(s, type.id, p0, now)
+      const p0 = fillStart(s, type.id, type.money && by === 'citizen' && x.p.amount === undefined && x.p.data?.amount ? { ...x.p, amount: +x.p.data.amount } : x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
       const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(1000 + seq)}`, now, s)
-      return tx(isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
+      const made = isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined, ...(x.p.pid && home && placeAt(trip && f && f.id !== home ? f.id : home).unit ? { home: pairOf(trip && f && f.id !== home ? f.id : home, true) } : {}), ...(x.p.pid ? { bar: kinStaff(s, x.p.pid) } : {}) }
+      // Every step must have somebody to do it before anyone starts to wait.
+      if (!isStop(made) && ownerless(made)) return stopped(refuse('access', 'لا يوجد من ينفّذ إحدى الخطوات في هذا المكان. اختر مكانًا آخر', 'Nobody at this place can do one of the steps. Choose another place'), ROLES[by])
+      return tx(made, by, true)
     }
     case 'txAct': {
       const y = x.id === '@' ? (s.tx.find((z) => holder(z)) ?? s.tx[0]) : s.tx.find((z) => z.id === x.id)
       if (!y) return s
       if (needsAction(y) && x.op === 'ok' && holder(y) === s.role && !x.p.note?.trim()) return stopped(no('reason', 'اكتب الإجراء الذي تم، فالشكوى لا تُغلق دونه', 'Write the action taken. A complaint does not close without one'), ROLES[s.role])
+      const me = capNow(s), stand = !!me && !me.pid && holder(y) !== s.role && isMine(me, y), as = stand ? holder(y)! : s.role
+      if (me && barred(me.id, y)) return stopped(no('sod', 'لا يعمل أحد على طلب يخصه أو يخص قريبه. انتقل إلى زميل أو إلى الرئيس', 'Nobody works on a request of their own or of a relative. It went to a colleague or to the manager'), ROLES[s.role])
       const wait = x.op === 'ok' ? recordStop(s, y, capNow(s), x.p, now) : null
       if (wait) return stopped(wait, ROLES[s.role])
-      const r0 = act(y, s.role, x.op, x.p, s.tx, now, s), r = isStop(r0) || x.op !== 'ok' || y.status !== 'open' ? r0 : { ...r0, ...(s.acct ?? (holder(y) === 'citizen' ? s.user : null) ? { did: { ...y.did, [y.at]: s.acct ?? `pt:${s.user}` } } : {}), ...(x.p.data || y.type === 'accvisit' && y.at === 0 ? { data: { ...y.data, ...(y.type === 'accvisit' && y.at === 0 ? { assessor: freeAssessor(siteOfTx(y)).id } : {}), ...x.p.data } } : {}) }, took = !isStop(r) && x.op === 'ok' && y.status === 'open' && y.steps[y.at].verb === 'receive' && r.steps === y.steps ? received(s, y, x.p, now) : s
-      return isStop(took) ? tx(took, s.role) : took === s ? tx(r, s.role) : { ...tx(r, s.role), ledger: took.ledger, assets: took.assets, moves: took.moves }
+      const r0 = act(y, as, x.op, x.p, s.tx, now, s), r = isStop(r0) || x.op !== 'ok' || y.status !== 'open' ? r0 : { ...r0, ...(s.acct ?? (holder(y) === 'citizen' ? s.user : null) ? { did: { ...y.did, [y.at]: s.acct ?? `pt:${s.user}` } } : {}), ...(x.p.data || y.type === 'accvisit' && y.at === 0 ? { data: { ...y.data, ...(y.type === 'accvisit' && y.at === 0 ? { assessor: freeAssessor(siteOfTx(y)).id } : {}), ...x.p.data } } : {}) }, took = !isStop(r) && x.op === 'ok' && y.status === 'open' && y.steps[y.at].verb === 'receive' && r.steps === y.steps ? received(s, y, x.p, now) : s
+      return isStop(took) ? tx(took, as) : took === s ? tx(r, as) : { ...tx(r, as), ledger: took.ledger, assets: took.assets, moves: took.moves }
     }
     case 'txRow': {
       const y = s.tx.find((z) => z.id === x.id)

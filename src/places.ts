@@ -1,5 +1,6 @@
 import type { TxType } from './flow'
 import LISTS from './profile/main/data/lists.json'
+import { postById } from './posts'
 import { REF } from './ref'
 import { l, type L } from './rules'
 export { SAMPLE_GOVS, DISTRICTS, BODIES } from './profile/places'
@@ -63,13 +64,26 @@ export function crumb(s: Places, id: string | undefined, ts: number, body?: stri
 }
 
 /** Facility types that give this service: set on services added as data, read from the route for the first catalogue. */
+const CARE_AT: Record<string, string> = { w_citizen: 'visit' }
+/** Answered from afar, so nobody is asked for a place. */
+const AFAR = ['m39', 'm75']
+/** About any place the person went to. */
+const ANYWHERE = ['m33']
 export function offersOf(type: TxType): string[] | null {
   if (type.offers) return type.offers
   if (type.side !== 'patient') return null
-  const who = new Set(type.steps.map((x) => x.role))
-  return who.has('hospital') ? ['hospital', 'center'] : who.has('unit') ? ['unit', 'office', 'center'] : null
+  const who = type.steps.map((x) => x.role)
+  if (ANYWHERE.includes(type.id)) return null
+  if (who.includes('hospital')) return ['hospital']
+  if (who.includes('unit')) return ['unit', 'office', 'center']
+  // Work written as posts: the first post that sits in a facility says where the person goes.
+  const seat = who.map(seatOfRole).find((x) => x === 'hosp' || x === 'unit')
+  return seat === 'hosp' ? ['hospital'] : seat ? ['unit', 'office', 'center'] : null
 }
-export function gives(f: Fac, type: TxType): boolean { if (LACKS[f.id]?.includes(type.id)) return false; const x = offersOf(type); return (!x || x.includes(f.type) || x.includes(kindOfType(f.type))) && (type.side !== 'patient' || f.services.includes(type.group)) }
+const seatOfRole = (r: string) => (r.startsWith('p_') ? postById(r.slice(2))?.seat : undefined)
+/** A request that no place has to be chosen for: it is answered from afar or by a department. */
+export const placeless = (type: TxType): boolean => AFAR.includes(type.id) || (offersOf(type) === null && !ANYWHERE.includes(type.id))
+export function gives(f: Fac, type: TxType): boolean { if (LACKS[f.id]?.includes(type.id)) return false; const x = offersOf(type); return (!x || x.includes(f.type) || x.includes(kindOfType(f.type))) && (type.side !== 'patient' || f.services.includes(CARE_AT[type.group] ?? type.group)) }
 /** The closest facility that gives the service: the person's own, then the same district, then the same governorate. */
 export function nearest(facs: Fac[], home: string | undefined, type: TxType): Fac | undefined {
   const h = facs.find((x) => x.id === home), far = (f: Fac) => (f.id === h?.id ? 0 : f.district === h?.district ? 1 : f.gov === h?.gov ? 2 : 3)

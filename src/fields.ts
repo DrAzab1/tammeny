@@ -55,6 +55,7 @@ const who = (s: State): [string, L][] => s.pracs.map((p) => [p.id, pracName(p)])
 /** Which practitioner a request is about. */
 export function startFields(s: State, type: string): Field[] {
   const xs: Field[] = (workOf(type)?.first ?? []).map((f) => asked(s, f))
+  if (type === 'refund') xs.push({ k: 'amount', kind: 'number', name: l('المبلغ المدفوع {money.by}', 'Amount paid, in {cur}') })
   if (NEEDS_PRAC.includes(type) && !(['practice', 'renewprac'].includes(type) && s.acct && pracOfAcct(s, s.acct))) xs.push({ k: 'prac', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })
   if (['pvmanager', 'accprac'].includes(type)) xs.push({ k: 'who', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })
   if (type === 'points') xs.push({ k: 'act', kind: 'text', name: l('النشاط', 'Activity'), opts: ACTS_CPD.map((a) => [a.id, a.name]) })

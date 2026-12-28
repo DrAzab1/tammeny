@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { capNow, capOf } from './accounts'
 import { opens } from './access'
 import { typeOf } from './catalog'
-import { dayList, daysFrom, apptsOf, kept, markedToday, midnight, nextAppt, slotsOf, turnOf, type Appt } from './citizen'
+import { canArrive, dayList, daysFrom, apptsOf, kept, markedToday, midnight, nextAppt, slotsOf, turnOf, type Appt } from './citizen'
 import { facClaims, PAID, TURNED } from './claims'
 import { BMI } from './profile/main/clinical'
 import { count } from './count'
@@ -13,10 +13,10 @@ import { clinOf } from './emr'
 import { startFields } from './fields'
 import { relatives } from './family'
 import { Icon } from './Icon'
-import { near } from './near'
+import { askPlace, near } from './near'
 import { nodeOf } from './org'
 import { nameOfPerson } from './people'
-import { facOf } from './places'
+import { facOf, placeless } from './places'
 import { chartOf } from './platform'
 import { ARTICLES, ART_NOTE, DOORS5, INITIATIVES, ONE_NUMBER, REVIEW_MONTHS, SERVICES5, SWITCH, type Article, type DoorId, type Service5 } from './profile/main/doors'
 import { say } from './profile/sample/say'
@@ -39,15 +39,15 @@ const Num = ({ x, v, set }: { x: L; v: string; set: (v: string) => void }) => <l
 
 /** Starts any request: what is needed, the closest place, and the few fields the first step reads. */
 export function Ask({ type }: { type: string }) {
-  const { s, d } = useApp(), t = useT(), y = typeOf(type), w = workOf(type), who = !!capNow(s)?.pid, own = capNow(s)?.place, [title, setTitle] = useState(''), [fac, setFac] = useState(who ? near(s, s.me, y, NOW)[0]?.fac.id ?? 'mal' : own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && (who ? x.pid === s.me : x.owner === s.acct))
+  const { s, d } = useApp(), t = useT(), y = typeOf(type), w = workOf(type), who = !!capNow(s)?.pid, own = capNow(s)?.place, [title, setTitle] = useState(''), [fac, setFac] = useState(who ? askPlace(s, s.me, y, NOW) ?? '' : own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && (who ? x.pid === s.me : x.owner === s.acct))
   return <>{mine.map((x) => <div key={x.id} className="card"><div className="row between"><b><T x={say(x.title)} /></b><Pill tone={x.status === 'done' ? 'green' : x.status === 'refused' ? 'red' : 'blue'} x={x.status === 'done' ? l('انتهى', 'Finished') : x.status === 'refused' ? l('رُفض', 'Refused') : l('قيد التنفيذ', 'In progress')} /></div>
       {w ? <ol className="steps-line small">{w.at.map((a, i) => <li key={i} className={x.status === 'done' || i < x.at ? 'ok' : i === x.at ? 'now' : ''}><T x={a.name} /></li>)}</ol> : null}
       {written(x).map((r, i) => <div key={i} className="line small"><T x={r.name} /><b><T x={r.opt ?? say(r.value)} /></b></div>)}<p className="small muted"><N>{x.no}</N> · {x.status === 'done' ? <T ar="محفوظ في السجل" en="Kept in the record" /> : <><T ar="الرد حتى" en="Answer by" /> <N>{day(x.due)}</N></>}</p></div>)}
     <section className="card"><h3><T ar="طلب جديد" en="New request" /></h3><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w ? w.sample : y.name)} /></label>
       {fs.map((f) => <label key={f.k} className="field"><T x={f.name} />{f.opts ? <select value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })}><option value="">—</option>{f.opts.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select> : <input type={f.kind} value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })} />}</label>)}
       {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW) })} /></div> : null}
-      {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : who ? <NearPick type={y} v={fac} set={setFac} /> : null}
-      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
+      {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : who && !placeless(y) ? <NearPick type={y} v={fac} set={setFac} /> : null}
+      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac: fac || undefined, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
 }
 
 function Slots({ appt }: { appt?: Appt }) {
@@ -66,7 +66,7 @@ export function MyAppts() {
       {q ? <p><b><T ar={`رقمك ${q.n}. أمامك ${q.ahead}.`} en={`Your number is ${q.n}. ${q.ahead} ahead of you.`} /></b> <T ar={`الانتظار المتوقع ${count(q.min, 'minute').ar}`} en={`Expected wait ${count(q.min, 'minute').en}`} /></p> : null}
       {a.st === 'on' ? <><details><summary><b><T ar="التجهيز قبل الزيارة" en="Before the visit" /></b></summary><p className="small"><T ar="أحضر بطاقتك ونتائجك السابقة وأسماء أدويتك." en="Bring your ID, earlier results and your medicine names." /></p><p className="small">{activeMeds(chartOf(s, s.me)).map((m) => <span key={m.id}><T x={m.name} /> · </span>)}</p>
         <label className="field"><T ar="شكواك باختصار" en="Your complaint, briefly" /><input value={text} onChange={(e) => setText(e.target.value)} /></label><div><Btn kind="sm" ar="أرسلها للطبيب" en="Send it to the doctor" go={() => { d({ t: 'apPrep', id: a.id, text }); setText('') }} /></div>{a.prep ? <p className="small"><T ar="وصل:" en="Sent:" /> {a.prep}</p> : null}</details>
-        <div className="row"><Btn kind="sm fill" ar="وصلت إلى المكان" en="I have arrived" go={() => d({ t: 'apHere', id: a.id })} /><Btn kind="sm" ar="غيّر الوقت" en="Change the time" go={() => setMove(move === a.id ? '' : a.id)} /><Btn kind="sm red" ar="ألغِ" en="Cancel" go={() => d({ t: 'apOff', id: a.id })} /></div>{move === a.id ? <Slots appt={a} /> : null}</> : null}</section> }) : <div className="card">{none}<div><Btn kind="sm fill" ar="احجز موعدًا" en="Book an appointment" go={() => d({ t: 'door5', no: 27 })} /></div></div>}</>
+        <div className="row">{canArrive(a, NOW) ? <Btn kind="sm fill" ar="وصلت إلى المكان" en="I have arrived" go={() => d({ t: 'apHere', id: a.id })} /> : <span className="small muted"><T ar="يفتح تسجيل الوصول قبل الموعد بساعتين" en="Arrival opens two hours before" /></span>}<Btn kind="sm" ar="غيّر الوقت" en="Change the time" go={() => setMove(move === a.id ? '' : a.id)} /><Btn kind="sm red" ar="ألغِ" en="Cancel" go={() => d({ t: 'apOff', id: a.id })} /></div>{move === a.id ? <Slots appt={a} /> : null}</> : null}</section> }) : <div className="card">{none}<div><Btn kind="sm fill" ar="احجز موعدًا" en="Book an appointment" go={() => d({ t: 'door5', no: 27 })} /></div></div>}</>
 }
 const Meds = ({ row }: { row: (id: string, name: L, dose: L) => React.ReactNode }) => { const { s } = useApp(), xs = activeMeds(chartOf(s, s.me)); return <section className="card">{xs.length ? xs.map((m) => <div key={m.id} className="stack item">{row(m.id, m.name, m.dose)}</div>) : none}</section> }
 function Doses() {
@@ -75,7 +75,7 @@ function Doses() {
     {k.all ? <p className="small"><T ar={`آخر 7 أيام: أخذت ${k.took} من ${k.all}. يراها طبيبك.`} en={`Last 7 days: ${k.took} of ${k.all} taken. Your doctor sees this.`} /></p> : null}<p className="small muted"><T ar="لا تضاعف الجرعة إذا نسيت. اسأل الصيدلي." en="Do not double a missed dose. Ask the pharmacist." /></p></>
 }
 function Plan() {
-  const { s } = useApp(), c = chartOf(s, s.me), k = clinOf(s, s.me), a = nextAppt(s, s.me), last = c.orders.filter((o) => o.result && ITEMS[o.item].kind === 'lab').at(-1)
+  const { s } = useApp(), c = chartOf(s, s.me), k = clinOf(s, s.me), a = nextAppt(s, s.me, NOW), last = c.orders.filter((o) => o.result && ITEMS[o.item].kind === 'lab').at(-1)
   return <section className="card"><h3><T ar="خطة علاجي" en="My care plan" /></h3>{c.problems.length ? c.problems.map((p) => <div key={p.en} className="line"><b><T x={p} /></b><T ar="متابعة منتظمة" en="Regular follow-up" /></div>) : none}
     <div className="line"><T ar="آخر نتيجة" en="Last result" />{last ? <span><T x={ITEMS[last.item].name} />: <T x={last.result!} /></span> : <span>—</span>}</div>
     <div className="line"><T ar="أدويتي" en="My medicines" /><span>{activeMeds(c).map((m, i) => <span key={m.id}>{i ? '، ' : ''}<T x={m.name} /></span>)}{activeMeds(c).length ? null : '—'}</span></div>
@@ -140,7 +140,7 @@ export const TOOLS5 = Object.keys(TOOL)
 
 /** One thing on top: the closest thing this person needs today. */
 function Today() {
-  const { s, d } = useApp(), a = nextAppt(s, s.me), c = chartOf(s, s.me), due = dueList(c, ageOf(s), NOW).find((x) => x.state !== 'ok'), dose = activeMeds(c).find((m) => !markedToday(s, s.me, m.id, NOW))
+  const { s, d } = useApp(), a = nextAppt(s, s.me, NOW), c = chartOf(s, s.me), due = dueList(c, ageOf(s), NOW).find((x) => x.state !== 'ok'), dose = activeMeds(c).find((m) => !markedToday(s, s.me, m.id, NOW))
   const go = (no: number, x: L, sub: React.ReactNode) => <button type="button" className="card pick green today" onClick={() => d({ t: 'door5', no })}><span className="small"><T ar="الأقرب لك" en="Next for you" /></span><b><T x={x} /></b><span className="small">{sub}</span></button>
   return a && midnight(a.at) - midnight(NOW) < 3 * 86_400_000 ? go(28, typeOf(a.type).name, when(a.at)) : dose ? go(35, l(`جرعة اليوم: ${dose.name.ar}`, `Today’s dose: ${dose.name.en}`), <T x={dose.dose} />) : due ? go(34, ITEMS[due.item].name, <T x={due.rule.why} />) : a ? go(28, typeOf(a.type).name, when(a.at)) : null
 }
