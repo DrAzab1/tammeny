@@ -5,6 +5,7 @@ import { network } from '../../relations'
 import { reportProblems, TYPES, typeOf } from '../../catalog'
 import { firstBroken, sealAll } from '../../chain'
 import { isStop } from '../../controls'
+import { bodyOf } from '../../fit'
 import { act, climb, start, type ActInput, type Tx } from '../../flow'
 import { recordStop } from '../../guards'
 import { capOf } from '../../accounts'
@@ -25,7 +26,8 @@ const said = (x: object): L | null => (isStop(x) ? x.msg : null)
 const FUND = { ...seedPlan(T0), buys: seedBuys() }
 const buy = (amount: number, title = 'x', by: 'emp' | 'head' = 'emp', all: Tx[] = []) => start(typeOf('purchase'), by, { title, amount, vendor: 'v', line: 'ln17', buy: 'b6', qty: 1 }, all, `t${title}`, `N-${title}`, T0, FUND)
 const chart = (id: string): Chart => ({ ...seedCharts(T0)[id], ...(id === 'p1' ? { at: 'er' } : {}) }) // p1 is tried as an emergency patient
-const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', false, 'z', T0))
+const WHO0 = initial('both', T0).patients, bodyAt = (id: string) => bodyOf(WHO0.find((p) => p.id === id), T0)
+const withOrder = (id: string, dept: string, item: string) => trust(place(chart(id), item, dept, 'سبب', bodyAt(id), 'z', T0))
 
 /** The real reducer, step by step on a fresh copy. What the last step was refused with is the result. */
 const go = (...xs: Action[]): L | null => xs.reduce((s, a) => reduce(s, a, T0), initial('both', T0)).stop?.msg ?? null
@@ -48,11 +50,12 @@ export const PROBES: Record<string, { try: L; run: () => L | null | Promise<L | 
   deadline: { try: l('معاملة متوقفة بعد موعدها', 'A request left past its deadline'), run: () => { const r = climb(trust(buy(9000)), T0 + 9 * 86_400_000); return r.escalated ? r.trail.at(-1)!.what : null } },
   report: { try: l('تقرير فيه رقم مستحيل', 'A report with an impossible number'), run: () => reportProblems('primary', { reg: 11240, seen: 9310, ok: 5240 }, {}, { reg: 11240, seen: 9310, ok: 20000 }, 'x')[0] ?? null },
   verify: { try: l('{directorate.a} تُغلق توجيهًا لنفسها', 'A {directorate} signing off its own work'), run: () => network(initial('both', T0), { t: 'ordOp', id: 'ors2', body: 'dr-dma', op: 'ok', as: 'dr-dma' } as { t: string }, T0)?.stop?.msg ?? null },
-  allergy: { try: l('أموكسيسيللين لمريض لديه حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', false, 'z', T0)) },
-  pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', true, 'z', T0)) },
-  kidney: { try: l('صبغة لمريض كُلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', false, 'z', T0)) },
-  interaction: { try: l('أسبرين مع وارفارين', 'Aspirin on top of warfarin'), run: () => { const c = chart('p5'); return warnings('aspirin', { ...c, meds: [{ ...c.meds[0], id: 'warfarin' }] }, false, T0)[0]?.msg ?? null } },
-  repeat: { try: l('تكرار سكر تراكمي بعد 3 أيام', 'Repeating HbA1c after 3 days'), run: () => said(place(chart('p2'), 'hba1c', 'unit', '', false, 'z', T0)) },
+  allergy: { try: l('أموكسيسيللين لمريض لديه حساسية بنسلين', 'Amoxicillin for a penicillin allergy'), run: () => said(place(chart('p1'), 'amox', 'er', 'مهم', bodyAt('p1'), 'z', T0)) },
+  fit: { try: l('متابعة حمل لرجل', 'An antenatal visit for a man'), run: () => go({ t: 'txStart', type: 'pregnancy', p: { title: 'متابعة حمل', pid: 'p1' } }) },
+  pregnancy: { try: l('لوسارتان لحامل', 'Losartan in pregnancy'), run: () => said(place(chart('p3'), 'losartan', 'obgyn', 'مهم', bodyAt('p3'), 'z', T0)) },
+  kidney: { try: l('صبغة لمريض كُلاه ضعيفة', 'Contrast with weak kidneys'), run: () => said(place(chart('p1'), 'ct', 'er', '', bodyAt('p1'), 'z', T0)) },
+  interaction: { try: l('أسبرين مع وارفارين', 'Aspirin on top of warfarin'), run: () => { const c = chart('p5'); return warnings('aspirin', { ...c, meds: [{ ...c.meds[0], id: 'warfarin' }] }, bodyAt('p5'), T0)[0]?.msg ?? null } },
+  repeat: { try: l('تكرار سكر تراكمي بعد 3 أيام', 'Repeating HbA1c after 3 days'), run: () => said(place(chart('p2'), 'hba1c', 'unit', '', bodyAt('p2'), 'z', T0)) },
   consent: { try: l('قسطرة دون موافقة المريض', 'Catheterisation without consent'), run: () => said(orderStep(withOrder('p1', 'er', 'cath'), 'z', 'accept', 'cardio', 1, '', T0)) },
   checklist: { try: l('إنهاء عملية دون قائمة الأمان', 'Finishing surgery without the checklist'), run: () => { const c = trust(orderStep(withOrder('p1', 'er', 'surgery'), 'z', 'consent', 'er', 1, '', T0)), b = trust(orderStep(c, 'z', 'accept', 'or', 1, '', T0)); return said(orderStep(b, 'z', 'result', 'or', 1, '', T0)) } },
   clinpharm: { try: l('صرف دواء لقسم قبل مراجعته', 'Dispensing a ward medicine before its review'), run: () => go({ t: 'hosp', dept: 'ward', pid: 'h2' }, { t: 'order', item: 'amlodipine', why: 'ضغط مرتفع' }, { t: 'rxGive', pid: 'h2', id: '@' }) },

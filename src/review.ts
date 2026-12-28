@@ -1,3 +1,4 @@
+import { bodyOf } from './fit'
 import { capNow } from './accounts'
 import { REGIMEN } from './clinical'
 import { REVIEW } from './config'
@@ -22,7 +23,7 @@ export const isReviewer = (id: string | null) => !!id && !id.startsWith('pt:') &
 const key = (pid: string, id: string) => `${pid}:${id}`
 const isMed = (o: Order) => ITEMS[o.item].kind === 'med' && ITEMS[o.item].to === 'pharm'
 /** Automatic warnings on this prescription. Its own order is not a repeat of itself. */
-export const rvWarnings = (s: State, pid: string, o: Order, now: number) => warnings(o.item, chartOf(s, pid), !!s.patients.find((p) => p.id === pid)?.pregnant, now).filter((w) => w.control !== 'repeat')
+export const rvWarnings = (s: State, pid: string, o: Order, now: number) => warnings(o.item, chartOf(s, pid), bodyOf(s.patients.find((p) => p.id === pid), now), now).filter((w) => w.control !== 'repeat')
 const needs = (s: State, pid: string, o: Order, now: number) => isMed(o) && (s.rvAll || REVIEW.wards.includes(o.from) || !!REGIMEN[o.item]?.high || rvWarnings(s, pid, o, now).length > 0)
 export function rvOf(s: State, pid: string, o: Order, now: number): Rv | null {
   return s.rv[key(pid, o.id)] ?? (isOpenOrder(o) && needs(s, pid, o, now) ? { st: 'wait', due: o.ts + REVIEW.hours * HR, lines: [] } : null)

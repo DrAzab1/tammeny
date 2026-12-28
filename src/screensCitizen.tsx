@@ -12,11 +12,13 @@ import { dueList } from './care'
 import { clinOf } from './emr'
 import { startFields } from './fields'
 import { relatives } from './family'
+import { fit } from './fit'
 import { Icon } from './Icon'
 import { askPlace, near } from './near'
 import { nodeOf } from './org'
 import { nameOfPerson } from './people'
 import { facOf, placeless } from './places'
+import { fits as suits, personOf } from './person'
 import { chartOf } from './platform'
 import { ARTICLES, ART_NOTE, DOORS5, INITIATIVES, ONE_NUMBER, REVIEW_MONTHS, SERVICES5, SWITCH, type Article, type DoorId, type Service5 } from './profile/main/doors'
 import { say } from './profile/sample/say'
@@ -39,15 +41,16 @@ const Num = ({ x, v, set }: { x: L; v: string; set: (v: string) => void }) => <l
 
 /** Starts any request: what is needed, the closest place, and the few fields the first step reads. */
 export function Ask({ type }: { type: string }) {
-  const { s, d } = useApp(), t = useT(), y = typeOf(type), w = workOf(type), who = !!capNow(s)?.pid, own = capNow(s)?.place, [title, setTitle] = useState(''), [fac, setFac] = useState(who ? askPlace(s, s.me, y, NOW) ?? '' : own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && (who ? x.pid === s.me : x.owner === s.acct))
+  const { s, d } = useApp(), t = useT(), y = typeOf(type), w = workOf(type), who = !!capNow(s)?.pid, own = capNow(s)?.place, [title, setTitle] = useState(''), [odd, setOdd] = useState(''), suit = who ? suits(s, s.me, { svc: type }, NOW) : null, [fac, setFac] = useState(who ? askPlace(s, s.me, y, NOW) ?? '' : own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && (who ? x.pid === s.me : x.owner === s.acct))
   return <>{mine.map((x) => <div key={x.id} className="card"><div className="row between"><b><T x={say(x.title)} /></b><Pill tone={x.status === 'done' ? 'green' : x.status === 'refused' ? 'red' : 'blue'} x={x.status === 'done' ? l('انتهى', 'Finished') : x.status === 'refused' ? l('رُفض', 'Refused') : l('قيد التنفيذ', 'In progress')} /></div>
       {w ? <ol className="steps-line small">{w.at.map((a, i) => <li key={i} className={x.status === 'done' || i < x.at ? 'ok' : i === x.at ? 'now' : ''}><T x={a.name} /></li>)}</ol> : null}
       {written(x).map((r, i) => <div key={i} className="line small"><T x={r.name} /><b><T x={r.opt ?? say(r.value)} /></b></div>)}<p className="small muted"><N>{x.no}</N> · {x.status === 'done' ? <T ar="محفوظ في السجل" en="Kept in the record" /> : <><T ar="الرد حتى" en="Answer by" /> <N>{day(x.due)}</N></>}</p></div>)}
     <section className="card"><h3><T ar="طلب جديد" en="New request" /></h3><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w ? w.sample : y.name)} /></label>
       {fs.map((f) => <label key={f.k} className="field"><T x={f.name} />{f.opts ? <select value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })}><option value="">—</option>{f.opts.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select> : <input type={f.kind} value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })} />}</label>)}
       {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW) })} /></div> : null}
+      {suit && suit.v !== 'ok' ? <div className="card yellow"><b><T x={suit.why!} /></b>{suit.v === 'ask' ? <label className="field"><T ar="السبب" en="Reason" /><input value={odd} onChange={(e) => setOdd(e.target.value)} /></label> : null}</div> : null}
       {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : who && !placeless(y) ? <NearPick type={y} v={fac} set={setFac} /> : null}
-      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac: fac || undefined, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
+      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac: fac || undefined, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(odd.trim() ? { unusual: odd.trim() } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
 }
 
 function Slots({ appt }: { appt?: Appt }) {
@@ -98,8 +101,8 @@ function Bmi() {
     {v ? <><p className="big-n"><N>{v.toFixed(1)}</N></p><div className="meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(4, ((v - 12) / 30) * 100))}%` }} /></div><p>{out ? <T ar="خارج المدى المعتاد. احجز موعدًا مع طبيب الأسرة." en="Outside the usual range. Book the family doctor." /> : <T ar="داخل المدى المعتاد." en="Within the usual range." />}</p>{out ? <div><Btn kind="sm fill" ar="احجز موعدًا" en="Book a visit" go={() => d({ t: 'door5', no: 27 })} /></div> : null}</> : null}<p className="small muted"><T x={ART_NOTE} /></p></section>
 }
 function Initiatives() {
-  const { s, d } = useApp(), age = ageOf(s), c = chartOf(s, s.me), woman = !!c.female || !!s.patients.find((p) => p.id === s.me)?.pregnant, fit = INITIATIVES.filter((x) => age >= x.ages[0] && age <= x.ages[1] && (!x.woman || woman)), mine = s.tx.filter((x) => x.type === 'm6' && x.pid === s.me)
-  return <><section className="card"><h3><T ar="تناسبك" en="Suits you" /></h3>{fit.map((x) => <div key={x.name.en} className="line"><span><b><T x={x.name} /></b><br /><span className="small"><T ar="بعد النتيجة:" en="Then:" /> <T x={x.next} /></span></span><Btn kind="sm fill" ar="سجّلني" en="Sign me up" go={() => d({ t: 'txStart', type: 'm6', p: { title: x.name.ar, pid: s.me, fac: near(s, s.me, typeOf('unitvisit'), NOW)[0]?.fac.id ?? 'tun', data: tryData(workOf('m6')!.first, NOW) } })} /></div>)}<p className="small muted"><T ar="نموذج مقترح. المواعيد والنتائج مختلقة." en="Proposed model. Dates and results are invented." /></p></section>
+  const { s, d } = useApp(), me = personOf(s, s.me, NOW), fits = INITIATIVES.filter((x) => fit(me, x).v === 'ok'), mine = s.tx.filter((x) => x.type === 'm6' && x.pid === s.me)
+  return <><section className="card"><h3><T ar="تناسبك" en="Suits you" /></h3>{fits.map((x) => <div key={x.name.en} className="line"><span><b><T x={x.name} /></b><br /><span className="small"><T ar="بعد النتيجة:" en="Then:" /> <T x={x.next} /></span></span><Btn kind="sm fill" ar="سجّلني" en="Sign me up" go={() => d({ t: 'txStart', type: 'm6', p: { title: x.name.ar, pid: s.me, fac: near(s, s.me, typeOf('unitvisit'), NOW)[0]?.fac.id ?? 'tun', data: tryData(workOf('m6')!.first, NOW) } })} /></div>)}<p className="small muted"><T ar="نموذج مقترح. المواعيد والنتائج مختلقة." en="Proposed model. Dates and results are invented." /></p></section>
     {mine.length ? <section className="card"><h3><T ar="فحوصي" en="My checks" /></h3>{mine.map((x) => <div key={x.id} className="line small"><T x={say(x.title)} /><Pill tone={x.status === 'done' ? 'green' : 'blue'} x={x.status === 'done' ? l('انتهى', 'Finished') : l('قيد التنفيذ', 'In progress')} /></div>)}</section> : null}</>
 }
 function Where() {
@@ -131,7 +134,7 @@ function OneLine() {
   return <section className="card"><h3><T x={ONE_NUMBER} /></h3><p><T ar="اختر ما تحتاج إليه، والتحويل من الداخل." en="Choose what you need. The transfer happens inside." /></p><div className="grid wide">{SWITCH.map((x, i) => <button type="button" key={x.name.en} className="card pick" onClick={() => d({ t: 'door5', ...(x.to.startsWith('ask:') ? { ask: x.to.slice(4) } : { no: +x.to }) })}><b><N>{i + 1}</N> · <T x={x.name} /></b><span className="small muted"><T ar="يحوّلك إلى" en="Connects you to" /> <T x={typeof x.desk === 'number' ? nodeOf(x.desk).name : x.desk} /></span></button>)}</div><p className="small muted"><T ar="فكرة مقترحة ومحاكاة. لا يتصل النموذج بأي رقم." en="A proposed idea and a simulation. No number is dialled." /></p><RealHelp /></section>
 }
 function Articles({ group }: { group: string }) {
-  const { s } = useApp(), t = useT(), [q, setQ] = useState(''), age = ageOf(s), live = ARTICLES.filter((x) => x.seen <= REVIEW_MONTHS), hit = (x: Article) => !q || `${x.name.ar} ${x.name.en}`.toLowerCase().includes(q.toLowerCase()), xs = live.filter((x) => (group ? x.group === group : true) && age >= x.ages[0] && age <= x.ages[1] && hit(x))
+  const { s } = useApp(), t = useT(), [q, setQ] = useState(''), me = personOf(s, s.me, NOW), live = ARTICLES.filter((x) => x.seen <= REVIEW_MONTHS), hit = (x: Article) => !q || `${x.name.ar} ${x.name.en}`.toLowerCase().includes(q.toLowerCase()), xs = live.filter((x) => (group ? x.group === group : true) && fit(me, x).v === 'ok' && fit(me, { art: x.id }).v === 'ok' && hit(x))
   return <>{group === 'aid' ? <div className="card red"><RealHelp /></div> : null}{group ? null : <label className="field"><T ar="ابحث في الموضوعات" en="Search topics" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: نوم', 'e.g. sleep'))} /></label>}
     {xs.map((x) => <section key={x.id} className="card"><h3><T x={x.name} /></h3><ol>{x.lines.map((y) => <li key={y.en}><T x={y} /></li>)}</ol><p className="small muted"><T x={nodeOf(x.owner).name} /> · <T ar={`روجع منذ ${count(x.seen, 'month', true).ar}`} en={`Reviewed ${count(x.seen, 'month').en} ago`} /></p></section>)}{xs.length ? null : <div className="card">{none}</div>}<p className="small muted"><T x={ART_NOTE} /></p></>
 }
@@ -140,7 +143,7 @@ export const TOOLS5 = Object.keys(TOOL)
 
 /** One thing on top: the closest thing this person needs today. */
 function Today() {
-  const { s, d } = useApp(), a = nextAppt(s, s.me, NOW), c = chartOf(s, s.me), due = dueList(c, ageOf(s), NOW).find((x) => x.state !== 'ok'), dose = activeMeds(c).find((m) => !markedToday(s, s.me, m.id, NOW))
+  const { s, d } = useApp(), a = nextAppt(s, s.me, NOW), c = chartOf(s, s.me), due = dueList(c, s.patients.find((p) => p.id === s.me)!, NOW).find((x) => x.state !== 'ok'), dose = activeMeds(c).find((m) => !markedToday(s, s.me, m.id, NOW))
   const go = (no: number, x: L, sub: React.ReactNode) => <button type="button" className="card pick green today" onClick={() => d({ t: 'door5', no })}><span className="small"><T ar="الأقرب لك" en="Next for you" /></span><b><T x={x} /></b><span className="small">{sub}</span></button>
   return a && midnight(a.at) - midnight(NOW) < 3 * 86_400_000 ? go(28, typeOf(a.type).name, when(a.at)) : dose ? go(35, l(`جرعة اليوم: ${dose.name.ar}`, `Today’s dose: ${dose.name.en}`), <T x={dose.dose} />) : due ? go(34, ITEMS[due.item].name, <T x={due.rule.why} />) : a ? go(28, typeOf(a.type).name, when(a.at)) : null
 }
@@ -154,7 +157,7 @@ export function Doors5() {
     <Today />
     {s.patients.find((p) => p.id === s.me)?.pregnant && k.prog.week ? <div className="card yellow"><b><T ar={`الأسبوع ${k.prog.week.n} من الحمل`} en={`Week ${k.prog.week.n} of pregnancy`} /></b></div> : null}{!x.door && c.problems.length ? <Plan /> : null}
     <div className="grid wide">{DOORS5.map((y) => <button type="button" key={y.id} className="card pick menu" aria-pressed={x.door === y.id} onClick={() => d({ t: 'door5', door: x.door === y.id ? undefined : y.id })}><Icon n={y.i} size={28} /><b><T x={y.name} /></b></button>)}</div>
-    {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div></section> : null}
+    {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door && (y.way !== 'ask' || suits(s, s.me, { svc: y.to }, NOW).v !== 'no')).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div></section> : null}
     {x.door ? null : <div><Btn kind="sm" x={service(75).name} go={() => d({ t: 'door5', no: 75 })} /></div>}</>
 }
 /** Reception and the doctor see the same appointments, on the day. */

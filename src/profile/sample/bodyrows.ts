@@ -13,10 +13,10 @@ accvisit | 1 | 12 | زيارة مستشفى توضيحي | Visit to a sample hos
 devfix | 1 | 3 | عطل بجهاز تخدير | An anaesthesia machine is down
 hiomove | 1 | 3 | نقل 12 طالبًا | 12 students move
 hioref | 1 | 1 | رنين على الركبة | A knee MRI
-refteach | 1 | 1 | قسطرة قلبية لطفل | Heart catheter for a child | p1
+refteach | 1 | 1 | قسطرة قلبية لطفل | Heart catheter for a child | r7
 places | 1 | 4 | أماكن تدريب طب الأسرة | Training places in family medicine
 hioref | 2 | 2 | جلسات علاج طبيعي | Physiotherapy sessions
-refuniv | 1 | 1 | جراحة أورام دقيقة | Complex cancer surgery | p1
+refuniv | 1 | 1 | جراحة أورام دقيقة | Complex cancer surgery | k2
 mederr | 1 | 9 | تأخر تشخيص كسر | A fracture diagnosed late | f1
 ambplace | 1 | 2 | سيارة إضافية قرب المصانع | One more car near the factories
 ambcall | 1 | 0 | حادث طريق، مصابان | Road accident, two injured
@@ -39,7 +39,7 @@ distribute | done | 30 | توزيع مستلزمات الطوارئ | Emergency 
 hiomonth | done | 35 | علاج الضغط لشهر سابق | Blood pressure medicines, last month
 gresearch | done | 70 | دراسة عن زمن انتظار القسطرة | A study of catheter waiting times
 ccoprice | done | 80 | سعر الكشف بالعيادات | Price of a clinic visit
-refuniv | done | 45 | جراحة عمود فقري | Spine surgery | p1
+refuniv | done | 45 | جراحة عمود فقري | Spine surgery | h2
 points | done | 25 | يوم تدريبي في مكافحة العدوى | A training day on infection control
 suspend | done | 110 | إيقاف مؤقت ثلاثة أشهر | A three-month suspension
 settle2 | done | 95 | تسوية عن إصابة أثناء العلاج | Settlement for an injury in care

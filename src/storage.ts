@@ -1,3 +1,4 @@
+import { yearsAt } from './fit'
 import { linkAll } from './links'
 import { register, settle } from './master'
 import { syncSites } from './people'
@@ -6,7 +7,7 @@ import { initial, type Lang, type State } from './state'
 import { PROFILE } from './profile/id'
 
 // Bump when the State shape changes, so an old save is dropped instead of crashing the app.
-const KEY = `tammeny-demo-v24${PROFILE === 'main' ? '' : `-${PROFILE}`}`
+const KEY = `tammeny-demo-v25${PROFILE === 'main' ? '' : `-${PROFILE}`}`
 
 /** Where the data is kept. The demo uses the browser; a real deployment gives a server version of the same three calls. */
 export interface Store { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
@@ -32,6 +33,8 @@ export function load(): State {
     const saved = JSON.parse(renamed(raw)) as State
     // A restart always needs a new sign-in, but readings, queue and letters survive.
     register(saved); syncSites(saved.facs); saved.ext = saved.ext.filter((b) => !Object.values(OLD).includes(b.id)); syncLadder(saved)
+    // The age is worked out from the birth date, so an old save never shows last year’s.
+    saved.patients = saved.patients.map((p) => (p.id.startsWith('u') ? p : { ...p, age: yearsAt(p.born, Date.now()) }))
     // A save made before the records were linked gets its links here.
     return linkAll(settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now()), Date.now())
   } catch { return fresh }

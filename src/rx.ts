@@ -1,3 +1,4 @@
+import { bodyOf } from './fit'
 import type { Stop } from './controls'
 import { DEPTS, ITEMS, isOpenOrder, note, orderStep, warnings, type Order } from './hospital'
 import { isStop } from './controls'
@@ -27,7 +28,7 @@ export function pharmsWith(s: State, from: string, item: string) {
   return s.facs.filter((f) => f.type !== 'office' && inStock(s, f.id, item) > 0).sort((a, b) => far(a) - far(b))
 }
 /** Safety checks run again at the counter, on the record as it is now. */
-export const rxWarnings = (s: State, x: Rx, now: number) => { const c = chartOf(s, x.pid); return warnings(x.o.item, c, !!s.patients.find((p) => p.id === x.pid)?.pregnant, now) }
+export const rxWarnings = (s: State, x: Rx, now: number) => { const c = chartOf(s, x.pid); return warnings(x.o.item, c, bodyOf(s.patients.find((p) => p.id === x.pid), now), now) }
 
 export function rx(s: State, a: { t: string }, now: number): State | null {
   const x = a as RxAction

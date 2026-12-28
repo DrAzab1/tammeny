@@ -1,3 +1,5 @@
+import { fits } from './person'
+import { bodyOf, bornAt } from './fit'
 import { addRow } from './work'
 import { rvBlock } from './review'
 import { DOCS, docStatus, dueList, requestType } from './care'
@@ -79,7 +81,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     const said = what ?? r.entries.at(-1)!.text, st = { ...s, seq, stop: null, charts: { ...s.charts, [pid]: r }, touched: [...new Set([...s.touched, 'hospital', 'record'])] }
     return log(st, hospital, s.dept === 'psych' ? l('إجراء في ملف نفسي (محجوب)', 'Action in a mental health record (hidden)') : said)
   }
-  const c = chartOf(s, s.hospPid), preg = !!s.patients.find((p) => p.id === s.hospPid)?.pregnant
+  const c = chartOf(s, s.hospPid), body = bodyOf(s.patients.find((p) => p.id === s.hospPid), now)
   const tx = (r: Tx | Stop, who: Role, fresh = false): State => {
     if (isStop(r)) return stopped(r, ROLES[who])
     const type = typeOf(r.type), whoSaid = type.secret && who === 'citizen' ? l('مقدم طلب سري', 'Confidential requester') : ROLES[who]
@@ -106,13 +108,15 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'order': {
       // Asked in the order form itself, and only for the services an insurer needs a reason for.
-      const dx = x.dx || knownDx(c), r = place(c, x.item, s.dept, x.why, preg, `o${seq}`, now)
+      const dx = x.dx || knownDx(c), r = place(c, x.item, s.dept, x.why, body, `o${seq}`, now)
+      const own = dx ? fits(s, s.hospPid, { dx }, now) : null
+      if (own?.v === 'no') return chart({ control: 'fit', msg: own.why! })
       if (!isStop(r) && needsReason(x.item) && (!dx || !x.why.trim())) return chart(dx ? refuse('reason', 'اكتب السبب الطبي في سطر واحد', 'Write the medical reason in one line') : refuse('reason', 'اختر التشخيص من القائمة', 'Pick the diagnosis from the list'))
       return chart(isStop(r) || !dx ? r : { ...r, orders: r.orders.map((o) => (o.id === `o${seq}` ? { ...o, dx } : o)) })
     }
     case 'orderOp': {
       // The record may have changed since the order was placed, so the same checks run again before anything is given.
-      const o = c.orders.find((y) => y.id === (x.id === '@' ? c.orders.at(-1)?.id : x.id)), w = o && ['accept', 'check', 'result', 'critical'].includes(x.op) ? warnings(o.item, c, preg, now) : [], bad = w.find((y) => y.hard) ?? (o?.why?.trim() ? undefined : w.find((y) => y.control === 'allergy'))
+      const o = c.orders.find((y) => y.id === (x.id === '@' ? c.orders.at(-1)?.id : x.id)), w = o && ['accept', 'check', 'result', 'critical'].includes(x.op) ? warnings(o.item, c, body, now) : [], bad = w.find((y) => y.hard) ?? (o?.why?.trim() ? undefined : w.find((y) => y.control === 'allergy'))
       if (bad) return chart({ control: bad.control, msg: bad.msg })
       const rev = o && ITEMS[o.item].kind === 'med' && ['accept', 'result'].includes(x.op) ? rvBlock(s, s.hospPid, o, now) : null
       if (rev) return chart(rev)
@@ -131,21 +135,21 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     case 'allergy': {
       const r = addAllergy(c, s.dept, x.kind, x.name, now), z = chart(r)
       if (isStop(r)) return z
-      const m = conflicts(r, preg, now)[0], free = x.kind === 'drug' && !allergenOf(r.allergies.at(-1)!)
+      const m = conflicts(r, body, now)[0], free = x.kind === 'drug' && !allergenOf(r.allergies.at(-1)!)
       return m ? tell(z, 'red', `يتناول المريض ${m.name.ar} الآن، وهو لا يناسبه. راجعه فورًا`, `The patient takes ${m.name.en} now and must not. Review it at once`) : free ? tell(z, 'yellow', 'سُجلت. لا تُفحص هذه الحساسية آليًا، ويلزم سبب مكتوب لكل دواء', 'Recorded. It is not checked automatically; each medicine needs a written reason') : z
     }
     case 'stopMed': return chart(stopMed(c, s.dept, x.id, now))
     case 'oldPaper': return chart(confirmOld(c, s.dept, x.i, x.right, now))
     case 'unknown': {
       const id = `u${seq}`, n = s.patients.filter((p) => p.id.startsWith('u')).length + 1, name = l(`مجهول الهوية ${n}`, `Unidentified ${n}`)
-      const p = { id, name, age: 0, place: l('غير معروف', 'Unknown'), tag: l('ملف مؤقت', 'Temporary record'), tone: 'info' as const, nid: '????', history: [] }
+      const p = { id, name, age: 0, born: bornAt(40, now), sex: 'unknown' as const, place: l('غير معروف', 'Unknown'), tag: l('ملف مؤقت', 'Temporary record'), tone: 'info' as const, nid: '????', history: [] }
       return log({ ...s, seq, stop: null, dept: 'er', hospPid: id, patients: [...s.patients, p], charts: { ...s.charts, [id]: note(emptyChart('er'), 'er', l('وصول دون إثبات هوية، وبدأ العلاج فورًا', 'Arrived without ID. Treatment started at once'), now, 'visit') } }, DEPTS.er.name, l(`فتح ملف مؤقت: ${name.ar}`, `Temporary record opened: ${name.en}`))
     }
     case 'merge': {
       if (!s.hospPid.startsWith('u') || !s.charts[x.real] || x.real.startsWith('u')) return s
       const r = chart(merge(c, s.charts[x.real], now), x.real)
       if (r.stop) return r
-      const clash = conflicts(r.charts[x.real], !!s.patients.find((p) => p.id === x.real)?.pregnant, now)[0]
+      const clash = conflicts(r.charts[x.real], bodyOf(s.patients.find((p) => p.id === x.real), now), now)[0]
       const rest = { ...r.charts }; delete rest[s.hospPid]
       const joined = { ...r, hospPid: x.real, charts: rest, patients: r.patients.filter((p) => p.id !== s.hospPid), views: r.views.map((v) => (v.pid === s.hospPid ? { ...v, pid: x.real } : v)) }
       return clash ? tell(joined, 'red', `في الملف المدموج ${clash.name.ar}، وهو لا يناسب المريض. راجعه فورًا`, `The merged record holds ${clash.name.en}, which this patient must not have. Review it at once`) : joined
@@ -174,7 +178,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
     }
     case 'remind': {
       const today = new Date(now).toISOString().slice(0, 10)
-      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p.age, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`حان موعد ${ITEMS[y.item].name.ar} (${y.rule.why.ar}). احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en} (${y.rule.why.en}). Book in "My services"`) })))
+      const msgs = s.patients.filter((p) => s.charts[p.id] && !p.withdrawn).flatMap((p) => dueList(chartOf(s, p.id), p, now).filter((y) => y.state === 'late').map((y) => ({ id: `rem-${p.id}-${y.rule.id}-${today}`, pid: p.id, kind: 'sms' as const, ts: now, text: l(`حان موعد ${ITEMS[y.item].name.ar} (${y.rule.why.ar}). احجز من "خدماتي"`, `Time for: ${ITEMS[y.item].name.en} (${y.rule.why.en}). Book in "My services"`) })))
       const fresh = msgs.filter((m) => !s.msgs.some((y) => y.id === m.id))
       return log({ ...s, seq, stop: null, msgs: [...s.msgs, ...fresh], toast: { id: seq, tone: 'green', text: fresh.length ? l(`أُرسل ${count(fresh.length, 'reminder').ar} (محاكاة)`, `${count(fresh.length, 'reminder').en} sent (simulated)`) : l('أُرسلت كل تذكيرات اليوم', "Today's reminders are already sent") } }, l('النظام', 'System'), l(`تذكيرات: ${fresh.length}`, `Reminders: ${fresh.length}`))
     }

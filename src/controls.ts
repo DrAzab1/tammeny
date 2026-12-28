@@ -10,6 +10,7 @@ export interface Control { id: string; area: 'care' | 'admin' | 'both'; kind: Co
 const C = (id: string, area: Control['area'], kind: ControlKind, ar: string, en: string, riskAr: string, riskEn: string, own: number | [string, string]): Control => ({ id, area, kind, name: l(ar, en), risk: l(riskAr, riskEn), owner: typeof own === 'number' ? dep(own) : l(...own) })
 
 export const CONTROLS: Control[] = [
+  C('fit', 'care', 'prevent', 'ما يناسب الشخص فقط', 'Only what suits the person', 'خدمة أو دواء أو إحالة لا تناسب نوعه أو عمره أو حالته', 'A service, medicine or referral that does not suit their sex, age or condition', 9),
   C('access', 'both', 'prevent', 'كل واحد في حدود دوره', 'Each person acts within their role', 'أن يتخذ أحد قرارًا أو يطّلع على بيانات ليست من حقه', 'Someone decides or sees what is not theirs', 24),
   C('sod', 'admin', 'prevent', 'الفصل بين المهام', 'Separation of duties', 'الشخص نفسه يطلب ويعتمد ويصرف', 'One person requests, approves and pays', 24),
   C('limit', 'admin', 'prevent', 'حدود الصلاحيات المالية', 'Spending authority limits', 'اعتماد مبلغ أكبر من الصلاحية', 'Approving more than the authority allows', 100),

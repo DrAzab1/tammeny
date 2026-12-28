@@ -15,6 +15,7 @@ import { rightsDue } from './rights'
 import { resolve, STORIES } from './profile/sample/stories'
 import { PROBES } from './profile/sample/probes'
 import { advance } from './profile/sample/seed'
+import { ITEM_FIT } from './profile/main/fit'
 import { initial, type Action, type State } from './state'
 import { PROFILE } from './profile/id'
 
@@ -82,7 +83,9 @@ describe('unified record', () => {
   it('every order has a real department and its work can be finished', () => {
     for (const [id, it] of Object.entries(ITEMS)) {
       expect(DEPTS[it.to], id).toBeDefined()
-      let c = place({ ...seedCharts(NOW).p4, at: 'er' }, id, 'er', 'سبب', false, 'z', NOW)
+      // Each order goes to somebody it suits.
+      const r = ITEM_FIT[id] ?? {}, sick = r.need === 'onco' ? [{ ar: 'ورم', en: 'Tumour' }] : [], who = { sex: r.sex ?? ('m' as const), age: r.need === 'premature' ? 0 : r.to !== undefined && r.to < 40 ? r.to : 40, ...(r.need === 'premature' ? { days: 3 } : {}), pregnant: r.need === 'preg' }
+      let c = place({ ...seedCharts(NOW).p4, problems: sick, at: 'er' }, id, 'er', 'سبب', who, 'z', NOW)
       const go = (op: Parameters<typeof orderStep>[2], dept: string, person = 1) => { expect(isStop(c), `${id} ${op}`).toBe(false); c = orderStep(c as never, 'z', op, dept, person, '', NOW) }
       if (it.consent) go('consent', 'er')
       go('accept', it.to); it.checks?.forEach((_, i) => go('check', it.to, (i % 2) + 1)); go('result', it.to)
@@ -148,9 +151,9 @@ describe('data once', () => {
     const s = run(fresh(), { t: 'remind' }), n = s.msgs.length
     expect(n).toBeGreaterThan(0)
     expect(run(s, { t: 'remind' }).msgs.length).toBe(n)
-    const late = (st: State) => dueList(st.charts.p5, 59, NOW).filter((x) => x.state === 'late').map((x) => x.rule.id)
+    const late = (st: State) => dueList(st.charts.p5, { age: 59, sex: 'f' }, NOW).filter((x) => x.state === 'late').map((x) => x.rule.id)
     expect(late(s)).toContain('dm-hba1c')
-    expect(dueList(s.charts.p2, 58, NOW).find((x) => x.rule.id === 'dm-hba1c')!.state).toBe('ok')
+    expect(dueList(s.charts.p2, { age: 58, sex: 'f' }, NOW).find((x) => x.rule.id === 'dm-hba1c')!.state).toBe('ok')
   })
 })
 

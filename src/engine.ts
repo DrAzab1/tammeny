@@ -1,3 +1,4 @@
+import { bodyOf, bornAt } from './fit'
 import { gate, shown } from './access'
 import { FOLLOW_UP, RULES } from './config'
 import { count } from './count'
@@ -153,7 +154,7 @@ function base(s0: State, a: Action, now: number): State {
     case 'addPatient': {
       if (!a.consent) { log(WHO.soad, 'رفض مريض جديد الموافقة، ولم تُسجَّل بيانات', 'New patient refused consent. No data stored'); toast('yellow', 'رفض المريض، ولم تُسجَّل أي بيانات', 'Patient refused. Nothing was stored'); break }
       const id = uid('n')
-      set({ patients: [...s.patients, { id, name: l(a.name, a.name), age: a.age, place: PLACE.tuna, tag: l('مريض جديد', 'New patient'), tone: 'info', nid: a.nid.slice(-4), history: [], fac: 'tun' }], todo: [...s.todo, id] })
+      set({ patients: [...s.patients, { id, name: l(a.name, a.name), age: a.age, born: bornAt(a.age, now), sex: a.sex, place: PLACE.tuna, tag: l('مريض جديد', 'New patient'), tone: 'info', nid: a.nid.slice(-4), history: [], fac: 'tun' }], todo: [...s.todo, id] })
       log(WHO.soad, 'تسجيل مريض جديد بموافقته', 'New patient registered with consent')
       toast('green', 'سُجّل وأُضيف إلى زيارات اليوم', "Registered and added to today's visits"); break
     }
@@ -223,7 +224,7 @@ function base(s0: State, a: Action, now: number): State {
       const seen = s.alerts.find((x) => x.id === a.aid)
       if (!seen || seen.closed) break
       // The same checks as an order written in hospital: nothing is written, and no message leaves, before they pass.
-      const part = (x: string) => /^(.*?)\s+(\d.*)$/.exec(x) ?? [x, x, ''], [, nAr, dAr] = part(a.drug.ar), [, nEn, dEn] = part(a.drug.en), item = Object.keys(ITEMS).find((k) => ITEMS[k].kind === 'med' && ITEMS[k].name.en === nEn), risk = item ? warnings(item, chartOf(s, seen.pid), !!patientOf(s, seen.pid).pregnant, now).filter((x) => x.control !== 'repeat') : [], hard = risk.find((x) => x.hard), why = a.why?.trim() ?? ''
+      const part = (x: string) => /^(.*?)\s+(\d.*)$/.exec(x) ?? [x, x, ''], [, nAr, dAr] = part(a.drug.ar), [, nEn, dEn] = part(a.drug.en), item = Object.keys(ITEMS).find((k) => ITEMS[k].kind === 'med' && ITEMS[k].name.en === nEn), risk = item ? warnings(item, chartOf(s, seen.pid), bodyOf(patientOf(s, seen.pid), now), now).filter((x) => x.control !== 'repeat') : [], hard = risk.find((x) => x.hard), why = a.why?.trim() ?? ''
       if (hard) return halt(s, now, WHO.mona, { control: hard.control, msg: hard.msg })
       if (risk.length && !why) return halt(s, now, WHO.mona, { control: risk[0].control, msg: l(`${risk[0].msg.ar}. اكتب السبب إن كان لا بد من الاستمرار`, `${risk[0].msg.en}. Write a reason to go ahead`) })
       const c0 = chartOf(s, seen.pid), old = c0.meds.find((m) => !m.stopped && m.name.en === nEn)

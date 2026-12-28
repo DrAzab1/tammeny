@@ -39,7 +39,7 @@ const Spark = ({ vs }: { vs: number[] }) => { const a = Math.min(...vs), b = Mat
 function Flag({ f }: { f: ReturnType<typeof flagOf> }) { return f ? <Pill tone={f === 'crit' ? 'danger' : 'yellow'} x={f === 'crit' ? l('حرجة', 'Critical') : f === 'high' ? l('مرتفعة', 'High') : l('منخفضة', 'Low')} /> : <Pill tone="gray" x={l('طبيعية', 'Normal')} /> }
 
 type P = { pid: string }
-const labRows = (s: State, pid: string) => { const k = clinOf(s, pid), g = groupOfAge(patientOf(s, pid)), f = chartOf(s, pid).female; return Object.keys(TESTS).flatMap((key) => { const xs = k.labs.filter((x) => x.val[key] !== undefined).sort((a, b) => a.at - b.at); return xs.length ? [{ key, vs: xs.map((x) => x.val[key]), at: xs.at(-1)!.at, flag: flagOf(key, xs.at(-1)!.val[key], g, f), range: rangeOf(key, g, f) }] : [] }) }
+const labRows = (s: State, pid: string) => { const k = clinOf(s, pid), g = groupOfAge(patientOf(s, pid)), f = patientOf(s, pid)?.sex === 'f'; return Object.keys(TESTS).flatMap((key) => { const xs = k.labs.filter((x) => x.val[key] !== undefined).sort((a, b) => a.at - b.at); return xs.length ? [{ key, vs: xs.map((x) => x.val[key]), at: xs.at(-1)!.at, flag: flagOf(key, xs.at(-1)!.val[key], g, f), range: rangeOf(key, g, f) }] : [] }) }
 
 function Summary({ pid }: P) {
   const { s, d } = useApp(), k = clinOf(s, pid), c = chartOf(s, pid), v = k.vit.at(-1), g = groupOfAge(patientOf(s, pid)), sc = v ? scoreFor(patientOf(s, pid), v) : null, last = k.notes.find((n) => NOTES[n.kind].who === 'doctor'), labs = labRows(s, pid).filter((x) => x.flag), fresh = c.orders.filter((o) => o.status === 'done' && ITEMS[o.item].test && isNew(o, NOW)), crit = c.orders.filter(waitingAck), doses = openDoses(k, c), doc = role(s) === 'doctor'

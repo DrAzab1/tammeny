@@ -21,22 +21,22 @@ const END: Step = { cap: say('انتهت القصة. جرّب الخدمة بن�
 
 const ALL: Story[] = [
   { id: 'nutrition', title: say('مريض يفقد وزنه', 'A patient losing weight'), sub: say('من فحص الدخول إلى عيادة التغذية', 'From the admission check to the nutrition clinic'), steps: [
-    st('فحصت الممرضة خطر سوء التغذية عند الدخول. نقص الوزن ظاهر، فوصل الطلب إلى أخصائي التغذية.', 'The nurse screens on admission. Weight loss shows, so the dietitian is asked.', ask('nurse@f:mal', 'diet1', 'p1'), go('diet1', 0, 1, { loss: 'yes', eat: '3' })),
+    st('فحصت الممرضة خطر سوء التغذية عند الدخول. نقص الوزن ظاهر، فوصل الطلب إلى أخصائي التغذية.', 'The nurse screens on admission. Weight loss shows, so the dietitian is asked.', ask('nurse@f:mal', 'diet1', 'r2'), go('diet1', 0, 1, { loss: 'yes', eat: '3' })),
     st('قيّم أخصائي التغذية الحالة، ووجد أن البلع غير آمن.', 'The dietitian assesses the patient and finds swallowing unsafe.', go('diet1', 1, 1, { swallow: 'no' })),
     st('كتب الخطة والهدف، واعتمدها الاستشاري.', 'The plan and goal are written, and the consultant approves them.', go('diet1', 2, 2)),
-    st('أكد الطبيب مكان الأنبوب قبل أي تغذية.', 'The doctor confirms the tube position before any feeding.', ask('diet@f:mal', 'diet3', 'p1'), go('diet3', 0, 1)),
+    st('أكد الطبيب مكان الأنبوب قبل أي تغذية.', 'The doctor confirms the tube position before any feeding.', ask('diet@f:mal', 'diet3', 'r2'), go('diet3', 0, 1)),
     st('بدأت التغذية، وسُجّل كل يوم ما وصل فعلًا.', 'Feeding starts, and what was really received is recorded daily.', go('diet3', 1, 2), go('diet1', 4, 1)),
     st('تحسّن الوزن، وعاد المريض إلى الأكل بالفم.', 'Weight improves, and the patient returns to eating.', go('diet3', 3, 1), go('diet1', 5, 1)),
     st('خرج المريض بنظام مكتوب للمنزل.', 'The patient goes home with a written diet.', go('diet1', 6, 1)),
-    st('تابعته عيادة التغذية حتى تحقق الهدف.', 'The nutrition clinic follows up until the goal is reached.', ask('pt:p1', 'm51', 'p1'), go('m51', 0, 3)), END] },
+    st('تابعته عيادة التغذية حتى تحقق الهدف.', 'The nutrition clinic follows up until the goal is reached.', ask('pt:r2', 'm51', 'r2'), go('m51', 0, 3)), END] },
   { id: 'antibiotic', title: say('مضاد حيوي لمريض كلى', 'An antibiotic for a kidney patient'), sub: say('من مطابقة الدخول إلى تثقيف الخروج', 'From the admission match to teaching at discharge'), steps: [
-    st('طابق الصيدلي الإكلينيكي أدوية المنزل مع أوامر الدخول. وجد دواءً ناقصًا.', 'The clinical pharmacist matches home medicines with the orders. One is missing.', ask('cpharm@f:mal', 'ph1', 'p1'), go('ph1', 0, 1)),
+    st('طابق الصيدلي الإكلينيكي أدوية المنزل مع أوامر الدخول. وجد دواءً ناقصًا.', 'The clinical pharmacist matches home medicines with the orders. One is missing.', ask('cpharm@f:mal', 'ph1', 'r3'), go('ph1', 0, 1)),
     st('كتب الطبيب السبب، وأصبحت القائمة مؤكدة.', 'The doctor writes the reason, and the list is confirmed.', go('ph1', 1, 2)),
-    st('أوصى الصيدلي بمراجعة الجرعة حسب وظائف الكلى.', 'The pharmacist advises a dose review for kidney function.', ask('cpharm@f:mal', 'ph2', 'p1'), go('ph2', 0, 1, { prob: 'مضاد يحتاج إلى مراجعة مع ضعف الكلى', advice: 'مراجعة الجرعة حسب وظائف الكلى' })),
+    st('أوصى الصيدلي بمراجعة الجرعة حسب وظائف الكلى.', 'The pharmacist advises a dose review for kidney function.', ask('cpharm@f:mal', 'ph2', 'r3'), go('ph2', 0, 1, { prob: 'مضاد يحتاج إلى مراجعة مع ضعف الكلى', advice: 'مراجعة الجرعة حسب وظائف الكلى' })),
     st('قبل الطبيب التوصية، وسُجّلت النتيجة.', 'The doctor accepts, and the result is recorded.', go('ph2', 1, 2)),
-    st('بعد 48 ساعة وصلت المزرعة، وراجع الفريق المضاد.', 'After 48 hours the culture is back, and the antibiotic is reviewed.', ask('cpharm@f:mal', 'ph5', 'p1'), go('ph5', 0, 3)),
-    st('استقر المريض، فتحوّل الدواء من الوريد إلى الفم.', 'The patient is stable, so the medicine moves from vein to mouth.', ask('cpharm@f:mal', 'ph6', 'p1'), go('ph6', 0, 2)),
-    st('شرح المريض دواءه بنفسه قبل الخروج.', 'The patient explains the medicine back before going home.', ask('cpharm@f:mal', 'ph11', 'p1'), go('ph11', 0, 2)), END] },
+    st('بعد 48 ساعة وصلت المزرعة، وراجع الفريق المضاد.', 'After 48 hours the culture is back, and the antibiotic is reviewed.', ask('cpharm@f:mal', 'ph5', 'r3'), go('ph5', 0, 3)),
+    st('استقر المريض، فتحوّل الدواء من الوريد إلى الفم.', 'The patient is stable, so the medicine moves from vein to mouth.', ask('cpharm@f:mal', 'ph6', 'r3'), go('ph6', 0, 2)),
+    st('شرح المريض دواءه بنفسه قبل الخروج.', 'The patient explains the medicine back before going home.', ask('cpharm@f:mal', 'ph11', 'r3'), go('ph11', 0, 2)), END] },
   { id: 'oncology', title: say('مريضة أورام', 'A cancer patient'), sub: say('من اللجنة إلى جلسة آمنة، ثم حرارة في المنزل', 'From the board to a safe session, then a fever at home'), steps: [
     st('قررت لجنة الأورام الخطة، ورأي المريضة مسجل.', 'The tumour board agrees the plan. The patient’s view is recorded.', ask('consult@f:mal', 'on1', 'k2'), go('on1', 0, 3)),
     st('كتب الطبيب بروتوكول الدورة وتاريخ آخر تحليل.', 'The doctor writes the protocol and the date of the last blood test.', ask('doctor@f:mal', 'on2', 'k2'), go('on2', 0, 1, { lab: day(-9) })),
@@ -50,7 +50,7 @@ const ALL: Story[] = [
     st('وافقت الأم على الكشف المدرسي لابنها يوسف.', 'The mother agrees to the school check for her son Youssef.', [{ t: 'sign', id: 'pt:h7' }, { t: 'whom', whom: 'child', pid: 'k1' }, { t: 'txStart', type: 'm21', p: { title: 'موافقة على الكشف المدرسي', pid: 'k1' } }]),
     st('وجد طبيب الصحة المدرسية أنيميا، وأخبر الأم.', 'The school doctor finds anaemia and tells the mother.', go('m21', 0, 2, { hb: 'bad', next: 'متابعة في الوحدة وعيادة التغذية' })),
     st('أكدت الوحدة النتيجة، وحددت الخطوة التالية.', 'The unit confirms the result and sets the next step.', [{ t: 'sign', id: 'pt:h7' }, { t: 'whom', whom: 'child', pid: 'k1' }, { t: 'txStart', type: 'm6', p: { title: 'الكشف عن الأنيميا', pid: 'k1' } }], go('m6', 0, 2)),
-    st('تابعته عيادة التغذية حتى تحقق الهدف.', 'The nutrition clinic follows him until the goal is reached.', [{ t: 'sign', id: 'pt:h7' }, { t: 'whom', whom: 'child', pid: 'k1' }, { t: 'txStart', type: 'm51', p: { title: 'تغذية لطالب', pid: 'k1' } }], go('m51', 0, 3)),
+    st('تابعته عيادة التغذية حتى تحقق الهدف.', 'The nutrition clinic follows him until the goal is reached.', [{ t: 'sign', id: 'pt:h7' }, { t: 'whom', whom: 'child', pid: 'k1' }, { t: 'txStart', type: 'm51', p: { title: 'تغذية لطالب', pid: 'k1', unusual: 'أنيميا في الكشف المدرسي' } }], go('m51', 0, 3)),
     st('ترى إدارة المبادرات العدد فقط، دون اسم.', 'The initiatives department sees the number only, without a name.', [{ t: 'sign', id: 'head@n53' }, { t: 'nav', to: 'work' }]), END] },
   { id: 'employee', title: say('يوم في حياة موظفة', 'An employee’s affairs'), sub: say('إجازة ونوبة وحضور وسؤال عن الراتب', 'Leave, a shift, attendance and a pay question'), steps: [
     st('طلبت الممرضة إجازة، واعتمدها رئيسها.', 'The nurse asks for leave, and her manager approves.', ask('nurse@f:mal', 'leave', undefined, undefined, 'إجازة اعتيادية'), go('leave', 0, 2)),

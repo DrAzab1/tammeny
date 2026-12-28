@@ -5,7 +5,8 @@ import { allergenOf, conflicts, emptyChart, ITEMS, place, uncoded, warnings, typ
 import { causesOf, finalLevel, l } from './rules'
 import { initial, type Action, type State } from './state'
 
-const NOW = Date.now(), run = (s: State, ...xs: Action[]) => xs.reduce(reduce, s)
+const MAN = { sex: 'm' as const, age: 50 }
+const NOW = Date.now(), run = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a), s)
 const al = (name: string, type: Allergy['type'] = 'drug'): Allergy => ({ id: `n-${name}`, type, name: l(name, name), reaction: l('طفح', 'Rash') })
 const chart = (...a: Allergy[]): Chart => ({ ...emptyChart('er'), allergies: a })
 const at = (pid: string, dept: string, f: (c: Chart) => Chart = (c) => c): State => { const s = initial('both', NOW); return { ...s, hospPid: pid, dept, charts: { ...s.charts, [pid]: f({ ...s.charts[pid], at: dept }) } } }
@@ -37,26 +38,26 @@ describe('one set of medicine checks on every route', () => {
 
 describe('allergies written by hand', () => {
   it.each(['Aspirin', 'aspirin', 'أسبرين', 'اسبرين', 'Ibuprofen', 'إيبوبروفين', 'NSAIDs'])('%s stops aspirin and ibuprofen', (n) => {
-    for (const m of ['aspirin', 'ibuprofen']) { const r = place(chart(al(n)), m, 'er', 'مهم', false, 'x', NOW); expect('control' in r && r.control).toBe('allergy') }
+    for (const m of ['aspirin', 'ibuprofen']) { const r = place(chart(al(n)), m, 'er', 'مهم', MAN, 'x', NOW); expect('control' in r && r.control).toBe('allergy') }
   })
-  it.each(['Penicillin', 'بنسلين', 'أموكسيسيللين'])('%s stops amoxicillin', (n) => expect(warnings('amox', chart(al(n)), false, NOW).some((w) => w.hard)).toBe(true))
+  it.each(['Penicillin', 'بنسلين', 'أموكسيسيللين'])('%s stops amoxicillin', (n) => expect(warnings('amox', chart(al(n)), MAN, NOW).some((w) => w.hard)).toBe(true))
   it('asks a person to check a drug it does not know', () => {
-    const c = chart(al('سلفا')), w = warnings('aspirin', c, false, NOW)
+    const c = chart(al('سلفا')), w = warnings('aspirin', c, MAN, NOW)
     expect(uncoded(c)).toBeTruthy(); expect(w).toHaveLength(1); expect([w[0].hard, w[0].control]).toEqual([false, 'allergy'])
-    expect('control' in place(c, 'aspirin', 'er', '', false, 'x', NOW)).toBe(true); expect('control' in place(c, 'aspirin', 'er', 'راجعت المكونات', false, 'x', NOW)).toBe(false)
+    expect('control' in place(c, 'aspirin', 'er', '', MAN, 'x', NOW)).toBe(true); expect('control' in place(c, 'aspirin', 'er', 'راجعت المكونات', MAN, 'x', NOW)).toBe(false)
   })
-  it('leaves food out of medicine checks', () => { expect(warnings('aspirin', chart(al('بيض', 'food')), false, NOW)).toEqual([]); expect(allergenOf(al('سلفا'))).toBeNull() })
+  it('leaves food out of medicine checks', () => { expect(warnings('aspirin', chart(al('بيض', 'food')), MAN, NOW)).toEqual([]); expect(allergenOf(al('سلفا'))).toBeNull() })
   it('warns at once when the patient already takes the medicine', () => {
     const s = at('p1', 'er', (c) => ({ ...c, allergies: [], meds: [{ id: 'aspirin', name: ITEMS.aspirin.name, dose: l('75', '75'), from: NOW, site: 'unit' }] })), r = run(s, { t: 'allergy', kind: 'drug', name: 'Aspirin' })
-    expect(conflicts(r.charts.p1, false, NOW).map((m) => m.id)).toEqual(['aspirin']); expect(r.toast?.tone).toBe('red')
+    expect(conflicts(r.charts.p1, MAN, NOW).map((m) => m.id)).toEqual(['aspirin']); expect(r.toast?.tone).toBe('red')
   })
   it('never lets any medicine through against a known allergy or pregnancy', () => {
     for (const [k, x] of Object.entries(ITEMS)) if (x.kind === 'med') {
-      if (x.avoidInPregnancy) expect('control' in place(emptyChart('er'), k, 'er', 'مهم', true, 'x', NOW), k).toBe(true)
-      expect('control' in place(chart(al(x.name.en)), k, 'er', 'مهم', false, 'x', NOW), k).toBe(true)
+      if (x.avoidInPregnancy) expect('control' in place(emptyChart('er'), k, 'er', 'مهم', { ...MAN, sex: 'f', pregnant: true }, 'x', NOW), k).toBe(true)
+      expect('control' in place(chart(al(x.name.en)), k, 'er', 'مهم', MAN, 'x', NOW), k).toBe(true)
     }
   })
-  it('has only safe medicines in the order sets for pregnancy', () => { for (const m of initial('both', NOW).patients.filter((p) => p.pregnant)) expect(conflicts(initial('both', NOW).charts[m.id], true, NOW)).toEqual([]); expect(ORDER_SETS).toBeTruthy() })
+  it('has only safe medicines in the order sets for pregnancy', () => { for (const m of initial('both', NOW).patients.filter((p) => p.pregnant)) expect(conflicts(initial('both', NOW).charts[m.id], { ...MAN, sex: 'f', age: m.age, pregnant: true }, NOW)).toEqual([]); expect(ORDER_SETS).toBeTruthy() })
 })
 
 const V = { sys: 120, dia: 80, hr: 80, rr: 16, ox: 98, temp: 37, pain: 0, awake: true, air: true }

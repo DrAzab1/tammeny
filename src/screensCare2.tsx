@@ -9,11 +9,12 @@ import { priceOf } from './care'
 import { facClaims } from './claims'
 import { count } from './count'
 import { billGaps, billLine, checks, preOf, preState, REFUSALS, resendBy, type Bill, type BillField, type Refusal } from './cover'
-import { dxName, findDx, knownDx } from './dx'
+import { dxName, knownDx } from './dx'
 import { mayOpen } from './family'
 import { holder, type Tx } from './flow'
 import { ITEMS } from './hospital'
 import { nameOf } from './kit'
+import { dxFor, fits } from './person'
 import { facOf } from './places'
 import { chartOf } from './platform'
 import { l, type L } from './rules'
@@ -22,13 +23,13 @@ import { Pick, StopCard, Tabs, Who } from './screensHospital'
 import { Btn, clock, day, N, NOW, Pill, T, To, useApp, useT } from './ui'
 
 const None = ({ x }: { x: L }) => <div className="card center muted"><T x={x} /></div>
-const people = (s: ReturnType<typeof useApp>['s']): [string, L][] => s.patients.filter((p) => s.charts[p.id] && !p.id.startsWith('u')).map((p) => [p.id, p.name])
+const people = (s: ReturnType<typeof useApp>['s']): [string, L][] => s.patients.filter((p) => s.charts[p.id] && !p.id.startsWith('u') && !p.died).map((p) => [p.id, p.name])
 
 /** Diagnosis by name. The code behind it is stored and never shown. */
-export function DxPick({ v, set }: { v: string; set: (code: string) => void }) {
-  const t = useT(), [q, setQ] = useState(''), name = dxName(v)
-  if (name) return <div className="field"><T ar="التشخيص" en="Diagnosis" /><div className="row between card" style={{ padding: '6px 12px' }}><b><T x={name} /></b><Btn kind="sm" ar="غيّره" en="Change" go={() => set('')} /></div></div>
-  const xs = findDx(q).slice(0, 6)
+export function DxPick({ v, set, pid, at }: { v: string; set: (code: string) => void; /** The person it is for, and the specialty that will read it. */ pid?: string; at?: string }) {
+  const { s } = useApp(), t = useT(), [q, setQ] = useState(''), name = dxName(v), odd = v && pid ? fits(s, pid, { dx: v, at }, NOW) : null
+  if (name) return <div className="field"><T ar="التشخيص" en="Diagnosis" /><div className="row between card" style={{ padding: '6px 12px' }}><b><T x={name} /></b><Btn kind="sm" ar="غيّره" en="Change" go={() => set('')} /></div>{odd && odd.v !== 'ok' ? <span className="small warn"><T x={odd.why!} /></span> : null}</div>
+  const xs = dxFor(s, pid, at, q, NOW).slice(0, 6)
   return <div className="stack"><label className="field"><T ar="التشخيص" en="Diagnosis" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('ابحث بالاسم، مثلًا: ضغط', 'Search by name, e.g. pressure'))} /></label>
     <div className="row">{xs.length ? xs.map((x) => <Btn key={x.code} kind="sm" x={x.name} go={() => { set(x.code); setQ('') }} />) : <p className="small muted"><T ar="لا يوجد تشخيص بهذا الاسم. جرّب كلمة أخرى." en="No diagnosis by that name. Try another word." /></p>}</div></div>
 }
@@ -43,7 +44,7 @@ function Before() {
     <div className="stack"><div className="card" data-focus>{xs.map((x, i) => <div key={x.id} className="line"><span className="row" style={{ flexWrap: 'nowrap' }}><span className={`badge-n ${x.ok ? 'ok' : 'red'}`} aria-hidden="true">{x.ok ? '✓' : '✗'}</span><span><b>{i + 1}. <T x={x.name} /></b><br /><span className="small"><T x={x.say} /></span></span></span></div>)}
       {st === 'open' && tx && pre ? <p className="small muted"><T ar="الرد قبل" en="Answer by" /> <N>{day(tx.due)}</N></p> : null}</div>
       {off ? asked ? <Pill tone="blue" x={l('طلب الاشتراك مفتوح', 'Application under way')} /> : <Btn kind="fill" ar="سجّل طلب اشتراك" en="Start an application" go={() => d({ t: 'txStart', type: 'enrol', p: { title: nameOf(s, pid).ar, pid } })} /> : null}
-      {pre && (st === 'none' || st === 'refused') ? <div className="card"><h3><T ar="طلب موافقة مسبقة" en="Ask for pre-authorization" /></h3><DxPick v={dx} set={setDx} /><Why v={why} set={setWhy} /><Btn kind="fill" ar="أرسل الطلب إلى التأمين" en="Send to the insurer" go={() => { d({ t: 'preAsk', pid, item, dx, why }); setWhy('') }} /></div> : null}
+      {pre && (st === 'none' || st === 'refused') ? <div className="card"><h3><T ar="طلب موافقة مسبقة" en="Ask for pre-authorization" /></h3><DxPick v={dx} set={setDx} pid={pid} /><Why v={why} set={setWhy} /><Btn kind="fill" ar="أرسل الطلب إلى التأمين" en="Send to the insurer" go={() => { d({ t: 'preAsk', pid, item, dx, why }); setWhy('') }} /></div> : null}
       {ok ? <Btn kind="fill" ar="ابدأ الخدمة" en="Start the service" go={() => { d({ t: 'hosp', pid, tab: 'ask' }); d({ t: 'nav', to: 'hospital' }) }} /> : null}</div></div>
 }
 
@@ -113,8 +114,8 @@ const Slots = ({ spec, v, set }: { spec: string; v: string; set: (id: string) =>
   return <div className="stack">{xs.map((x, i) => <button type="button" key={x.id} className="card pick" aria-pressed={v === x.id} onClick={() => set(x.id)}><span className="row between"><b><T x={facOf(s, x.fac)!.name} /></b>{i ? null : <Pill tone="green" x={l('أقرب موعد', 'Earliest')} />}</span><span className="small"><N>{day(x.ts)} · {clock(x.ts)}</N> · <T x={count(x.left, 'place')} /></span></button>)}</div>
 }
 function NewRef() {
-  const { s, d } = useApp(), specs = specsOpen(s, NOW), [pid, setPid] = useState('p1'), [spec, setSpec] = useState(specs[0]), [slot, setSlot] = useState(''), [dx, setDx] = useState(knownDx(chartOf(s, 'p1'))), [why, setWhy] = useState(''), xs = slotsFor(s, spec, NOW), at = xs.some((x) => x.id === slot) ? slot : xs[0]?.id ?? ''
-  return <div className="cols two"><div className="card"><Who v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('التخصص', 'Specialty')} v={spec} set={setSpec} opts={specs.map((k) => [k, ITEMS[k].name])} /><DxPick v={dx} set={setDx} /><Why v={why} set={setWhy} /></div>
+  const { s, d } = useApp(), specs = specsOpen(s, NOW), [pid, setPid] = useState('p1'), open = specs.filter((k) => fits(s, pid, { item: k }, NOW).v !== 'no'), [picked, setSpec] = useState(specs[0]), spec = open.includes(picked) ? picked : open[0], [slot, setSlot] = useState(''), [dx, setDx] = useState(knownDx(chartOf(s, 'p1'))), [why, setWhy] = useState(''), xs = slotsFor(s, spec, NOW), at = xs.some((x) => x.id === slot) ? slot : xs[0]?.id ?? ''
+  return <div className="cols two"><div className="card"><Who v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('التخصص', 'Specialty')} v={spec} set={setSpec} opts={open.map((k) => [k, ITEMS[k].name])} /><DxPick v={dx} set={setDx} pid={pid} at={spec} /><Why v={why} set={setWhy} /></div>
     <div className="stack"><h3><T ar="منشآت بها أماكن" en="Facilities with room" /></h3><Slots spec={spec} v={at} set={setSlot} /><Btn kind="fill" ar="احجز وأرسل الملف" en="Book and send the file" disabled={!at} go={() => { d({ t: 'refBook', pid, slot: at, dx, why }); setWhy('') }} /></div></div>
 }
 export const REF_ST: Record<Ref['status'], [string, L]> = { booked: ['blue', l('في انتظار المريض', 'Waiting for the patient')], arrived: ['green', l('وصل المريض', 'Patient seen')], missed: ['red', l('لم يصل · تواصل معه', 'Did not arrive · call them')] }

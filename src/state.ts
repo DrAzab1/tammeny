@@ -1,3 +1,4 @@
+import { bornAt, type Sex } from './fit'
 import { linkAll } from './links'
 import type { Rank } from './letters'
 import { INPATIENTS } from './profile/sample/emrSeed'
@@ -18,7 +19,7 @@ export type Screen =
 export type Lang = 'ar' | 'en' | 'both'
 
 export interface Sim { face: 'match' | 'other' | 'photo' | 'covered'; gps: Gps; device: 'ok' | 'expired' | 'disconnected'; reading: Level | 'sugar'; repeat: 'down' | 'still'; online: boolean; camera: boolean }
-export interface Patient { id: string; name: L; age: number; place: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; pregnant?: boolean; withdrawn?: boolean; fac?: string }
+export interface Patient { id: string; name: L; age: number; /** The age is worked out from the birth date and never typed twice. */ born: number; sex: Sex; visitor?: boolean; died?: number; place: L; tag: L; tone: Level | 'info'; nid: string; history: number[]; pregnant?: boolean; withdrawn?: boolean; fac?: string }
 export interface Reading { id: string; pid: string; by: string; ts: number; first: Vitals; repeat?: Vitals; symptoms: string[]; noSymptoms?: boolean; meds?: 'yes' | 'missed' | 'out'; preg?: boolean; stamps: Stamps; ambulance: boolean; /** No network: the visitor phoned the ambulance and said so. */ phoned?: boolean; called: boolean; done: boolean; visit?: string }
 export interface PhysioSession { pid: string; ts: number; ex: string; side: 'right' | 'left'; reps: number; best: number; pain: number; real: boolean }
 /** Internal Audit work: a suspicion sent by the insurer, a corruption report, or a drawn sample. */
@@ -52,7 +53,7 @@ export type Action =
   | PlatformAction | MasterAction | ModuleAction
   | { t: 'nav'; to: Screen } | { t: 'lang'; lang: Lang } | { t: 'sim'; patch: Partial<Sim> } | { t: 'toast'; toast: Omit<Toast, 'id'> | null }
   | { t: 'reset' } | { t: 'loginPw'; ok: boolean } | { t: 'loginFace'; ok: boolean } | { t: 'askReset' } | { t: 'unlock' } | { t: 'sessionEnd' }
-  | { t: 'openVisit'; pid: string } | { t: 'postpone'; pid: string; why: L } | { t: 'addPatient'; name: string; age: number; nid: string; consent: boolean }
+  | { t: 'openVisit'; pid: string } | { t: 'postpone'; pid: string; why: L } | { t: 'addPatient'; name: string; age: number; sex: Sex; nid: string; consent: boolean }
   | { t: 'familyStart'; pid: string } | { t: 'verified'; method: Method } | { t: 'windowExpired' }
   | { t: 'measure' } | { t: 'repeat' } | { t: 'symptom'; id: string } | { t: 'callDoctor' } | { t: 'ambulance' } | { t: 'phoned' } | { t: 'finish' }
   | { t: 'docContact'; aid: string; how: 'video' | 'phone' | 'videoFailed' } | { t: 'docDose'; aid: string; drug: L; why?: string } | { t: 'docRefer'; aid: string; slot: string }
@@ -76,7 +77,7 @@ export const UNIT_OF: Record<string, string> = { [PLACE.tuna.en]: 'tun', [PLACE.
 export const OK: Stamps = { face: 'face', gps: 'in', time: 'ok', device: 'ok' }
 export const freshAuth = (): Auth => ({ step: 'password', pwTries: 0, faceTries: 0, locked: null, resetAsked: false })
 
-const P = (id: string, name: L, age: number, place: L, tag: L, tone: Patient['tone'], nid: string, history: number[], pregnant = false): Patient => ({ id, name, age, place, tag, tone, nid, history, pregnant, fac: UNIT_OF[place.en] })
+const P = (id: string, name: L, sex: Sex, age: number, place: L, tag: L, tone: Patient['tone'], nid: string, history: number[], pregnant = false): Patient => ({ id, name, sex, age, born: 0, place, tag, tone, nid, history, pregnant, fac: UNIT_OF[place.en] })
 const C = (id: string, site: L, by: string, p: Partial<Stamps>, status: ClaimStatus): Omit<HomeClaim, 'ts'> => ({ kind: 'home', amount: priceOf('bpvisit'), id, site, by, stamps: { ...OK, ...p }, status, reason: reasonFor({ ...OK, ...p }) })
 const A = (id: string, pid: string, level: Level, info: L, ts: number): Alert => ({ id, pid, level, info, ts, actions: [], closed: false, escalated: false, ambulance: false })
 
@@ -87,17 +88,17 @@ export function initial(lang: Lang = 'both', now = Date.now()): State {
     sim: { face: 'match', gps: 'in', device: 'ok', reading: 'red', repeat: 'still', online: true, camera: false },
     auth: freshAuth(),
     patients: [
-      P('p1', l('الحاج محمد حسن إدريس', 'Mohamed Hassan Idris'), 67, PLACE.tuna, l('أولوية: ضغطه يرتفع', 'Priority: BP rising'), 'red', '0517', [152, 160, 172]),
-      P('p2', l('فاطمة عبد الرحيم', 'Fatma Abdel Rahim'), 58, PLACE.tuna, l('متأخرة 9 أيام', '9 days overdue'), 'yellow', '2204', [138, 144, 141]),
-      P('p3', l('هند صالح', 'Hend Saleh'), 27, PLACE.ash, l('حامل · أسبوع 32', 'Pregnant, week 32'), 'info', '9310', [118, 131, 142], true),
-      P('p4', l('عثمان جابر', 'Othman Gaber'), 71, PLACE.delga, l('زيارة شهرية', 'Monthly visit'), 'green', '7741', [136, 133, 134]),
-      P('p5', l('زينب علي', 'Zeinab Ali'), 59, PLACE.delga, l('سكر مرتفع', 'High glucose'), 'red', '6120', [130, 134, 132]),
-      P('f1', l('الحاج حسن', 'Hajj Hassan'), 64, PLACE.ps, l('ملف أسرة', 'Family file'), 'green', '1190', [134, 131, 128]),
-      P('f2', l('الحاجة سعاد', 'Hajja Soad'), 60, PLACE.ps, l('ملف أسرة', 'Family file'), 'green', '4471', [126, 127, 125]),
-      P('g1', l('كريم محمد', 'Karim Mohamed'), 28, PLACE.tuna, l('مقبل على الزواج', 'Getting married'), 'green', '8032', []),
-      P('c1', l('عمر هشام', 'Omar Hesham'), 4, PLACE.ash, l('طفل · ملف أسرة', 'Child, family file'), 'green', '0084', []),
+      P('p1', l('الحاج محمد حسن إدريس', 'Mohamed Hassan Idris'), 'm', 67, PLACE.tuna, l('أولوية: ضغطه يرتفع', 'Priority: BP rising'), 'red', '0517', [152, 160, 172]),
+      P('p2', l('فاطمة عبد الرحيم', 'Fatma Abdel Rahim'), 'f', 58, PLACE.tuna, l('متأخرة 9 أيام', '9 days overdue'), 'yellow', '2204', [138, 144, 141]),
+      P('p3', l('هند صالح', 'Hend Saleh'), 'f', 27, PLACE.ash, l('حامل · أسبوع 32', 'Pregnant, week 32'), 'info', '9310', [118, 131, 142], true),
+      P('p4', l('عثمان جابر', 'Othman Gaber'), 'm', 71, PLACE.delga, l('زيارة شهرية', 'Monthly visit'), 'green', '7741', [136, 133, 134]),
+      P('p5', l('زينب علي', 'Zeinab Ali'), 'f', 59, PLACE.delga, l('سكر مرتفع', 'High glucose'), 'red', '6120', [130, 134, 132]),
+      P('f1', l('الحاج حسن', 'Hajj Hassan'), 'm', 64, PLACE.ps, l('ملف أسرة', 'Family file'), 'green', '1190', [134, 131, 128]),
+      P('f2', l('الحاجة سعاد', 'Hajja Soad'), 'f', 60, PLACE.ps, l('ملف أسرة', 'Family file'), 'green', '4471', [126, 127, 125]),
+      P('g1', l('كريم محمد', 'Karim Mohamed'), 'm', 28, PLACE.tuna, l('مقبل على الزواج', 'Getting married'), 'green', '8032', []),
+      P('c1', l('عمر هشام', 'Omar Hesham'), 'm', 4, PLACE.ash, l('طفل · ملف أسرة', 'Child, family file'), 'green', '0084', []),
       ...INPATIENTS,
-    ],
+    ].map((p) => ({ ...p, born: p.id === 'h4' ? now - 1.8 * 1440 * MIN : p.id === 'h5' ? now - 368 * 1440 * MIN : p.id === 'r6' ? now - 9 * 1440 * MIN : bornAt(p.age, now), ...(p.id === 'r8' ? { pregnant: true } : {}) })),
     todo: ['p1', 'p2', 'p3', 'p4'], done: [], postponed: {}, active: null, readings: [], queue: [],
     claims: [C('C-104233', PLACE.minya, 'V-014', {}, 'pay'), C('C-104235', PLACE.ps, 'F-2210', {}, 'pay'), C('C-104234', PLACE.minya, 'V-061', { gps: 'out' }, 'hold'), C('C-104236', PLACE.minya, 'V-061', { time: 'pattern' }, 'hold'), C('C-104237', PLACE.minya, 'V-018', { face: 'fingerprint' }, 'payLogged')].map((c, i) => ({ ...c, fac: UNIT_OF[c.site.en], ts: now - (i + 3) * 1440 * MIN })).concat(seedBills(now) as never[]) as Claim[],
     cases: [], filePid: 'p1', fileFrom: 'home', views: [], big: false,

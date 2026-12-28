@@ -58,7 +58,7 @@ export interface Tx {
   rows?: { ts: number; at: number; by: string; data: Record<string, string | number> }[]
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
+export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; /** The written reason when something is unusual for the person. */ unusual?: string; data?: Record<string, string | number> }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number; data?: Record<string, string | number> }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })

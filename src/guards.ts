@@ -1,3 +1,4 @@
+import { fits } from './person'
 import type { Cap } from './accounts'
 import type { Stop } from './controls'
 import { facilityStop, isPriv } from './facility'
@@ -25,6 +26,9 @@ export function fillStart(s: State, type: string, p: StartInput): StartInput {
 /** Requests about one facility, which must name it when the person asking does not work there. */
 export const NEEDS_SITE = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'pvclose', 'violation', 'accvisit', 'accdecide', 'accfollow', 'accevent', 'contract', 'exclude']
 export function startStop(s: State, type: string, p: StartInput, now: number): Stop | null {
+  // Whoever asks, and from whichever link: the service has to suit the person it is for.
+  const suit = p.pid && s.patients.some((x) => x.id === p.pid) ? [fits(s, p.pid, { svc: type }, now), ...(p.item ? [fits(s, p.pid, { item: p.item }, now)] : [])].filter((x) => x.v !== 'ok').sort((a, b) => +(b.v === 'no') - +(a.v === 'no'))[0] : undefined
+  if (suit && (suit.v === 'no' || !p.unusual?.trim())) return { control: 'fit', msg: suit.why! }
   const t = trackStart(s, type, p, now) ?? firstStop(type, p)
   if (t) return t
   if (type === 'tele' && !s.siteOpts.tele) return no('access', 'الاستشارة عن بعد مغلقة بقرار', 'Remote consultation is closed by decision')

@@ -51,7 +51,7 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
   if (one && (x.t === 'apDone' || (x.t === 'apHere' && c && !c.pid) ? c?.place !== `f:${one.fac}` : one.pid !== s.me)) return no('access', 'هذا الموعد لا يخصك', 'This appointment is not yours')
   if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait')) return no('checklist', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
   // Arrival opens two hours before, on the day itself, and closes when the day ends.
-  if (one && x.t === 'apHere' && !canArrive(one, now)) return now < one.at ? no('evidence', `يفتح تسجيل الوصول ${hhmm(one.at - EARLY)} يوم الموعد`, `Arrival opens at ${hhmm(one.at - EARLY)} on the day of the appointment`) : no('evidence', 'فات يوم هذا الموعد. احجز موعدًا آخر.', 'The day of this appointment has passed. Book another.')
+  if (one && x.t === 'apHere' && !canArrive(one, now)) return now < one.at ? no('evidence', `يفتح تسجيل الوصول في يوم الموعد الساعة ${hhmm(one.at - EARLY)}`, `Arrival opens at ${hhmm(one.at - EARLY)} on the day of the appointment`) : no('evidence', 'فات يوم هذا الموعد. احجز موعدًا آخر.', 'The day of this appointment has passed. Book another.')
   if (x.t === 'apBook' || x.t === 'apMove') {
     const twice = s.appts.find((y) => y.pid === s.me && y.st === 'on' && y.id !== one?.id && Math.abs(y.at - x.at) < SLOT.minutes * 60_000)
     if (twice) return no('dup', `لديك موعد آخر في الساعة نفسها: ${typeOf(twice.type).name.ar}. انقل أحدهما.`, `You have another appointment at that hour: ${typeOf(twice.type).name.en}. Move one of them.`)

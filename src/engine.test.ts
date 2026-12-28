@@ -78,7 +78,7 @@ describe('visit', () => {
     const on = run(off, { t: 'sim', patch: { online: true } }, { t: 'sim', patch: { online: true } })
     expect([on.queue.length, on.alerts.filter((a) => a.rid).length, homeClaims(on).filter((c) => c.rid).length]).toEqual([0, 1, 1])
   })
-  it('refused consent stores no patient', () => expect(run(initial(), { t: 'addPatient', name: 'x', age: 40, nid: '1', consent: false }).patients).toHaveLength(initial().patients.length))
+  it('refused consent stores no patient', () => expect(run(initial(), { t: 'addPatient', name: 'x', age: 40, sex: 'm', nid: '1', consent: false }).patients).toHaveLength(initial().patients.length))
   it('four normal visits in a row are not called fraud', () => {
     let s = run(initial(), ...signIn, { t: 'sim', patch: { reading: 'green' } })
     for (const pid of ['p1', 'p2', 'p3', 'p4']) s = run(s, { t: 'openVisit', pid }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'noSymptoms' }, { t: 'finish' })

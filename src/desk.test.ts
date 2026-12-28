@@ -13,6 +13,7 @@ import { stepsOf } from './profile/main/roles'
 import { TOOLS5 } from './screensCitizen'
 import { initial, type Action, type Screen, type State } from './state'
 import { startFields } from './fields'
+import { whoFor } from './testkit'
 import { tryData, workOf } from './work'
 
 const MAIN = import.meta.env.VITE_PROFILE !== 'second', T0 = Date.now(), fresh = () => initial('both', T0), run = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T0), s), as = (id: string) => run(fresh(), { t: 'sign', id })
@@ -53,7 +54,7 @@ describe.runIf(MAIN)('five doors for the citizen', () => {
   })
   it('starts every service that is a request, for the person who asks', () => {
     const bad: string[] = []
-    for (const x of SERVICES5.filter((y) => y.way === 'ask')) { const s = as('pt:p3'), y = run(s, { t: 'txStart', type: x.to, p: { title: 'طلب', pid: 'p3', data: TRY(x.to), ...(x.to === 'complaint' ? { fac: 'mal', about: 'clinic' } : {}) } }); if (y.stop || y.tx.length !== s.tx.length + 1) bad.push(`${x.no} ${x.to}: ${y.stop?.msg.en}`) }
+    for (const x of SERVICES5.filter((y) => y.way === 'ask')) { const pid = whoFor(x.to) ?? 'p3', s = as(`pt:${pid}`), y = run(s, { t: 'txStart', type: x.to, p: { title: 'طلب', pid, unusual: 'سبب مكتوب', data: TRY(x.to), ...(x.to === 'complaint' ? { fac: 'mal', about: 'clinic' } : {}) } }); if (y.stop || y.tx.length !== s.tx.length + 1) bad.push(`${x.no} ${x.to}: ${y.stop?.msg.en}`) }
     expect(bad).toEqual([])
   })
   it('sends every choice of the one number somewhere', () => { for (const x of SWITCH) expect(x.to.startsWith('ask:') ? !!typeOf(x.to.slice(4)) : SERVICES5.some((y) => y.no === +x.to), x.name.en).toBe(true) })

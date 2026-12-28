@@ -1,3 +1,5 @@
+import { fits } from './person'
+import { bodyOf } from './fit'
 import { capNow, face, workerIn } from './accounts'
 import { FOLLOW, ORDER_SETS, POSSIBLE, PREOP, REGIMEN, RESULT, alarms, criticalSigns, drowsy, scoreFor, SIGNS, VACCINES, type Sign } from './clinical'
 import { CRITICAL_TIME, DOSE_TIME, EMERGENCY } from './config'
@@ -313,6 +315,8 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
     case 'condAdd': {
       const bad = need('doctor'), d = DX.find((y) => y.code === x.code); if (bad) return bad
       if (!d) return refuse('reason', 'اختر التشخيص من القائمة', 'Pick the diagnosis from the list')
+      const suit = fits(s, pid, { dx: d.code }, now)
+      if (suit.v === 'no') return refuse('fit', suit.why!.ar, suit.why!.en)
       if (k.conds.some((y) => y.code === d.code && !y.end)) return refuse('dup', 'التشخيص مسجل بالفعل', 'This diagnosis is already recorded')
       return ok(`تشخيص: ${d.name.ar}`, `Diagnosis: ${d.name.en}`, { conds: [{ ...meta('cn'), code: d.code, since: now }, ...k.conds] }, { ...ch, problems: ch.problems.some((y) => y.en === d.name.en) ? ch.problems : [...ch.problems, d.name] })
     }
@@ -328,7 +332,7 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       for (const y of x.items) {
         const dx = x.dx || knownDx(c)
         if (needsReason(y.id) && (!dx || !x.why.trim())) return refuse('reason', 'اختر التشخيص واكتب السبب الطبي', 'Pick the diagnosis and write the medical reason')
-        const z = place(c, y.id, dept, y.why, !!p?.pregnant, `o${s.seq + 1}-${i}`, now)
+        const z = place(c, y.id, dept, y.why, bodyOf(p, now), `o${s.seq + 1}-${i}`, now)
         if ('control' in z) return halt(s, now, w, { control: z.control, msg: l(`${ITEMS[y.id].name.ar}: ${z.msg.ar}`, `${ITEMS[y.id].name.en}: ${z.msg.en}`) })
         c = { ...z, orders: z.orders.map((o) => (o.id === `o${s.seq + 1}-${i}` ? { ...o, dx: dx || undefined } : o)) }; i++
       }
@@ -341,7 +345,7 @@ export function emr(s: State, a: { t: string }, now: number): State | null {
       if (!d || d.st) return s
       if (!m) return refuse('checklist', 'أوقف الطبيب هذا الدواء', 'The doctor stopped this medicine')
       if (x.how !== 'give') return why ? ok(`جرعة لم تُعطَ: ${m.name.ar}`, `Dose not given: ${m.name.en}`, { doses: swap(k.doses, d.id, { st: x.how, by: me, at: now, why }) }) : refuse('reason', 'اكتب سبب عدم إعطاء الجرعة', 'Write why the dose was not given')
-      const w = warnings(m.id, ch, !!p?.pregnant, now), hard = w.find((y) => y.hard), hand = w.find((y) => y.control === 'allergy')
+      const w = warnings(m.id, ch, bodyOf(p, now), now), hard = w.find((y) => y.hard), hand = w.find((y) => y.control === 'allergy')
       if (hard) return refuse(hard.control, hard.msg.ar, hard.msg.en)
       if (hand && !why) return refuse('allergy', `${hand.msg.ar}، واكتب نتيجة المراجعة`, `${hand.msg.en}, and write what you found`)
       if (x.five < 5) return refuse('checklist', 'أكّد المريض والدواء والجرعة والطريق والوقت', 'Confirm the patient, medicine, dose, route and time')

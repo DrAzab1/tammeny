@@ -1,3 +1,4 @@
+import { fits } from './person'
 import type { Stop } from './controls'
 import { dxName } from './dx'
 import { ITEMS, note } from './hospital'
@@ -41,6 +42,8 @@ export function care2(s: State, a: { t: string }, now: number): State | null {
       const slot = s.slots.find((y) => y.id === x.slot)
       if (!slot || slot.left < 1 || slot.ts <= now) return tell(s, 'yellow', 'هذا الموعد لم يعد متاحًا. اختر موعدًا آخر.', 'That slot is no longer free. Choose another.')
       if (!dxName(x.dx) || !x.why.trim()) return stopped(no('reason', 'اختر التشخيص واكتب سبب الإحالة', 'Pick the diagnosis and write why you refer'))
+      const suit = [fits(s, x.pid, { item: slot.spec }, now), fits(s, x.pid, { dx: x.dx }, now)].find((y) => y.v === 'no')
+      if (suit) return stopped({ control: 'fit', msg: suit.why! })
       if (s.refs.some((r) => r.pid === x.pid && r.spec === slot.spec && r.status === 'booked')) return stopped(no('dup', 'للمريض إحالة مفتوحة لهذا التخصص. عدّل موعدها.', 'The patient has an open referral for this specialty. Change its slot.'))
       const p = s.patients.find((y) => y.id === x.pid)!, sp = ITEMS[slot.spec].name, f = facOf(s, slot.fac)!.name
       const r: Ref = { id: `rf${s.seq + 1}`, pid: x.pid, spec: slot.spec, slot: slot.id, fac: slot.fac, from: p.fac ?? 'mal', ts: now, at: slot.ts, dx: x.dx, why: x.why.trim(), status: 'booked' }

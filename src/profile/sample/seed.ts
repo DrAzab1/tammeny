@@ -63,7 +63,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   own('homevisit', 'citizen', { title: 'متابعة بعد الخروج', pid: 'p1' }, 1, 1, { fac: 'tun' })
   own('dental', 'citizen', { title: 'خلع ضرس', pid: 'h7' }, 0, 0, { fac: 'tun' })
   own('refill', 'citizen', { title: 'علاج الضغط الشهري', pid: 'p1' }, 0, 0, { fac: 'tun' })
-  own('oplist', 'citizen', { title: 'عملية فتق', pid: 'p1' }, 0, 1, { fac: 'mal' })
+  own('oplist', 'citizen', { title: 'عملية مياه بيضاء', pid: 'f1' }, 0, 1, { fac: 'mal' })
   own('clinic', 'citizen', { title: 'عيادة القلب', pid: 'p1' }, 0, 0, { fac: 'mal' })
   own('estimate', 'citizen', { title: 'تكلفة عملية', pid: 'f1' }, 0, 0, { fac: 'mal' })
   own('scan', 'citizen', { title: 'أشعة على الصدر', pid: 'f1' }, 1, 0, { fac: 'min' })

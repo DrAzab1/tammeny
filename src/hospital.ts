@@ -1,3 +1,5 @@
+import { bodyFit, type Body } from './fit'
+import { RAYS } from './profile/main/fit'
 import type { Stop } from './controls'
 import { l, type L } from './rules'
 export { seedCharts } from './profile/sample/hospital'
@@ -73,7 +75,7 @@ export interface Entry { ts: number; site: Site; dept: string; kind: EntryKind; 
 export interface Med { id: string; name: L; dose: L; from: number; site: Site; stopped?: number }
 export type AllergyType = 'drug' | 'food' | 'contrast' | 'latex' | 'env'
 export interface Allergy { id: string; type: AllergyType; name: L; reaction: L }
-export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string; name?: L; visit?: string; tx?: string }[]; tags?: string[]; female?: boolean }
+export interface Chart { allergies: Allergy[]; blood: string; creatinine: number; problems: L[]; family: L[]; meds: Med[]; entries: Entry[]; orders: Order[]; at: string | null; glass: string[]; delegates: L[]; docs: { id: string; ts: number; code: string; name?: L; visit?: string; tx?: string }[]; tags?: string[]; /** Births of this person, newest first. */ births?: { ts: number; kid?: string; lost?: boolean }[]; /** When the last hospital stay ended. */ left?: number }
 export type OrderOp = 'consent' | 'decline' | 'accept' | 'reject' | 'check' | 'result' | 'critical' | 'ack'
 export const ALLERGY_TYPES: Record<AllergyType, L> = { drug: l('دواء', 'Medicine'), food: l('طعام', 'Food'), contrast: l('صبغة الأشعة', 'Scan contrast'), latex: l('لاتكس', 'Latex'), env: l('بيئة وحشرات', 'Environment, insects') }
 export const KINDS: Record<EntryKind, L> = { visit: l('زيارات', 'Visits'), lab: l('تحاليل', 'Tests'), img: l('أشعة', 'Imaging'), med: l('أدوية', 'Medicines'), op: l('عمليات', 'Operations'), vacc: l('تطعيمات', 'Vaccines'), note: l('ملاحظات', 'Notes') }
@@ -104,19 +106,21 @@ export function allergenOf(a: Pick<Allergy, 'id' | 'type' | 'name'>): string | n
 }
 export const uncoded = (c: Chart) => c.allergies.find((a) => a.type === 'drug' && !allergenOf(a))
 /** Current medicines that this patient must not have. */
-export const conflicts = (c: Chart, pregnant: boolean, now: number): Med[] => activeMeds(c).filter((m) => warnings(m.id, c, pregnant, now).some((w) => w.hard))
+export const conflicts = (c: Chart, b: Body, now: number): Med[] => activeMeds(c).filter((m) => warnings(m.id, c, b, now).some((w) => w.hard))
 /** How many rules the demo really holds, so no one reads silence as safety. */
 export const ruleCount = () => Object.entries(ITEMS).filter(([, x]) => x.kind === 'med').reduce((n, [k, x]) => n + (x.clash ? 1 : 0) + (x.renal ? 1 : 0) + (x.avoidInPregnancy ? 1 : 0) + (CLASSES[k] ? 1 : 0), 0)
 export interface Warning { hard: boolean; control: string; msg: L }
-export function warnings(id: string, c: Chart, pregnant: boolean, now: number): Warning[] {
-  const it = ITEMS[id], out: Warning[] = []
+export function warnings(id: string, c: Chart, b: Body, now: number): Warning[] {
+  const it = ITEMS[id], out: Warning[] = [], pregnant = !!b.pregnant
   if (!it) return out
   const add = (hard: boolean, control: string, ar: string, en: string) => out.push({ hard, control, msg: l(ar, en) })
   const al = c.allergies.find((a) => { const k = allergenOf(a); return !!k && [id, it.allergy, ...(CLASSES[id] ?? [])].includes(k) }), free = it.kind === 'med' && !al ? uncoded(c) : undefined
   if (al) add(true, 'allergy', `ممنوع: المريض لديه حساسية من ${al.name.ar}`, `Blocked: the patient is allergic to ${al.name.en}`)
   if (free) add(false, 'allergy', `حساسية ${free.name.ar} لا تُفحص آليًا. راجعها بنفسك`, `The ${free.name.en} allergy is not checked automatically. Check it yourself`)
+  const suits = bodyFit(id, it.kind === 'med', b, c, now)
+  if (suits.v !== 'ok') out.push({ hard: suits.v === 'no', control: 'fit', msg: suits.why! })
   if (pregnant && it.avoidInPregnancy) add(true, 'pregnancy', 'ممنوع: خطر على الحمل. اختر بديلًا', 'Blocked: unsafe in pregnancy. Choose an alternative')
-  if (pregnant && it.radiation) add(false, 'pregnancy', 'المريضة حامل، والإشعاع يحتاج إلى سبب مكتوب', 'The patient is pregnant; radiation needs a written reason')
+  if (pregnant && (it.radiation || RAYS.includes(id))) add(false, 'pregnancy', 'المريضة حامل، والإشعاع يحتاج إلى سبب مكتوب', 'The patient is pregnant; radiation needs a written reason')
   if (it.contrast && c.creatinine > 1.5) add(false, 'kidney', `الكرياتينين ${c.creatinine}، وقد تضر الصبغة الكلى`, `Creatinine is ${c.creatinine}; contrast may harm the kidneys`)
   if (it.renal && c.creatinine > it.renal) add(false, 'kidney', `الكرياتينين ${c.creatinine}، والدواء قد يضر الكلى`, `Creatinine is ${c.creatinine}; this medicine may harm the kidneys`)
   if (it.kind === 'med' && c.at && DEPTS[c.at].site === 'hosp' && (activeMeds(c).some((m) => m.id === id) || c.orders.some((o) => o.item === id && isOpenOrder(o)))) add(false, 'repeat', `${it.name.ar} ضمن علاجه الحالي أو مطلوب بالفعل`, `${it.name.en} is already being given or ordered`)
@@ -126,9 +130,9 @@ export function warnings(id: string, c: Chart, pregnant: boolean, now: number): 
   return out
 }
 
-export function place(c: Chart, item: string, dept: string, why: string, pregnant: boolean, id: string, now: number): Chart | Stop {
+export function place(c: Chart, item: string, dept: string, why: string, b: Body, id: string, now: number): Chart | Stop {
   if (DEPTS[dept].kind !== 'care' || access(c, dept) !== 'full') return stop('access', 'الطلبات من الطبيب المعالج فقط', 'Only the treating doctor can place orders')
-  const w = warnings(item, c, pregnant, now), hard = w.find((x) => x.hard), r = why.trim()
+  const w = warnings(item, c, b, now), hard = w.find((x) => x.hard), r = why.trim()
   if (hard) return { control: hard.control, msg: hard.msg }
   if (w.length && !r) return { control: w[0].control, msg: l(`${w[0].msg.ar}. اكتب السبب إن كان لا بد من الاستمرار`, `${w[0].msg.en}. Write a reason to go ahead`) }
   const n = ITEMS[item].name
@@ -184,7 +188,7 @@ export function discharge(c: Chart, dept: string, p: Leaving, now: number): Char
   if (c.at !== dept || DEPTS[dept].kind !== 'care') return stop('access', 'إنهاء الزيارة من المكان الذي فيه المريض فقط', 'Only the team holding the patient can end the visit')
   const left = beforeDischarge(c, p)
   if (left.length) return stop('discharge', `لا يمكن خروجه. ينقصه: ${left.map((x) => x.ar).join('، ')}`, `Cannot leave yet. Missing: ${left.map((x) => x.en).join(', ')}`)
-  return note({ ...c, at: null, glass: [], problems: c.problems.some((x) => x.ar === p.dx.trim()) ? c.problems : [...c.problems, l(p.dx.trim(), p.dx.trim())] }, dept, l(`انتهت الزيارة، وأُرسل ملخصها. التشخيص: ${p.dx.trim()}`, `Visit ended and summary sent. Diagnosis: ${p.dx.trim()}`), now, 'visit')
+  return note({ ...c, at: null, left: DEPTS[dept].site === 'hosp' ? now : c.left, glass: [], problems: c.problems.some((x) => x.ar === p.dx.trim()) ? c.problems : [...c.problems, l(p.dx.trim(), p.dx.trim())] }, dept, l(`انتهت الزيارة، وأُرسل ملخصها. التشخيص: ${p.dx.trim()}`, `Visit ended and summary sent. Diagnosis: ${p.dx.trim()}`), now, 'visit')
 }
 export function arrive(c: Chart, to: string, now: number, why?: L): Chart | Stop {
   if (c.at) return stop('dup', `المريض مسجل بالفعل في ${DEPTS[c.at].name.ar}`, `The patient is already at ${DEPTS[c.at].name.en}`)

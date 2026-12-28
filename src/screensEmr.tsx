@@ -1,3 +1,4 @@
+import { bodyOf } from './fit'
 import { useState, type ReactNode } from 'react'
 import { kept } from './citizen'
 import { isMine, nearMe } from './duty'
@@ -40,7 +41,7 @@ export function PatientBar({ pid }: { pid: string }) {
   return <>
     <section className="pbar" data-focus>
       <span className="ph" aria-hidden="true">{pid.startsWith('u') ? '؟' : t(p.name).trim()[0]}</span>
-      <div className="pmain"><h2 className="h1"><T x={p.name} /><Mark pid={pid} /></h2><p><T x={ageOf(s, pid)} /> · {pid.startsWith('u') ? <T ar="النوع غير مؤكد" en="Sex not confirmed" /> : c.female || p.pregnant ? <T ar="أنثى" en="Female" /> : <T ar="ذكر" en="Male" />} · <N>{fileNo(pid)}</N></p></div>
+      <div className="pmain"><h2 className="h1"><T x={p.name} /><Mark pid={pid} /></h2><p><T x={ageOf(s, pid)} /> · {p.sex === 'unknown' ? <T ar="النوع غير مؤكد" en="Sex not confirmed" /> : p.sex === 'f' ? <T ar="أنثى" en="Female" /> : <T ar="ذكر" en="Male" />} · <N>{fileNo(pid)}</N></p></div>
       <div className="pfacts">
         {c.allergies.length ? <Pill tone="danger" x={l(`حساسية: ${c.allergies.map((a) => a.name.ar).join('، ')}`, `Allergy: ${c.allergies.map((a) => a.name.en).join(', ')}`)} /> : <Pill tone="gray" x={pid.startsWith('u') ? l('الحساسية غير معروفة', 'Allergies unknown') : l('لا حساسية مسجلة', 'No recorded allergies')} />}
         {(() => { const x = dangers(s, pid); return <>{x.fall ? <Pill tone="yellow" x={l('خطر سقوط', 'Fall risk')} /> : null}{x.food ? <Pill tone="yellow" x={l('خطر تغذية', 'Nutrition risk')} /> : null}{x.high.length ? <Pill tone="danger" x={l(`دواء عالي الخطورة: ${x.high.map((y) => y.ar).join('، ')}`, `High-risk medicine: ${x.high.map((y) => y.en).join(', ')}`)} /> : null}<span><T ar="كرياتينين" en="Creatinine" /> <b><N>{x.cr}</N></b></span></> })()}
@@ -104,12 +105,12 @@ function Lists() {
 
 /** Ready groups of orders. Every check still runs on each order. */
 export function OrderSets({ pid }: { pid: string }) {
-  const { s, d } = useApp(), c = chartOf(s, pid), preg = !!patientOf(s, pid)?.pregnant, [id, setId] = useState(''), sets = ORDER_SETS.filter((x) => x.at.includes(s.dept)), set = sets.find((x) => x.id === id), [off, setOff] = useState<string[]>([]), [why, setWhy] = useState(''), [dx, setDx] = useState(''), items = set?.items.filter((x) => !off.includes(x)) ?? []
-  const soft = (x: string) => warnings(x, c, preg, NOW).filter((w) => !w.hard), hard = (x: string) => warnings(x, c, preg, NOW).filter((w) => w.hard)
+  const { s, d } = useApp(), c = chartOf(s, pid), body = bodyOf(patientOf(s, pid), NOW), [id, setId] = useState(''), sets = ORDER_SETS.filter((x) => x.at.includes(s.dept)), set = sets.find((x) => x.id === id), [off, setOff] = useState<string[]>([]), [why, setWhy] = useState(''), [dx, setDx] = useState(''), items = set?.items.filter((x) => !off.includes(x)) ?? []
+  const soft = (x: string) => warnings(x, c, body, NOW).filter((w) => !w.hard), hard = (x: string) => warnings(x, c, body, NOW).filter((w) => w.hard)
   if (!sets.length) return null
   return <section className="card"><h2><T ar="مجموعات طلبات جاهزة" en="Ready order sets" /></h2><div className="row">{sets.map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={id === x.id} go={() => { setId(id === x.id ? '' : x.id); setOff(x.items.filter((y) => hard(y).length)); setDx(x.dx); setWhy('') }} />)}</div>
     {set ? <>{set.items.map((x) => <label key={x} className="check"><input type="checkbox" checked={!off.includes(x)} disabled={!!hard(x).length} onChange={() => setOff(off.includes(x) ? off.filter((y) => y !== x) : [...off, x])} /><span><b><T x={ITEMS[x].name} /></b> {ITEMS[x].dose ? <T x={ITEMS[x].dose!} /> : null}{[...hard(x), ...soft(x)].map((w, i) => <span key={i} className={`warn ${w.hard ? 'danger' : ''}`}><T x={w.msg} /></span>)}</span></label>)}
-      {items.some(needsReason) ? <DxPick v={dx} set={setDx} /> : null}{items.some((x) => needsReason(x) || soft(x).length) ? <label className="field"><T ar="السبب الطبي" en="Medical reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
+      {items.some(needsReason) ? <DxPick v={dx} set={setDx} pid={pid} /> : null}{items.some((x) => needsReason(x) || soft(x).length) ? <label className="field"><T ar="السبب الطبي" en="Medical reason" /><input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
       <p className="muted"><T x={COVERAGE()} /></p><p className="muted"><T x={NOT_ADVICE} /></p><Btn kind="fill" ar={`اطلب ${items.length}`} en={`Order ${items.length}`} go={() => d({ t: 'orderSet', items: items.map((y) => ({ id: y, why })), dx, why })} /></> : null}</section>
 }
 

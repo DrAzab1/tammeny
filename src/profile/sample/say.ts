@@ -144,6 +144,8 @@ const TEXT: Record<string, string> = {
   'تأخر صرف العلاج': 'Medicine dispensed late',
   'مضخة مياه': 'Water pump',
   'عطل المضخة القديمة': 'The old pump failed',
+  'مياه بيضاء تؤثر على النظر': 'Cataract that affects sight',
+  'ألم ونقص وزن': 'Pain and weight loss',
   'عطل في جهاز الأسنان': 'The dental unit is broken',
   'تقرير متابعة': 'Follow-up report',
   'ارتفاع حالات العدوى المبلغ عنها': 'Reported infections are rising',

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { capOf } from './accounts'
+import { DX } from './dx'
+import { ITEMS, place, emptyChart, warnings } from './hospital'
+import { DX_FIT, ITEM_FIT, SERVICE_FIT } from './profile/main/fit'
 import { fieldsOf } from './fields'
 import { startFields } from './fields'
 import { TYPES, typeOf } from './catalog'
 import { doneAt, headFor, isMine, ownerless } from './duty'
 import { reduce } from './engine'
+import { bodyOf, bornAt, fit } from './fit'
+import { fits, dxFor } from './person'
+import { whoFor } from './testkit'
 import { holder, type Tx } from './flow'
 import { askPlace, near } from './near'
 import { parse, peopleAt, placeOf } from './people'
@@ -20,13 +26,13 @@ const citizen = TYPES.filter((t) => t.side === 'patient')
 export function send(s: State, pid: string, type: string): State {
   const y = go(s, { t: 'sign', id: `pt:${pid}` }), w = workOf(type), fac = askPlace(y, pid, typeOf(type), T0), fs = startFields(y, type)
   const data = Object.fromEntries(fs.map((f) => [f.k, w ? tryData(w.first, T0)[f.k] : f.opts?.[0]?.[0] ?? '1']))
-  return go(y, { t: 'txStart', type, p: { title: `تجربة ${type}`, pid, ...(fac ? { fac } : {}), ...(type === 'complaint' ? { fac: fac ?? 'tun', about: 'clinic' } : {}), ...(fs.length ? { data } : {}) } })
+  return go(y, { t: 'txStart', type, p: { title: `تجربة ${type}`, pid, unusual: 'سبب مكتوب', ...(fac ? { fac } : {}), ...(type === 'complaint' ? { fac: fac ?? 'tun', about: 'clinic' } : {}), ...(fs.length ? { data } : {}) } })
 }
 /** The real account that holds the step now. */
 const keeper = (s: State, x: Tx): string | null => { const id = headFor(x); if (id) return id; const h = holder(x)!; return h === 'citizen' ? `pt:${x.pid}` : [doneAt(x) ?? '', 'f:mal', 'n2', 'n12', 'n28', 'n57', 'n100', 'n107', 'n102', 'b:uhia'].filter(Boolean).flatMap((p) => [...peopleAt(p), ...(p.startsWith('f:') && !placeOf(p.slice(2)).unit ? peopleAt(p, 'ward') : [])]).find((p) => isMine(capOf(s, p), x)) ?? null }
 describe('every service of the citizen, from the screen to its end', () => {
   it('opens from the five doors with a place that gives it, or asks for none', () => {
-    const bad = SERVICES5.filter((x) => x.way === 'ask').flatMap((x) => { const s = send(fresh(), 'p1', x.to), made = s.tx[0].title === `تجربة ${x.to}`; return made || (s.stop && ['fit', 'dup'].includes(s.stop.control)) ? [] : [`${x.no} ${x.to}: ${s.stop?.msg.ar}`] })
+    const bad = SERVICES5.filter((x) => x.way === 'ask' && TYPES.some((t) => t.id === x.to)).flatMap((x) => { const s = send(fresh(), 'p1', x.to), made = s.tx[0].title === `تجربة ${x.to}`; return made || (s.stop && ['fit', 'dup'].includes(s.stop.control)) ? [] : [`${x.no} ${x.to}: ${s.stop?.msg.ar}`] })
     expect(bad).toEqual([])
   })
   it('sends every step to a person who exists at the right kind of place', () => {
@@ -42,7 +48,7 @@ describe('every service of the citizen, from the screen to its end', () => {
   it('ends when each holder does the step', () => {
     const bad: string[] = []
     for (const type of citizen) {
-      let s = send(fresh(), type.id === 'state' ? 'g1' : 'p1', type.id)
+      let s = send(fresh(), type.id === 'state' ? 'g1' : whoFor(type.id) ?? 'p1', type.id)
       const id = s.tx[0].id
       if (s.tx[0].title !== `تجربة ${type.id}` || ['mederr'].includes(type.id)) continue
       for (let k = 0; k < 12; k++) {
@@ -85,5 +91,37 @@ describe('time', () => {
     expect(parse('desk@f:mal').post.id).toBe('desk')
     expect(s.appts.filter((a) => a.pid === 'g1').length).toBe(1)
     return import('./citizen').then(({ nextAppt }) => { const a = nextAppt(s, 'g1', late); expect(!a || a.at > late).toBe(true) })
+  })
+})
+describe('what suits whom', () => {
+  const s = fresh(), v = (pid: string, x: Parameters<typeof fits>[2]) => fits({ ...s, user: pid, me: pid, acct: `pt:${pid}` }, pid, x, T0).v
+  it('names only services, items and diagnoses that exist', () => {
+    expect(Object.keys(ITEM_FIT).filter((k) => !ITEMS[k])).toEqual([]); expect(Object.keys(DX_FIT).filter((k) => !DX.some((d) => d.code === k))).toEqual([])
+    if (MAIN) expect(Object.keys(SERVICE_FIT).filter((k) => !typeOf(k))).toEqual([])
+  })
+  it('leaves every citizen service open to somebody in the sample', () => expect(citizen.filter((t) => !whoFor(t.id)).map((t) => t.id)).toEqual([]))
+  it('refuses the impossible for each person, whoever sends it', () => {
+    const no: [string, Parameters<typeof fits>[2]][] = [['p1', { svc: 'pregnancy' }], ['p1', { item: 'anc' }], ['p4', { item: 'birth' }], ['k1', { item: 'birth' }], ['p2', { item: 'semen' }], ['h4', { svc: 'donate' }], ['p3', { svc: 'donate' }], ['p1', { dx: 'O80' }], ['p1', { dx: 'O13' }], ['g1', { svc: 'childvacc' }], ['k1', { svc: 'm15' }], ['p1', { svc: 'newborn' }], ['p5', { svc: 'm50' }], ['p5', { item: 'chemo' }], ['g1', { art: 'food3' }], ['p1', { svc: 'm76' }], ['p1', { svc: 'death' }], ['p4', { svc: 'oplist' }]]
+    expect(no.filter(([p, x]) => v(p, x) !== 'no')).toEqual([])
+    for (const svc of ['pregnancy', 'newborn', 'm50']) { const y = go(s, { t: 'sign', id: 'pt:p1' }, { t: 'txStart', type: svc, p: { title: 'محاولة', pid: 'p1', unusual: 'سبب' } }); expect(y.stop?.control, svc).toBe('fit'); expect(y.tx.length).toBe(s.tx.length) }
+  })
+  it('asks for a reason when it is unusual, and accepts it', () => {
+    expect([v('p1', { item: 'mammo' }), v('g1', { item: 'kPed' }), v('p1', { item: 'kGer' }), v('p1', { dx: 'K02', at: 'cCardio' }), v('p1', { dx: 'C50' })]).toEqual(['ask', 'ask', 'ok', 'ask', 'ok'])
+    const at = (unusual?: string) => go(s, { t: 'sign', id: 'pt:p1' }, { t: 'txStart', type: 'palliative', p: { title: 'محاولة', pid: 'p1', fac: 'mal', unusual } }).stop?.control
+    expect([at(), at('ألم متقدم')]).toEqual(['fit', undefined])
+  })
+  it('never gives a child an adult dose, or a woman who may be pregnant radiation without asking', () => {
+    const kid = bodyOf(s.patients.find((p) => p.id === 'k1'), T0), c = emptyChart('er')
+    for (const [k, x] of Object.entries(ITEMS)) if (x.kind === 'med') expect('control' in place(c, k, 'er', 'مهم', kid, 'x', T0), k).toBe(true)
+    const w = { sex: 'f' as const, age: 30 }; expect(['xray', 'ct', 'mammo', 'pet'].map((k) => warnings(k, c, w, T0).some((y) => !y.hard && y.control === 'fit'))).toEqual([true, true, true, true])
+    expect(warnings('ct', c, { sex: 'unknown', age: 40, guess: true }, T0).filter((y) => y.hard)).toEqual([])
+  })
+  it('works the age out from the birth date, and shows the person’s own diagnoses first', () => {
+    expect(s.patients.filter((p) => !p.id.startsWith('u') && p.age !== bodyOf(p, T0).age).map((p) => p.id)).toEqual([]); expect(bodyOf({ id: 'x', sex: 'm', born: bornAt(17, T0) }, T0 + 366 * 86_400_000).age).toBe(18)
+    expect(dxFor(s, 'p1', 'cCardio', '', T0)[0].code).toBe('I10'); expect(dxFor(s, 'p1', undefined, '', T0).some((d) => ['O13', 'Z34', 'O80'].includes(d.code))).toBe(false)
+  })
+  it('has no sample request that does not suit its person', () => {
+    const bad = s.tx.filter((x) => x.pid && fit({ ...bodyOf(s.patients.find((p) => p.id === x.pid), T0), has: () => true }, { svc: x.type }).v === 'no').map((x) => `${x.type} ${x.pid}`)
+    expect(bad).toEqual([])
   })
 })

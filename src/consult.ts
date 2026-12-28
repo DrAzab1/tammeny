@@ -1,3 +1,4 @@
+import { bodyOf } from './fit'
 import { capNow, workerIn } from './accounts'
 import { CONSULT_HOURS } from './config'
 import { isStop } from './controls'
@@ -53,7 +54,7 @@ export function consult(s: State, a: { t: string }, now: number): State | null {
     if (s.cons.some((c) => c.pid === pid && c.dept === dept && !c.ans)) return refuse('dup', 'توجد استشارة مفتوحة لهذا التخصص', 'A consultation to this specialty is already open')
     const to = x.kind === 'same' ? x.to ?? make('consult', post(me).place, dept) : undefined
     if (to === me) return refuse('twoperson', 'لا يجيب أحد عن استشارته', 'Nobody answers their own request')
-    const r = place(ch, item, s.dept, q, false, id, now)
+    const r = place(ch, item, s.dept, q, bodyOf(s.patients.find((p) => p.id === pid), now), id, now)
     if (isStop(r)) return halt(s, now, w, r)
     const c: Cons = { id, pid, kind: x.kind, dept, from: s.dept, by: me, at: now, q, sum: x.sum.trim(), urg: x.urg, due: now + CONSULT_HOURS[x.urg] * HR, to, did: [] }, n = nameOf(s, pid)
     return tell(did(s, now, w, `طلب استشارة ${DEPTS[dept].name.ar} · ${n.ar}`, `Consultation asked: ${DEPTS[dept].name.en} · ${n.en}`, { cons: [c, ...s.cons], charts: { ...s.charts, [pid]: { ...r, orders: r.orders.map((o) => (o.id === id ? { ...o, cons: true } : o)) } } }), 'green', 'أُرسلت الاستشارة', 'Consultation sent')

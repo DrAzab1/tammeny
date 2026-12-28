@@ -38,11 +38,11 @@ export function Login() {
 
 const WHY: L[] = [l('ليس في المنزل', 'Not at home'), l('رفض الزيارة', 'Refused the visit'), l('في المستشفى', 'In hospital')]
 export function Visits() {
-  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [later, setLater] = useState<string | null>(null), [form, setForm] = useState(false), [name, setName] = useState(''), [age, setAge] = useState('')
+  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [later, setLater] = useState<string | null>(null), [form, setForm] = useState(false), [name, setName] = useState(''), [age, setAge] = useState(''), [sex, setSex] = useState<'f' | 'm' | ''>('')
   const list = s.todo.map((id) => patientOf(s, id)).sort((a, b) => +!!s.postponed[a.id] - +!!s.postponed[b.id])
   const shown = q ? s.patients.filter((p) => !p.id.startsWith('f') && (p.nid.includes(q.trim()) || p.name.ar.includes(q.trim()) || p.name.en.toLowerCase().includes(q.trim().toLowerCase()))) : list
   const first = list.find((p) => !s.postponed[p.id])
-  const save = (consent: boolean) => { d({ t: 'addPatient', name: name.trim(), age: +age, nid: q.replace(/\D/g, '').slice(-4).padStart(4, '0'), consent }); setForm(false); setName(''); setAge(''); setQ('') }
+  const save = (consent: boolean) => { d({ t: 'addPatient', name: name.trim(), age: +age, sex: sex || 'unknown', nid: q.replace(/\D/g, '').slice(-4).padStart(4, '0'), consent }); setForm(false); setName(''); setAge(''); setSex(''); setQ('') }
   const open = s.active?.source === 'visitor' && s.active.rid ? patientOf(s, s.active.pid) : null
   return <>
     {open ? <div className="card red"><h2><T ar={`قراءة ${open.name.ar} ما زالت مفتوحة`} en={`The reading for ${open.name.en} is still open`} /></h2><Btn kind="red fill" ar="كمّلها" en="Finish it" go={() => d({ t: 'nav', to: 'reading' })} /></div> : null}
@@ -66,7 +66,8 @@ export function Visits() {
           <p className="small"><T ar="نسجّل القياسات ليتابعك الطبيب، ويمكنك سحب موافقتك في أي وقت. استخدم اسمًا وهميًا في التجربة." en="We record readings so a doctor can follow you. Consent can be withdrawn any time. Use a made-up name in this demo." /></p>
           <label className="field"><T ar="الاسم" en="Name" /><input value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><T ar="السن" en="Age" /><input inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
-          <div className="row"><Btn kind="fill" ar="موافق، سجّل" en="Agrees, register" disabled={!name.trim() || !+age || +age > 120} go={() => save(true)} /><Btn kind="red" ar="رفض" en="Refuses" go={() => save(false)} /></div></div> : null}
+          <div className="row"><T ar="النوع" en="Sex" />{([['f', l('أنثى', 'Female')], ['m', l('ذكر', 'Male')]] as const).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={sex === k} go={() => setSex(k)} />)}</div>
+          <div className="row"><Btn kind="fill" ar="موافق، سجّل" en="Agrees, register" disabled={!name.trim() || age === '' || +age > 120 || !sex} go={() => save(true)} /><Btn kind="red" ar="رفض" en="Refuses" go={() => save(false)} /></div></div> : null}
         {!list.length && !q ? <div className="card green center"><h2><T ar="انتهت كل زيارات اليوم" en="All of today's visits are done" /></h2></div> : null}
       </div>
       <div className="stack">

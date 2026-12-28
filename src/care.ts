@@ -1,3 +1,4 @@
+import type { Sex } from './fit'
 import { activeMeds, DONE_ON_FILE, G, ITEMS, type Chart, type Item } from './hospital'
 import { l, type L } from './rules'
 
@@ -150,7 +151,7 @@ rootcanal | علاج جذور الأسنان | Root canal
 extract | خلع | Extraction | k`)
 
 // ---- Documents that come out of the record ----
-export interface Who { age: number; pregnant?: boolean }
+export interface Who { age: number; sex: Sex; pregnant?: boolean }
 /** `fits` says who the document is for. It is shown to, and issued for, nobody else. */
 export interface Doc { id: string; name: L; needs: { any: string[]; days: number }[]; says: L; private?: boolean; fits: (p: Who, c: Chart) => boolean }
 const anyone = () => true, working = (p: Who) => p.age >= 18 && p.age < 60
@@ -161,8 +162,8 @@ export const DOCS: Doc[] = [
   { id: 'vaccard', fits: anyone, name: l('شهادة التطعيمات', 'Vaccination certificate'), says: l('كل التطعيمات المسجلة', 'All recorded vaccines'), needs: [n(36500, 'babyvacc', 'flu', 'tetanus', 'hbvvacc', 'vaccine')] },
   { id: 'work', fits: working, name: l('شهادة لياقة للعمل', 'Fitness for work certificate'), says: l('لائق حسب كشف الطبيب', "Fit, based on the doctor's check"), needs: [n(180, 'fitness'), n(365, 'eyes'), n(365, 'xray')] },
   { id: 'food', fits: working, name: l('الشهادة الصحية لمتداولي الأغذية', "Food handler's certificate"), says: l('خالٍ من الأمراض المعدية المطلوبة', 'Clear of the required infections'), needs: [n(180, 'fitness'), n(180, 'stool'), n(365, 'xray', 'tb')] },
-  { id: 'birthdoc', fits: (p, c) => !!c.female && p.age >= 15 && p.age <= 55, name: l('إخطار ولادة', 'Birth notification'), says: l('ولادة مسجلة في المستشفى', 'Birth recorded at the hospital'), needs: [n(36500, 'birth', 'caesar')] },
-  { id: 'preg', fits: (p, c) => !!p.pregnant || !!c.tags?.includes('preg'), name: l('بطاقة متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
+  { id: 'birthdoc', fits: (p, c) => p.sex === 'f' && !!c.births?.some((x) => !x.lost), name: l('إخطار ولادة', 'Birth notification'), says: l('ولادة مسجلة في المستشفى', 'Birth recorded at the hospital'), needs: [n(36500, 'birth', 'caesar')] },
+  { id: 'preg', fits: (p) => p.sex === 'f' && !!p.pregnant, name: l('بطاقة متابعة الحمل', 'Antenatal card'), says: l('زيارات وموجات الحمل', 'Antenatal visits and scans'), needs: [n(60, 'anc'), n(90, 'fetal', 'us')] },
   { id: 'schooldoc', fits: (p) => p.age >= 3 && p.age <= 18, name: l('الملف الصحي المدرسي', 'School health file'), says: l('كشف وتطعيمات', 'Check and vaccines'), needs: [n(365, 'school'), n(36500, 'babyvacc')] },
 ]
 const lastDone = (c: Chart, any: string[]) => c.orders.filter((o) => o.status === 'done' && any.includes(o.item)).reduce((m, o) => Math.max(m, o.ts), 0)
@@ -172,20 +173,20 @@ export function docStatus(c: Chart, doc: Doc, now: number) {
 }
 
 // ---- Reminders ----
-export interface Reminder { id: string; when: (c: Chart, age: number) => boolean; any: string[]; every: number; why: L }
+export interface Reminder { id: string; when: (c: Chart, p: Who) => boolean; any: string[]; every: number; why: L }
 const tag = (t: string) => (c: Chart) => !!c.tags?.includes(t)
 /** Intervals are examples. A clinical committee must set them. */
 export const REMINDERS: Reminder[] = [
   { id: 'dm-hba1c', when: tag('dm'), any: ['hba1c'], every: 90, why: l('متابعة السكر', 'Diabetes follow-up') }, { id: 'dm-eye', when: tag('dm'), any: ['eyes', 'kEye'], every: 365, why: l('حماية النظر من السكر', 'Protecting sight in diabetes') },
   { id: 'dm-kidney', when: tag('dm'), any: ['albumin', 'kidney'], every: 365, why: l('حماية الكلى من السكر', 'Protecting kidneys in diabetes') }, { id: 'dm-foot', when: tag('dm'), any: ['kFoot'], every: 365, why: l('حماية القدم', 'Protecting feet') },
   { id: 'htn-kidney', when: tag('htn'), any: ['kidney'], every: 365, why: l('متابعة الضغط والكلى', 'Blood pressure and kidneys') }, { id: 'htn-bp', when: tag('htn'), any: ['bpvisit'], every: 30, why: l('متابعة الضغط', 'Blood pressure follow-up') },
-  { id: 'preg-visit', when: tag('preg'), any: ['anc'], every: 14, why: l('متابعة الحمل', 'Antenatal follow-up') }, { id: 'preg-sugar', when: tag('preg'), any: ['sugarcurve'], every: 280, why: l('سكر الحمل', 'Pregnancy diabetes') },
-  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('متابعة أدوية السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (c, age) => !!c.female && age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
-  { id: 'flu', when: (c, age) => age >= 60 || !!c.tags?.length, any: ['flu'], every: 365, why: l('وقاية سنوية', 'Yearly protection') },
+  { id: 'preg-visit', when: (_, p) => !!p.pregnant, any: ['anc'], every: 14, why: l('متابعة الحمل', 'Antenatal follow-up') }, { id: 'preg-sugar', when: (_, p) => !!p.pregnant, any: ['sugarcurve'], every: 280, why: l('سكر الحمل', 'Pregnancy diabetes') },
+  { id: 'inr', when: (c) => activeMeds(c).some((m) => m.id === 'warfarin'), any: ['inr'], every: 30, why: l('متابعة أدوية السيولة', 'Safe use of blood thinners') }, { id: 'mammo', when: (_, p) => p.sex === 'f' && p.age >= 45, any: ['mammo'], every: 730, why: l('كشف مبكر', 'Early detection') },
+  { id: 'flu', when: (c, p) => p.age >= 60 || !!c.tags?.length, any: ['flu'], every: 365, why: l('وقاية سنوية', 'Yearly protection') },
 ]
 export interface Due { rule: Reminder; item: string; last: number; due: number; state: 'late' | 'soon' | 'ok' }
-export function dueList(c: Chart, age: number, now: number): Due[] {
-  return REMINDERS.filter((r) => r.when(c, age)).map((rule) => {
+export function dueList(c: Chart, p: Who, now: number): Due[] {
+  return REMINDERS.filter((r) => r.when(c, p)).map((rule) => {
     const last = lastDone(c, rule.any), due = last ? last + rule.every * 86_400_000 : now
     return { rule, item: rule.any[0], last, due, state: due <= now ? ('late' as const) : due - now < 30 * 86_400_000 ? ('soon' as const) : ('ok' as const) }
   }).sort((a, b) => a.due - b.due)
