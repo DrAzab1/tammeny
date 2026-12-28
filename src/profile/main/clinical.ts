@@ -20,6 +20,8 @@ export const FOLLOW_UP = {
 /** Opening a record in an emergency: how long it lasts, and how soon it must be reviewed. */
 export const EMERGENCY = { hours: 4, reviewHours: 48 }
 
+/** PROVISIONAL: days a blood test stays good before a chemotherapy cycle. A medical committee must approve it. */
+export const WORK_LIMITS = { chemoLab: 3 }
 export const RULES = {
   maxTries: 3,
   measureWindowSec: 120,

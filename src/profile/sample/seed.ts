@@ -9,13 +9,18 @@ import { seedPlan } from '../../plan'
 import type { Platform } from '../../platform'
 import { freshWorkforce } from '../../workforce'
 import { l } from '../../rules'
+import { headFor } from '../../duty'
+import { stepAt, tryData } from '../../work'
 import { bodySamples } from './bodywork'
+import { workSamples } from './work'
 
 /** Moves a request forward with complete, honest inputs. Used for sample data and for tests. */
 export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
   let y = x
   for (let i = 0; i < steps && holder(y); i++) {
-    const r = act(y, holder(y)!, 'ok', { file: { name: 'محضر', hash: `${y.id}-${y.at}` }, invoice: `INV-${y.id}`, coi: 'none' }, all, now)
+    const form = stepAt(y)
+    if (form) { const data = tryData(form.asks, now), n = form.many ? 3 : 0; y = { ...y, data: { ...y.data, ...data }, ...(n ? { rows: [...(y.rows ?? []), ...Array.from({ length: n }, (_, k) => ({ ts: now + k * 3_600_000, at: y.at, by: headFor(y) ?? '', data }))] } : {}) } }
+    const who = form ? headFor(y) : null, at = y.at, r0 = act(y, holder(y)!, 'ok', { file: { name: 'محضر', hash: `${y.id}-${y.at}` }, invoice: `INV-${y.id}`, coi: 'none' }, all, now), r = isStop(r0) || !who ? r0 : { ...r0, did: { ...y.did, [at]: who } }
     if (isStop(r)) throw new Error(`${x.type}: ${r.msg.en}`)
     y = r
   }
@@ -23,11 +28,11 @@ export function advance(x: Tx, steps: number, all: Tx[], now: number): Tx {
 }
 export function seedPlatform(now: number): Platform & Places & MasterState {
   const tx: Tx[] = [], places = seedPlaces(now), fund = { ...seedPlan(now), buys: seedBuys() }
-  const mk = (type: string, by: Role, p: StartInput, steps: number, ago: number) => {
+  const mk = (type: string, by: Role, p: StartInput, steps: number, ago: number, where?: { fac?: string; unit?: string }) => {
     const at = now - ago * 86_400_000, r = start(typeOf(type), by, p, tx, `s${tx.length}`, `M-2026/${String(101 + tx.length).padStart(4, '0')}`, at, fund)
     if (isStop(r)) throw new Error(r.msg.en)
-    const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu', h5: 'tun', h7: 'tun' }[p.pid], typeOf(type))! : facOf(places, 'mal')!
-    tx.unshift({ ...advance(r, steps, tx, at), fac: f.id, body: affiliationAt(f, at).body })
+    const f = p.pid ? nearest(places.facs, { p1: 'tun', f1: 'psu', h5: 'tun', h7: 'tun' }[p.pid], typeOf(type)) ?? facOf(places, 'mal')! : facOf(places, 'mal')!
+    tx.unshift({ ...advance(where ? { ...r, fac: where.fac, unit: where.unit } : r, steps, tx, at), fac: f.id, body: affiliationAt(f, at).body })
   }
   mk('purchase', 'emp', { title: 'أجهزة ضغط للعيادات الخارجية', amount: 85_000, vendor: 'المورد أ', line: 'ln17', buy: 'b6', qty: 50 }, 99, 20)
   mk('facility', 'emp', { title: 'ترخيص مركز أشعة خاص' }, 1, 4)
@@ -39,7 +44,7 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
   mk('purchase', 'emp', { title: 'جهاز رسم قلب', amount: 240_000, vendor: 'المورد ب', line: 'ln17', buy: 'b7', qty: 2 }, 1, 1)
   mk('childvacc', 'citizen', { title: 'تطعيم عمر سنة', pid: 'h5' }, 0, 0)
   // One request for each post that handles requests, so every desk opens on its own work. They follow the first ones.
-  const own = (type: string, by: Role, p: StartInput, steps: number, ago: number, at: { fac?: string; unit?: string }) => { const n = tx.length; mk(type, by, p, steps, ago); const x = tx.shift()!; tx.push({ ...x, id: `s${n}`, about: p.about, fac: at.fac, unit: at.unit, body: at.fac ? affiliationAt(facOf(places, at.fac)!, now).body : undefined }) }
+  const own = (type: string, by: Role, p: StartInput, steps: number, ago: number, at: { fac?: string; unit?: string }) => { const n = tx.length; mk(type, by, p, steps, ago, at); const x = tx.shift()!; tx.push({ ...x, id: `s${n}`, about: p.about, fac: at.fac, unit: at.unit, body: at.fac ? affiliationAt(facOf(places, at.fac)!, now).body : undefined }) }
   own('decision', 'emp', { title: 'تنظيم حجز أسرّة الرعاية المركزة' }, 2, 2, { unit: 'n1' })
   own('protocol', 'emp', { title: 'تدريب الأطباء بالمستشفيات الجامعية' }, 2, 3, { unit: 'n4' })
   own('second2', 'emp', { title: 'ندب طبيب تخدير إلى مستشفى الأمل التوضيحي' }, 2, 2, { fac: 'mal' })
@@ -87,6 +92,11 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
     own(x.type, x.by, x.p, x.steps, x.ago, x.at)
     const y = tx[tx.length - 1]
     tx[tx.length - 1] = { ...y, ...(x.at.owner ? { owner: x.at.owner } : {}), ...(x.at.on ? { on: x.at.on } : {}), ...(x.back ? { status: 'returned' as const, trail: [...y.trail, { ts: y.ts + 86_400_000, role: y.steps[0].role, what: l('إرجاع للاستكمال: عقد المكان غير مرفق', 'Returned for completion: the lease is missing') }] } : {}) }
+  }
+  // Work of the departments, the specialties and the bodies: something is waiting for every post, and something has ended in every department.
+  for (const x of workSamples()) {
+    own(x.type, x.by, x.p, x.steps, x.ago, x.at)
+    if (x.at.owner) tx[tx.length - 1].owner = x.at.owner
   }
   return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }

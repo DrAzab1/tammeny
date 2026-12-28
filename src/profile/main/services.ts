@@ -1,3 +1,4 @@
+import { SPECIALTIES } from './work'
 import { BODY_ROWS } from './bodywork'
 import { LIMITS } from '../limits'
 import type { Field, ReportDef } from '../../catalog'
@@ -11,6 +12,7 @@ export const CUTS: Record<string, L> = {
   retype: l('كتابة البيانات نفسها مرة أخرى', 'Typing the same data again'), carry: l('تسليم الملف باليد', 'Carrying the file by hand'), repeat: l('إعادة تحاليل موجودة', 'Repeating tests already on file'), queue: l('الوقوف في طابور من أجل موعد أو استفسار', 'Queueing to book or ask'), book: l('الدفاتر الورقية', 'Paper ledgers'),
 }
 export const GROUPS: Record<string, L> = {
+  w_dept: l('أعمال الإدارة', 'Department work'), w_staff: l('شئوني الوظيفية', 'My job affairs'), w_body: l('أعمال الهيئات', 'Work of the bodies'), w_citizen: l('خدمات المواطن', 'Citizen services'), ...Object.fromEntries(Object.entries(SPECIALTIES).map(([k, n]) => [`w_${k}`, n])),
   visit: l('كشف ومواعيد', 'Visits and bookings'), test: l('تحاليل وأشعة', 'Tests and imaging'), med: l('أدوية', 'Medicines'), family: l('الأم والطفل والأسرة', 'Mother, child and family'), money: l('تأمين وتكلفة', 'Insurance and costs'),
   paper: l('تقارير وشهادات', 'Reports and certificates'), prevent: l('وقاية وتطعيم', 'Prevention and vaccines'), support: l('دعم وتأهيل', 'Support and rehabilitation'), voice: l('صوتك مسموع', 'Your voice'),
   buy: l('مشتريات ومخازن', 'Procurement and stores'), finance: l('مالية', 'Finance'), hr: l('شئون العاملين', 'Staff affairs'), license: l('تراخيص', 'Licensing'), quality: l('جودة ورقابة', 'Quality and oversight'), public: l('صحة عامة', 'Public health'),

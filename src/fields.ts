@@ -10,6 +10,7 @@ import { DISTRICTS, facOf, govName, SAMPLE_GOVS } from './places'
 import { CAUSES, PANELS, RESULTS } from './profile/main/liability'
 import { goodName } from './money'
 import { devEnded, hereOf } from './track'
+import { stepAt, workOf, type Ask } from './work'
 import { l, type L } from './rules'
 import type { State } from './state'
 
@@ -19,7 +20,10 @@ export interface Field { k: string; name: L; kind: 'text' | 'date' | 'number'; o
 export const PRICED: [string, L][] = [['dialysis', l('جلسة غسيل كلوي', 'Dialysis session')], ['cathlab', l('قسطرة قلب', 'Cardiac catheter')]]
 const YES: [string, L][] = [['yes', l('نعم', 'Yes')], ['no', l('لا', 'No')]]
 const LIC = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'renew']
+const asked = (s: State, f: Ask): Field => ({ k: f.k, name: f.name, kind: f.kind, opts: f.opts && !f.opts.length ? who(s) : f.opts })
 export function fieldsOf(_s: State, x: Tx): Field[] {
+  const own = stepAt(x)
+  if (own) return own.asks.map((f) => asked(_s, f))
   const st = x.steps[x.at], site = siteOfTx(x)
   if (LIC.includes(x.type) && st.verb === 'decide' && site) return [{ k: 'until', kind: 'date', name: l('تاريخ الانتهاء كما ورد في القرار (اختياري)', 'End date as written in the decision (optional)') }]
   if (x.type === 'accvisit' && x.at === 0) return [{ k: 'assessor', kind: 'text', name: l('المقيّم', 'Assessor'), opts: ASSESSORS.map((a) => [a.id, a.name]) }]
@@ -50,7 +54,7 @@ export function fieldsOf(_s: State, x: Tx): Field[] {
 const who = (s: State): [string, L][] => s.pracs.map((p) => [p.id, pracName(p)])
 /** Which practitioner a request is about. */
 export function startFields(s: State, type: string): Field[] {
-  const xs: Field[] = []
+  const xs: Field[] = (workOf(type)?.first ?? []).map((f) => asked(s, f))
   if (NEEDS_PRAC.includes(type) && !(['practice', 'renewprac'].includes(type) && s.acct && pracOfAcct(s, s.acct))) xs.push({ k: 'prac', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })
   if (['pvmanager', 'accprac'].includes(type)) xs.push({ k: 'who', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })
   if (type === 'points') xs.push({ k: 'act', kind: 'text', name: l('النشاط', 'Activity'), opts: ACTS_CPD.map((a) => [a.id, a.name]) })

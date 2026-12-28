@@ -7,11 +7,14 @@ import { liabFill, liabStop } from './liability'
 import { payerFill, payerStop } from './payer'
 import { trackStart, trackStop } from './track'
 import { fillStart as fillPrac, NEEDS_PRAC, practiceStop } from './practice'
+import { firstStop, workStop } from './work'
+import { setRules } from './workRules'
 import type { State } from './state'
 
 // The registers speak before a request moves. Each one answers for its own records, and the first refusal is shown.
+setRules()
 type Guard = (s: State, x: Tx, c: Cap | null, p: ActInput, now: number) => Stop | null
-const GUARDS: Guard[] = [facilityStop, practiceStop, trackStop, payerStop, liabStop]
+const GUARDS: Guard[] = [workStop, facilityStop, practiceStop, trackStop, payerStop, liabStop]
 export const recordStop: Guard = (s, x, c, p, now) => { for (const g of GUARDS) { const r = g(s, x, c, p, now); if (r) return r } return null }
 
 /** What the platform already knows is filled in, so nobody types it. */
@@ -22,7 +25,7 @@ export function fillStart(s: State, type: string, p: StartInput): StartInput {
 /** Requests about one facility, which must name it when the person asking does not work there. */
 export const NEEDS_SITE = ['licclinic', 'lichosp', 'liclab', 'licrad', 'pharmlic', 'pvclose', 'violation', 'accvisit', 'accdecide', 'accfollow', 'accevent', 'contract', 'exclude']
 export function startStop(s: State, type: string, p: StartInput, now: number): Stop | null {
-  const t = trackStart(s, type, p, now)
+  const t = trackStart(s, type, p, now) ?? firstStop(type, p)
   if (t) return t
   if (type === 'tele' && !s.siteOpts.tele) return no('access', 'الاستشارة عن بعد مغلقة بقرار', 'Remote consultation is closed by decision')
   if (type === 'deliver' && !s.siteOpts.deliver) return no('access', 'توصيل الدواء مغلق بقرار', 'Home delivery is closed by decision')

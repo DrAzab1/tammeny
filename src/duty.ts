@@ -3,6 +3,7 @@ import type { Cap } from './accounts'
 import type { Step, TxType } from './flow'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
+import { seatOf, startsWork } from './work'
 import { leadOf, make, parse, placeOf as siteOf } from './people'
 import { UN } from './profile/main/units'
 import { deskOfRole } from './profile/main/bodywork'
@@ -62,25 +63,33 @@ const sectorFor = (at: string): string => {
 }
 /** The governorate that decides on a facility: the one it stands in. */
 export const govOfTx = (x: Tx): string | null => (siteId(x) ? `gov:${privOf(siteId(x)!).gov}` : x.fac ? `gov:${siteOf(x.fac).gov}` : x.unit?.startsWith('gov:') ? x.unit : null)
+/** The places closest to the facility a request names, for steps that a post elsewhere takes. */
+export const nearOf = (x: Tx) => { const f = siteOf(x.fac ?? 'mal'); return { gov: `gov:${f.gov}`, dist: `ds:${f.dist}`, hosp: `f:${f.unit ? 'mal' : f.id}`, unit: `f:${f.unit ? f.id : String(x.data?.unit ?? 'tun')}` } }
+/** A step of a department belongs to its staff, and an approval to its head. A step of a post belongs to that post in the same place. */
+function worksAt(c: Cap, x: Tx, h: string): boolean {
+  const st = x.steps[x.at], seat = seatOf(h, x, nearOf(x), st.verb)!, [post, at] = seat.split('@'), [place, dept] = at.split('/')
+  return c.place === place && (h[0] === 'd' ? (post === 'head' ? c.lead : !c.lead || !x.steps.slice(x.at + 1).some((y) => y.role === h && ['approve', 'decide'].includes(y.verb))) : parse(c.id).post.id === post && (!dept || c.dept === dept))
+}
 /** Whether this waiting request is this person's own work. */
 export function isMine(c: Cap, x: Tx): boolean {
   const h = holder(x)
   if (!h || !c.roles.includes(h) || c.pid) return !!h && c.roles.includes(h)
   const desk = deskFor(x)
   if (desk) return desk === c.id
+  if (/^[dp]_/.test(h)) return worksAt(c, x, h)
   const posts = postsFor(x), at = doneAt(x)
   if (h === 'governor' || h === 'pcare') return (!posts || posts.includes(parse(c.id).post.id)) && (govOfTx(x) ?? c.place) === c.place
   if (posts) return posts.includes(parse(c.id).post.id) && (!at || at === c.place)
   return (h !== 'head' && h !== 'sector') || !at || (h === 'head' ? at : sectorFor(at)) === c.place
 }
 /** The head who approves it: the direct one, where the request was made. */
-export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
+export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h && /^[dp]_/.test(h) ? seatOf(h, x, nearOf(x), x.steps[x.at].verb) : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
 /** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */
 export function nearMe(c: Cap, x: Tx): boolean {
   if (x.owner === c.id) return true
-  if (c.kind === 'minister') return !!x.unit?.startsWith('n')
+  if (c.kind === 'minister') return !x.pid && !!x.unit?.startsWith('n')
   if (placeOf(x) === c.place && ((c.lead && parse(c.id).post.id !== 'ward') || x.steps.some((_, i) => postsAt(x, i)?.includes(parse(c.id).post.id)))) return true
   return !x.pid && c.roles.some((r) => !WIDE.includes(r) && x.steps.some((st) => st.role === r))
 }
@@ -102,7 +111,7 @@ export function stepsFor(type: TxType, acct: string | null): Step[] {
 }
 /** The requests this account may start. A manager starts any of them, the Minister only those of that level. */
 export function mayAsk(c: Cap, type: TxType): boolean {
-  if (type.from) { if (c.pid) return type.side === 'patient'; const p = parse(c.id); return type.from.some((f) => f === p.post.id || f === `${p.post.id}@${p.place}`) }
+  if (type.from) { if (c.pid) return type.side === 'patient'; const p = parse(c.id); return startsWork(type.from, c) || type.from.some((f) => f === p.post.id || f === `${p.post.id}@${p.place}`) }
   if (type.side === 'patient') return true
   if (c.place.startsWith('p:') && ['renew', 'advert'].includes(type.id)) return true
   if (c.kind === 'body' || c.kind === 'insurer' || c.place.startsWith('b:') && !c.lead) return OUTSIDE.includes(type.id) && !c.id.startsWith('owner@') || c.lead && c.place.startsWith('b:') && type.id === 'opinion'

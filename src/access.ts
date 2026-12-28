@@ -21,6 +21,8 @@ import { signStop } from './practice'
 import { orderStop } from './track'
 import { conActor } from './consult'
 import { isReviewer } from './review'
+import { stepAt } from './work'
+import { meetsOf } from './meets'
 // The one table of permissions: post + unit + capacity. The reducer reads it before every action,
 // so hiding a button is never what protects the data.
 export type Who = 'all' | Kind[]
@@ -29,7 +31,7 @@ const STAFF: Kind[] = [...CARE, 'body', 'visitor', 'stock', ...LEAD, ...DESKS], 
 
 /** Who opens each screen. A screen that is not listed is open to everyone. No manager opens a screen with named patients. */
 export const SCREENS: Partial<Record<Screen, Kind[]>> = {
-  me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
+  work: STAFF, me: ['patient'], family: ['patient'], sms: ['patient'], physio: ['patient', 'allied'], login: ['visitor'], visits: ['visitor'], verify: ['visitor', 'patient'], reading: ['visitor', 'patient'],
   hospital: CARE, 'svc-hospital': CARE, doctor: ['doctor'], file: ['doctor', 'nurse', 'visitor', 'pharm', 'auditor'], rx: ['doctor', 'pharm'], review: ['pharm'], 'svc-rx': ['doctor', 'pharm'], refer: ['doctor', 'nurse', 'visitor', 'desk'], samples: ['doctor', 'nurse', 'lab', 'visitor'], unit: ['pharm', 'stock', 'visitor'],
   cover: ['doctor', 'rad', 'desk', 'insurer'], 'svc-claims': ['doctor', 'rad', 'desk', 'insurer'], claims: ['insurer'], hr: STAFF, staff: [...LEAD, 'office', 'structure'], hub: STAFF, letters: STAFF, between: NET, plan: PLAN, flows: NET, tree: STAFF, master: ['structure'], audit: ['auditor'], log: ['auditor', 'structure'],
   now: ['minister', 'aide', 'watch'], liab: ['patient', 'body', 'exec'], amb: ['body', 'doctor', 'desk'], payer: ['patient', 'desk', 'body', 'insurer'], track: ['pharm', 'stock', 'body'], pracs: [...CARE, 'visitor', 'body', 'office', 'exec', 'middle', 'upper'], sites: ['body', 'insurer', 'office', 'auditor', ...LEAD], openings: ['office', ...LEAD],
@@ -42,7 +44,7 @@ export const ACTS: Record<Action['t'], Who> = {
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
   errNew: ['patient'], errAppeal: ['patient'], payAdd: ['body', 'insurer'], payMove: ['body', 'insurer'], grantUse: ['desk'], fateSet: ['body'], packGive: ['pharm', 'body'], shipNew: ['pharm', 'stock', 'body'], shipGot: ['pharm', 'stock', 'body'], lotTell: ['pharm'], devMove: ['body'], prac: 'all', rotaSet: ['exec', 'body'], pracWhy: [...CARE, 'exec', 'body'], site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
   // The citizen
-  me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], cmpSay: ['patient'], txStart: 'all', txAct: 'all',
+  me: ['patient'], whom: ['patient'], need: ['patient'], agent: ['patient'], away: ['patient'], sos: ['patient'], delegate: ['patient'], rightsPay: ['patient'], familyStart: ['patient'], physioSave: ['patient', 'allied'], docIssue: ['patient', 'desk'], docMissing: ['patient', 'desk'], cmpSay: ['patient'], txStart: 'all', txAct: 'all', txRow: 'all', meetOut: STAFF, meetVote: STAFF, meetEnd: STAFF, meetDone: STAFF, meetAdd: STAFF,
   // Home visits
   loginPw: ['visitor'], loginFace: ['visitor'], askReset: ['visitor'], unlock: ['visitor'], sessionEnd: ['visitor'], openVisit: ['visitor'], postpone: ['visitor'], addPatient: ['visitor'], callDoctor: ['visitor', 'patient'], ambulance: ['visitor', 'patient'], phoned: ['visitor', 'patient'], verified: ['visitor', 'patient'], windowExpired: ['visitor', 'patient'], measure: ['visitor', 'patient'], repeat: ['visitor', 'patient'], symptom: ['visitor', 'patient'], noSymptoms: ['visitor', 'patient'], meds: ['visitor', 'patient'], finish: ['visitor', 'patient'], consent: ['visitor', 'patient'],
   // Care, each within the profession
@@ -124,6 +126,8 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
     case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || ((!!postsFor(t!) || h === 'governor') && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'txRow': { const t = txOf(s, x.id); return !!t && isMine(c, t) }
+    case 'meetOut': case 'meetVote': case 'meetEnd': case 'meetDone': case 'meetAdd': return !s.meets.some((m) => m.id === x.id) || meetsOf(s, c).some((m) => m.id === x.id)
     case 'lineMove': return mine(c, UN.budget)
     case 'revNew': return !x.by || outside(x.by)
     case 'revDoc': case 'revFind': case 'revClose': { const v = reviewOf(s, x.id); return !v || (v.by === AUDIT ? c.place === AUDIT : c.place !== AUDIT) }
@@ -154,7 +158,7 @@ function named(s: State, a: Action): string | null {
     case 'hr': return fileOwner(x.me as string)
     case 'me': return `pt:${x.pid as string}`
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'physioSave': case 'familyStart': return x.pid ? `pt:${x.pid as string}` : null
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
+    case 'txRow': case 'txAct': { const t = txOf(s, x.id), h = t && holder(t), again = t && stepAt(t)?.other ? headFor(t) : null; if (again && t!.did?.[t!.at - 1] === again) return colleague(again, 2); return h ? headFor(t!) ?? postsFor(t!)?.map((p) => make(p, t!.fac ? `f:${t!.fac}` : postById(p).seat === 'unit' ? 'f:tun' : 'f:mal'))[0] ?? playerOf(h) : null }
     case 'siteVisit': case 'visitPlan': return `inspector@gov:${siteOf(s, x.site as string)?.gov ?? 'dma'}`
     case 'violTold': case 'violPub': return `pcare@gov:${siteOf(s, s.viols.find((v) => v.id === x.id)?.site ?? 'pv1')?.gov ?? 'dma'}`
     case 'rotaSet': return leadOf(`${String(x.place ?? 'mal').startsWith('pv') ? 'p' : 'f'}:${String(x.place ?? 'mal')}`)
@@ -166,6 +170,7 @@ function named(s: State, a: Action): string | null {
     case 'errNew': return 'pt:p1'
     case 'errAppeal': return `pt:${txOf(s, x.id)?.pid ?? 'p1'}`
     case 'payAdd': case 'payMove': return 'imembers@b:hio'
+    case 'meetOut': case 'meetVote': case 'meetEnd': case 'meetDone': case 'meetAdd': return (s.meets.find((m) => m.id === x.id) ?? s.meets[0]).members[0]
     case 'grantUse': return `desk@f:${s.stateDecs.find((g) => g.id === x.id)?.place ?? 'mal'}`
     case 'fateSet': return 'ebranch@b:eha'
     case 'siteOpt': return 'minister@top'

@@ -1,3 +1,4 @@
+import { addRow } from './work'
 import { rvBlock } from './review'
 import { DOCS, docStatus, dueList, requestType } from './care'
 import { count } from './count'
@@ -36,7 +37,7 @@ export type PlatformAction =
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null }
-  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string }
+  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string } | { t: 'txRow'; id: string; data: Record<string, string> }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
   | { t: 'flowSave'; type: string; steps: Step[] } | { t: 'flowSubmit'; type: string } | { t: 'flowReview'; type: string; ok: boolean; note: string } | { t: 'flowPublish'; type: string }
@@ -231,7 +232,7 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const p0 = fillStart(s, type.id, x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
-      const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(300 + seq).padStart(4, '0')}`, now, s)
+      const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(1000 + seq)}`, now, s)
       return tx(isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined }, by, true)
     }
     case 'txAct': {
@@ -242,6 +243,10 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (wait) return stopped(wait, ROLES[s.role])
       const r0 = act(y, s.role, x.op, x.p, s.tx, now, s), r = isStop(r0) || x.op !== 'ok' || y.status !== 'open' ? r0 : { ...r0, ...(s.acct ? { did: { ...y.did, [y.at]: s.acct } } : {}), ...(x.p.data || y.type === 'accvisit' && y.at === 0 ? { data: { ...y.data, ...(y.type === 'accvisit' && y.at === 0 ? { assessor: freeAssessor(siteOfTx(y)).id } : {}), ...x.p.data } } : {}) }, took = !isStop(r) && x.op === 'ok' && y.status === 'open' && y.steps[y.at].verb === 'receive' && r.steps === y.steps ? received(s, y, x.p, now) : s
       return isStop(took) ? tx(took, s.role) : took === s ? tx(r, s.role) : { ...tx(r, s.role), ledger: took.ledger, assets: took.assets, moves: took.moves }
+    }
+    case 'txRow': {
+      const y = s.tx.find((z) => z.id === x.id)
+      return y ? tx(addRow(s, y, capNow(s), x.data, now), s.role) : s
     }
     case 'txLate': {
       const y = s.tx.find((z) => z.id === x.id)

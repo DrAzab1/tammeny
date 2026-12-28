@@ -3,6 +3,7 @@ import { OWNER } from './org'
 import { l, type L } from './rules'
 export { CUTS, GROUPS, REPORTS } from './profile/main/services'
 import { OFFERS, REPORTS, SERVICES } from './profile/main/services'
+import { WORK_TYPES, WORKS } from './work'
 import { BODY_WORK } from './profile/main/bodywork'
 
 
@@ -16,6 +17,8 @@ function add(side: TxType['side'], group: string, rows: string, p: Partial<TxTyp
   }
 }
 for (const x of SERVICES) add(...x)
+TYPES.push(...WORK_TYPES)
+for (const w of WORKS) OWNER[w.id] = w.owner
 /** Services approved as master data, by id. The list a screen shows comes from the state: see typesOf. */
 const ADDED = new Map<string, TxType>()
 export function registerType(x: TxType, owner: number): void { ADDED.set(x.id, x); OWNER[x.id] = owner }

@@ -1,3 +1,4 @@
+import { stepAt, tryData } from './work'
 import { describe, expect, it } from 'vitest'
 import { capNow, capOf, DEMO } from './accounts'
 import { opens, userFor } from './access'
@@ -32,7 +33,7 @@ describe('bodies around the Ministry', () => {
     for (const id of people) {
       const s = as(id), c = capNow(s)!, own = s.tx.filter((x) => isMine(c, x)); if (c.kind === 'insurer') continue // reviewers work on the approvals page, tested in cover
       expect(own.length, id).toBeGreaterThan(0)
-      const x = own.find((y) => y.at < y.steps.length - 1) ?? own[0], y = act(s, { t: 'txAct', id: x.id, op: 'ok', p: { ...file(id), note: 'سبب مكتوب', data: x.type === 'mederr' ? { ...SURE, result: 'risk' } : SURE } }), z = y.tx.find((k) => k.id === x.id)!
+      const x = own.find((y) => y.at < y.steps.length - 1) ?? own[0], y = act(s, { t: 'txAct', id: x.id, op: 'ok', p: { ...file(id), note: 'سبب مكتوب', data: stepAt(x) ? tryData(stepAt(x)!.asks, T0) : x.type === 'mederr' ? { ...SURE, result: 'risk' } : SURE } }), z = y.tx.find((k) => k.id === x.id)!
       expect([y.stop, z.trail.length], id).toEqual([null, x.trail.length + 1])
       const to = deskOfRole(holder(z)); if (holder(z) && to?.at !== c.place.slice(2)) crossed++
     }

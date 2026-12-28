@@ -122,6 +122,27 @@ branch | الفروع | Branches
 crews | الأطقم | Crews
 cars | السيارات | Vehicles
 handover | التسليم للمستشفيات | Hospital handover`),
+  B('fsafe', 'fsafe', 'pres', 'none', l('هيئة سلامة الغذاء', 'Food safety authority'), l('سلامة الغذاء', 'Food safety'), CHAIR, l('تفتش على الغذاء وتقرر سلامته', 'Inspects food and decides whether it is safe'), l('المكان والعينة، دون بيانات المرضى', 'The place and the sample, no patient data'), l('قرارات السحب والإيقاف', 'Withdrawal and stop decisions'), `
+board | مجلس الإدارة | Board
+reports | البلاغات | Reports
+inspect | التفتيش | Inspection
+labs | المعامل | Laboratories
+risk | تقييم المخاطر | Risk assessment
+follow | المتابعة | Follow-up`),
+  B('dpc', 'dpc', 'cab', 'none', l('مركز حماية البيانات', 'Data protection centre'), l('حماية البيانات', 'Data protection'), l('رئيس المركز', 'Head of the centre'), l('يرخص معالجة البيانات ويراجع الخروقات', 'Licenses data processing and reviews breaches'), l('الغرض ونوع البيانات، دون الملفات', 'The purpose and kind of data, never the files'), l('الجهات المرخصة', 'Licensed bodies'), `
+board | مجلس الإدارة | Board
+lic | التراخيص | Licences
+breach | الخروقات | Breaches
+inspect | المراجعة | Review
+aware | التوعية | Awareness
+legal | الشئون القانونية | Legal affairs`),
+  B('ethics', 'ethics', 'cab', 'none', l('المجلس الأعلى لأخلاقيات البحوث', 'Higher council for research ethics'), l('أخلاقيات البحوث', 'Research ethics'), l('رئيس المجلس', 'Head of the council'), l('يراجع البحث على المرضى قبل بدايته', 'Reviews research on patients before it starts'), l('خطة البحث والموافقات، دون الأسماء', 'The study plan and consents, not names'), l('الأبحاث التي وافق عليها', 'Approved studies'), `
+board | المجلس | Council
+office | الأمانة الفنية | Technical secretariat
+review | مراجعة الأبحاث | Study review
+risk | الأبحاث عالية الخطورة | High-risk studies
+follow | المتابعة | Follow-up
+appeals | التظلمات | Appeals`),
 ]
 
 /** id | body | unit | tier | family | icon | Arabic | English | what it does | in English | limit */
@@ -184,6 +205,13 @@ lfund | liab | fund | middle | admin | money | مسئول صندوق التأم�
 broom | amb | room | middle | control | sos | مدير غرفة البلاغات | Call room manager | يتابع زمن الوصول | Follows arrival times | 50000
 bcall | amb | room | staff | support | sms | متلقي بلاغ | Call taker | يسجل البلاغ ويوجّه السيارة | Records the call and sends the car |
 bcrew | amb | crews | staff | support | heart | مسعف | Paramedic | ينقل ويسلّم بتوقيع الطرفين | Transports and hands over with both signatures |
+fsinsp | fsafe | inspect | staff | control | controls | مفتش أغذية | Food inspector | يعاين المكان ويأخذ العينة | Inspects the place and takes the sample |
+fsafe | fsafe | reports | middle | control | findings | مدير البلاغات | Reports manager | يتابع البلاغ حتى إغلاقه | Follows the report until it is closed |
+fslab | fsafe | labs | staff | support | lab | مسئول معامل الغذاء | Food laboratory officer | يطابق نتيجة العينة | Matches the sample result |
+dpreview | dpc | lic | staff | control | lock | مراجع حماية البيانات | Data protection reviewer | يراجع الغرض وأقل بيانات | Reviews the purpose and least data |
+dpbreach | dpc | breach | middle | control | lock | مدير الخروقات | Breach manager | يتابع إخطار الخرق | Follows breach notices |
+ethsec | ethics | review | middle | control | gov | مقرر مراجعة الأبحاث | Research review secretary | يعرض البحث ويسجل القرار | Presents the study and records the decision |
+ethfollow | ethics | follow | staff | control | done | مسئول متابعة الأبحاث | Study follow-up officer | يتابع البحث بعد الموافقة | Follows the study after approval |
 bbranch | amb | branch | middle | lead | manager | مدير فرع | Branch manager | يوزع السيارات | Places the vehicles | 100000`
 const USUAL: Record<string, Cls> = { upper: 'leading', middle: 'supervisory', staff: 'none' }
 export const BODY_POSTS: Post[] = ROWS.trim().split('\n').map((r) => {

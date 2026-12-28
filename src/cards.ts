@@ -99,7 +99,7 @@ export function cardTick(prev: State, next: State, now: number): State {
   if (same.length < REPEAT.times || next.tx.some((y) => y.type === 'inspect' && y.fac === x.fac && y.about === x.about && holder(y))) return next
   const seq = next.seq + 1, steps = stepsOf(next, 'inspect'), n = typeOf(x.about!).name, f = facOf(next, x.fac)!
   const title = `مراجعة بعد شكاوى متكررة: ${n.ar}`
-  return { ...next, seq, tx: [...next.tx.slice(0, 1), { id: `t${seq}`, no: `M-2026/${String(300 + seq).padStart(4, '0')}`, type: 'inspect', by: 'emp', title, about: x.about, fac: f.id, body: affiliationAt(f, now).body, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
+  return { ...next, seq, tx: [...next.tx.slice(0, 1), { id: `t${seq}`, no: `M-2026/${String(1000 + seq)}`, type: 'inspect', by: 'emp', title, about: x.about, fac: f.id, body: affiliationAt(f, now).body, steps, at: 0, status: 'open', ts: now, due: now + steps[0].days * DAY, escalated: false, files: [],
     trail: [{ ts: now, role: 'system', what: l(`${same.length} شكاوى عن الخدمة نفسها. فُتحت المراجعة تلقائيًا`, `${same.length} complaints about one service. The review opened by itself`) }] }, ...next.tx.slice(1)], log: [...next.log, { ts: now, who: l('النظام', 'System'), what: l(`مراجعة تلقائية: ${f.name.ar}`, `Automatic review: ${f.name.en}`) }] }
 }
 export const ownerOf = (id: string): number => OWNER[id]

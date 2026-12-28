@@ -9,5 +9,5 @@ export const KNOWN: Record<string, L> = {
   'visitor@f:tun': l('سعاد محمود', 'Soad Mahmoud'), 'famdoc@f:tun': l('د. منى حسن', 'Dr. Mona Hassan'), 'uhead@f:tun': l('د. سامح فوزي', 'Dr. Sameh Fawzy'), 'nurse@f:mal/obgyn': l('نهى سالم', 'Noha Salem'), 'charge@f:mal/obgyn': l('رامي عادل', 'Ramy Adel'), 'pharm@f:mal': l('د. وائل شريف', 'Dr. Wael Sherif'), 'famdoc@f:del': l('د. دينا رشاد', 'Dr. Dina Rashad'),
   'radtech@f:min': l('تامر حلمي', 'Tamer Helmy'), 'spec@n109': l('منال عبده', 'Manal Abdo'), 'spec@n38': l('حازم بدر', 'Hazem Badr'), 'charge@f:pss': l('لمياء حسن', 'Lamia Hassan'), 'chemist@f:mal': l('أيمن زكي', 'Ayman Zaki'), 'auditor@n28': l('سلوى كامل', 'Salwa Kamel'), 'spec@n100': l('كريم محمد', 'Karim Mohamed'),
 }
-export const ONLY_WOMEN = ['visitor', 'visits']
+export const ONLY_WOMEN = ['visitor', 'visits', 'midwife']
 export const WOMEN = ['visitor@f:tun', 'famdoc@f:tun', 'nurse@f:mal/obgyn', 'famdoc@f:del', 'spec@n109', 'charge@f:pss', 'auditor@n28']

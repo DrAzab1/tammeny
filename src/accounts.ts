@@ -29,12 +29,14 @@ export interface Cap { id: string; kind: Kind; job: JobId; tier: Tier | null; pl
 const DESK: Record<string, Role[]> = { desk: ['hospital', 'emp'], records: ['hospital', 'emp'], accounts: ['hospital', 'pay', 'emp'] }
 const KIND: Record<string, Kind> = {
   minister: 'minister', auditor: 'auditor', structure: 'structure', reviewer: 'insurer', upre: 'insurer', visitor: 'visitor', desk: 'desk', records: 'desk', accounts: 'desk', store: 'stock', engineer: 'stock',
-  ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', cpharm: 'pharm', hpharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
+  ward: 'doctor', consult: 'doctor', doctor: 'doctor', resident: 'doctor', famdoc: 'doctor', dentist: 'doctor', charge: 'nurse', nurse: 'nurse', unurse: 'nurse', pharm: 'pharm', cpharm: 'pharm', ivpharm: 'pharm', oncpharm: 'pharm', drugpharm: 'pharm', anaes: 'doctor', oncnurse: 'nurse', midwife: 'nurse', psych: 'allied', hpharm: 'pharm', upharm: 'pharm', chemist: 'lab', blood: 'lab', radtech: 'rad', physio: 'allied', diet: 'allied', infect: 'allied', social: 'allied',
 }
 const TIER_KIND: Record<Tier, Kind> = { state: 'watch', authority: 'minister', aides: 'aide', upper: 'upper', middle: 'middle', exec: 'exec', staff: 'office' }
 /** Bodies whose head runs facilities, and so follows the same indicators as a Ministry manager. */
 const RUNS = ['b:hio', 'b:gothi', 'b:cco', 'b:eha']
-function rolesOf(id: string): Role[] {
+/** Every post also carries its own name as a part, so work can be sent to that post alone, and a department to its staff. */
+const rolesOf = (id: string): Role[] => { const { post, place } = parse(id); return post.id === 'watch' ? partsOf(id) : [...partsOf(id), ...(post.at || post.id === 'bodyhead' ? [] : [`p_${post.id}` as const]), ...(post.seat === 'node' ? [`d_${place.slice(1)}` as const] : [])] }
+function partsOf(id: string): Role[] {
   const { post, place } = parse(id), n = +place.slice(1)
   if (post.id === 'minister') return ['minister']
   if (post.id === 'structure') return ['master', 'gov', 'emp']

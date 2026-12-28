@@ -1,4 +1,5 @@
-import { dep, sectorName } from '../../org'
+import { dep, NODES, sectorName } from '../../org'
+import { POSTS } from '../posts'
 import { l, type L } from '../../rules'
 import { BODY_DEFS, BODY_POSTS, PRIV_POSTS } from './bodies'
 import { BODY_ROLE_NAMES } from './bodywork'
@@ -15,6 +16,6 @@ const OWN = {
   master: R('وحدة البيانات الأساسية (مقترحة)', 'Master data unit (proposed)'),
 } as const
 /** Each post of a body around the Ministry is a part of its own, so nobody there decides twice. */
-export type Role = keyof typeof OWN | `b_${string}`
+export type Role = keyof typeof OWN | `b_${string}` | `d_${string}` | `p_${string}`
 const SHORT = Object.fromEntries(BODY_DEFS.map((b) => [b.id, b]))
-export const ROLES: Record<Role, L> = { ...OWN, ...Object.fromEntries(BODY_ROLE_NAMES().map(([r, b]) => { const n = r.startsWith('b_h_') ? SHORT[b].head : [...BODY_POSTS, ...PRIV_POSTS].find((p) => `b_${p.id}` === r)!.name; return [r, b === 'priv' ? n : l(`${n.ar} · ${SHORT[b].short.ar}`, `${n.en}, ${SHORT[b].short.en}`)] })) }
+export const ROLES: Record<Role, L> = { ...OWN, ...Object.fromEntries(NODES.map((n) => [`d_${n.n}`, n.name])), ...Object.fromEntries(POSTS.filter((p) => !p.at).map((p) => [`p_${p.id}`, p.name])), ...Object.fromEntries(BODY_ROLE_NAMES().map(([r, b]) => { const n = r.startsWith('b_h_') ? SHORT[b].head : [...BODY_POSTS, ...PRIV_POSTS].find((p) => `b_${p.id}` === r)!.name; return [r, b === 'priv' ? n : l(`${n.ar} · ${SHORT[b].short.ar}`, `${n.en}, ${SHORT[b].short.en}`)] })) }

@@ -19,6 +19,9 @@ export type Verb = keyof typeof VERBS
 /** These must never be done by someone who already had a hand in the same request. */
 const INDEPENDENT: Verb[] = ['approve', 'decide', 'pay', 'receive']
 export const EVIDENCE: Verb[] = ['visit', 'receive', 'attach']
+/** Steps with a name of their own, for work defined by a department. */
+export const STEP_NAMES = new Map<string, L[]>()
+export const stepName = (type: string, i: number, verb: Verb): L => STEP_NAMES.get(type)?.[i] ?? VERBS[verb]
 export interface Step { role: Role; verb: Verb; days: number; over?: number; coi?: boolean }
 export interface TxType { id: string; side: 'patient' | 'staff'; group: string; name: L; steps: Step[]; cuts: string[]; money?: boolean; invoice?: boolean; secret?: boolean
   /** Facility types that give it, and whether finishing it issues a document. Set on services added as data. */
@@ -47,6 +50,8 @@ export interface Tx {
   on?: string; data?: Record<string, string | number>
   /** Who did each step, by its number. */
   did?: Record<number, string>
+  /** What was written again and again on one step: a reading, a session, a visit. */
+  rows?: { ts: number; at: number; by: string; data: Record<string, string | number> }[]
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
 export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; data?: Record<string, string | number> }
@@ -69,7 +74,7 @@ export function holder(x: Tx): Role | null {
   if (x.status === 'returned') return x.by
   if (x.status !== 'open') return null
   const st = x.steps[x.at], used = hands(x)
-  return INDEPENDENT.includes(st.verb) && used.includes(st.role) ? (upFrom(st.role).find((r) => !used.includes(r)) ?? 'gov') : st.role
+  return INDEPENDENT.includes(st.verb) && !/^[dp]_/.test(st.role) && !STEP_NAMES.has(x.type) && used.includes(st.role) ? (upFrom(st.role).find((r) => !used.includes(r)) ?? 'gov') : st.role
 }
 export const isLateTx = (x: Tx, now: number) => holder(x) !== null && now > x.due
 
@@ -129,7 +134,7 @@ export function act(x: Tx, role: Role, op: TxOp, p: ActInput, all: Tx[], now: nu
     if (other) return stop('invoice', `الفاتورة ${invoice} صُرفت من قبل في ${other.no}`, `Invoice ${invoice} was already paid in ${other.no}`)
     if (p.invoiceAmount !== undefined && p.invoiceAmount > x.amount!) return stop('invoice', `الفاتورة أكبر من المعتمد (${x.amount!.toLocaleString('en')})`, `The invoice is above the approved amount (${x.amount!.toLocaleString('en')})`)
   }
-  const last = x.at === x.steps.length - 1, verb = VERBS[st.verb]
+  const last = x.at === x.steps.length - 1, verb = stepName(x.type, x.at, st.verb)
   return mark({ at: last ? x.at : x.at + 1, status: last ? 'done' : 'open', due: last ? x.due : now + x.steps[x.at + 1].days * DAY, escalated: false, files: p.file ? [...x.files, p.file] : x.files, invoice: invoice || x.invoice, paid: st.verb === 'pay' && x.amount ? (p.invoiceAmount ?? x.amount) : x.paid }, l(`تم: ${verb.ar}`, `Done: ${verb.en}`), st.verb)
 }
 /** Filled by the catalogue, so paying rules stay in one place. */
@@ -156,7 +161,7 @@ const DECIDES: Verb[] = ['approve', 'decide']
 export function flowProblems(type: TxType, steps: Step[]): { control: string; msg: L }[] {
   const out: { control: string; msg: L }[] = [], p = (control: string, ar: string, en: string) => out.push({ control, msg: l(ar, en) })
   if (!steps.length) p('reason', 'لا بد من خطوة واحدة على الأقل', 'At least one step is needed')
-  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > (x.role.startsWith('b_') || x.role === 'hospital' ? 100 : 30))) p('deadline', 'مهلة الخطوة أطول من المسموح أو غير صحيحة', 'A step’s deadline is too long or not valid')
+  if (steps.some((x) => !Number.isInteger(x.days) || x.days < 0 || x.days > (/^[bdp]_/.test(x.role) || x.role === 'hospital' ? 100 : 30))) p('deadline', 'مهلة الخطوة أطول من المسموح أو غير صحيحة', 'A step’s deadline is too long or not valid')
   if (steps.some((x) => x.role === 'audit' && x.verb !== 'check')) p('access', 'المراجعة الداخلية تفحص فقط، ولا تعتمد ولا تنفّذ ولا تصرف', 'Internal Audit only checks; it does not approve, carry out or pay')
   const roles = new Set(steps.map((x) => x.role))
   for (const r of roles) {

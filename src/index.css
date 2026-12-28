@@ -360,3 +360,9 @@ td .btn { white-space: nowrap; }
 
 .trail ol { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
 .trail summary { cursor: pointer; color: var(--teal, inherit); }
+.steps-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: p }
+.steps-line li { counter-increment: p; padding: 4px 10px; border: 1px solid var(--line, #d5ddda); border-radius: 999px }
+.steps-line li::before { content: counter(p) '. ' }
+.steps-line li.ok { background: #e3f2ec; border-color: #8cc3ab }
+.steps-line li.now { background: #fff4d9; border-color: #d9a93a; font-weight: 700 }
+.item { padding-top: 10px; border-top: 1px solid var(--line, #d5ddda) }

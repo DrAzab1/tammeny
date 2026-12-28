@@ -1,5 +1,7 @@
 import { l, type L } from '../../rules'
 import { BODY_TEXT } from './bodyrows'
+import { WORK_EN } from './workEn'
+import { WORK_TEXT } from '../main/work'
 
 /** Sample text that people would type in Arabic, with its English for readers of the English version. Anything typed live stays as typed. */
 const TEXT: Record<string, string> = {
@@ -245,7 +247,7 @@ const TEXT: Record<string, string> = {
   'إصابة رأس متوسطة': 'Moderate head injury',
   'أشعة مقطعية عاجلة وتثبيت الرقبة': 'Urgent CT scan, neck kept still',
 }
-const EN: Record<string, string> = Object.fromEntries(Object.entries({ ...TEXT, ...BODY_TEXT }).flatMap(([k, v]) => { const x = l(k, v); return [[x.ar, x.en], [l(k, k).en, x.en]] }))
+const EN: Record<string, string> = Object.fromEntries(Object.entries({ ...WORK_EN, ...Object.fromEntries(WORK_TEXT.flatMap((g) => g.text.trim().split('\n')).map((r) => { const c = r.split('|'); return [c[4], c[2], ...[2, 3, 4].map((n) => c[2].split('/').map((v, j) => `${v.trim()} - ${j ? 'file' : 'ملف'} ${n}`).join('/'))].map((y): [string, string] => { const x = y.trim(), i = x.indexOf('/'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()] }) }).flat()), ...TEXT, ...BODY_TEXT }).flatMap(([k, v]) => { const x = l(k, v); return [[x.ar, x.en], [l(k, k).en, x.en]] }))
 export const say = (text = ''): L => { const x = l(text, text).ar; return l(x, EN[x] ?? x) }
 const tail = (x: string) => { const at = x.indexOf(': ') + 2, y = at > 1 ? EN[x.slice(at)] : undefined; return y && x.slice(0, at) + y }
 /** English for a line that carries sample Arabic inside it, such as "Request: ...". What a visitor types stays as typed. */
