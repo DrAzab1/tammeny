@@ -185,7 +185,7 @@ export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline'], office: ['fraud', 'degree', 'money'], lead: ['shortage', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

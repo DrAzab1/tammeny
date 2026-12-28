@@ -46,7 +46,7 @@ describe('the way in', () => {
     const inside = ['home', 'roles', 'services', 'stories', 'about', 'built', 'connect', 'before', 'security', 'pilot', 'questions', 'finale', 'login', 'verify', 'reading', 'file', 'svc-claims', 'svc-supply', 'svc-hospital', 'svc-rx', 'svc-map', 'legal', 'rollout']
     expect(Object.keys(VIEW).filter((x) => !inside.includes(x) && !all.some((y) => y.to === x))).toEqual([])
   })
-  it('groups every story once', () => expect(Object.values(STORY_GROUPS).flat().sort()).toEqual(STORIES.map((x) => x.id).sort()))
+  it('groups every story once', () => { const all = Object.values(STORY_GROUPS).flat(), have = STORIES.map((x) => x.id); expect(new Set(all).size).toBe(all.length); expect(have.filter((x) => !all.includes(x))).toEqual([]); if (import.meta.env.VITE_PROFILE !== 'second') expect(all.sort()).toEqual(have.sort()) })
   it('gives every role three steps, at most eight services and one or two examples', () => {
     expect(JOB_GROUPS).toHaveLength(5)
     for (const j of JOBS_ALL) {

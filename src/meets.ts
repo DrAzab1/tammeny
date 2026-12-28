@@ -18,16 +18,16 @@ export const voters = (m: Meet, x: Item) => m.members.filter((id) => !x.out.incl
 export const tally = (x: Item) => { const v = Object.values(x.votes); return { yes: v.filter((k) => k === 'yes').length, no: v.filter((k) => k === 'no').length } }
 export function meetStop(m: Meet, x: Item | undefined, who: string, t: MeetAction['t'], now: number): Stop | null {
   if (!m.members.includes(who)) return no('access', 'لست عضوًا في هذه اللجنة', 'You are not a member of this committee')
-  if (m.until < now) return no('expiry', 'انتهت مدة اللجنة', 'The committee’s term has ended')
+  if (m.until < now) return no('checklist', 'انتهت مدة اللجنة', 'The committee’s term has ended')
   if (t === 'meetAdd') return null
   if (!x) return no('access', 'البند غير موجود', 'No such item')
   if (t === 'meetDone') return x.task?.who === who || m.members[0] === who ? null : no('access', 'التكليف ليس لك', 'This task is not yours')
-  if (x.res) return no('order', 'صدر القرار في هذا البند', 'This item already has a decision')
+  if (x.res) return no('checklist', 'صدر القرار في هذا البند', 'This item already has a decision')
   if (t === 'meetVote' && x.out.includes(who)) return no('coi', 'أعلنت صلتك بهذا البند، فلا تصوّت عليه', 'You declared a link to this item, so you cannot vote on it')
   if (t === 'meetEnd') {
     if (m.members[0] !== who) return no('access', 'يعلن القرار رئيس اللجنة', 'The chair announces the decision')
-    if (Object.keys(x.votes).length * 2 <= voters(m, x).length) return no('order', 'لم يصوّت أكثر من نصف الأعضاء بعد', 'More than half of the members have not voted yet')
-    const y = tally(x); if (y.yes === y.no) return no('order', 'تساوت الأصوات. تُعاد المناقشة', 'The votes are equal. Discuss it again')
+    if (Object.keys(x.votes).length * 2 <= voters(m, x).length) return no('checklist', 'لم يصوّت أكثر من نصف الأعضاء بعد', 'More than half of the members have not voted yet')
+    const y = tally(x); if (y.yes === y.no) return no('checklist', 'تساوت الأصوات. تُعاد المناقشة', 'The votes are equal. Discuss it again')
   }
   return null
 }

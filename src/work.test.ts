@@ -41,4 +41,14 @@ describe('work written as rows', () => {
       expect(s.tx.find((y) => y.id === x.id)!.did?.[1]).toBe(`pt:${x.pid}`)
     }
   })
+  it.runIf(MAIN)('puts each sample on a patient it suits', () => {
+    const s = fresh(), old = (id: string) => s.patients.find((p) => p.id === id)!.age, of = (id: string) => WORKS.filter((w) => w.id === id).map((w) => w.pid!)
+    for (const id of ['er2', 'm21']) expect(old(of(id)[0]), id).toBeGreaterThan(5), expect(old(of(id)[0]), id).toBeLessThan(18)
+    for (const w of WORKS.filter((x) => x.in === 'onco')) { expect(old(w.pid!), w.id).toBeGreaterThan(39); expect(s.patients.find((p) => p.id === w.pid)!.pregnant, w.id).toBeFalsy() }
+    for (const id of ['nic1', 'm19']) expect(old(of(id)[0]), id).toBe(0)
+    for (const id of ['m7', 'm23']) expect(old(of(id)[0]), id).toBeGreaterThan(59)
+    for (const id of ['dy1', 'm42', 'm55']) expect(s.charts[of(id)[0]].problems.some((p) => p.en.includes('kidney')), id).toBe(true)
+    for (const id of ['diet5', 'm41', 'm51', 'ph12', 'lab1']) expect(s.charts[of(id)[0]].problems.some((p) => p.en.includes('diabetes')), id).toBe(true)
+    for (const w of WORKS.filter((x) => x.pid)) expect(s.charts[w.pid!] ?? w.pid === 'c1', w.id).toBeTruthy()
+  })
 })

@@ -43,7 +43,7 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
   const c = capNow(s), one = 'id' in x ? s.appts.find((y) => y.id === x.id) : undefined
   // A person changes only their own appointment. Staff act only at the place where they work.
   if (one && (x.t === 'apDone' || (x.t === 'apHere' && c && !c.pid) ? c?.place !== `f:${one.fac}` : one.pid !== s.me)) return no('access', 'هذا الموعد لا يخصك', 'This appointment is not yours')
-  if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait')) return no('state', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
+  if (one && one.st !== (x.t === 'apDone' ? 'here' : 'on') && !(x.t === 'apOff' && one.st === 'wait')) return no('checklist', 'لا يمكن ذلك في حالة الموعد الآن', 'The appointment’s state does not allow this')
   if (x.t === 'apBook' || x.t === 'apMove') {
     const a = x.t === 'apMove' ? s.appts.find((y) => y.id === x.id) : { fac: x.fac, type: x.type }
     if (!a) return no('access', 'الموعد غير موجود', 'No such appointment')

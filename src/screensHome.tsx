@@ -100,7 +100,7 @@ export function Services() {
 
 export function StoryList({ ids }: { ids: string[] }) {
   const { play } = useApp()
-  return <div className="grid wide">{ids.map((id) => { const x = STORIES.find((y) => y.id === id)!; return <button type="button" key={id} className="card pick menu" onClick={() => play(id)}><Icon n="film" size={28} /><span><b><T x={x.title} /></b><span className="small muted"><T x={x.sub} /></span></span></button> })}</div>
+  return <div className="grid wide">{ids.map((id) => { const x = STORIES.find((y) => y.id === id); return !x ? null : <button type="button" key={id} className="card pick menu" onClick={() => play(id)}><Icon n="film" size={28} /><span><b><T x={x.title} /></b><span className="small muted"><T x={x.sub} /></span></span></button> })}</div>
 }
 export function Stories() {
   return <>{JOB_GROUPS.map((g) => <section key={g.id} className="stack"><h2><T x={g.name} /></h2><StoryList ids={STORY_GROUPS[g.id]} /></section>)}</>

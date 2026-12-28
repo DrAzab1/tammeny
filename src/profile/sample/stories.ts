@@ -1,6 +1,7 @@
 import { l, type L } from '../../rules'
-import type { Action, Sim } from '../../state'
+import type { Action, Sim, State } from '../../state'
 import { deep } from '../words'
+import { NEW_STORIES, resolveWork } from './stories2'
 
 /** `demo` asks the screen to act by itself once the step is shown. */
 export interface Step { cap: L; run: Action[]; demo?: 'tamper' }
@@ -14,6 +15,7 @@ const VERIFY = l('يرمش الحاج محمد مرتين، فيتأكد حضو�
 const END: Step = { cap: l('انتهت القصة. جرّب الخدمة بنفسك.', 'End of the story. Try the service yourself.'), run: [{ t: 'nav', to: 'finale' }] }
 
 export const STORIES: Story[] = deep([
+  ...NEW_STORIES,
   {
     id: 'tour', title: l('جولة في 3 دقائق', 'A 3-minute tour'), sub: l('من قراءة في المنزل إلى رد الطبيب والوثيقة', 'From a home reading to the doctor and a document'),
     steps: [
@@ -234,9 +236,9 @@ STORIES.push(
 )
 
 /** '@' stands for the latest visitor reading or the latest letter. */
-export function resolve(a: Action, s: { readings: { id: string; by: string }[]; letters: { id: string }[]; ships: { id: string }[] }): Action {
+export function resolve(a: Action, s: State): Action {
   if (a.t === 'shipGot' && a.id === '@') return { ...a, id: s.ships.at(-1)!.id }
   if ('aid' in a && a.aid === 'al-@') return { ...a, aid: 'al-' + s.readings.filter((r) => r.by === 'V-014').at(-1)?.id }
   if ((a.t === 'letterOp' || a.t === 'letterLate') && a.id === '@') return { ...a, id: s.letters[0].id }
-  return a
+  return resolveWork(a, s)
 }

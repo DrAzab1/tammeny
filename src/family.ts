@@ -90,4 +90,4 @@ export function family(s: State, a: { t: string }, now: number): State | null {
     default: return null
   }
 }
-export const seedFamily = (): FamilyState => ({ shares: {}, user: 'g1', whom: null, need: null, sos: [], kin: [{ a: 'g1', b: 'p1', rel: 'parent' }, { a: 'f1', b: 'f2', rel: 'spouse' }, { a: 'p3', b: 'c1', rel: 'child' }, { a: 'g1', b: 'p5', rel: 'parent' }, { a: 'p3', b: 'p4', rel: 'parent' }, { a: 'p2', b: 'p4', rel: 'other' }], agents: { p1: ['g1'], f1: ['f2'], f2: ['f1'] } })
+export const seedFamily = (): FamilyState => ({ shares: {}, user: 'g1', whom: null, need: null, sos: [], kin: [{ a: 'g1', b: 'p1', rel: 'parent' }, { a: 'f1', b: 'f2', rel: 'spouse' }, { a: 'p3', b: 'c1', rel: 'child' }, { a: 'g1', b: 'p5', rel: 'parent' }, { a: 'p3', b: 'p4', rel: 'parent' }, { a: 'p2', b: 'p4', rel: 'other' }, { a: 'h7', b: 'k1', rel: 'child' }, { a: 'k3', b: 'h4', rel: 'child' }], agents: { p1: ['g1'], f1: ['f2'], f2: ['f1'] } })

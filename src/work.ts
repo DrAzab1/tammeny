@@ -69,7 +69,7 @@ function valuesStop(asks: Ask[], x: Tx, p: ActInput): Stop | null {
   const bad = asks.find((f) => f.kind === 'number' && said(x, p, f.k) !== '' && !(Number.isFinite(+said(x, p, f.k)) && +said(x, p, f.k) >= 0))
   if (bad) return no('reason', `رقم غير صحيح: ${bad.name.ar}`, `Not a valid number: ${bad.name.en}`)
   const shut = asks.find((f) => f.must && said(x, p, f.k) !== f.opts![0][0])
-  return shut ? no('safety', `توقف: ${shut.name.ar} يلزم: ${shut.opts![0][1].ar}`, `Stop: ${shut.name.en} It must be: ${shut.opts![0][1].en}`) : null
+  return shut ? no('checklist', `توقف: ${shut.name.ar} يلزم: ${shut.opts![0][1].ar}`, `Stop: ${shut.name.en} It must be: ${shut.opts![0][1].en}`) : null
 }
 const rowsAt = (x: Tx) => (x.rows ?? []).filter((r) => r.at === x.at)
 export function workStop(s: State, x: Tx, c: Cap | null, p: ActInput, now: number): Stop | null {

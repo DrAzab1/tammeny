@@ -125,7 +125,7 @@ export function may(s: State, c: Cap, a: Action): boolean {
     case 'voice': case 'reminder': case 'reply': case 'noReply': case 'sevenDays': case 'familyStart': case 'physioSave': return !c.pid || !x.pid || mayOpen(s, c.pid, x.pid as string)
     case 'openFile': return c.kind !== 'auditor' || caseFor(s, x.pid as string)
     case 'txStart': return mayAsk(c, typeOf(x.type as string))
-    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || ((!!postsFor(t!) || h === 'governor') && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
+    case 'txAct': { const t = txOf(s, x.id), h = t && holder(t); if (!h) return true; if (!c.roles.includes(h) || ((!!postsFor(t!) || h === 'governor' || /^[dp]_/.test(h)) && !isMine(c, t!))) return false; const st = t!.steps[t!.at]; return !(x.op === 'ok' && t!.status === 'open' && st.verb === 'approve' && ['head', 'sector', 'minister'].includes(h)) || c.lead }
     case 'txRow': { const t = txOf(s, x.id); return !!t && isMine(c, t) }
     case 'meetOut': case 'meetVote': case 'meetEnd': case 'meetDone': case 'meetAdd': return !s.meets.some((m) => m.id === x.id) || meetsOf(s, c).some((m) => m.id === x.id)
     case 'lineMove': return mine(c, UN.budget)
