@@ -48,7 +48,7 @@ import { Linked, valueOf } from './screensWork'
 
 const egp = (n: number) => n.toLocaleString('en')
 const sha = async (f: File) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('')
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 /** Where a role sits in the approved structure, or an honest note that it is not there. */
 const Seat = ({ r }: { r: Role }) => { const n = SEAT[r]; return <span className="small muted">{n ? <T ar={`في الهيكل: ${LEVELS[nodeOf(n).level].ar} · ${nodeOf(n).name.ar}`} en={`In the structure: ${nodeOf(n).name.en}`} /> : <T ar="دور يتحدد حسب المعاملة" en="Role depends on the request" />}</span> }
 

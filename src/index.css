@@ -105,7 +105,7 @@ summary { cursor: pointer; min-height: 44px; align-content: center; } details[op
 @media (min-width: 860px) { .tabs { margin: 0 auto 14px; width: 420px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 8px 26px #0002; } }
 .btn.gold { background: var(--gold); border-color: var(--gold); color: #1d1402; } .btn.ghost { background: none; border-color: #7fd9bd; color: #c9f5e6; }
 .grid.tight { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); } @media (min-width: 860px) { .grid.tight { grid-template-columns: repeat(3, 1fr); } }
-.author { border: 0; border-top: 1px solid var(--line); background: none; padding: 14px 8px 4px; min-height: 44px; display: grid; justify-items: center; gap: 2px; color: var(--muted); font-size: 1rem; } .author b { color: var(--ink); }
+.author { border: 0; border-top: 1px solid var(--line); background: none; padding: 14px 8px 4px; min-height: 44px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 14px; color: var(--muted); font-size: .85rem; } .author b { color: var(--ink); }
 .count { background: var(--gold); color: #1d1402; border-radius: 99px; min-width: 22px; padding: 0 6px; font-size: .8rem; font-weight: 700; display: inline-block; text-align: center; }
 .pill.gray { background: #e6ecea; color: var(--muted); } th, td { overflow-wrap: normal; } td .pill { white-space: nowrap; border-radius: 10px; text-align: center; }
 .node-btn { width: 100%; min-height: 44px; border: 0; border-radius: 10px; background: none; text-align: start; padding: 6px 10px; display: flex; justify-content: space-between; gap: 8px; align-items: center; } .node-btn:hover { background: #f1f4f3; } .node-btn[aria-pressed='true'] { background: var(--mint); color: var(--mint-ink); font-weight: 700; }
@@ -338,7 +338,7 @@ td .btn { white-space: nowrap; }
 .toasts { position: static; } .toast.stay::after { content: '✕'; float: inline-end; margin-inline-start: 10px; font-weight: 700; }
 .linkbtn { min-height: 44px; border: 0; background: none; color: var(--teal); font-weight: 700; text-decoration: underline; padding: 0 8px; }
 /* On a phone the title already names the page, so the path keeps only its way back, and the person's name is never cut. */
-@media (max-width: 560px) { .crumb > :not(:first-child) { display: none; } .whoami { white-space: normal; line-height: 1.35; } }
+@media (max-width: 560px) { .whoami { line-height: 1.35; } }
 
 .sign-f { display: grid; gap: 4px; align-content: start; } .sign-s { min-height: 28px; } .sign-s .pill, .pill:has(> svg) { display: inline-flex; align-items: center; gap: 4px; }
 .hour.done { min-width: 116px; max-width: 220px; justify-items: start; text-align: start; } .hour.done span:first-child { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; } .hour small { font-size: 1rem; overflow-wrap: anywhere; }

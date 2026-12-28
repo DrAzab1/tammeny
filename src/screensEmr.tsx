@@ -17,7 +17,7 @@ import { l, type L } from './rules'
 import { DxPick } from './screensCare2'
 import { ConsLists, ConsNew, ConsOf, consCount, Mark } from './screensClinical'
 import { TabBody } from './screensEmrTabs'
-import { Glass, Hospital, Pick, StopCard, Tabs } from './screensHospital'
+import { Glass, Hospital, StopCard, Tabs, Who } from './screensHospital'
 import type { State } from './state'
 import { Btn, clock, day, N, NOW, Pill, T, useApp, useT } from './ui'
 
@@ -51,7 +51,7 @@ export function PatientBar({ pid }: { pid: string }) {
       </div>
     </section>
     {same.length ? <div className="card yellow"><b><T ar="انتبه: يوجد مريض باسم مشابه" en="Take care: another patient has a similar name" /></b>{same.map((x) => <p key={x.id}><T x={x.name} /> · <T x={ageOf(s, x.id)} /> · <N>{fileNo(x.id)}</N></p>)}</div> : null}
-    {pid.startsWith('u') ? <details className="card"><summary><b><T ar="هل عُرفت هويته؟" en="Identity found?" /></b></summary><div className="stack"><Pick x={l('الملف الأصلي', 'Their real record')} v={real} set={setReal} opts={known.map((x) => [x.id, x.name])} /><Btn kind="sm" ar="ادمج الملفين" en="Join the records" go={() => d({ t: 'merge', real })} /></div></details> : null}
+    {pid.startsWith('u') ? <details className="card"><summary><b><T ar="هل عُرفت هويته؟" en="Identity found?" /></b></summary><div className="stack"><Who x={l('الملف الأصلي', 'Their real record')} v={real} set={setReal} opts={known.map((x) => [x.id, x.name])} /><Btn kind="sm" ar="ادمج الملفين" en="Join the records" go={() => d({ t: 'merge', real })} /></div></details> : null}
   </>
 }
 
@@ -68,7 +68,7 @@ function Work() {
 }
 function FindPatient() {
   const { s, d } = useApp(), known = s.patients.filter((p) => s.charts[p.id]), [v, setV] = useState(known.some((p) => p.id === s.hospPid) ? s.hospPid : known[0].id)
-  return <div className="stack"><Pick x={l('افتح ملف مريض', 'Open a patient’s record')} v={v} set={setV} opts={known.map((p) => [p.id, p.name])} /><Btn kind="sm" ar="افتح الملف" en="Open the record" go={() => d({ t: 'emr', pid: v })} /></div>
+  return <div className="stack"><Who x={l('افتح ملف مريض', 'Open a patient’s record')} v={v} set={setV} opts={known.map((p) => [p.id, p.name])} /><Btn kind="sm" ar="افتح الملف" en="Open the record" go={() => d({ t: 'emr', pid: v })} /></div>
 }
 
 function ErBoard() {
@@ -82,7 +82,7 @@ function BedBoard() {
   const { s, d } = useApp(), t = useT(), c = capNow(s)!, [sel, setSel] = useState<string | null>(null), [who, setWho] = useState(''), bed = s.beds.find((b) => b.id === sel), wards = [...new Set(s.beds.map((b) => b.dept))], wait = s.patients.filter((p) => { const at = s.charts[p.id]?.at; return at && DEPTS[at].site === 'hosp' && DEPTS[at].kind === 'care' }), pick = wait.some((p) => p.id === who) ? who : wait[0]?.id ?? '', mine = (b: Bed) => b.dept === s.dept || c.kind === 'desk'
   return <>
     {bed ? <section className="card" data-focus><h2><T ar={`${DEPTS[bed.dept].name.ar} · سرير ${bed.n}`} en={`${DEPTS[bed.dept].name.en} · Bed ${bed.n}`} /></h2>
-      {bed.st === 'free' ? <><Pick x={l('المريض', 'Patient')} v={pick} set={setWho} opts={wait.map((p) => [p.id, p.name])} /><Btn kind="fill" ar="سكّن أو انقل إلى هنا" en="Admit or move here" go={() => { d({ t: 'bedMove', pid: pick, bed: bed.id }); setSel(null) }} /></>
+      {bed.st === 'free' ? <><Who v={pick} set={setWho} opts={wait.map((p) => [p.id, p.name])} /><Btn kind="fill" ar="سكّن أو انقل إلى هنا" en="Admit or move here" go={() => { d({ t: 'bedMove', pid: pick, bed: bed.id }); setSel(null) }} /></>
         : bed.st === 'clean' ? <Btn kind="fill" ar="السرير جاهز" en="The bed is ready" go={() => { d({ t: 'bedReady', bed: bed.id }); setSel(null) }} />
           : <><p>{mine(bed) ? <Open pid={bed.pid!} /> : <N>{fileNo(bed.pid!)}</N>}</p><div className="row"><T ar="الخروج المتوقع:" en="Expected discharge:" />{[0, 1, 2, 3].map((n) => <Btn key={n} kind="sm" x={n ? l(`بعد ${count(n, 'day', true).ar}`, `In ${count(n, 'day').en}`) : l('اليوم', 'Today')} go={() => d({ t: 'bedOut', bed: bed.id, days: n })} />)}</div>{s.dept === bed.dept && c.kind === 'doctor' ? <Btn kind="sm" ar="ابدأ الخروج" en="Start discharge" go={() => d({ t: 'emr', pid: bed.pid, tab: 'end' })} /> : null}</>}
       <Btn kind="sm" ar="إغلاق" en="Close" go={() => setSel(null)} /></section> : null}

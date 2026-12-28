@@ -12,7 +12,7 @@ import { Btn, clock, day, Kpi, N, NOW, Pill, T, To, useApp } from './ui'
 
 const QUARTERS: L[] = [l('الربع الأول', 'First quarter'), l('الربع الثاني', 'Second quarter'), l('الربع الثالث', 'Third quarter'), l('الربع الرابع', 'Fourth quarter')]
 const STATE: Record<'planned' | 'running' | 'done', [string, L]> = { planned: ['blue', l('مخططة', 'Planned')], running: ['yellow', l('جارية', 'Under way')], done: ['green', l('مكتملة', 'Complete')] }
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 
 export function AuditTabs() {
   const { s, d } = useApp()

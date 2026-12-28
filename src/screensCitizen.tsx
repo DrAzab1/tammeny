@@ -31,7 +31,7 @@ import type { Screen, State } from './state'
 import { Btn, clock, day, N, NOW, Pill, RealHelp, T, useApp, useT } from './ui'
 import { tryData, workOf, written } from './work'
 
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 export const service = (no: number) => SERVICES5.find((x) => x.no === no)!
 const ageOf = (s: State) => s.patients.find((p) => p.id === s.me)?.age ?? 30
 const when = (ts: number) => <><N>{day(ts)}</N> · <N>{clock(ts)}</N></>

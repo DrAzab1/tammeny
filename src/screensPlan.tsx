@@ -9,7 +9,7 @@ import { l, type L } from './rules'
 import { Pick, StopCard, Tabs } from './screensHospital'
 import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
 
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const M = ({ v }: { v: number }) => <T x={million(v)} />
 const num = (v: string) => v.replace(/[^\d.]/g, '')
 /** Secured against need, in one bar. The empty part is the gap. */

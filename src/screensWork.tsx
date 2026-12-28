@@ -12,7 +12,7 @@ import { nameOfPerson } from './people'
 import { DESKS, SPECIALTIES } from './profile/main/work'
 import { say } from './profile/sample/say'
 import { l, type L } from './rules'
-import { StopCard, Tabs, txState } from './screensHospital'
+import { StopCard, Tabs, txState, Who } from './screensHospital'
 import type { State } from './state'
 import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
 import { DayAppts } from './screensCitizen'
@@ -20,7 +20,7 @@ import { pracName, pracOf } from './practice'
 import { worksOf, workOf, written, type Work } from './work'
 
 // The work screen of any post: what waits, the register it keeps, what it can start, its specialties and its committees.
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const typesFor = (c: Cap) => new Set(worksOf(c).all.map((w) => w.id))
 /** The records that belong on this screen. A named patient shows only to those who treat them. */
 export const registerOf = (s: State, c: Cap): Tx[] => { const own = typesFor(c); return s.tx.filter((x) => own.has(x.type) && (isMine(c, x) || nearMe(c, x) || x.owner === c.id || (!x.pid && !typeOf(x.type).secret))) }
@@ -37,7 +37,7 @@ function Start({ w }: { w: Work }) {
   const { s, d } = useApp(), t = useT(), [open, setOpen] = useState(false), [title, setTitle] = useState(''), [data, setData] = useState<Record<string, string>>({}), [pid, setPid] = useState(w.pid ?? ''), c = capNow(s)!, own = c.place.startsWith('f:') ? c.place.slice(2) : 'mal', mine = w.kind === 'care' ? s.patients.filter((p) => !!s.charts[p.id] && (s.charts[p.id].at === c.dept || p.id === w.pid)) : []
   return <div className="card"><h3><T x={w.name} /></h3><Path w={w} />
     {open ? <div className="stack"><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w.sample)} /></label>
-      {mine.length ? <label className="field"><T ar="المريض" en="Patient" /><select value={pid} onChange={(e) => setPid(e.target.value)}>{mine.map((p) => <option key={p.id} value={p.id}>{t(p.name)}</option>)}</select></label> : null}
+      {mine.length ? <Who v={pid} set={setPid} opts={mine.map((p) => [p.id, p.name])} /> : null}
       {w.first.map((f) => <label key={f.k} className="field"><T x={f.name} /><input type={f.kind} value={data[f.k] ?? ''} onChange={(e) => setData({ ...data, [f.k]: e.target.value })} /></label>)}
       <div className="row"><Btn kind="sm fill" ar="ابدأ" en="Start" go={() => { d({ t: 'txStart', type: w.id, p: { title: title.trim() || w.sample.ar, fac: own, unit: c.place.startsWith('f:') ? undefined : c.place, ...(pid ? { pid } : {}), ...(w.first.length ? { data } : {}) } }); setOpen(false) }} /><Btn kind="sm" ar="إلغاء" en="Cancel" go={() => setOpen(false)} /></div></div>
       : <div><Btn kind="sm" ar="طلب جديد" en="New request" go={() => setOpen(true)} /></div>}</div>

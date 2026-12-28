@@ -18,7 +18,7 @@ import { facOf } from './places'
 import { chartOf } from './platform'
 import { l, type L } from './rules'
 import { allRx, altOf, inStock, pharmsWith, rxOf, rxWarnings, whereTo, type Rx } from './rx'
-import { Pick, StopCard, Tabs } from './screensHospital'
+import { Pick, StopCard, Tabs, Who } from './screensHospital'
 import { Btn, clock, day, N, NOW, Pill, T, To, useApp, useT } from './ui'
 
 const None = ({ x }: { x: L }) => <div className="card center muted"><T x={x} /></div>
@@ -39,7 +39,7 @@ function Before() {
   const { s, d } = useApp(), [pid, setPid] = useState('p3'), [item, setItem] = useState('mri'), known = knownDx(chartOf(s, pid)), [dx, setDx] = useState(known), [why, setWhy] = useState('')
   const xs = checks(s, pid, item, NOW), ok = xs.every((x) => x.ok || x.id === 'plan'), pre = xs.find((x) => x.id === 'pre'), st = preState(preOf(s, pid, item)), tx = preOf(s, pid, item), off = !xs[0].ok, asked = s.tx.some((x) => x.type === 'enrol' && x.pid === pid && holder(x))
   const list = Object.entries(ITEMS).filter(([, x]) => ['lab', 'img', 'op'].includes(x.kind)).map(([k, x]) => [k, x.name] as [string, L])
-  return <div className="cols two"><div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('الخدمة', 'Service')} v={item} set={setItem} opts={list} /></div>
+  return <div className="cols two"><div className="card"><Who v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('الخدمة', 'Service')} v={item} set={setItem} opts={list} /></div>
     <div className="stack"><div className="card" data-focus>{xs.map((x, i) => <div key={x.id} className="line"><span className="row" style={{ flexWrap: 'nowrap' }}><span className={`badge-n ${x.ok ? 'ok' : 'red'}`} aria-hidden="true">{x.ok ? '✓' : '✗'}</span><span><b>{i + 1}. <T x={x.name} /></b><br /><span className="small"><T x={x.say} /></span></span></span></div>)}
       {st === 'open' && tx && pre ? <p className="small muted"><T ar="الرد قبل" en="Answer by" /> <N>{day(tx.due)}</N></p> : null}</div>
       {off ? asked ? <Pill tone="blue" x={l('طلب الاشتراك مفتوح', 'Application under way')} /> : <Btn kind="fill" ar="سجّل طلب اشتراك" en="Start an application" go={() => d({ t: 'txStart', type: 'enrol', p: { title: nameOf(s, pid).ar, pid } })} /> : null}
@@ -114,7 +114,7 @@ const Slots = ({ spec, v, set }: { spec: string; v: string; set: (id: string) =>
 }
 function NewRef() {
   const { s, d } = useApp(), specs = specsOpen(s, NOW), [pid, setPid] = useState('p1'), [spec, setSpec] = useState(specs[0]), [slot, setSlot] = useState(''), [dx, setDx] = useState(knownDx(chartOf(s, 'p1'))), [why, setWhy] = useState(''), xs = slotsFor(s, spec, NOW), at = xs.some((x) => x.id === slot) ? slot : xs[0]?.id ?? ''
-  return <div className="cols two"><div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('التخصص', 'Specialty')} v={spec} set={setSpec} opts={specs.map((k) => [k, ITEMS[k].name])} /><DxPick v={dx} set={setDx} /><Why v={why} set={setWhy} /></div>
+  return <div className="cols two"><div className="card"><Who v={pid} set={(v) => { setPid(v); setDx(knownDx(chartOf(s, v))) }} opts={people(s)} /><Pick x={l('التخصص', 'Specialty')} v={spec} set={setSpec} opts={specs.map((k) => [k, ITEMS[k].name])} /><DxPick v={dx} set={setDx} /><Why v={why} set={setWhy} /></div>
     <div className="stack"><h3><T ar="منشآت بها أماكن" en="Facilities with room" /></h3><Slots spec={spec} v={at} set={setSlot} /><Btn kind="fill" ar="احجز وأرسل الملف" en="Book and send the file" disabled={!at} go={() => { d({ t: 'refBook', pid, slot: at, dx, why }); setWhy('') }} /></div></div>
 }
 export const REF_ST: Record<Ref['status'], [string, L]> = { booked: ['blue', l('في انتظار المريض', 'Waiting for the patient')], arrived: ['green', l('وصل المريض', 'Patient seen')], missed: ['red', l('لم يصل · تواصل معه', 'Did not arrive · call them')] }
@@ -147,6 +147,6 @@ function SampleCard({ x }: { x: Sample }) {
 export function SamplesScreen() {
   const { s, d } = useApp(), tests = Object.entries(ITEMS).filter(([, x]) => x.kind === 'lab'), [pid, setPid] = useState('p1'), [item, setItem] = useState('kidney'), [tab, setTab] = useState<'list' | 'new'>('list'), fac = facOf(s, s.patients.find((p) => p.id === pid)?.fac)
   return <><Tabs at={tab} go={setTab} xs={[['list', l('عينات اليوم', 'Today’s samples'), s.samples.filter((x) => x.status === 'open' && !x.inside).length], ['new', l('عينة جديدة', 'New sample')]]} /><StopCard />
-    {tab === 'new' ? <div className="card"><Pick x={l('المريض', 'Patient')} v={pid} set={setPid} opts={people(s)} /><Pick x={l('التحليل', 'Test')} v={item} set={setItem} opts={tests.map(([k, x]) => [k, x.name])} />{fac ? <p className="small muted"><T x={fac.name} /><To /><T x={SAMPLE_STEPS.received} /> · <T ar={`${priceOf(item)} ج (مثال)`} en={`{cur} ${priceOf(item)} (sample)`} /></p> : null}<Btn kind="fill" ar="خذ العينة" en="Take the sample" go={() => { d({ t: 'smTake', pid, item, fac: fac?.id ?? 'mal' }); setTab('list') }} /></div>
+    {tab === 'new' ? <div className="card"><Who v={pid} set={setPid} opts={people(s)} /><Pick x={l('التحليل', 'Test')} v={item} set={setItem} opts={tests.map(([k, x]) => [k, x.name])} />{fac ? <p className="small muted"><T x={fac.name} /><To /><T x={SAMPLE_STEPS.received} /> · <T ar={`${priceOf(item)} ج (مثال)`} en={`{cur} ${priceOf(item)} (sample)`} /></p> : null}<Btn kind="fill" ar="خذ العينة" en="Take the sample" go={() => { d({ t: 'smTake', pid, item, fac: fac?.id ?? 'mal' }); setTab('list') }} /></div>
       : <div className="grid wide" data-focus>{s.samples.filter((x) => !x.inside).map((x) => <SampleCard key={x.id} x={x} />)}</div>}</>
 }

@@ -13,7 +13,7 @@ import { Btn, day, Kpi, N, NOW, Pill, T, useApp, useT } from './ui'
 import { Bars } from './Bars'
 
 const Line = ({ x, v }: { x: L; v: L }) => <div className="line small"><T x={x} /><b><T x={v} /></b></div>
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const ASK_ST: Record<'open' | 'done' | 'refused', [string, L]> = { open: ['blue', l('قيد المراجعة', 'Under review')], done: ['green', l('تم الاعتماد', 'Approved')], refused: ['red', l('رُفض بسبب', 'Refused, with reason')] }
 const QualRow = ({ q }: { q: Qual }) => <div className="line small"><span><b><T x={say(q.title)} /></b> · <T x={say(q.issuer)} /><br /><span className="muted"><N>{q.no}</N>{q.st === 'submitted' || q.st === 'checking' ? <> · <T ar="النتيجة قبل" en="Result by" /> <N>{day(q.due)}</N></> : q.until ? <> · <T ar="ينتهي" en="Expires" /> <N>{day(q.until)}</N></> : null}{q.note ? <> · <T x={say(q.note)} /></> : null}</span></span><Pill tone={QUAL_ST[q.st][0]} x={QUAL_ST[q.st][1]} /></div>
 

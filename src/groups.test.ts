@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { capOf } from './accounts'
+import { TYPES } from './catalog'
+import { PROFILE } from './profile/id'
+import { PAGE_WORK } from './profile/main/pages'
 import { GROUPS, MERGED, SAME_PAGE, tabsOf } from './groups'
 import { LEGAL } from './legal'
 import { usesOf } from './screensLegal'
 import { initial } from './state'
 
+describe.runIf(PROFILE === 'main')('work on a page', () => { it('names only services that exist', () => { const ids = new Set(TYPES.map((x) => x.id)); for (const [k, xs] of Object.entries(PAGE_WORK)) expect(xs.filter((x) => !ids.has(x)), k).toEqual([]) }) })
 const s = initial('both', Date.now())
 describe('merged pages', () => {
   it('folds sixteen pages into the ones that stay', () => { expect(new Set(MERGED).size).toBe(16); expect(GROUPS.map((g) => g[0][0]).concat(Object.values(SAME_PAGE)).some((x) => MERGED.includes(x))).toBe(false) })

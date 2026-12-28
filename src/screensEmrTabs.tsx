@@ -20,7 +20,7 @@ import type { State } from './state'
 import { Btn, clock, day, N, NOW, Pill, T, useApp, useT, Limits } from './ui'
 
 const RELS: Record<Rel, L> = { child: l('ابن أو ابنة', 'Child'), parent: l('والد أو والدة', 'Parent'), spouse: l('زوج أو زوجة', 'Spouse'), other: l('قريب', 'Relative') }
-const none = <p className="muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const By = ({ by, at }: { by: string; at: number }) => <span className="muted"><T x={nameOfPerson(by)} /> · <T x={titleOf(by)} /> · <N>{day(at)} {clock(at)}</N></span>
 const role = (s: State) => capNow(s)?.kind
 const Text = ({ x, v, set }: { x: L; v: string; set: (v: string) => void }) => <label className="field"><T x={x} /><textarea rows={2} value={v} onChange={(e) => set(e.target.value)} /></label>

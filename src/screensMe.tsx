@@ -19,7 +19,7 @@ import { RecordView, StopCard, Tabs, TX_ST } from './screensHospital'
 import { Where } from './screensPlace'
 import { clock, Btn, day, N, NOW, Pill, RealHelp, T, useApp, useT, NoReal } from './ui'
 
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const KIN: Record<Rel, L> = { child: l('ابن أو ابنة', 'Son or daughter'), spouse: l('زوج أو زوجة', 'Spouse'), parent: l('والد أو والدة', 'Parent'), other: l('من الأسرة', 'Relative') }
 
 // The person's own side: services, documents and reminders from one record.

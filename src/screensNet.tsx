@@ -16,7 +16,7 @@ import { Pick, StopCard, Tabs } from './screensHospital'
 import { Btn, day, Kpi, N, NOW, Pill, T, To, useApp, useT } from './ui'
 
 type S = ReturnType<typeof useApp>['s']
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 const name = (s: S, id: string) => bodyOf(s, id).name
 const pairs = (o: Record<string, L>): [string, L][] => Object.entries(o)
 

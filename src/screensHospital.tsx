@@ -1,3 +1,4 @@
+import { found } from './search'
 import { Trail } from './screensLinks'
 import { Icon } from './Icon'
 import { useState } from 'react'
@@ -28,7 +29,15 @@ export function Tabs<K extends string>({ xs, at, go }: { xs: [K, L, number?][]; 
   return <div className="row" role="group">{xs.map(([k, n, c]) => <button type="button" key={k} className="btn sm" aria-pressed={at === k} onClick={() => go(k)}><span className="row" style={{ gap: 6 }}><T x={n} />{c ? <span className="count">{c}</span> : null}</span></button>)}</div>
 }
 export const Pick = ({ x, v, set, opts }: { x: L; v: string; set: (v: string) => void; opts: [string, L][] }) => { const t = useT(); return <label className="field"><T x={x} /><select value={v} onChange={(e) => set(e.target.value)}>{opts.map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label> }
-const none = <p className="small muted"><T ar="لا يوجد" en="None" /></p>
+/** Choosing a patient: the one chosen, and a search to change it. Never a list of everyone. */
+export function Who({ x = l('المريض', 'Patient'), v, set, opts }: { x?: L; v: string; set: (v: string) => void; opts: [string, L][] }) {
+  const t = useT(), at = opts.find(([k]) => k === v), [open, setOpen] = useState(!at), [q, setQ] = useState(''), [all, setAll] = useState(false), hit = opts.filter(([, n]) => !q.trim() || found(q, n))
+  if (at && !open) return <div className="field"><span><T x={x} /></span><div className="row between"><b><T x={at[1]} /></b>{opts.length > 1 ? <Btn kind="sm" ar="غيّر المريض" en="Change patient" go={() => setOpen(true)} /> : null}</div></div>
+  return <div className="stack"><label className="field"><T x={x} /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('ابحث بالاسم', 'Search by name'))} /></label>
+    <div className="row">{hit.slice(0, all ? 60 : 10).map(([k, n]) => <Btn key={k} kind="sm" x={n} pressed={k === v} go={() => { set(k); setOpen(false); setQ('') }} />)}{hit.length > 10 && !all ? <Btn kind="sm" x={l(`المزيد (${hit.length - 10})`, `More (${hit.length - 10})`)} go={() => setAll(true)} /> : null}</div>
+    {hit.length ? null : <p className="small muted"><T ar="لا مريض بهذا الاسم. جرّب اسمًا آخر." en="No patient by that name. Try another." /></p>}</div>
+}
+const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 
 /** Every visit and event, from every place. */
 export function History({ pid, viewer }: { pid: string; viewer: string }) {
@@ -111,7 +120,7 @@ export function Hospital() {
   const { s, d } = useApp(), [real, setReal] = useState('p2'), dept = DEPTS[s.dept], known = s.patients.filter((p) => s.charts[p.id]), p = known.find((x) => x.id === s.hospPid) ?? known[0], c = chartOf(s, p.id), right = access(c, s.dept)
   const here = known.filter((x) => chartOf(s, x.id).at === s.dept), incoming = known.flatMap((x) => chartOf(s, x.id).orders.filter((o) => isOpenOrder(o) && ITEMS[o.item].to === s.dept).map((o) => ({ x, o }))), open = c.orders.filter((o) => isOpenOrder(o) || waitingAck(o)), care = dept.kind === 'care'
   return <>
-    <div className="card"><p className="small"><T ar="القسم:" en="Department:" /> <b><T x={dept.name} /></b>{s.person === 2 ? <> · <T ar="زميل آخر" en="A colleague" /></> : null}</p><label className="field"><T ar="المريض" en="Patient" /><select value={p.id} onChange={(e) => d({ t: 'hosp', pid: e.target.value })}>{known.map((x) => <option key={x.id} value={x.id}>{s.lang === 'en' ? x.name.en : x.name.ar}</option>)}</select></label>
+    <div className="card"><p className="small"><T ar="القسم:" en="Department:" /> <b><T x={dept.name} /></b>{s.person === 2 ? <> · <T ar="زميل آخر" en="A colleague" /></> : null}</p><Who v={p.id} set={(pid) => d({ t: 'hosp', pid })} opts={known.map((x) => [x.id, x.name])} />
         <div className="row small">{here.length ? <><T ar="لديك الآن:" en="With you now:" />{here.map((x) => <Btn key={x.id} kind="sm" x={x.name} pressed={x.id === p.id} go={() => d({ t: 'hosp', pid: x.id })} />)}</> : <span className="muted"><T ar="لا يوجد مرضى في هذا القسم الآن" en="No patients here now" /></span>}</div>
         {s.dept === 'er' ? <Btn kind="sm" ar="وصل مريض مجهول الهوية" en="Unidentified patient arrived" go={() => d({ t: 'unknown' })} /> : null}</div>
     {incoming.length ? <div className="card yellow"><h3><T ar={`طلبات في انتظاركم (${incoming.length})`} en={`Orders waiting for you (${incoming.length})`} /></h3>{incoming.map(({ x, o }) => <div key={o.id} className="line small"><span><b><T x={ITEMS[o.item].name} /></b> · <T x={x.name} /></span><Btn kind="sm" ar="افتح" en="Open" go={() => d({ t: 'hosp', pid: x.id, tab: 'ask' })} /></div>)}</div> : null}

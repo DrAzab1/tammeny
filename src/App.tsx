@@ -7,6 +7,7 @@ import { Built, Suggest } from './screensBuilt'
 import { Closed, DOORS, NextBar, PassBar, Roles } from './screensRoles'
 import { opens } from './access'
 import { SAME_PAGE, tabsOf } from './groups'
+import { PageWork } from './screensPageWork'
 import { Tabs } from './screensHospital'
 import { capNow, face } from './accounts'
 import { Home, Services, Stories } from './screensHome'
@@ -145,13 +146,13 @@ const OFFICIAL: Screen[] = ['brief', 'dash', 'published', 'rollout', 'ministry',
 const post = (w: { name: L; title: L }, k: 'ar' | 'en') => (w.name[k].includes(w.title[k]) ? w.name[k] : `${w.name[k]} · ${w.title[k]}`)
 /** Language and text size, and a clean start. */
 function Settings({ close, sim }: { close: () => void; sim?: () => void }) {
-  const { s, d } = useApp()
+  const { s, d } = useApp(), [sure, setSure] = useState(false)
   return <Sheet title={l('القائمة', 'Menu')} close={close}>
     {sim ? <button type="button" className="btn with" onClick={sim}><Icon n="sim" size={18} /><T ar="المحاكاة: جرّب ما يحدث" en="Simulation: try what happens" /></button> : null}
     <div className="stack"><b><T ar="اللغة" en="Language" /></b><div className="row" role="group" aria-label="Language">{([['ar', 'العربية'], ['en', 'English'], ['both', 'العربية + English']] as [Lang, string][]).map(([k, n]) => <Btn key={k} kind="sm" x={l(n, n)} pressed={s.lang === k} go={() => d({ t: 'lang', lang: k })} />)}</div></div>
     <div className="stack"><b><T ar="حجم الخط" en="Text size" /></b><div className="row"><Btn kind="sm" ar="عادي" en="Normal" pressed={!s.big} go={() => d({ t: 'big', on: false })} /><Btn kind="sm" ar="كبير" en="Large" pressed={!!s.big} go={() => d({ t: 'big', on: true })} /></div></div>
     <div className="stack"><b><T ar="صوت التنبيه" en="Alert sound" /></b><div className="row"><Btn kind="sm" ar="مغلق" en="Off" pressed={!s.sound} go={() => d({ t: 'sound', on: false })} /><Btn kind="sm" ar="مفتوح" en="On" pressed={s.sound} go={() => { d({ t: 'sound', on: true }); chime() }} /></div></div>
-    <div className="stack"><b><T ar="بيانات التجربة" en="Demo data" /></b><div><Btn kind="sm red" ar="امسحها وابدأ من جديد" en="Clear it and start over" go={() => { void clearFiles(); d({ t: 'reset' }); close() }} /></div></div>
+    <div className="stack"><b><T ar="بيانات التجربة" en="Demo data" /></b>{sure ? <><p className="small"><T ar="سيُمسح كل ما سجلته هنا، ولا يمكن استرجاعه." en="Everything you recorded here will be erased for good." /></p><div className="row"><Btn kind="sm red" ar="نعم، امسح" en="Yes, erase" go={() => { void clearFiles(); d({ t: 'reset' }); close() }} /><Btn kind="sm" ar="لا" en="No" go={() => setSure(false)} /></div></> : <div><Btn kind="sm red" ar="امسحها وابدأ من جديد" en="Clear it and start over" go={() => setSure(true)} /></div>}</div>
   </Sheet>
 }
 /** What happens to anything typed or shown to the camera. */
@@ -276,7 +277,7 @@ export default function App() {
     </header>
     {PROFILE !== 'main' ? <div className="proto"><T ar="بلد توضيحي مؤلف" en="Invented sample country" /> <button type="button" className="back-main" onClick={() => openProfile('main')}><T ar="العودة إلى الملف الأساسي" en="Back to the main profile" /></button></div> : null}
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
-    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<Suspense fallback={<p className="muted" role="status"><T ar="جارٍ فتح الصفحة" en="Opening the page" /></p>}>{group.length && !story ? <Tabs<Screen> xs={group} at={s.screen} go={(to) => d({ t: 'nav', to })} /> : null}<View /></Suspense></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
+    <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<Suspense fallback={<p className="muted" role="status"><T ar="جارٍ فتح الصفحة" en="Opening the page" /></p>}>{group.length && !story ? <Tabs<Screen> xs={group} at={s.screen} go={(to) => d({ t: 'nav', to })} /> : null}<View /><PageWork /></Suspense></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
       <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><Contact /><button type="button" className="linkbtn" onClick={() => setPanel('privacy')}><T ar="الخصوصية" en="Privacy" /></button><span className="ltr">© {AUTHOR.year}</span></footer></main>
     <NextBar /><PassBar />
     <div className="toasts" role="alert">{s.toast?.tone === 'red' ? note : null}</div><div className="toasts" role="status">{s.toast && s.toast.tone !== 'red' ? note : null}</div>
