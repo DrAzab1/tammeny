@@ -1,5 +1,6 @@
 import type { Door } from '../../accounts'
 import type { Role } from '../../flow'
+import { pick } from '../id'
 
 // Demo accounts, and the units that take a step of their own.
 /** Departments of the structure that take a step of their own in the requests. */
@@ -10,11 +11,17 @@ export const FILES: Record<string, string> = { 'uhead@f:tun': 'W-01', 'nurse@f:m
 
 /** People with more than one capacity: they choose after sign-in and can switch at any time. */
 export const SAME: string[][] = [['hhead@f:mal', 'consult@f:mal'], ['spec@n100', 'pt:g1']]
+/** Posts whose departments exist only in the full structure. */
+const NEW = pick({
+  give: ['resco@f:mal', 'educator@f:tun', 'ivpharm@f:mal', 'oncpharm@f:mal', 'drugpharm@f:mal', 'oncnurse@f:mal', 'anaes@f:mal', 'midwife@f:mal', 'psych@f:mal', 'diet@f:mal', 'physio@f:mal', 'social@f:mal', 'blood@f:mal', 'kitchen@f:mal', 'sterile@f:mal', 'bedco@f:mal', 'coder@f:mal', 'rps@f:mal'],
+  work: ['schooldoc@ds:a1', 'occdoc@gov:dma', 'vector@gov:dma', 'convoy@n111', 'call@n37', 'offmgr@n31', 'crisis@n41', 'spokes@n34', 'protocol@n33', 'payspec@n109'],
+  body: ['fsinsp@b:fsafe', 'dpreview@b:dpc', 'ethsec@b:ethics'],
+}, { give: [], work: [], body: [] })
 /** The short lists on the sign-in page. */
 export const DEMO: Record<Door, string[]> = {
   ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
-  give: ['famdoc@f:tun', 'dentist@f:tun', 'unurse@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'cpharm@f:mal', 'hpharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal'],
-  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'inspector@gov:dma', 'stat@ds:a1', 'auditor@n28', 'structure@n107', 'privacy@f:mal'],
+  give: ['famdoc@f:tun', 'dentist@f:tun', 'unurse@f:tun', 'visitor@f:tun', 'ward@f:mal/obgyn', 'consult@f:mal', 'doctor@f:mal/er', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'cpharm@f:mal', 'hpharm@f:mal', 'chemist@f:mal', 'radtech@f:min', 'desk@f:mal', 'accounts@f:mal', ...NEW.give],
+  work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'inspector@gov:dma', 'stat@ds:a1', 'auditor@n28', 'structure@n107', 'privacy@f:mal', ...NEW.work],
   lead: ['watch@st:pres', 'watch@st:cab', 'minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'governor@gov:dma', 'pcare@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', 'uhead@f:tun'],
-  body: ['reviewer@b:uhia', 'ucontract@b:uhia', 'ejoin@b:eha', 'areg@b:acc', 'ahigh@b:acc', 'dshort@b:drug', 'bodyhead@b:drug', 'pstore@b:proc', 'irefer@b:hio', 'grefer@b:gothi', 'cprice@b:cco', 'vbeds@b:univ', 'hroll@b:council', 'ssites@b:synd', 'lsub@b:liab', 'bcall@b:amb', 'owner@p:pv2', 'pvmgr@p:pv1'],
+  body: ['reviewer@b:uhia', 'ucontract@b:uhia', 'ejoin@b:eha', 'areg@b:acc', 'ahigh@b:acc', 'dshort@b:drug', 'bodyhead@b:drug', 'pstore@b:proc', 'irefer@b:hio', 'grefer@b:gothi', 'cprice@b:cco', 'vbeds@b:univ', 'hroll@b:council', 'ssites@b:synd', 'lsub@b:liab', 'bcall@b:amb', ...NEW.body, 'owner@p:pv2', 'pvmgr@p:pv1'],
 }

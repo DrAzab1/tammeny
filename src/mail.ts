@@ -25,7 +25,8 @@ export interface Circ {
 export interface MailState { letters: Letter[]; circs: Circ[]; regs: Regs }
 export interface CircDraft { subject: string; body: string; scope: string[]; startIn: number; days: number | null; impl: boolean; replaces?: string; files?: Attach[] }
 export type MailAction =
-  | { t: 'letterNew'; to: string; subject: string; body: string; urgent: boolean; fac?: string; conf?: boolean; need?: boolean; about?: Letter['about']; fix?: string; files?: Attach[]; draft?: boolean; send?: boolean; as?: string }
+  | { t: 'letterNew'; to: string; subject: string; body: string; urgent: boolean; fac?: string; conf?: boolean; need?: boolean; about?: Letter['about']; fix?: string; files?: Attach[]; draft?: boolean; send?: boolean; as?: string; /** A date of its own, in days. */ days?: number }
+  | { t: 'letterSee'; id: string }
   | { t: 'letterOp'; id: string; op: LetterOp; text?: string; to?: string; days?: number; files?: Attach[]; as?: string }
   | { t: 'letterEdit'; id: string; subject: string; body: string; files?: Attach[]; as?: string }
   | { t: 'letterLate'; id: string }
@@ -93,6 +94,7 @@ export const settleLetters = (s: State, link: string, now: number): State => s.l
 export function mail(s: State, a: { t: string }, now: number): State | null {
   const x = a as MailAction
   switch (x.t) {
+    case 'letterSee': return { ...s, letterId: x.id }
     case 'letterNew': {
       const w = actorOf(s, now, x.as), subject = x.subject.trim(), body = x.body.trim(), jump = skipped(w.party, x.to)
       if (x.to === w.party || !subject || !body) return tell(s, 'red', 'اختر جهة أخرى واكتب الموضوع والنص', 'Choose another party and fill in subject and text')
@@ -100,7 +102,7 @@ export function mail(s: State, a: { t: string }, now: number): State | null {
       const bad = badFiles(x.files ?? [], !!x.conf, x.to)
       if (bad) return halt(s, now, who(s), bad)
       const p: NewLetter = { from: w.party, to: x.to, subject: l(subject, subject), body: l(body, body), urgent: x.urgent, conf: x.conf, need: x.need ?? true, fac: x.fac, about: x.about, fix: x.fix, files: x.files ?? [], by: w.id ?? undefined }, id = `m${s.seq}`
-      if (x.send && w.boss) { const r = issue(s.regs, id, p, now); return tell(did(s, now, who(s), `خطاب صادر ${r.x.no}`, `Outgoing letter ${r.x.no}`, { letters: [r.x, ...s.letters], regs: r.regs, letterId: id }), 'green', `أُرسل برقم صادر ${r.x.no}`, `Sent, outgoing number ${r.x.no}`) }
+      if (x.send && w.boss) { const r = issue(s.regs, id, p, now); if (x.days && x.days > 0) r.x = { ...r.x, due: now + x.days * DAY, hold: r.x.hold.map((h, i, all) => (i === all.length - 1 ? { ...h, due: now + x.days! * DAY } : h)) }; return tell(did(s, now, who(s), `خطاب صادر ${r.x.no}`, `Outgoing letter ${r.x.no}`, { letters: [r.x, ...s.letters], regs: r.regs, letterId: id }), 'green', `أُرسل برقم صادر ${r.x.no}`, `Sent, outgoing number ${r.x.no}`) }
       const y = { ...s, seq: s.seq + 1, stop: null, letterId: id, letters: [newLetter(id, p, now, x.draft), ...s.letters] }
       return x.draft ? tell(y, 'info', 'حُفظت المسودة', 'Draft saved') : tell(y, 'info', 'كُتب، وينتظر اعتماد المدير', 'Written, waiting for the manager’s approval')
     }

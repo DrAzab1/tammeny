@@ -1,6 +1,7 @@
 import { BIG } from './profile/structure'
 import type { Cap } from './accounts'
 import type { Step, TxType } from './flow'
+import { typeOf } from './catalog'
 import { holder, type Tx } from './flow'
 import { nodeOf } from './org'
 import { seatOf, startsWork } from './work'
@@ -86,10 +87,17 @@ export function isMine(c: Cap, x: Tx): boolean {
 export const headFor = (x: Tx): string | null => { const at = placeOf(x), h = holder(x), desk = deskFor(x); return desk ? desk : h && /^[dp]_/.test(h) ? seatOf(h, x, nearOf(x), x.steps[x.at].verb) : h === 'minister' ? 'minister@top' : h === 'governor' ? make('governor', govOfTx(x) ?? 'gov:dma') : h === 'pcare' ? make(postsFor(x)?.[0] ?? 'pcare', govOfTx(x) ?? 'gov:dma') : !at ? null : h === 'head' ? leadOf(at) : h === 'sector' ? leadOf(sectorFor(at)) : null }
 /** Parts that many people share, so holding one of them is no reason to see every request. */
 const WIDE = ['emp', 'head', 'sector', 'unit', 'hospital', 'minister']
+/** Whether a department stands under this place in the structure. */
+const climbs = (unit: string, place: string) => { for (let n: number | null = +unit.slice(1); n; n = nodeOf(n).parent) if (`n${n}` === place) return true; return false }
+/** Matters of the whole country, which the top may follow wherever they began. */
+const NATIONAL = ['shortage', 'outbreak', 'recall']
 /** Requests this person may follow without acting: their own, those their unit works on, and for a manager those of the place. */
 export function nearMe(c: Cap, x: Tx): boolean {
   if (x.owner === c.id) return true
-  if (c.kind === 'minister') return !x.pid && !!x.unit?.startsWith('n')
+  if (c.kind === 'minister') return !x.pid && (!!x.unit?.startsWith('n') || NATIONAL.includes(x.type))
+  if (!x.pid && x.unit && /^n\d+$/.test(x.unit) && !typeOf(x.type).secret && (c.kind === 'aide' || (c.lead && climbs(x.unit, c.place)))) return true
+  if (c.lead && !x.pid && c.place.startsWith('b:') && x.steps.some((st) => deskOfRole(st.role)?.at === c.place.slice(2))) return true
+  if (c.lead && !x.pid && c.place.startsWith('gov:') && govOfTx(x) === c.place && !typeOf(x.type).secret) return true
   if (placeOf(x) === c.place && ((c.lead && parse(c.id).post.id !== 'ward') || x.steps.some((_, i) => postsAt(x, i)?.includes(parse(c.id).post.id)))) return true
   return !x.pid && c.roles.some((r) => !WIDE.includes(r) && x.steps.some((st) => st.role === r))
 }
