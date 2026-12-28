@@ -20,6 +20,7 @@ import { nameOfPerson } from './people'
 import { facOf, placeless } from './places'
 import { fits as suits, personOf } from './person'
 import { chartOf } from './platform'
+import { NotFound } from './screensGrid'
 import { ARTICLES, ART_NOTE, DOORS5, INITIATIVES, ONE_NUMBER, REVIEW_MONTHS, SERVICES5, SWITCH, type Article, type DoorId, type Service5 } from './profile/main/doors'
 import { say } from './profile/sample/say'
 import { homePharm, pharmsWith } from './rx'
@@ -169,7 +170,7 @@ export function Doors5() {
     <Today />
     {s.patients.find((p) => p.id === s.me)?.pregnant && k.prog.week ? <div className="card yellow"><b><T ar={`الأسبوع ${k.prog.week.n} من الحمل`} en={`Week ${k.prog.week.n} of pregnancy`} /></b></div> : null}{!x.door && c.problems.length ? <Plan /> : null}
     <div className="grid wide">{DOORS5.map((y) => <button type="button" key={y.id} className="card pick menu" aria-pressed={x.door === y.id} onClick={() => d({ t: 'door5', door: x.door === y.id ? undefined : y.id })}><Icon n={y.i} size={28} /><b><T x={y.name} /></b></button>)}</div>
-    {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door && (y.way !== 'ask' || suits(s, s.me, { svc: y.to }, NOW).v !== 'no')).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div></section> : null}
+    {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door && (y.way !== 'ask' || suits(s, s.me, { svc: y.to }, NOW).v !== 'no')).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div><NotFound /></section> : null}
     {x.door ? null : <div><Btn kind="sm" x={service(75).name} go={() => d({ t: 'door5', no: 75 })} /></div>}</>
 }
 const wait = (got?: number) => (got ? `${Math.max(0, Math.round((Date.now() - got) / 60_000))} د` : '')

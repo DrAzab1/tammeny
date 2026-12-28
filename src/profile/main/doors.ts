@@ -269,5 +269,6 @@ const STAFF_ROWS = `
 45 | تسليم منصب/Handing over a post | ask:e51
 46 | مؤشر خرج عن الحد/An indicator outside its limit | ask:e52
 47 | بدل عدوى ونوبات/Infection and shift allowance | ask:e53
+48 | لم أجد ما أحتاجه في العمل/A service missing at work | ask:e54
 `
 export const AFFAIRS = STAFF_ROWS.trim().split('\n').map((r) => { const [no, name, way] = r.split('|').map((x) => x.trim()), i = way.indexOf(':'); return { no: +no, name: two(name), way: way.slice(0, i) as 'ask' | 'go', to: way.slice(i + 1) } })

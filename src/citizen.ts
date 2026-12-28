@@ -1,3 +1,4 @@
+import { scanDown } from './turns'
 import { capNow } from './accounts'
 import { typeOf } from './catalog'
 import type { Stop } from './controls'
@@ -27,7 +28,7 @@ const hash = (x: string) => { let h = 7; for (const c of x) h = (h * 31 + c.char
 /** The hours of one day. In the sample some are already taken by other people, and one day in the list is full. */
 export function slotsOf(s: State, fac: string, type: string, day: number, now: number): { at: number; free: boolean }[] {
   const full = daysFrom(now)[2] === day
-  return Array.from({ length: SLOT.count }, (_, i) => { const at = day + (SLOT.from * 60 + i * SLOT.minutes) * 60_000; return { at, free: at > now && !full && hash(`${fac}${type}${i}${new Date(day).getDate()}`) % 4 > 0 && !s.appts.some((a) => same(a, fac, type, at)) } })
+  return Array.from({ length: SLOT.count }, (_, i) => { const at = day + (SLOT.from * 60 + i * SLOT.minutes) * 60_000; return { at, free: at > now && !(type === 'scan' && scanDown(s, fac)) && !full && hash(`${fac}${type}${i}${new Date(day).getDate()}`) % 4 > 0 && !s.appts.some((a) => same(a, fac, type, at)) } })
 }
 export const apptsOf = (s: State, pid: string) => s.appts.filter((a) => a.pid === pid && a.st !== 'off').sort((a, b) => a.at - b.at)
 export const nextAppt = (s: State, pid: string, now: number) => apptsOf(s, pid).find((a) => (a.st === 'here' && midnight(a.at) === midnight(now)) || (a.st === 'on' && a.at > now))

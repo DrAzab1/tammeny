@@ -1,3 +1,4 @@
+import { LEAVE_KINDS } from './leave'
 import { dealAt, siteOfTx, sitesOf } from './facility'
 import type { Tx } from './flow'
 import { ASSESSORS } from './profile/main/facility'
@@ -56,7 +57,7 @@ const who = (s: State): [string, L][] => s.pracs.map((p) => [p.id, pracName(p)])
 /** Which practitioner a request is about. */
 export function startFields(s: State, type: string): Field[] {
   const xs: Field[] = (workOf(type)?.first ?? []).map((f) => asked(s, f))
-  if (type === 'leave') xs.push({ k: 'from', kind: 'date', lim: limOf('0..180'), name: l('أول يوم', 'First day') }, { k: 'to', kind: 'date', lim: limOf('0..365>from'), name: l('آخر يوم', 'Last day') })
+  if (type === 'leave') xs.push({ k: 'kind', kind: 'text', name: l('نوع الإجازة. المدة يحددها القانون', 'Type of leave. The law sets its length'), opts: LEAVE_KINDS }, { k: 'from', kind: 'date', lim: limOf('0..180'), name: l('أول يوم', 'First day') }, { k: 'to', kind: 'date', lim: limOf('0..365>from'), name: l('آخر يوم', 'Last day') })
   if (type === 'refund') xs.push({ k: 'amount', kind: 'number', lim: limOf('money'), name: l('المبلغ المدفوع {money.by}', 'Amount paid, in {cur}') })
   if (NEEDS_PRAC.includes(type) && !(['practice', 'renewprac'].includes(type) && s.acct && pracOfAcct(s, s.acct))) xs.push({ k: 'prac', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })
   if (['pvmanager', 'accprac'].includes(type)) xs.push({ k: 'who', kind: 'text', name: l('الممارس', 'Practitioner'), opts: who(s) })

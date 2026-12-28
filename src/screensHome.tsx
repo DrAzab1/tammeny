@@ -10,6 +10,7 @@ import type { Screen } from './state'
 import { capNow } from './accounts'
 import { typesOf } from './catalog'
 import { mayAsk } from './duty'
+import { NotFound } from './screensGrid'
 import { SERVICES5 } from './profile/main/doors'
 import { Tabs } from './screensHospital'
 import { Btn, RealHelp, T, useApp, useT } from './ui'
@@ -103,6 +104,7 @@ export function Services() {
     {own.length ? <section className="card"><h2><T ar="ابدأ الخدمة" en="Start the service" /></h2><div className="row">{own.map((x) => <Btn key={x.id} kind="sm fill" x={x.name} go={x.go} />)}</div></section> : null}
     {who === 'work' && !k ? shown.map((g, i) => <details key={g.name.en} className="card" open={!i}><summary><b><T x={g.name} /></b> <span className="count">{g.xs.length}</span></summary><div className="grid wide">{g.xs.map(Card)}</div></details>) : <div className="grid wide">{shown.flatMap((g) => g.xs).map(Card)}</div>}
     {shown.length || own.length ? null : <div className="card center muted"><T ar="لا توجد خدمة بهذا الاسم. جرّب كلمة أخرى." en="No service by that name. Try another word." /></div>}
+    <NotFound />
     <Btn ar="شاهد القصص" en="See the stories" go={() => d({ t: 'nav', to: 'stories' })} />
   </>
 }

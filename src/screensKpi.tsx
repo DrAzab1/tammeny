@@ -1,3 +1,4 @@
+import { Coverage } from './screensGrid'
 import { ProofBoard } from './screensProof'
 import { useState } from 'react'
 import { Results } from './ResultsCard'
@@ -22,6 +23,7 @@ export function Kpis() {
     </div>
     <Results />
     <ProofBoard />
+    <Coverage />
     <div className="card"><h2><T ar="الرعاية الأساسية" en="Primary care" /></h2>{SAMPLE_GOVS.map((g) => <div key={g.id} className="line"><span><T x={g.name} /></span><span><b><N>{control(s, { gov: g.id })}%</N></b> <span className="small muted"><T ar={`${areaSum(s, 'ok', { gov: g.id }).toLocaleString('en')} من ${areaSum(s, 'seen', { gov: g.id }).toLocaleString('en')} ضغطهم منضبط`} en={`${areaSum(s, 'ok', { gov: g.id }).toLocaleString('en')} of ${areaSum(s, 'seen', { gov: g.id }).toLocaleString('en')} on target`} /></span></span></div>)}
       <div><Btn kind="sm" ar="افتح التقرير" en="Open the report" go={() => { d({ t: 'net', tab: 'reports', sel: 'rl2' }); d({ t: 'nav', to: 'between' }) }} /></div></div>
     <h2><T ar="زمن الخدمة" en="Service times" /></h2>

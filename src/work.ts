@@ -54,6 +54,8 @@ export const WORKS: Work[] = parsedAll.filter(fits)
 export const LEFT_OUT = parsedAll.filter((w) => !fits(w)).map((w) => w.id)
 const BY = new Map(WORKS.map((w) => [w.id, w]))
 for (const w of WORKS) STEP_NAMES.set(w.id, w.at.map((x) => x.name))
+/** The services with a step that this post carries out. */
+export const doesOf = (post: string): string[] => WORKS.filter((w) => w.steps.some((x) => x.role === `p_${post}` || x.role === `b_${post}`)).map((w) => w.id)
 export const workOf = (id: string): Work | undefined => BY.get(id)
 export const WORK_TYPES: TxType[] = WORKS.map((w) => ({ id: w.id, side: w.kind === 'citizen' ? 'patient' : 'staff', group: w.kind === 'care' ? `w_${w.in}` : `w_${w.kind}`, name: w.name, steps: w.steps, cuts: [], from: w.kind === 'citizen' ? ['citizen'] : w.from, ...(w.secret ? { secret: true } : {}) }))
 /** What a step asks for, when the route was not edited away from it. */
