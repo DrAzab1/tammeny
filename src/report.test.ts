@@ -71,7 +71,8 @@ describe.runIf(MAIN)('stories that start from a figure', () => {
   it.each(REPORT_STORIES.map((x) => x.id))('%s ends with every step accepted', (id) => {
     let s = on(base, { t: 'story', id, step: 0 } as Action)
     for (const [n, st] of REPORT_STORIES.find((x) => x.id === id)!.steps.entries()) for (const a of st.run) { s = on(s, a); expect(s.stop?.msg.en ?? null, `${id} ${n} ${a.t}`).toBeNull(); if (a.t === 'nav') expect(s.screen).toBe(a.to) }
-    expect(s.screen).toBe('finale'); expect(s.rep.tasks).toHaveLength(1)
+    expect(s.screen).toBe('finale'); if (['doses', 'voices', 'gaps'].includes(id)) expect(s.rep.tasks).toHaveLength(1)
+    if (id === 'audit3') expect(s.chk.cases.map((x) => x.st).sort()).toEqual(['closed', 'closed', 'end'])
     if (id === 'doses') { const t = s.rep.tasks[0]; expect(t.now!).toBeLessThan(t.was!) }
   })
   it('puts the unit with most complaints among the lowest per 1,000 visits, and shows no data for the silent one', () => {

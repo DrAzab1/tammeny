@@ -12,6 +12,7 @@ import * as secondTree from './profile/second/structure'
 import * as mainLaw from './profile/main/legal'
 import * as secondLaw from './profile/second/legal'
 import { l } from './rules'
+import { fill } from './profile/words'
 import { CHECKERS, DESK } from './profile/main/desks'
 import { STORIES } from './profile/sample/stories'
 import { JOB_GROUPS } from './profile/main/roles'
@@ -24,6 +25,12 @@ describe('the engine holds no local value', () => {
   it('names no country, office, body or place', () => {
     expect(find(/مصر|وزير|وزارة|الوزار|محافظ[ةا]|مديري[ةا]|(?<!\p{L})(?:ال)?قطاع(?!\p{L})|جنيه|القاهرة|الإسكندرية|المنيا|الجمعة|هيئة (?:التأمين|الدواء|الشراء|الرعاية|الاعتماد)/gu)).toEqual([])
     expect(find(/\bEgypt|\bCairo|\bEGP\b|GAHAR|Universal Health|\bthe Minist|Minister['’ ]|Ministry['’ ](?!Of)|Governorates?['’ ]|\bgovernorates?\b(?!\.[a-z]| ?[:'}])|\bpounds?\b(?=[ .,])|Friday/g, (m) => /^Ministry $/.test(m))).toEqual([])
+  })
+  it('fills every word of the profile in the language it is written in', () => {
+    const files = import.meta.glob('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>, bad: string[] = []
+    // A string is Arabic when it holds an Arabic letter. What ${...} puts in is left out.
+    for (const [f, text] of Object.entries(files)) if (!f.includes('.test.') && !f.endsWith('words.ts')) for (const m of text.matchAll(/\bl\((['`])((?:(?!\1).)*)\1, (['`])((?:(?!\3).)*)\3\)/g)) { const cut = (x: string) => x.replace(/\$\{[^}]*\}/g, ''), got = fill(cut(m[2]), cut(m[4])); if (/\{[A-Za-z]/.test(got.ar + got.en)) bad.push(`${f}: ${m[0].slice(0, 120)}`) }
+    expect(bad).toEqual([])
   })
   it('names no law', () => { expect(find(/لسنة \d{4}|القانون \d|\bLaw \d|\bAct \d| of 20\d\d\b/g)).toEqual([]) })
   it('sets no amount or approval limit', () => {

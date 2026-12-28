@@ -19,7 +19,8 @@ import { dueSoon } from './practice'
 import { say } from './profile/sample/say'
 import { CitizenDoors } from './lazyAnswers'
 import { l, type L } from './rules'
-import { Answers, LeaderFront, ReportFront, StaffAhead } from './lazyAnswers'
+import { inAudit, checksLeft } from './checksLeft'
+import { Answers, AuditAsks, LeaderFront, ReportFront, StaffAhead } from './lazyAnswers'
 import { BODY_DEFS } from './profile/main/bodies'
 import { PRIV } from './profile/sample/sites'
 import type { Action, State } from './state'
@@ -94,6 +95,7 @@ export function blocks(s: State, c: Cap): Block[] {
   const wait = s.tx.filter((x) => isMine(c, x)).length, mail = waiting(s, actorOf(s, Date.now())).length + s.circs.filter((x) => owes(x, c.id) || (x.st === 'up' && x.to === c.id)).length, here = c.dept ? s.patients.filter((p) => s.charts[p.id]?.at === c.dept).length : 0
   const xs: (Block | false)[] = [
     c.kind === 'insurer' ? { i: 'claims', name: c.id.startsWith('upre@') ? l('موافقات تنتظر قراري', 'Approvals waiting for me') : l('مطالبات تنتظر قراري', 'Claims waiting for me'), n: c.id.startsWith('upre@') ? s.tx.filter((x) => x.type === 'approval' && holder(x) === 'insurer').length : claimsIn(s, WAITING).length, go: { to: c.id.startsWith('upre@') ? 'cover' : 'claims' }, hot: true } : (wait > 0 || !c.dept) && { i: 'hub', name: l('ينتظرني', 'Waiting for me'), n: wait, go: { to: 'hub', run: [{ t: 'hub', tab: 'mine', sel: null }] }, hot: true },
+    inAudit(c) && { i: 'audit', name: l('فحوص المراجعة', 'Audit checks'), n: checksLeft(s), go: { to: 'checks' } },
     { i: 'letters', name: l('بريدي', 'My mail'), n: mail, go: { to: 'letters' } },
     c.kind === 'visitor' ? { i: 'visits', name: l('زيارات اليوم', 'Today’s visits'), n: s.todo.length, go: { to: 'login' } } : isReviewer(c.id) ? { i: 'done', name: l('تنتظر المراجعة', 'To review'), n: rvRows(s, NOW).filter((x) => x.r.st === 'wait').length, go: { to: 'review' }, hot: true } : c.kind === 'pharm' ? { i: 'rx', name: l('روشتات تنتظر الصرف', 'To dispense'), n: null, go: { to: 'rx' } } : c.kind === 'lab' ? { i: 'samples', name: l('العينات', 'Samples'), n: null, go: { to: 'samples' } } : c.dept && c.kind !== 'desk' && opens(c, 'hospital') ? { i: 'hospital', name: l('مرضى القسم الآن', 'Patients here now'), n: here, go: { to: 'hospital', run: [{ t: 'hosp', dept: c.dept }] } } : c.kind === 'auditor' ? { i: 'audit', name: l('الحالات المفتوحة', 'Open cases'), n: s.cases.filter((x) => x.status === 'open').length, go: { to: 'audit' } } : c.lead && teamOf(c.id).length > 0 && { i: 'staff', name: l('فريقي المباشر', 'My direct team'), n: teamOf(c.id).length, go: { to: 'tree', run: [{ t: 'tree', tab: 'tree', at: c.place }] } },
     opens(c, 'dash') ? { i: 'dash', name: l('لوحة القيادة', 'Leadership dashboard'), n: null, go: { to: 'dash' } } : opens(c, 'reports') && c.kind !== 'pharm' && { i: 'overview', name: l('التقارير والإحصائيات', 'Reports and statistics'), n: null, go: { to: 'reports' } },
@@ -116,6 +118,7 @@ function Now({ c }: { c: Cap }) {
     {top ? <div className="cols three">{LISTS.map((y) => <section key={y.id} className="card"><h2><T x={y.name} /></h2><Items xs={lists[y.id]} /></section>)}</div> : <section className="card"><h2><T ar={`ينتظرني (${mine.length})`} en={`Waiting for me (${mine.length})`} /></h2><Items xs={mine.map(item)} /></section>}
     <StaffAhead key={`f${c.id}`} c={c} />
     {c.lead || c.kind === 'aide' || c.kind === 'upper' ? <LeaderFront key={c.id} c={c} /> : null}
+    {s.chk.cases.some((x) => x.to === c.id && ['asked', 'note'].includes(x.st)) ? <AuditAsks key={`q${c.id}`} c={c} /> : null}
     {(c.lead && !top) || s.rep.tasks.some((x) => x.to === c.id) ? <ReportFront key={`r${c.id}`} c={c} /> : null}
     <button type="button" className="btn fill with work-btn" onClick={() => d({ t: 'nav', to: 'work' })}><Icon n="office" size={22} /><T ar="شاشة عملي" en="My work screen" /></button>
     {team.length > 1 ? <section className="card"><h2><T ar="فريقي" en="My team" /></h2><div className="line"><T ar="في إجازة" en="On leave" /><b><N>{away}</N></b></div><div className="line"><T ar="أعمال متأخرة" en="Late work" /><b className={late.length ? 'danger' : ''}><N>{late.length}</N></b></div><div className="line"><T ar="تراخيص تنتهي قريبًا" en="Licences ending soon" /><b><N>{ends}</N></b></div>{late.length ? <details><summary className="small"><T ar="اعرض المتأخر" en="Show late work" /></summary><Items xs={late.map(item)} /></details> : null}</section> : null}

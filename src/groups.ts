@@ -10,6 +10,7 @@ export const GROUPS: [Screen, L][][] = [
   [['now', l('الآن', 'Now')], ['dash', l('الأجهزة والعاملون والأداء', 'Devices, staff, performance')], ['ministry', l('أولويات التدخل', 'Where to act')]],
   [['about', l('عن المنصة', 'About')], ['built', l('كيف بُنيت', 'How it is built')], ['questions', l('أسئلة المسئولين', 'Officials’ questions')], ['overview', l('أرقام التجربة', 'Demo figures')]],
   [['reports', l('اسأل والتقارير', 'Ask and reports')], ['kpis', l('زمن الخدمة والدليل', 'Service times and evidence')], ['views', l('أرقام كل طرف', 'Each party’s figures')], ['brief', l('الموجز', 'Brief')], ['published', l('ما ننشره للناس', 'What we publish')]],
+  [['audit', l('الخطة والبلاغات', 'Plan and reports')], ['checks', l('الفحوص المستمرة', 'Standing checks')]],
   [['rollout', l('الخطة', 'Plan')], ['pilot', l('التجربة الأولى', 'First pilot')], ['connect', l('الأنظمة المتصلة', 'Connected systems')], ['before', l('قبل وبعد', 'Before and after')]],
 ]
 /** Old addresses that open the page which took their place. */

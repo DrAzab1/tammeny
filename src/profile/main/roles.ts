@@ -101,8 +101,8 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
   ] },
   { id: 'oversee', i: 'oversee', name: l('رقابة ومراجعة', 'Oversight and audit'), line: l('تابع المخالفات واختبر الضوابط', 'Follow violations and test the controls'), jobs: [
     { id: 'audit', i: 'auditJob', name: l('المراجعة الداخلية', 'Internal audit'), stories: ['fraud'],
-      start: [step('افتح البلاغات', 'Open the reports', 'audit', [{ t: 'aud', tab: 'cases' }]), step('ابدأ مراجعة من الخطة', 'Start a review from the plan', 'audit', [{ t: 'aud', tab: 'plan' }], { by: does('audStart') }), test],
-      menu: { today: [go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit', { t: 'aud', tab: 'cases' }), go('plan', 'خطة المراجعة', 'Audit plan', 'audit', { t: 'aud', tab: 'plan' })], team: [log, controls, legal, brief], requests: [letters], file: mine('W-12') } },
+      start: [step('افتح فحوص المراجعة', 'Open the audit checks', 'checks'), step('ابدأ مراجعة من الخطة', 'Start a review from the plan', 'audit', [{ t: 'aud', tab: 'plan' }], { by: does('audStart') }), test],
+      menu: { today: [go('audit', 'فحوص المراجعة', 'Audit checks', 'checks'), go('audit', 'البلاغات والعينات', 'Reports and samples', 'audit', { t: 'aud', tab: 'cases' })], team: [log, controls, legal, brief], requests: [letters], file: mine('W-12') } },
     { id: 'privacy', i: 'lock', name: l('خصوصية البيانات', 'Data privacy'), stories: ['transfer'],
       start: [step('افتح مراجعات الفتح الطارئ', 'Open the emergency openings', 'openings'), step('سجّل نتيجة المراجعة', 'Record the outcome', 'openings', [], { by: does('endRule') }), test],
       menu: { today: [openings], team: [controls, legal], requests: [letters] } },
@@ -188,7 +188,7 @@ export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps', 'audit3'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

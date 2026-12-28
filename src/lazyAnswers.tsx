@@ -8,6 +8,8 @@ const LateDoors = lazy(() => import('./screensCitizen').then((m) => ({ default: 
 export const CitizenDoors = () => <Suspense fallback={null}><LateDoors /></Suspense>
 const LateFront = lazy(() => import('./screensFront').then((m) => ({ default: m.Front })))
 export const LeaderFront = ({ c }: { c: Cap }) => <Suspense fallback={null}><LateFront c={c} /></Suspense>
+const LateAsks = lazy(() => import('./screensChecks').then((m) => ({ default: m.AuditAsks })))
+export const AuditAsks = ({ c }: { c: Cap }) => <Suspense fallback={null}><LateAsks c={c} /></Suspense>
 const LateReport = lazy(() => import('./screensReports').then((m) => ({ default: m.ReportFront })))
 export const ReportFront = ({ c }: { c: Cap }) => <Suspense fallback={null}><LateReport c={c} /></Suspense>
 const LateDay = lazy(() => import('./screensAhead').then((m) => ({ default: m.StaffAhead })))
