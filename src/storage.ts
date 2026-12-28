@@ -36,7 +36,8 @@ export function load(): State {
     // The age is worked out from the birth date, so an old save never shows last year’s.
     saved.patients = saved.patients.map((p) => (p.id.startsWith('u') ? p : { ...p, age: yearsAt(p.born, Date.now()) }))
     // A save made before the records were linked gets its links here.
-    return linkAll(settle({ ...fresh, ...saved, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now()), Date.now())
+    // A sample patient saved without a visit gets the one that says when and why they came.
+    return linkAll(settle({ ...fresh, ...saved, clin: { ...fresh.clin, ...saved.clin }, auth: fresh.auth, screen: 'home', acct: null, job: null, group: null, door: null, pass: null, active: saved.active?.rid ? saved.active : null, toast: null, story: null, next: null, see: null, via: null }, Date.now()), Date.now())
   } catch { return fresh }
 }
 export function clear() { try { store.remove(KEY) } catch { /* nothing to clear */ } }

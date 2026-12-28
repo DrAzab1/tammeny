@@ -13,6 +13,7 @@ import { DAY } from './kit'
 import { bossOf } from './people'
 import { Emr, Openings } from './screensEmr'
 import { initial, type Action, type State } from './state'
+import { clear, load, save, setStore } from './storage'
 import { Ctx } from './ui'
 
 const T = Date.now(), HR = 3_600_000, base = initial('ar', T), as = (id: string, s = base) => reduce(s, { t: 'sign', id }, T), run = (s: State, ...xs: Action[]) => xs.reduce((y, a) => reduce(y, a, T), s)
@@ -40,6 +41,14 @@ describe('the eight sample patients', () => {
     }
     for (const pid of ['p2', 'p3', 'h1', 'h2', 'h3', 'h5']) expect(T - Math.min(...base.charts[pid].entries.map((e) => e.ts)), pid).toBeGreaterThanOrEqual(365 * DAY)
     for (const p of INPATIENTS) expect(['mal', 'tun'], p.id).toContain(p.fac)
+  })
+  it('knows when and why everyone in a department came', () => {
+    for (const p of base.patients) if (base.charts[p.id]?.at) { const k = clinOf(base, p.id); expect(k.since, p.id).toBeGreaterThan(T - 60 * DAY); expect(k.since, p.id).toBeLessThanOrEqual(T); expect(k.why.en, p.id).not.toBe('Not recorded yet') }
+  })
+  it('fills a missing visit in an older save and keeps what was saved', () => {
+    const m = new Map<string, string>(); setStore({ get: (k) => m.get(k) ?? null, set: (k, v) => void m.set(k, v), remove: (k) => void m.delete(k) })
+    const { r4: _, ...clin } = base.clin; save({ ...base, clin: { ...clin, h1: { ...clin.h1, weight: 91 } } }); const s = load(); clear()
+    expect([clinOf(s, 'r4').since > T - DAY, clinOf(s, 'h1').weight]).toEqual([true, 91])
   })
   it('warns about two similar names', () => { expect(lookalikes(base, 'h2').map((p) => p.id)).toEqual(['h3']); expect(lookalikes(base, 'h1')).toEqual([]) })
   it('moves with time: the newest reading and the score are for an adult only', () => { expect(warnScore({ sys: 98, dia: 60, hr: 112, rr: 26, ox: 90, temp: 37.4, pain: 5, awake: true, air: false }).level).toBe('red') })

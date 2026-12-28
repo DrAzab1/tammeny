@@ -247,6 +247,10 @@ const TEXT: Record<string, string> = {
   'أُحضر بالإسعاف بعد حادث، ولا مرافق': 'Brought by ambulance after an accident, alone',
   'يفتح عينيه بالنداء، وجرح بفروة الرأس': 'Opens eyes when called, scalp wound',
   'إصابة رأس متوسطة': 'Moderate head injury',
+  'أزمة ربو، ثم طفح بعد دواء جديد': 'Asthma attack, then a rash after a new medicine',
+  'طفح جلدي، والكلام طبيعي': 'Skin rash, speaks normally',
+  'اشتباه في حساسية من الدواء الجديد': 'Suspected allergy to the new medicine',
+  'وقف الدواء الجديد والملاحظة': 'Stop the new medicine and observe',
   'أشعة مقطعية عاجلة وتثبيت الرقبة': 'Urgent CT scan, neck kept still',
 }
 const EN: Record<string, string> = Object.fromEntries(Object.entries({ ...WORK_EN, ...Object.fromEntries(WORK_TEXT.flatMap((g) => g.text.trim().split('\n')).map((r) => { const c = r.split('|'); return [c[4], c[2], ...[2, 3, 4].map((n) => c[2].split('/').map((v, j) => `${v.trim()} - ${j ? 'file' : 'ملف'} ${n}`).join('/'))].map((y): [string, string] => { const x = y.trim(), i = x.indexOf('/'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()] }) }).flat()), ...TEXT, ...BODY_TEXT }).flatMap(([k, v]) => { const x = l(k, v); return [[x.ar, x.en], [l(k, k).en, x.en]] }))
