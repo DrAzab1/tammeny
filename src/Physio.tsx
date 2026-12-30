@@ -2,44 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { capNow } from './accounts'
 import { count as counted } from './count'
 import { patientOf } from './engine'
-import { cameraError, model, WASM } from './mp'
 import { BONES, count, EXERCISES, figure, measure, startCount, type Exercise, type Pt, type Side } from './pose'
-import { l, type L } from './rules'
+import { l } from './rules'
 import { Btn, day, Kpi, N, Pill, T, Trend, useApp, useT } from './ui'
+import { CamSay, useCamera } from './useCamera'
 
 const CHAIR_SEC = 30
-
-/** Live body tracking on the device. Only joint points are used; no picture is stored or sent. */
-function usePose(on: boolean, onPose: (pts: Pt[], aspect: number) => void) {
-  const video = useRef<HTMLVideoElement>(null), cb = useRef(onPose), [err, setErr] = useState<L | null>(null), [ready, setReady] = useState(false)
-  useEffect(() => { cb.current = onPose })
-  useEffect(() => {
-    if (!on) return
-    let stop = false, raf = 0, stream: MediaStream | undefined, close: (() => void) | undefined
-    ;(async () => {
-      const bytes = await model('pose_landmarker_lite.task'), { PoseLandmarker } = await import('@mediapipe/tasks-vision')
-      const lm = await PoseLandmarker.createFromOptions(WASM, { baseOptions: { modelAssetBuffer: bytes }, runningMode: 'VIDEO', numPoses: 1 })
-      if (stop) { lm.close(); return }
-      close = () => lm.close()
-      const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
-      if (stop || !video.current) { got.getTracks().forEach((t) => t.stop()); return }
-      stream = got
-      const v = video.current
-      v.srcObject = got
-      await v.play()
-      setReady(true)
-      let last = -1
-      const tick = () => {
-        if (stop) return
-        if (v.currentTime !== last && v.videoWidth) { last = v.currentTime; cb.current(lm.detectForVideo(v, performance.now()).landmarks[0] ?? [], v.videoWidth / v.videoHeight) }
-        raf = requestAnimationFrame(tick)
-      }
-      tick()
-    })().catch((e: Error) => { if (!stop) setErr(cameraError(e)) })
-    return () => { stop = true; cancelAnimationFrame(raf); stream?.getTracks().forEach((t) => t.stop()); close?.(); setReady(false); setErr(null) }
-  }, [on])
-  return { video, err, ready }
-}
 
 function Skeleton({ pts, aspect, joint }: { pts: Pt[]; aspect: number; joint: number }) {
   const X = (p: Pt) => p.x * 100 * aspect, Y = (p: Pt) => p.y * 100, seen = (p?: Pt) => !!p && (p.visibility ?? 1) >= 0.5, neck = [pts[11], pts[12]].find(seen)
@@ -51,10 +19,14 @@ function Skeleton({ pts, aspect, joint }: { pts: Pt[]; aspect: number; joint: nu
 }
 
 function Session({ e, side, pid, done }: { e: Exercise; side: Side; pid: string; done: () => void }) {
-  const { d } = useApp(), t = useT(), [real, setReal] = useState(false), [c, setC] = useState(startCount), [view, setView] = useState<{ pts: Pt[]; aspect: number; deg: number | null }>({ pts: [], aspect: 1, deg: null })
+  const { s, d } = useApp(), t = useT(), [real, setReal] = useState(false), [c, setC] = useState(startCount), [view, setView] = useState<{ pts: Pt[]; aspect: number; deg: number | null }>({ pts: [], aspect: 1, deg: null })
   const [left, setLeft] = useState(CHAIR_SEC), [over, setOver] = useState(false), [pain, setPain] = useState<number | null>(null), chair = e.id === 'chair', closing = e.target < e.rest, { deg, aspect } = view
   const feed = (pts: Pt[], a: number) => { const v = measure(pts, e[side], a); setView({ pts, aspect: a, deg: v }); if (v !== null) setC((x) => count(x, v, e)) }
-  const pose = usePose(real && !over, feed), [simOnly, setSimOnly] = useState(true), sim = !real || !!pose.err, started = sim || pose.ready, live = useRef(feed)
+  const [simOnly, setSimOnly] = useState(true), live = useRef(feed)
+  const cam = useCamera('pose_landmarker_lite.task', async (f) => {
+    const { PoseLandmarker } = await import('@mediapipe/tasks-vision'), lm = await PoseLandmarker.createFromOptions(f.wasm, { baseOptions: { modelAssetBuffer: f.model }, runningMode: 'VIDEO', numPoses: 1 })
+    return { close: () => lm.close(), read: (v, at) => { const pts = lm.detectForVideo(v, at).landmarks[0] ?? []; live.current(pts, v.videoWidth / v.videoHeight); return pts.length > 0 } }
+  }), sim = !real || !cam.on, seen = ['ready', 'nobody', 'dark'].includes(cam.state), started = sim || seen
   useEffect(() => { live.current = feed })
   useEffect(() => {
     if (!sim || over) return
@@ -64,12 +36,12 @@ function Session({ e, side, pid, done }: { e: Exercise; side: Side; pid: string;
   }, [sim, over, e, side, closing])
   useEffect(() => {
     if (!chair || over || !started) return
-    const end = Date.now() + CHAIR_SEC * 1000, i = setInterval(() => { const s = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(s); if (!s) setOver(true) }, 250)
+    const end = Date.now() + CHAIR_SEC * 1000, i = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(n); if (!n) setOver(true) }, 250)
     return () => clearInterval(i)
   }, [chair, over, started, real])
-  const restart = () => { setReal(!real); setC(startCount()); setView({ pts: [], aspect: 1, deg: null }); setLeft(CHAIR_SEC) }
+  const restart = () => { if (real) cam.close(); else cam.open(); setReal(!real); setC(startCount()); setView({ pts: [], aspect: 1, deg: null }); setLeft(CHAIR_SEC) }
   // Remember the source before the camera closes, so a simulated session is never saved as a real one.
-  const finish = () => { setSimOnly(sim); setOver(true) }
+  const finish = () => { setSimOnly(sim); cam.close(); setOver(true) }
 
   if (over) return <div className="card"><h2 className="h1"><T ar="انتهت الجلسة" en="Session finished" /></h2>
     <div className="grid"><Kpi x={l('التكرارات الكاملة', 'Full repetitions')} v={c.reps} /><Kpi x={l('أقصى مدى', 'Best range')} v={c.best === null ? '·' : `${Math.round(c.best)}°`} /></div>
@@ -81,11 +53,11 @@ function Session({ e, side, pid, done }: { e: Exercise; side: Side; pid: string;
     <Btn kind="sm" ar="دون حفظ" en="Discard" go={done} /></div>
   return <div className="cols two">
     <div className="cam" style={{ padding: 12 }}>
-      <div className="stage" style={{ aspectRatio: String(aspect) }}>{!sim ? <video ref={pose.video} playsInline muted /> : null}<Skeleton pts={view.pts} aspect={aspect} joint={e[side][1]} /></div>
-      <p className="small">{sim ? <T ar="شكل متحرك للمحاكاة" en="Animated figure, simulated" /> : !pose.ready ? <T ar="جارٍ فتح الكاميرا..." en="Camera starting..." /> : deg === null ? <T ar="ابتعد قليلًا حتى يظهر المفصل كاملًا" en="Step back until the whole joint is visible" /> : <T ar="كاميرا حقيقية · لا تُحفظ الصورة" en="Real camera · no picture is stored" />}</p>
-      {pose.err ? <p className="small"><T x={pose.err} /></p> : null}
+      <div className="stage" style={{ aspectRatio: String(aspect) }}>{!sim ? <video ref={cam.video} playsInline muted /> : null}<Skeleton pts={view.pts} aspect={aspect} joint={e[side][1]} /></div>
+      <p className="small">{sim ? <T ar="شكل متحرك للمحاكاة" en="Animated figure, simulated" /> : !seen ? null : deg === null ? <T ar="ابتعد قليلًا حتى يظهر المفصل كاملًا" en="Step back until the whole joint is visible" /> : <T ar="كاميرا حقيقية · لا تُحفظ الصورة" en="Real camera · no picture is stored" />}</p>
+      {real ? <CamSay cam={cam} without={restart} /> : null}
       <p className="small muted"><T ar="الكاميرا تعمل على جهازك فقط، ولا تُحفظ الصور." en="The camera works on your device only. No image is saved." /></p>
-      <Btn kind="sm" ar={real ? 'عد إلى المحاكاة' : 'شغّل الكاميرا الحقيقية'} en={real ? 'Back to simulation' : 'Use the real camera'} go={restart} />
+      {s.story ? null : real ? <Btn kind="sm" ar="عد إلى المحاكاة" en="Back to simulation" go={restart} /> : <button type="button" className="btn fill" data-camera onClick={restart}><T ar="شغّل الكاميرا الحقيقية" en="Use the real camera" /></button>}
     </div>
     <div className="stack"><div className="card"><h2 className="h1"><T x={e.name} /></h2><p><T x={e.how} /></p>
       <div className="grid"><Kpi x={l('الزاوية الآن', 'Angle now')} v={deg === null ? '·' : `${Math.round(deg)}°`} /><Kpi x={l('التكرارات الكاملة', 'Full repetitions')} v={c.reps} tone="green" /><Kpi x={l('أقصى مدى', 'Best range')} v={c.best === null ? '·' : `${Math.round(c.best)}°`} />{chair ? <Kpi x={l('الوقت', 'Time')} v={left} /> : null}</div>
