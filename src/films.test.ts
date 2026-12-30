@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { opens } from './access'
+import { capNow } from './accounts'
+import { realPage } from './realPage'
 import { reduce } from './engine'
 import { BETWEEN, FILMS, lengthOf } from './profile/sample/films'
-import { resolve } from './profile/sample/stories'
+import { resolve, STORIES } from './profile/sample/stories'
 import { initial, type Action, type State } from './state'
 
 const words = (x: string) => x.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
@@ -29,4 +32,8 @@ describe('two films over the real screens', () => {
     expect(FILMS.map((x) => new Set(x.steps.map((y) => y.film.scene)).size)).toEqual([9, 10])
     for (const x of FILMS) for (const en of [false, true]) { const n = lengthOf(x, en) / 1000; expect(n, x.id).toBeGreaterThan(74); expect(n, x.id).toBeLessThan(100) }
   })
+})
+
+it('every story ends with a real page to open, for someone who may open it', () => {
+  for (const x of STORIES) { const y = realPage(x, 'ar'); expect(y, x.id).not.toBeNull(); expect(y!.to, x.id).not.toBe('finale'); let s = initial('ar', Date.now()); if (y!.id) s = reduce(s, { t: 'sign', id: y!.id }, Date.now()); expect(opens(capNow(s), y!.to), x.id).toBe(true) }
 })

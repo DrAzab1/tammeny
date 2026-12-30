@@ -20,6 +20,7 @@ import { type Action, type Lang, type Screen, type Sim, type State } from './sta
 import { adopt, isSave, load, save } from './storage'
 import { resolve, STORIES } from './profile/sample/stories'
 import { fromUrl } from './link'
+import { realPage } from './realPage'
 import { filmOf } from './profile/sample/films'
 import { dep } from './org'
 import { LawTag, Legal } from './screensLegal'
@@ -241,7 +242,7 @@ export default function App() {
   useEffect(() => { const { story, page } = fromUrl(location.search); if (filmOf(story)) openFilm(story!); else if (story) goStep(story, 0); else if (page) raw({ t: 'nav', to: page }) }, [goStep, openFilm])
   const play = useCallback((id: string) => { if (filmOf(id)) { openFilm(id); return } from.current = shown.current; goStep(id, 0) }, [goStep, openFilm]), leave = () => { raw('leaveStory'); raw({ t: 'nav', to: from.current }); from.current = 'home' },
     /** The end of a story opens its page for real: the same person, on the visitor's own data. */
-    openReal = () => { const id = s.acct, to = s.screen; from.current = 'home'; raw('leaveStory'); if (id) raw({ t: 'sign', id }); raw({ t: 'nav', to }) }, ctx = useMemo(() => ({ s, d, play }), [s, d, play])
+    openReal = ({ id, to }: NonNullable<ReturnType<typeof realPage>>) => { from.current = 'home'; raw('leaveStory'); raw(id ? { t: 'sign', id } : { t: 'signOut' }); raw({ t: 'nav', to }) }, ctx = useMemo(() => ({ s, d, play }), [s, d, play])
   /** Closing a film brings the page back. Trying it opens the real thing. */
   const filmEnd = useCallback((how: 'close' | 'try' | 'other', id: string) => {
     if (FRAMED) { parent.postMessage({ film: how }, '*'); return }
@@ -253,7 +254,7 @@ export default function App() {
     raw(id === 'tour' ? [{ t: 'sign', id: 'pt:p1' }, { t: 'door5' }] : [{ t: 'signOut' }, { t: 'door', door: 'give' }])
     if (id === 'tour') setTimeout(() => document.querySelector('[data-say]')?.scrollIntoView({ block: 'center' }), 200)
   }, [filmAt, phone])
-  const story = s.story && !film ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0
+  const story = s.story && !film ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0, real = useMemo(() => (story && step === story.steps.length - 1 ? realPage(story, s.lang) : null), [story, step, s.lang])
 
   const [auto, setAuto] = useState(false)
   // Presenter mode: the tour moves on by itself, giving each step time to be read aloud.
@@ -310,7 +311,7 @@ export default function App() {
     {film ? null : <><NextBar /><PassBar /></>}
     <div className="toasts" role="alert">{s.toast?.tone === 'red' ? note : null}</div><div className="toasts" role="status">{s.toast && s.toast.tone !== 'red' ? note : null}</div>
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>
-      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} />{step === story.steps.length - 1 && opens(cap, s.screen) ? <Btn kind="sm" ar="افتح الخدمة" en="Open the service" go={openReal} /> : null}<Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
+      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} />{real ? <Btn kind="sm" ar="افتح الخدمة" en="Open the service" go={() => openReal(real)} /> : null}<Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
     {story ? null : <nav className={`tabs ${dark ? 'dark' : ''}`} aria-label={en ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon n="home" /><T ar="الرئيسية" en="Home" /></button>
       <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><span className="tab-i"><Icon n="role" /><AlertCount /></span><T x={desk} /></button>
