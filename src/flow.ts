@@ -58,9 +58,11 @@ export interface Tx {
   did?: Record<number, string>
   /** What was written again and again on one step: a reading, a session, a visit. */
   rows?: { ts: number; at: number; by: string; data: Record<string, string | number> }[]
+  /** What the clinician decided about a request that started from afar, the hour of the call, and the safe way to reach the person. */
+  met?: 'far' | 'place'; call?: number; reach?: 'call' | 'text' | 'meet'
   away?: { why: 'holiday' | 'family' | 'work' | 'study' | 'care' | 'other'; home: string }
 }
-export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; /** The written reason when something is unusual for the person. */ unusual?: string; data?: Record<string, string | number> }
+export interface StartInput extends Wanted { title: string; /** The account that asks, so two people may ask for the same thing. */ owner?: string; vendor?: string; pid?: string; item?: string; fac?: string; unit?: string; about?: string; on?: string; /** The written reason when something is unusual for the person. */ unusual?: string; data?: Record<string, string | number>; /** When and how the person wants to be reached. */ call?: number; reach?: Tx['reach'] }
 export interface ActInput { note?: string; file?: { name: string; hash: string }; invoice?: string; invoiceAmount?: number; coi?: 'none' | 'conflict'; qty?: number; batch?: string; expiry?: number; data?: Record<string, string | number> }
 
 const DAY = 86_400_000, stop = (control: string, ar: string, en: string): Stop => ({ control, msg: l(ar, en) })

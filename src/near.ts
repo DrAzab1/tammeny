@@ -3,6 +3,7 @@ import { DISTRICTS, facOf, gives, isSample, kindOfType, placeless, type Fac } fr
 import { l, type L } from './rules'
 import { pausedAt } from './decide'
 import type { State } from './state'
+import { isUrgent } from './modes'
 import { isOff } from './values'
 
 // Where to go for a service: the closest facilities to the registered address, or to where the person is staying.
@@ -32,15 +33,22 @@ export const FIND: { type: string; name: L; child?: boolean }[] = [
   { type: 'clinic', name: l('كشف في عيادة', 'Clinic visit') }, { type: 'labtest', name: l('تحليل', 'Lab test') }, { type: 'scan', name: l('أشعة', 'Scan') },
   { type: 'refill', name: l('علاج شهري', 'Monthly medicine') }, { type: 'pregnancy', name: l('متابعة حمل', 'Antenatal care') },
 ]
-export interface Near { fac: Fac; km: number; own: boolean; open: boolean; hours: [number, number] }
-/** Sample facilities within reach that give the service, the closest first. */
-export function near(s: State, pid: string, type: TxType, now: number): Near[] {
-  const home = s.patients.find((p) => p.id === pid)?.fac ?? 'tun', x = awayOf(s, now), h = AT[home] ?? CENTRE[facOf(s, home)?.district ?? 'a1'] ?? AT.tun, from = x ? CENTRE[x.district] : [h[0] - 1, h[1] + 1], d = new Date(now)
-  return s.facs.filter((f) => isSample(f.gov) && AT[f.id] && gives(f, type) && !pausedAt(s, f.id, type.id)).map((f) => {
-    const hours = HOURS[kindOfType(f.type)] ?? HOURS.unit
-    return { fac: f, km: Math.max(1, Math.round(Math.hypot(AT[f.id][0] - from[0], AT[f.id][1] - from[1]) * 1.2)), own: f.id === home, open: !isOff(now) && d.getHours() >= hours[0] && d.getHours() < hours[1], hours }
-  }).filter((x) => x.km <= 100).sort((a, b) => a.km - b.km)
+export interface Near { fac: Fac; km: number; own: boolean; open: boolean; hours: [number, number]; /** The next time it opens, when it is closed now. */ opens?: number }
+/** Emergency departments never close. Clinic hours do not apply to them. */
+export const ER_HOURS: [number, number] = [0, 24]
+const openAt = (now: number, h: [number, number]) => !isOff(now) && new Date(now).getHours() >= h[0] && new Date(now).getHours() < h[1]
+const nextOpen = (now: number, h: [number, number]) => { for (let k = 0; k < 10; k++) { const d = new Date(now); d.setDate(d.getDate() + k); d.setHours(h[0], 0, 0, 0); if (d.getTime() > now && !isOff(d.getTime())) return d.getTime() } return undefined }
+function around(s: State, pid: string, now: number, ok: (f: Fac) => boolean, er: boolean): Near[] {
+  const home = s.patients.find((p) => p.id === pid)?.fac ?? 'tun', x = awayOf(s, now), h = AT[home] ?? CENTRE[facOf(s, home)?.district ?? 'a1'] ?? AT.tun, from = x ? CENTRE[x.district] : [h[0] - 1, h[1] + 1]
+  return s.facs.filter((f) => isSample(f.gov) && AT[f.id] && ok(f)).map((f) => {
+    const hours = er ? ER_HOURS : HOURS[kindOfType(f.type)] ?? HOURS.unit, open = er || openAt(now, hours)
+    return { fac: f, km: Math.max(1, Math.round(Math.hypot(AT[f.id][0] - from[0], AT[f.id][1] - from[1]) * 1.2)), own: f.id === home, open, hours, ...(open ? {} : { opens: nextOpen(now, hours) }) }
+  }).sort((a, b) => a.km - b.km)
 }
+/** Sample facilities within reach that give the service, the closest first. */
+export const near = (s: State, pid: string, type: TxType, now: number): Near[] => around(s, pid, now, (f) => gives(f, type) && !pausedAt(s, f.id, type.id), isUrgent(type.id)).filter((x) => x.km <= 100)
+/** The closest emergency department, open day and night. */
+export const nearestEr = (s: State, pid: string, now: number): Near | undefined => around(s, pid, now, (f) => kindOfType(f.type) === 'hospital', true)[0]
 /** The place a booking goes to when none was chosen: the registered unit at home, the closest one while away. */
 export const usual = (s: State, pid: string, type: TxType, now: number): Fac | undefined => (awayOf(s, now) ? near(s, pid, type, now)[0]?.fac : undefined)
 /** The place a request card suggests first: none for a service that needs no place. */

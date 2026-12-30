@@ -21,7 +21,7 @@ export const GROUPS: Record<string, L> = {
 }
 
 /** Services that only some kinds of facility give, when the route alone does not say it. */
-export const OFFERS: Record<string, string[]> = { dental: ['unit', 'center'] }
+export const OFFERS: Record<string, string[]> = { dental: ['unit', 'center'], tele: ['unit', 'office', 'center', 'hospital'] }
 /** id | Arabic | English | steps | removed steps */
 export const SERVICES: [TxType['side'], string, string, Partial<TxType>?][] = []
 const add = (...x: (typeof SERVICES)[number]) => { SERVICES.push(x) }

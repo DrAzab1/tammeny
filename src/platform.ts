@@ -1,4 +1,5 @@
 import { fits } from './person'
+import { decides, isQuiet } from './modes'
 import { bodyOf, bornAt } from './fit'
 import { fieldsOf, startFields } from './fields'
 import { cleaned } from './values'
@@ -11,21 +12,21 @@ import { allocate, approvePlaced, movePlaced, type Workforce } from './workforce
 import { rightsDue } from './rights'
 import { nowId, OPENS, typeOf, typesOf } from './catalog'
 import { BODY_WORK, deskOfRole } from './profile/main/bodywork'
-import { AUTHORITIES, pairOf, parse, placeOf as placeAt } from './people'
+import { AUTHORITIES, nameOfPerson, pairOf, parse, placeOf as placeAt } from './people'
 import { capNow } from './accounts'
 import { barred, isMine, kinStaff, ownerless, stepsFor } from './duty'
 import { freeAssessor, siteOfTx } from './facility'
 import { fillStart, recordStop, startStop } from './guards'
 import { master } from './master'
 import { awayOf, usual } from './near'
-import { affiliationAt, facOf, gives, nearest } from './places'
+import { affiliationAt, facOf, gives, kindOfType, nearest } from './places'
 import { knownDx, needsReason } from './dx'
 import { controlOf, isStop, type Stop } from './controls'
 import { FIRST_NO, act, climb, flowProblems, holder, ROLES, start, type ActInput, type FlowDraft, type Role, type StartInput, type Step, type Tx, type TxOp } from './flow'
 import { nodeOf, OWNER } from './org'
 import { addAllergy, allergenOf, arrive, breakGlass, confirmOld, conflicts, DEPTS, discharge, DONE_ON_FILE, emptyChart, ENTERS, ITEMS, merge, note, orderStep, place, SIGNS, stopMed, warnings, type AllergyType, type Chart, type Leaving, type OrderOp } from './hospital'
 import { complaintStop, needsAction } from './cards'
-import { no, tell } from './kit'
+import { nameOf, no, tell } from './kit'
 import { received } from './money'
 import { l, type L } from './rules'
 import type { State } from './state'
@@ -42,7 +43,9 @@ export type PlatformAction =
   | { t: 'allergy'; kind: AllergyType; name: string } | { t: 'stopMed'; id: string } | { t: 'oldPaper'; i: number; right: boolean }
   | { t: 'unknown' } | { t: 'merge'; real: string } | { t: 'delegate'; pid: string; name: string; on: boolean }
   | { t: 'hub'; role?: Role; tab?: HubTab; sel?: string | null; /** The request to start from. */ want?: string }
-  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string } | { t: 'txRow'; id: string; data: Record<string, string>; note?: string }
+  | { t: 'txStart'; type: string; p: StartInput } | { t: 'txAct'; id: string; op: TxOp; p: ActInput } | { t: 'txLate'; id: string }
+  /** What the person does with a request already sent, and what the clinician decides about one that started from afar. */
+  | { t: 'txWhen'; id: string; at: number } | { t: 'txNudge'; id: string } | { t: 'txOff'; id: string } | { t: 'txMet'; id: string; how: 'far' | 'place' } | { t: 'txRow'; id: string; data: Record<string, string>; note?: string }
   | { t: 'clearStop' } | { t: 'docIssue'; pid: string; doc: string } | { t: 'docMissing'; pid: string; doc: string } | { t: 'remind' }
   | { t: 'wfRun' } | { t: 'wfMove'; id: string; to: string; why: string } | { t: 'wfApprove' }
   | { t: 'flowSave'; type: string; steps: Step[] } | { t: 'flowSubmit'; type: string } | { t: 'flowReview'; type: string; ok: boolean; note: string } | { t: 'flowPublish'; type: string }
@@ -106,7 +109,8 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
         st = { ...st, charts: { ...st.charts, [r.pid]: { ...kk, docs: [{ id: type.id, ts: now, code, name: type.name }, ...kk.docs.filter((y) => y.id !== type.id)] } } }
       }
     }
-    return log(st, whoSaid, l(`${type.name.ar} ${r.no}: ${type.secret ? 'خطوة سرية' : r.trail.at(-1)!.what.ar}`, `${type.name.en} ${r.no}: ${type.secret ? 'confidential step' : r.trail.at(-1)!.what.en}`))
+    const called = isQuiet(type.id) ? l('طلب سري', 'Confidential request') : type.name
+    return log(st, whoSaid, l(`${called.ar} ${r.no}: ${type.secret ? 'خطوة سرية' : r.trail.at(-1)!.what.ar}`, `${called.en} ${r.no}: ${type.secret ? 'confidential step' : r.trail.at(-1)!.what.en}`))
   }
 
   switch (x.t) {
@@ -254,8 +258,10 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (x.p.fac && type.id !== 'complaint' && (!f || !gives(f, type))) return stopped(refuse('access', 'هذه المنشأة لا تقدم هذه الخدمة', 'This facility does not give this service'), ROLES[by])
       const p0 = fillStart(s, type.id, type.money && by === 'citizen' && x.p.amount === undefined && x.p.data?.amount ? { ...x.p, amount: +x.p.data.amount } : x.p), shut = startStop(s, type.id, p0, now)
       if (shut) return stopped(shut, ROLES[by])
+      // The family doctor answers at the unit, and the specialist at the hospital. The steps are the same.
+      if (type.id === 'tele' && f && kindOfType(f.type) !== 'hospital') type.steps = type.steps.map((y) => ({ ...y, role: 'unit' }))
       const r = start(type, by, { ...p0, ...(by !== 'citizen' && s.acct ? { owner: s.acct } : {}) }, s.tx, `t${seq}`, `M-2026/${String(FIRST_NO + seq)}`, now, s)
-      const made = isStop(r) ? r : { ...r, about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined, ...(x.p.pid && home && placeAt(trip && f && f.id !== home ? f.id : home).unit ? { home: pairOf(trip && f && f.id !== home ? f.id : home, true) } : {}), ...(x.p.pid ? { bar: kinStaff(s, x.p.pid) } : {}) }
+      const made = isStop(r) ? r : { ...r, ...(x.p.call ? { call: x.p.call } : {}), ...(x.p.reach ? { reach: x.p.reach } : {}), about: type.id === 'complaint' ? x.p.about : undefined, ...(f ? { fac: f.id, body: affiliationAt(f, now).body } : {}), unit: by !== 'citizen' && s.acct && /@[bp]:/.test(s.acct) ? s.acct.split('@')[1].split(/[#/]/)[0] : by !== 'citizen' ? x.p.unit ?? (f ? undefined : s.acct?.split('@')[1].split(/[#/]/)[0]) : undefined, ...(by !== 'citizen' && s.acct?.includes('@p:') ? { on: `site:${s.acct.split('@p:')[1]}` } : {}), owner: by !== 'citizen' && s.acct ? s.acct : undefined, away: trip && f && f.id !== home ? { why: trip.why, home: home ?? 'tun' } : undefined, ...(x.p.pid && home && placeAt(trip && f && f.id !== home ? f.id : home).unit ? { home: pairOf(trip && f && f.id !== home ? f.id : home, true) } : {}), ...(x.p.pid ? { bar: kinStaff(s, x.p.pid) } : {}) }
       // Every step must have somebody to do it before anyone starts to wait.
       if (!isStop(made) && ownerless(made)) return stopped(refuse('access', 'لا يوجد من ينفّذ إحدى الخطوات في هذا المكان. اختر مكانًا آخر', 'Nobody at this place can do one of the steps. Choose another place'), ROLES[by])
       return tx(made, by, true)
@@ -280,6 +286,22 @@ export function platform(s: State, a: { t: string }, now: number): State | null 
       if (!y || !holder(y)) return s
       const r = climb({ ...y, due: now - 1 }, now)
       return log({ ...s, seq, tx: s.tx.map((z) => (z.id === y.id ? r : z)) }, l('النظام', 'System'), l(`${y.no}: ${r.trail.at(-1)!.what.ar}`, `${y.no}: ${r.trail.at(-1)!.what.en}`))
+    }
+    case 'txWhen': case 'txNudge': case 'txOff': {
+      const y = s.tx.find((z) => z.id === x.id), who = nameOf(s, s.user), put = (p: Partial<Tx>, what: L, tone: 'green' | 'yellow'): State => ({ ...log({ ...s, seq, stop: null, tx: s.tx.map((z) => (z.id === x.id ? { ...z, ...p, trail: [...z.trail, { ts: now, role: 'citizen', what }] } : z)) }, who, l(`${y!.no}: ${what.ar}`, `${y!.no}: ${what.en}`)), toast: { id: seq, tone, text: what } })
+      if (!y || !holder(y)) return s
+      if (y.by !== 'citizen' || (y.pid !== s.me && y.pid !== s.user)) return stopped(no('access', 'هذا الطلب ليس لك', 'This request is not yours'), who)
+      if (x.t === 'txWhen') return x.at > now ? put({ call: x.at }, l('تغيّر وقت المكالمة', 'The time of the call was changed'), 'green') : s
+      if (x.t === 'txNudge') return y.escalated ? s : put({ escalated: true }, l('لم يصل رد. وصل التنبيه إلى الرئيس المباشر', 'No answer came. The direct manager was alerted'), 'yellow')
+      const done = put({ status: 'closed' }, l('ألغى صاحب الطلب طلبه', 'The person cancelled the request'), 'yellow')
+      return { ...done, appts: done.appts.map((a) => (a.tx === y.id && a.st === 'on' ? { ...a, st: 'off' } : a)) }
+    }
+    case 'txMet': {
+      const y = s.tx.find((z) => z.id === x.id), me = capNow(s)
+      if (!y || !holder(y) || y.met || !decides(y.type)) return s
+      if (me ? !isMine(me, y) : holder(y) !== s.role) return stopped(no('access', 'يقرر ذلك من لديه الطلب الآن', 'The person who holds the request decides this'), ROLES[s.role])
+      const what = x.how === 'far' ? l('يكفي عن بعد', 'Remote care is enough') : l('يلزم الحضور', 'A visit is needed'), ends = x.how === 'far' && y.type === 'tele'
+      return log({ ...s, seq, stop: null, tx: s.tx.map((z) => (z.id === y.id ? { ...z, met: x.how, ...(ends ? { status: 'done' as const, at: z.steps.length - 1 } : {}), trail: [...z.trail, { ts: now, role: s.role, what }] } : z)) }, me ? nameOfPerson(me.id) : ROLES[s.role], l(`${y.no}: ${what.ar}`, `${y.no}: ${what.en}`))
     }
     default: return null
   }

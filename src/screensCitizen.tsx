@@ -14,12 +14,15 @@ import { startFields } from './fields'
 import { relatives } from './family'
 import { fit } from './fit'
 import { Icon } from './Icon'
-import { askPlace, near } from './near'
+import { near } from './near'
 import { nodeOf } from './org'
 import { nameOfPerson } from './people'
-import { facOf, placeless } from './places'
+import { facOf } from './places'
 import { fits as suits, personOf } from './person'
 import { chartOf } from './platform'
+import { CitizenAsk } from './screensAsk'
+import { LiveCards } from './screensNext'
+import { NearestEr } from './screensUrgent'
 import { CitizenAhead, MyDay, SayIt } from './screensAhead'
 import { NotFound } from './screensGrid'
 import { ARTICLES, ART_NOTE, DOORS5, INITIATIVES, ONE_NUMBER, REVIEW_MONTHS, SERVICES5, SWITCH, type Article, type DoorId, type Service5 } from './profile/main/doors'
@@ -36,7 +39,7 @@ import { FindPack } from './screensTrack'
 import type { Screen, State } from './state'
 import { Btn, clock, day, N, NOW, Pill, RealHelp, T, useApp, useT } from './ui'
 import { Fields } from './screensFields'
-import { aroundOf, kgOf, tryData, workOf, written } from './work'
+import { aroundOf, tryData, workOf, written } from './work'
 
 const none = <p className="small muted"><T ar="لا شيء الآن. ما يصل يظهر هنا." en="Nothing now. What arrives shows here." /></p>
 export const service = (no: number) => SERVICES5.find((x) => x.no === no)!
@@ -44,18 +47,18 @@ const ageOf = (s: State) => s.patients.find((p) => p.id === s.me)?.age ?? 30
 const when = (ts: number) => <><N>{day(ts)}</N> · <N>{clock(ts)}</N></>
 const Num = ({ x, v, set }: { x: L; v: string; set: (v: string) => void }) => <label className="field"><T x={x} /><input inputMode="decimal" value={v} onChange={(e) => set(e.target.value.replace(/[^\d.]/g, ''))} /></label>
 
-/** Starts any request: what is needed, the closest place, and the few fields the first step reads. */
-export function Ask({ type }: { type: string }) {
-  const { s, d } = useApp(), t = useT(), y = typeOf(type), w = workOf(type), who = !!capNow(s)?.pid, own = capNow(s)?.place, [title, setTitle] = useState(''), [odd, setOdd] = useState(''), suit = who ? suits(s, s.me, { svc: type }, NOW) : null, [fac, setFac] = useState(who ? askPlace(s, s.me, y, NOW) ?? '' : own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && (who ? x.pid === s.me : x.owner === s.acct))
+/** Starts any request. A citizen gets the service page, and staff a short form. */
+export const Ask = ({ type }: { type: string }) => { const { s } = useApp(); return capNow(s)?.pid ? <CitizenAsk type={type} /> : <StaffAsk type={type} /> }
+function StaffAsk({ type }: { type: string }) {
+  const { s, d } = useApp(), y = typeOf(type), w = workOf(type), own = capNow(s)?.place, [title, setTitle] = useState(''), [odd, setOdd] = useState(''), [fac, setFac] = useState(own?.startsWith('f:') ? own.slice(2) : 'mal'), [about, setAbout] = useState(''), [data, setData] = useState<Record<string, string>>({}), fs = startFields(s, type), mine = s.tx.filter((x) => x.type === type && x.owner === s.acct)
   return <>{mine.map((x) => <div key={x.id} className="card"><div className="row between"><b><T x={say(x.title)} /></b><Pill tone={x.status === 'done' ? 'green' : x.status === 'refused' ? 'red' : 'blue'} x={x.status === 'done' ? l('انتهى', 'Finished') : x.status === 'refused' ? l('رُفض', 'Refused') : l('قيد التنفيذ', 'In progress')} /></div>
       {w ? <ol className="steps-line small">{w.at.map((a, i) => <li key={i} className={x.status === 'done' || i < x.at ? 'ok' : i === x.at ? 'now' : ''}><T x={a.name} /></li>)}</ol> : null}
       {written(x).map((r, i) => <div key={i} className="line small"><T x={r.name} /><b><T x={r.opt ?? say(r.value)} /></b></div>)}<p className="small muted"><N>{x.no}</N> · {x.status === 'done' ? <T ar="محفوظ في السجل" en="Kept in the record" /> : <><T ar="الرد حتى" en="Answer by" /> <N>{day(x.due)}</N></>}</p></div>)}
-    <section className="card"><h3><T ar="طلب جديد" en="New request" /></h3><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t(w ? w.sample : y.name)} /></label>
-      <Fields fs={fs} data={data} set={setData} around={aroundOf(s, who ? s.me : undefined, NOW)} why={odd} setWhy={suit?.v === 'ask' ? undefined : setOdd} />
-      {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW, who ? kgOf(s, s.me) : undefined) })} /></div> : null}
-      {suit && suit.v !== 'ok' ? <div className="card yellow"><b><T x={suit.why!} /></b>{suit.v === 'ask' ? <label className="field"><T ar="السبب" en="Reason" /><input value={odd} onChange={(e) => setOdd(e.target.value)} /></label> : null}</div> : null}
-      {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : who && !placeless(y) ? <NearPick type={y} v={fac} set={setFac} /> : null}
-      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || (w ? w.sample.ar : y.name.ar), fac: fac || undefined, unit: !who && own && !own.startsWith('f:') ? own : undefined, ...(who ? { pid: s.me } : {}), ...(odd.trim() ? { unusual: odd.trim() } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
+    <section className="card"><h3><T ar="طلب جديد" en="New request" /></h3><label className="field"><T ar="المطلوب باختصار" en="What is needed" /><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <Fields fs={fs} data={data} set={setData} around={aroundOf(s, undefined, NOW)} why={odd} setWhy={setOdd} />
+      {w?.first.length ? <div><Btn kind="sm" ar="املأ بمثال" en="Fill with an example" go={() => setData({ ...data, ...tryData(w.first, NOW) })} /></div> : null}
+      {type === 'complaint' ? <ComplaintPick fac={fac} about={about} set={(f, a) => { setFac(f); setAbout(a) }} /> : null}
+      <Btn kind="fill" ar="أرسل الطلب" en="Send the request" go={() => { d({ t: 'txStart', type, p: { title: title.trim() || y.name.ar, fac: fac || undefined, unit: own && !own.startsWith('f:') ? own : undefined, ...(odd.trim() ? { unusual: odd.trim() } : {}), ...(about ? { about } : {}), ...(Object.keys(data).length ? { data } : {}) } }); setTitle('') }} /></section></>
 }
 
 function Slots({ appt }: { appt?: Appt }) {
@@ -127,7 +130,7 @@ function Where() {
 function Talk() {
   const { s } = useApp(), Q = [l('حزن أو قلق أغلب الأيام', 'Sad or worried most days'), l('نوم أو أكل تغيّر', 'Sleep or eating has changed'), l('أفكر في إيذاء نفسي', 'I think of hurting myself')], [on, setOn] = useState<number[]>([]), danger = on.includes(2)
   return <><section className="card"><h3><T ar="ما الذي يحدث معك؟" en="What is happening?" /></h3>{Q.map((q, i) => <label key={q.en} className="check"><input type="checkbox" checked={on.includes(i)} onChange={() => setOn(on.includes(i) ? on.filter((x) => x !== i) : [...on, i])} /><T x={q} /></label>)}<p className="small muted"><T ar="أسئلة توضيحية تحتاج إلى اعتماد لجنة طبية." en="Sample questions that need approval by a medical committee." /></p></section>
-    {danger ? <section className="card red" role="alert"><h3><T ar="لست وحدك. تحدث إلى شخص الآن." en="You are not alone. Talk to someone now." /></h3><RealHelp /></section> : null}<Ask key={s.me} type="m9" /></>
+    {danger ? <section className="card red" role="alert"><h3><T ar="لست وحدك. تحدث إلى شخص الآن." en="You are not alone. Talk to someone now." /></h3><RealHelp /></section> : null}{danger ? <NearestEr /> : <Ask key={s.me} type="m9" />}</>
 }
 function Alerts() {
   const { s } = useApp(), xs = s.tx.filter((x) => x.type.startsWith('w75_') && x.status === 'done')
@@ -169,7 +172,7 @@ export function Doors5() {
   if (srv && (srv.way === 'go' || srv.way === 'me' || srv.to === 'sos')) return <section className="card"><h2><T x={srv.name} /></h2><div className="row"><Btn kind="fill" ar="افتح الخدمة" en="Open the service" go={() => open(srv)} /><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5' })} /></div></section>
   if (srv || x.ask) return <><div className="row between"><h2><T x={srv ? srv.name : typeOf(x.ask!).name} /></h2><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5', door: x.door })} /></div><StopCard />{x.ask ? <Ask key={x.ask} type={x.ask} /> : srv!.way === 'ask' ? <Ask key={srv!.to + s.me} type={srv!.to} /> : srv!.way === 'art' ? <Articles group={srv!.to} /> : TOOL[srv!.to]()}</>
   return <><StopCard />{kin.length ? <div className="row"><T ar="ملف:" en="Record:" />{[{ pid: s.user }, ...kin].map((y) => <Btn key={y.pid} kind="sm" x={s.patients.find((p) => p.id === y.pid)!.name} pressed={y.pid === s.me} go={() => { const rel = kin.find((z) => z.pid === y.pid); d(rel ? { t: 'whom', whom: (['child', 'spouse', 'parent'] as const).find((w) => relatives(s, s.user, w).some((z) => z.pid === y.pid))!, pid: y.pid } : { t: 'whom', whom: 'self' }) }} />)}</div> : null}
-    {x.door ? null : <><MyDay rest={<Today />} /><SayIt key={s.me} /></>}
+    {x.door ? null : <><LiveCards /><MyDay rest={<Today />} /><SayIt key={s.me} /></>}
     {s.patients.find((p) => p.id === s.me)?.pregnant && k.prog.week ? <div className="card yellow"><b><T ar={`الأسبوع ${k.prog.week.n} من الحمل`} en={`Week ${k.prog.week.n} of pregnancy`} /></b></div> : null}{!x.door && c.problems.length ? <Plan /> : null}
     <div className="grid wide">{DOORS5.map((y) => <button type="button" key={y.id} className="card pick menu" aria-pressed={x.door === y.id} onClick={() => d({ t: 'door5', door: x.door === y.id ? undefined : y.id })}><Icon n={y.i} size={28} /><b><T x={y.name} /></b></button>)}</div>
     {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door && (y.way !== 'ask' || suits(s, s.me, { svc: y.to }, NOW).v !== 'no')).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div><NotFound /></section> : null}

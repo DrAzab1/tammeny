@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { typeOf } from './catalog'
 import { relatives, WHOM, type Whom } from './family'
 import type { TxType } from './flow'
+import { dayName, hourName } from './next'
 import { Icon } from './Icon'
 import { awayOf, FIND, near, STAYS, WHY, type AwayWhy, type Near } from './near'
 import { count } from './count'
 import { DISTRICTS, districtName, facOf, govName, govOfDistrict, SAMPLE_GOVS, typeName } from './places'
 import { l } from './rules'
 import { CitizenCard } from './screensCard'
+import { NextCard } from './screensNext'
 import { Pick } from './screensHospital'
 import { PlacePick } from './screensPlace'
 import { Btn, day, N, NOW, Pill, T, useApp, useT } from './ui'
@@ -33,7 +35,7 @@ function Place({ x, on, go }: { x: Near; on: boolean; go: () => void }) {
   const { s } = useApp()
   return <button type="button" className={`card pick near ${on ? 'green' : ''}`} aria-pressed={on} onClick={go}><span className="row between"><b><T x={x.fac.name} /></b><b><T ar={`${x.km} كم`} en={`${x.km} km`} /></b></span>
     <span className="small muted"><T x={typeName(s, x.fac.type)} /> · <T x={districtName(x.fac.district)} /></span>
-    <span className="row small"><Pill tone={x.open ? 'green' : 'gray'} x={x.open ? l('مفتوح الآن', 'Open now') : l('مغلق الآن', 'Closed now')} /><T ar={`من ${x.hours[0]} صباحًا إلى ${x.hours[1] - 12} ${x.hours[1] < 16 ? 'ظهرًا' : 'مساءً'}`} en={`${x.hours[0]} am to ${x.hours[1] - 12} pm`} />{x.own ? <Pill x={l('وحدتك المسجلة', 'Your registered unit')} /> : null}</span></button>
+    <span className="row small"><Pill tone={x.open ? 'green' : 'gray'} x={x.open ? l('مفتوح الآن', 'Open now') : x.opens ? l(`تفتح ${dayName(x.opens, NOW).ar} ${hourName(x.opens).ar}`, `Opens ${dayName(x.opens, NOW).en.toLowerCase()} at ${hourName(x.opens).en}`) : l('مغلق مؤقتًا', 'Closed for a while')} /><T ar={`من ${x.hours[0]} صباحًا إلى ${x.hours[1] - 12} ${x.hours[1] < 16 ? 'ظهرًا' : 'مساءً'}`} en={`${x.hours[0]} am to ${x.hours[1] - 12} pm`} />{x.own ? <Pill x={l('وحدتك المسجلة', 'Your registered unit')} /> : null}</span></button>
 }
 /** The closest places that give a service. The full list stays one tap away. */
 export function NearPick({ type, v, set }: { type: TxType; v: string; set: (id: string) => void }) {
@@ -47,7 +49,7 @@ export function WhereToGo() {
   const { s, d } = useApp(), t = useT(), [at, setAt] = useState<number | null>(null), [fac, setFac] = useState(''), [sent, setSent] = useState(-1), last = sent >= 0 && s.tx.length > sent && !s.stop ? s.tx[0] : null, f = at === null ? null : FIND[at], p = s.patients.find((x) => x.id === s.me)!, type = f && typeOf(f.type), kids = relatives(s, s.user, 'child').some((x) => (s.patients.find((y) => y.id === x.pid)?.age ?? 99) < 18), adult = !!f?.child && p.age >= 18
   const first = (i: number) => near(s, s.me, typeOf(FIND[i].type), NOW)[0]?.fac.id ?? '', who = (['self', 'child', 'spouse', 'parent'] as Whom[]).filter((k) => k === 'self' || relatives(s, s.user, k as 'child').length)
   return <><WhereNow />
-    {last && at === null ? <section className="card green" role="status" data-focus><h2><Icon n="yes" size={22} /> <T ar="وصل طلبك إلى المنشأة" en="The facility has your request" /></h2><p><b><T x={typeOf(last.type).name} /></b> · <T x={facOf(s, last.fac)!.name} /><br /><span className="small muted"><N>{last.no}</N> · <T ar="الرد حتى" en="Answer by" /> <N>{day(last.due)}</N></span></p><div><Btn kind="sm" ar="تابع طلباتي" en="Follow my requests" go={() => d({ t: 'me', tab: 'home' })} /></div></section> : null}
+    {last && at === null ? <section className="card green" role="status" data-focus><h2><Icon n="yes" size={22} /> <T ar="وصل طلبك إلى المنشأة" en="The facility has your request" /></h2><p><b><T x={typeOf(last.type).name} /></b> · <T x={facOf(s, last.fac)!.name} /></p><NextCard x={last} /><div><Btn kind="sm" ar="تابع طلباتي" en="Follow my requests" go={() => d({ t: 'me', tab: 'home' })} /></div></section> : null}
     <section className="card"><h2><T ar="ماذا تحتاج؟" en="What do you need?" /></h2>
       {who.length > 1 ? <div className="row">{who.map((k) => <Btn key={k} kind="sm" x={WHOM[k].name} pressed={(s.whom ?? 'self') === k} go={() => d({ t: 'whom', whom: k })} />)}</div> : null}
       <div className="row">{FIND.map((x, i) => x.type === 'pregnancy' && !p.pregnant ? null : <Btn key={x.type} kind="sm" x={x.name} pressed={at === i} go={() => { setAt(i); setFac(first(i)) }} />)}</div>

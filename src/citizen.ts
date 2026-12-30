@@ -2,6 +2,7 @@ import { scanDown } from './turns'
 import { capNow } from './accounts'
 import { typeOf } from './catalog'
 import type { Stop } from './controls'
+import { holder, type Tx } from './flow'
 import { activeMeds, emptyChart } from './hospital'
 import { DAY, did, halt, nameOf, no, swap, tell } from './kit'
 import { nameOfPerson } from './people'
@@ -15,10 +16,10 @@ import { dayText, isOff } from './values'
 
 // Appointments with a day and an hour, and the doses a person marks. Reception, the doctor and the person read the same record.
 export type ApptSt = 'on' | 'wait' | 'here' | 'done' | 'off' | /** On hold while the person is in hospital. */ 'held' | /** Did not come. */ 'gone'
-export interface Appt { id: string; no: string; pid: string; fac: string; type: string; at: number; st: ApptSt; prep?: string; q?: number; /** When they arrived, when the doctor opened the visit by scanning them, and how it ended. */ got?: number; seen?: number; dx?: string; next?: string; /** The person confirmed that the visit happened. */ sure?: number }
+export interface Appt { id: string; no: string; pid: string; fac: string; type: string; at: number; st: ApptSt; prep?: string; q?: number; /** When they arrived, when the doctor opened the visit by scanning them, and how it ended. */ got?: number; seen?: number; dx?: string; next?: string; /** The person confirmed that the visit happened. */ sure?: number; /** The request this visit belongs to. */ tx?: string }
 export interface Dose { pid: string; med: string; ts: number; took: boolean }
 export interface CitizenState { appts: Appt[]; taken: Dose[]; /** What is open on the citizen's first page. */ door5: { door?: DoorId; no?: number; ask?: string } }
-export type CitizenAction = { t: 'door5'; door?: DoorId; no?: number; ask?: string } | { t: 'apBook'; type: string; fac: string; at: number } | { t: 'apWait'; type: string; fac: string; at: number } | { t: 'apMove'; id: string; at: number } | { t: 'apOff'; id: string } | { t: 'apPrep'; id: string; text: string } | { t: 'apHere'; id: string; /** The code on the reception screen, */ code?: string; /** or the booking number at the entrance machine, */ no?: string; /** or the full name and birth date at the desk. */ full?: string; born?: string } | { t: 'apOpen'; id: string; code?: string } | { t: 'apLate'; id: string } | { t: 'apGone'; id: string } | { t: 'apSure'; id: string } | { t: 'apDone'; id: string; dx?: string; next?: string } | { t: 'doseMark'; med: string; took: boolean }
+export type CitizenAction = { t: 'door5'; door?: DoorId; no?: number; ask?: string } | { t: 'apBook'; type: string; fac: string; at: number; /** Books inside a request already sent. "@" is the one just sent. */ tx?: string } | { t: 'apWait'; type: string; fac: string; at: number } | { t: 'apMove'; id: string; at: number } | { t: 'apOff'; id: string } | { t: 'apPrep'; id: string; text: string } | { t: 'apHere'; id: string; /** The code on the reception screen, */ code?: string; /** or the booking number at the entrance machine, */ no?: string; /** or the full name and birth date at the desk. */ full?: string; born?: string } | { t: 'apOpen'; id: string; code?: string } | { t: 'apLate'; id: string } | { t: 'apGone'; id: string } | { t: 'apSure'; id: string } | { t: 'apDone'; id: string; dx?: string; next?: string } | { t: 'doseMark'; med: string; took: boolean }
 
 export const midnight = (ts: number) => new Date(ts).setHours(0, 0, 0, 0)
 const same = (a: Appt, fac: string, type: string, at: number) => a.fac === fac && a.type === type && a.at === at && (a.st === 'on' || a.st === 'here')
@@ -74,6 +75,7 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
   if (one && x.t === 'apDone') { if (!one.seen) return no('evidence', 'افتح الزيارة بمسح رمز المريض أولًا', 'Open the visit first by scanning the patient’s code'); if (!x.dx?.trim() || !x.next?.trim()) return no('checklist', 'اكتب التشخيص أو النتيجة، والخطوة التالية', 'Write the diagnosis or result, and the next step') }
   if (one && x.t === 'apGone' && now < one.at + WAIT) return no('evidence', 'يُسجل الغياب بعد الموعد بنصف ساعة', 'Absence is recorded half an hour after the time')
   if (one && x.t === 'apSure' && one.sure) return no('dup', 'أكدت حضورك من قبل', 'You already confirmed')
+  if (x.t === 'apBook' && x.tx) { const r = s.tx.find((y) => y.id === x.tx); if (!r || r.pid !== s.me || !holder(r)) return no('access', 'هذا الطلب لا يخصك أو أُغلق', 'This request is not yours, or it is closed'); if (s.appts.some((y) => y.tx === r.id && ['on', 'here'].includes(y.st))) return no('dup', 'لهذا الطلب موعد بالفعل. غيّر وقته.', 'This request already has an appointment. Change its time.') }
   const p = s.patients.find((y) => y.id === s.me)
   if (p?.died && ['apBook', 'apWait', 'apMove'].includes(x.t)) return { control: 'fit', msg: WHY_DEAD }
   if (x.t === 'apBook' || x.t === 'apMove') {
@@ -81,14 +83,18 @@ function stopFor(s: State, x: CitizenAction, now: number): Stop | null {
     if (twice) return no('dup', `لديك موعد آخر في الساعة نفسها: ${typeOf(twice.type).name.ar}. انقل أحدهما.`, `You have another appointment at that hour: ${typeOf(twice.type).name.en}. Move one of them.`)
     const a = x.t === 'apMove' ? s.appts.find((y) => y.id === x.id) : { fac: x.fac, type: x.type }
     if (!a) return no('access', 'الموعد غير موجود', 'No such appointment')
-    if (x.t === 'apBook' && s.appts.some((y) => y.pid === s.me && y.type === x.type && y.st === 'on')) return no('dup', 'لديك موعد مفتوح لهذه الخدمة. غيّر وقته أو ألغه.', 'You already have an appointment for this service. Change or cancel it.')
+    if (x.t === 'apBook' && !x.tx && s.appts.some((y) => y.pid === s.me && y.type === x.type && y.st === 'on')) return no('dup', 'لديك موعد مفتوح لهذه الخدمة. غيّر وقته أو ألغه.', 'You already have an appointment for this service. Change or cancel it.')
     if (!slotsOf(s, a.fac, a.type, midnight(x.at), now).some((y) => y.at === x.at && y.free)) return no('dup', 'هذا الوقت محجوز. اختر وقتًا آخر.', 'This time is taken. Choose another.')
   }
   return null
 }
+/** "@" stands for the request just sent. When that request was refused, nothing is booked. */
+const named = (s: State, x: CitizenAction): CitizenAction | null => (x.t !== 'apBook' || x.tx !== '@' ? x : s.stop || !s.tx[0] ? null : { ...x, tx: s.tx[0].id })
+const withTx = (s: State, id: string | undefined, f: (x: Tx) => Partial<Tx>): Partial<State> => (id ? { tx: s.tx.map((y) => (y.id === id ? { ...y, ...f(y) } : y)) } : {})
 export function citizen(s: State, a: { t: string }, now: number): State | null {
   if (!/^ap[A-Z]|^doseMark$|^door5$/.test(a.t)) return null
-  const x = a as CitizenAction
+  const x = named(s, a as CitizenAction)
+  if (!x) return s
   if (x.t === 'door5') return { ...s, stop: null, door5: { door: x.door ?? (x.no || x.ask ? s.door5.door : undefined), no: x.no, ask: x.ask } }
   const who = nameOf(s, s.me), bad = stopFor(s, x, now), id = `ap${s.seq + 1}`
   if (bad) return halt(s, now, who, bad)
@@ -96,7 +102,7 @@ export function citizen(s: State, a: { t: string }, now: number): State | null {
   if ('id' in x && !one) return s
   const by = () => { const c = capNow(s); return c && !c.pid ? nameOfPerson(c.id) : who }
   switch (x.t) {
-    case 'apBook': return say(did(s, now, who, `حجز موعد: ${typeOf(x.type).name.ar}`, `Booked: ${typeOf(x.type).name.en}`, { appts: [...s.appts, { id, no: `A-${2000 + s.seq}`, pid: s.me, fac: x.fac, type: x.type, at: x.at, st: 'on' }] }), 'تأكد موعدك', 'Your appointment is confirmed')
+    case 'apBook': return say(did(s, now, who, `حجز موعد: ${typeOf(x.type).name.ar}`, `Booked: ${typeOf(x.type).name.en}`, { appts: [...s.appts, { id, no: `A-${2000 + s.seq}`, pid: s.me, fac: x.fac, type: x.type, at: x.at, st: 'on', ...(x.tx ? { tx: x.tx } : {}) }], ...withTx(s, x.tx, (y) => ({ fac: y.fac ?? x.fac, trail: [...y.trail, { ts: now, role: 'citizen', what: l('اختار صاحب الطلب موعده', 'The person chose an appointment') }] })) }), 'تأكد موعدك', 'Your appointment is confirmed')
     case 'apWait': return say(did(s, now, who, 'دخل قائمة انتظار موعد', 'Joined a waiting list', { appts: [...s.appts, { id, no: `A-${2000 + s.seq}`, pid: s.me, fac: x.fac, type: x.type, at: x.at, st: 'wait' }] }), 'أنت في قائمة الانتظار، وأول مكان يفرغ لك', 'You are on the waiting list. The first free place is yours')
     case 'apMove': return say(did(s, now, who, `غيّر موعده ${one!.no}`, `Changed appointment ${one!.no}`, { appts: swap(s.appts, one!.id, { at: x.at, st: 'on' }) }), 'تغيّر الموعد', 'The appointment was changed')
     case 'apOff': {
@@ -114,7 +120,7 @@ export function citizen(s: State, a: { t: string }, now: number): State | null {
       return did(s, now, by(), `غاب صاحب الموعد ${one!.no}`, `The person for ${one!.no} did not come`, { appts: s.appts.map((y) => (y.id === one!.id ? { ...y, st: 'gone' as const } : y.id === next?.id ? { ...y, st: 'on' as const, at: Math.max(one!.at, now) + WAIT } : y)), ...(ill ? { ups: [{ id: `up${s.seq}`, pid: one!.pid, due: now + DAY, what: l('اتصل به: غاب عن موعده وله علاج مستمر', 'Call them: they missed a visit and take regular medicine') }, ...s.ups] } : {}) })
     }
     case 'apSure': return say(did(s, now, who, `أكد حضور الزيارة ${one!.no}`, `Confirmed visit ${one!.no}`, { appts: swap(s.appts, one!.id, { sure: now }) }), 'سُجل تأكيدك', 'Your confirmation was recorded')
-    case 'apDone': return did(s, now, by(), `انتهت زيارة ${one!.no}`, `Visit ${one!.no} ended`, { appts: swap(s.appts, one!.id, { st: 'done', dx: x.dx!.trim(), next: x.next!.trim() }), msgs: [...s.msgs, { id: `apd-${one!.id}`, pid: one!.pid, kind: 'sms', ts: now, text: l(`انتهت زيارتك، والتالي: ${x.next!.trim()}. أكد حضورك من "مواعيدي"`, `Your visit ended, and next: ${x.next!.trim()}. Confirm it in "My appointments"`) }] })
+    case 'apDone': return did(s, now, by(), `انتهت زيارة ${one!.no}`, `Visit ${one!.no} ended`, { appts: swap(s.appts, one!.id, { st: 'done', dx: x.dx!.trim(), next: x.next!.trim() }), ...withTx(s, one!.tx, (y) => (y.type === 'tele' && holder(y) ? { status: 'done', at: y.steps.length - 1, trail: [...y.trail, { ts: now, role: holder(y)!, what: l('انتهت الزيارة', 'The visit ended') }] } : { trail: [...y.trail, { ts: now, role: 'system', what: l('انتهت الزيارة', 'The visit ended') }] })), msgs: [...s.msgs, { id: `apd-${one!.id}`, pid: one!.pid, kind: 'sms', ts: now, text: l(`انتهت زيارتك، والتالي: ${x.next!.trim()}. أكد حضورك من "مواعيدي"`, `Your visit ended, and next: ${x.next!.trim()}. Confirm it in "My appointments"`) }] })
     case 'doseMark': return activeMeds(s.charts[s.me]).some((m) => m.id === x.med) && !markedToday(s, s.me, x.med, now) ? did(s, now, who, x.took ? 'أخذ جرعة اليوم' : 'نسي جرعة اليوم', x.took ? 'Took today’s dose' : 'Missed today’s dose', { taken: [...s.taken, { pid: s.me, med: x.med, ts: now, took: x.took }] }) : s
   }
 }

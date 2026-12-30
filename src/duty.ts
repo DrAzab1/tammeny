@@ -19,7 +19,8 @@ unitvisit birthfix death: unurse
 homevisit: famdoc visitor
 dental: dentist
 refer labtest scan explain refill palliative pregnancy planning refuniv refteach: famdoc
-childvacc newborn screen: unurse`)
+childvacc newborn screen: unurse
+tele: famdoc`)
 const HOSPITAL = list(`
 clinic transport: desk
 donate: blood
