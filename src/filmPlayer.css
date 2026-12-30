@@ -22,3 +22,4 @@
 .filming { padding-bottom: 0; } .filming .bar, .filming .proto, .filming .tabs, .filming .author, .filming .watermark, .filming .toasts { display: none !important; } .filming .wrap { padding-top: 88px; padding-bottom: 230px; animation: none; }
 .film-room { position: fixed; z-index: 95; inset: 0; display: grid; place-items: center; background: #06201fe6; } .film-phone { width: min(412px, 94vw); height: min(840px, 96vh); padding: 10px; border-radius: 44px; background: #10201e; box-shadow: 0 20px 60px #0009; } .film-phone iframe { width: 100%; height: 100%; border: 0; border-radius: 34px; background: #e9f3f0; }
 .film-still .film-ring { display: none; } @media (max-width: 420px) { .film-ctl { gap: 6px; } .film-ctl button { width: 46px; } .film-ctl .wide { padding: 0 12px; } }
+html:has(.filming) { scrollbar-width: none; }
