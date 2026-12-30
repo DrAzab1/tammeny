@@ -1,3 +1,4 @@
+import { resolveFilm } from './films'
 import { l, type L } from '../../rules'
 import type { Action, Sim, State } from '../../state'
 import { deep } from '../words'
@@ -18,7 +19,7 @@ const END: Step = { cap: l('انتهت القصة. جرّب الخدمة بنف�
 export const STORIES: Story[] = deep([
   ...NEW_STORIES, ...REPORT_STORIES,
   {
-    id: 'tour', title: l('جولة في 3 دقائق', 'A 3-minute tour'), sub: l('من قراءة في المنزل إلى رد الطبيب والوثيقة', 'From a home reading to the doctor and a document'),
+    id: 'tourlog', title: l('قراءة وسجل مختوم', 'A reading and a sealed log'), sub: l('من قراءة في المنزل إلى رد الطبيب والوثيقة', 'From a home reading to the doctor and a document'),
     steps: [
       { cap: l('فتحت الرائدة سعاد ملف الحاج محمد قبل زيارته. فيه تشخيصه وحساسيته وأدويته وتحاليله.', 'Visitor Soad opens Hajj Mohamed’s record before the visit. It holds his diagnoses, allergies, medicines and tests.'), run: [...start({ reading: 'red', repeat: 'still' }), { t: 'openFile', pid: 'p1', who: l('الرائدة سعاد محمود', 'Visitor Soad Mahmoud') }] },
       { cap: l('قاست الرائدة الضغط في المنزل: 186/112. بعد 5 دقائق ما زالت حمراء.', 'The visitor measures at home: 186/112. After five minutes it is still red.'), run: [{ t: 'openVisit', pid: 'p1' }, { t: 'verified', method: 'face' }, { t: 'measure' }, { t: 'repeat' }, { t: 'noSymptoms' }, { t: 'meds', v: 'yes' }] },
@@ -237,7 +238,8 @@ STORIES.push(
 )
 
 /** '@' stands for the latest visitor reading or the latest letter. */
-export function resolve(a: Action, s: State): Action {
+export function resolve(a0: Action, s: State): Action {
+  const a = resolveFilm(a0, s)
   if (a.t === 'shipGot' && a.id === '@') return { ...a, id: s.ships.at(-1)!.id }
   if ('aid' in a && a.aid === 'al-@') return { ...a, aid: 'al-' + s.readings.filter((r) => r.by === 'V-014').at(-1)?.id }
   if ((a.t === 'letterOp' || a.t === 'letterLate') && a.id === '@') return { ...a, id: s.letters[0].id }

@@ -5,6 +5,7 @@ import { JOB_GROUPS, STORY_GROUPS } from './profile/main/roles'
 import { dep } from './org'
 import { l, type L } from './rules'
 import { STORIES } from './profile/sample/stories'
+import { FILMS, lengthOf } from './profile/sample/films'
 import { Doors } from './screensRoles'
 import type { Screen } from './state'
 import { capNow } from './accounts'
@@ -13,7 +14,7 @@ import { mayAsk } from './duty'
 import { NotFound } from './screensGrid'
 import { SERVICES5 } from './profile/main/doors'
 import { Tabs } from './screensHospital'
-import { Btn, RealHelp, T, useApp, useT } from './ui'
+import { Btn, N, RealHelp, T, useApp, useT } from './ui'
 import { U } from './profile/main/units'
 import { given } from './layout'
 import { found } from './search'
@@ -23,6 +24,8 @@ import { Badge } from './screensNext'
 import { offer, searched } from './talk'
 import type { Mode } from './profile/main/modes'
 
+/** The length of a film, counted from its scenes. */
+const minutes = (ms: number) => { const n = Math.round(ms / 1000); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` }
 export function Home() {
   const { d, play } = useApp()
   return <>
@@ -30,7 +33,7 @@ export function Home() {
     <RealHelp />
     <h2><T ar="من أنت؟" en="Who are you?" /></h2>
     <Doors />
-    <button type="button" className="btn with" onClick={() => play('tour')}><Icon n="play" size={20} /><T ar="شاهد جولة في 3 دقائق" en="Watch a 3-minute tour" /></button>
+    <div className="two-up films">{FILMS.map((x) => <button type="button" key={x.id} className="btn with" onClick={() => play(x.id)}><Icon n="play" size={20} /><span><T x={x.title} /> <small><N>{minutes(lengthOf(x))}</N></small></span></button>)}</div>
     <div className="quiet"><button type="button" onClick={() => d({ t: 'nav', to: 'services' })}><T ar="كل الخدمات" en="All services" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'published' })}><T ar="ما ننشره للناس" en="What we publish" /></button><button type="button" onClick={() => d({ t: 'nav', to: 'about' })}><T ar="عن المنصة" en="About the platform" /></button></div>
   </>
 }
@@ -122,5 +125,5 @@ export function StoryList({ ids }: { ids: string[] }) {
   return <div className="grid wide">{ids.map((id) => { const x = STORIES.find((y) => y.id === id); return !x ? null : <button type="button" key={id} className="card pick menu" onClick={() => play(id)}><Icon n="film" size={28} /><span><b><T x={x.title} /></b><span className="small muted"><T x={x.sub} /></span></span></button> })}</div>
 }
 export function Stories() {
-  return <>{JOB_GROUPS.map((g) => <section key={g.id} className="stack"><h2><T x={g.name} /></h2><StoryList ids={STORY_GROUPS[g.id]} /></section>)}</>
+  return <>{JOB_GROUPS.map((g) => <section key={g.id} className="stack"><h2><T x={g.name} /></h2><StoryList ids={STORY_GROUPS[g.id].slice(0, 3)} />{STORY_GROUPS[g.id].length > 3 ? <details className="card fold"><summary><b><T ar="المزيد" en="More" /></b> <span className="count"><N>{STORY_GROUPS[g.id].length - 3}</N></span></summary><StoryList ids={STORY_GROUPS[g.id].slice(3)} /></details> : null}</section>)}</>
 }

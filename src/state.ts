@@ -63,7 +63,7 @@ export type Action =
   | { t: 'tryPay'; id: string } | { t: 'ask'; id: string; q: string } | { t: 'answer'; id: string; ok: boolean } | { t: 'examine'; id: string } | { t: 'examined'; id: string; outcome: 'pay' | 'refuse' | 'suspect' }
   | ({ t: 'physioSave' } & Omit<PhysioSession, 'ts'>) | { t: 'noSymptoms' } | { t: 'meds'; v: 'yes' | 'missed' | 'out' } | { t: 'openFile'; pid: string; who: L } | { t: 'consent'; pid: string; on: boolean } | { t: 'big'; on: boolean }
   | { t: 'drawSample' } | { t: 'tip' } | { t: 'caseResult'; id: string; confirmed: boolean }
-  | { t: 'fraudBatch' } | { t: 'rec'; id: string } | { t: 'story'; id: string | null; step?: number }
+  | { t: 'fraudBatch' } | { t: 'rec'; id: string } | { t: 'story'; id: string | null; step?: number } | { t: 'filmDay' }
   | { t: 'seat'; org?: string; rank?: Rank; letter?: string }
 
 export const WHO = {

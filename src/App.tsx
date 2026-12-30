@@ -20,6 +20,7 @@ import { type Action, type Lang, type Screen, type Sim, type State } from './sta
 import { adopt, isSave, load, save } from './storage'
 import { resolve, STORIES } from './profile/sample/stories'
 import { fromUrl } from './link'
+import { filmOf } from './profile/sample/films'
 import { dep } from './org'
 import { LawTag, Legal } from './screensLegal'
 import { BY_SCREEN } from './legal'
@@ -213,6 +214,9 @@ function Presenter({ close }: { close: () => void }) {
 const MARK = 'نموذج تجريبي • فكرة وإعداد د/ أحمد محمود العزب • Tammeny prototype'
 const WATERMARK = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="460" height="300"><g transform="rotate(-28 230 150)" text-anchor="middle" direction="rtl" font-family="Tahoma, Segoe UI, Arial, sans-serif" font-size="15" font-weight="700"><text x="230" y="150" fill="#5d6b67">${MARK}</text></g></svg>`)}")`
 
+/** The copy of the site inside the film's phone never saves anything. */
+const FRAMED = typeof window !== 'undefined' && window !== window.parent && new URLSearchParams(location.search).get('frame') === '1'
+const LateFilm = lazy(() => import('./Film')), LatePhone = lazy(() => import('./Film').then((m) => ({ default: m.FilmPhone })))
 /** The state last taken from another tab. It is already saved, so it is not saved again. */
 let synced: State | null = null
 /** Refreshing ends the demo sign-in. A page that needs no account opens again; for any other, the reason is said. */
@@ -222,24 +226,40 @@ function start(): State {
   return opens(null, at) ? { ...y, screen: at } : { ...y, toast: { id: s.seq + 1, tone: 'info', text: l('انتهى الدخول عند تحديث الصفحة. بياناتك محفوظة، فادخل من جديد.', 'Refreshing signed you out. Your data is saved, so sign in again.') } }
 }
 export default function App() {
-  const [s, raw] = useReducer((st: State, a: Action | Action[] | 'leaveStory' | 'sync') => (a === 'sync' ? (synced = adopt(st)) : a === 'leaveStory' ? { ...load(), lang: st.lang, big: st.big } : (Array.isArray(a) ? a : [a]).reduce((x, y) => reduce(x, resolve(y, x)), st)), null, start)
-  const d = useCallback((a: Action) => raw(a), []), [panel, setPanel] = useState<'sim' | 'menu' | 'privacy' | null>(null), shown = useRef(s.screen), from = useRef<State['screen']>('home')
+  const [s, raw] = useReducer((st: State, a: Action | Action[] | 'leaveStory' | 'sync' | { back: State }) => (a === 'sync' ? (synced = adopt(st)) : typeof a === 'object' && 'back' in a ? { ...a.back, lang: st.lang, big: st.big, toast: null } : a === 'leaveStory' ? { ...load(), lang: st.lang, big: st.big } : (Array.isArray(a) ? a : [a]).reduce((x, y) => reduce(x, resolve(y, x)), st)), null, start)
+  const d = useCallback((a: Action) => raw(a), []), [panel, setPanel] = useState<'sim' | 'menu' | 'privacy' | null>(null), shown = useRef(s.screen), from = useRef<State['screen']>('home'), kept = useRef<{ s: State; y: number } | null>(null), now = useRef(s), [phone, setPhone] = useState<string | null>(null)
 
   // Each step replays from a clean start, so "back" always shows the true earlier state.
   const goStep = useCallback((id: string, step: number) => {
-    const st = STORIES.find((x) => x.id === id)!
+    const st = STORIES.find((x) => x.id === id) ?? filmOf(id)!
     raw([{ t: 'reset' }, { t: 'story', id, step }, ...st.steps.slice(0, step + 1).flatMap((x) => x.run)])
   }, [])
+  // A film keeps the visitor's page as it was, and starts any scene from a clean copy.
+  const film = filmOf(s.story?.id), filmAt = useCallback((id: string, i: number) => raw([{ t: 'reset' }, { t: 'story', id, step: i }, ...filmOf(id)!.steps.slice(0, i).flatMap((x) => x.run)]), [])
+  const openFilm = useCallback((id: string) => { if (!FRAMED && innerWidth >= 700) { setPhone(id); return } if (!kept.current) kept.current = { s: now.current, y: scrollY }; filmAt(id, 0) }, [filmAt])
   // A shared link can open the tour directly, for example ?lang=ar&story=tour
-  useEffect(() => { const { story, page } = fromUrl(location.search); if (story) goStep(story, 0); else if (page) raw({ t: 'nav', to: page }) }, [goStep])
-  const play = useCallback((id: string) => { from.current = shown.current; goStep(id, 0) }, [goStep]), leave = () => { raw('leaveStory'); raw({ t: 'nav', to: from.current }); from.current = 'home' }, ctx = useMemo(() => ({ s, d, play }), [s, d, play])
-  const story = s.story ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0
+  useEffect(() => { const { story, page } = fromUrl(location.search); if (filmOf(story)) openFilm(story!); else if (story) goStep(story, 0); else if (page) raw({ t: 'nav', to: page }) }, [goStep, openFilm])
+  const play = useCallback((id: string) => { if (filmOf(id)) { openFilm(id); return } from.current = shown.current; goStep(id, 0) }, [goStep, openFilm]), leave = () => { raw('leaveStory'); raw({ t: 'nav', to: from.current }); from.current = 'home' },
+    /** The end of a story opens its page for real: the same person, on the visitor's own data. */
+    openReal = () => { const id = s.acct, to = s.screen; from.current = 'home'; raw('leaveStory'); if (id) raw({ t: 'sign', id }); raw({ t: 'nav', to }) }, ctx = useMemo(() => ({ s, d, play }), [s, d, play])
+  /** Closing a film brings the page back. Trying it opens the real thing. */
+  const filmEnd = useCallback((how: 'close' | 'try' | 'other', id: string) => {
+    if (FRAMED) { parent.postMessage({ film: how }, '*'); return }
+    const other = filmOf(id)!.other
+    if (how === 'other') { if (phone) setPhone(other); else filmAt(other, 0); return }
+    setPhone(null); const k = kept.current; kept.current = null
+    if (k) raw({ back: k.s })
+    if (how === 'close') { if (k) setTimeout(() => scrollTo(0, k.y), 60); return }
+    raw(id === 'tour' ? [{ t: 'sign', id: 'pt:p1' }, { t: 'door5' }] : [{ t: 'signOut' }, { t: 'door', door: 'give' }])
+    if (id === 'tour') setTimeout(() => document.querySelector('[data-say]')?.scrollIntoView({ block: 'center' }), 200)
+  }, [filmAt, phone])
+  const story = s.story && !film ? STORIES.find((x) => x.id === s.story!.id)! : null, step = s.story?.step ?? 0
 
   const [auto, setAuto] = useState(false)
   // Presenter mode: the tour moves on by itself, giving each step time to be read aloud.
   useEffect(() => { if (!auto || !story) { if (!story) setAuto(false); return } const last = step === story.steps.length - 1, i = setTimeout(() => (last ? setAuto(false) : goStep(story.id, step + 1)), 9000); return () => clearTimeout(i) }, [auto, story, step, goStep])
   const inStory = useRef(false)
-  useEffect(() => { inStory.current = !!s.story; shown.current = s.screen; if (s !== synced && !save(s)) raw('sync') }, [s])
+  useEffect(() => { inStory.current = !!s.story; shown.current = s.screen; now.current = s; if (!FRAMED && s !== synced && !save(s)) raw('sync') }, [s])
   // Another tab saved: show its records here, so neither tab writes over the other.
   useEffect(() => { const f = (e: StorageEvent) => { if (isSave(e.key) && !inStory.current) raw('sync') }; addEventListener('storage', f); return () => removeEventListener('storage', f) }, [])
   // The patient bar sticks right under this header, whose height changes with the screen.
@@ -249,18 +269,18 @@ export default function App() {
   useEffect(() => { const el = document.querySelector<HTMLElement>('.story, .nextbar'); if (!el) return; const o = new ResizeObserver(() => document.documentElement.style.setProperty('--foot', `${Math.ceil(innerHeight - el.getBoundingClientRect().top)}px`)); o.observe(el); return () => o.disconnect() })
   useEffect(() => { document.documentElement.style.fontSize = s.big ? '118%' : '' }, [s.big])
   useEffect(() => { document.documentElement.dir = s.lang === 'en' ? 'ltr' : 'rtl'; document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar' }, [s.lang])
-  useEffect(() => { window.scrollTo(0, 0); if (history.state?.screen !== s.screen) history[history.state ? 'pushState' : 'replaceState']({ screen: s.screen }, '', `#/${s.screen}`) }, [s.screen, s.job, s.group])
+  useEffect(() => { window.scrollTo(0, 0); if (history.state?.screen !== s.screen) history[history.state && !film ? 'pushState' : 'replaceState']({ screen: s.screen }, '', `#/${s.screen}`) }, [s.screen, s.job, s.group]) // eslint-disable-line react-hooks/exhaustive-deps
   // A new page starts at its heading, for the keyboard and for screen readers.
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } const h = document.querySelector<HTMLElement>(s.screen === 'home' ? '.wrap h1' : '.bar-title'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }, [s.screen])
   // A step can point at one item in a list.
   useEffect(() => { if (s.see) document.querySelector(`[data-see="${s.see}"]`)?.scrollIntoView({ block: 'center' }) }, [s.see, s.screen])
   // On a phone the part a story step talks about can sit below the fold.
-  useEffect(() => { if (s.story) document.querySelector('[data-focus]')?.scrollIntoView({ block: 'start' }) }, [s.story, s.screen])
-  useEffect(() => { const f = (e: PopStateEvent) => { if (!e.state?.screen) return; if (inStory.current) raw('leaveStory'); raw({ t: 'nav', to: inStory.current ? 'home' : e.state.screen }) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
+  useEffect(() => { if (s.story && !film) document.querySelector('[data-focus]')?.scrollIntoView({ block: 'start' }) }, [s.story, s.screen, film])
+  useEffect(() => { const f = (e: PopStateEvent) => { if (!e.state?.screen) return; if (kept.current) { raw({ back: kept.current.s }); kept.current = null; return } if (inStory.current) raw('leaveStory'); raw({ t: 'nav', to: inStory.current ? 'home' : e.state.screen }) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
   useEffect(() => { if (!s.toast || s.toast.tone === 'red' || s.toast.tone === 'yellow') return; const i = setTimeout(() => raw({ t: 'toast', toast: null }), 5000); return () => clearTimeout(i) }, [s.toast])
 
-  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = !cap ? l('الدخول', 'Sign in') : cap.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !story && !opens(cap, s.screen)
+  const home = () => (story ? raw('leaveStory') : d({ t: 'nav', to: 'home' })), cap = capNow(s), who = cap && face(s, cap.id), desk = !cap ? l('الدخول', 'Sign in') : cap.pid ? l('خدماتي وملفي', 'My services') : l('مكتبي', 'My desk'), shut = !s.story && !opens(cap, s.screen)
   // Dates read the page language while they are drawn, so it is set before the page and not after it.
   if (typeof document !== 'undefined') document.documentElement.lang = s.lang === 'en' ? 'en' : 'ar'
   const group = shut ? [] : tabsOf(cap, s.screen), View = VIEW[s.screen], back = backOf(s), dark = OFFICIAL.includes(s.screen), en = s.lang === 'en', patient = s.job === 'patient' || s.screen === 'me'
@@ -272,7 +292,7 @@ export default function App() {
   const sos = !story && patient && s.whom !== 'street', sim = !story && !shut && hasSim(s)
   // Warnings stay until they are read. Good news leaves by itself.
   const note = s.toast && !story ? <button type="button" className={`toast ${s.toast.tone} ${['red', 'yellow'].includes(s.toast.tone) ? 'stay' : ''}`} onClick={() => d({ t: 'toast', toast: null })}><T x={s.toast.text} /></button> : null
-  return <Ctx.Provider value={ctx}><div className={`app ${story ? 'has-story' : s.next ? 'has-next' : ''}`}>
+  return <Ctx.Provider value={ctx}><div className={`app ${film ? 'filming' : story ? 'has-story' : s.next ? 'has-next' : ''}`}>
     <div className="watermark" aria-hidden="true" style={{ backgroundImage: WATERMARK }} />
     <header ref={barRef} className={`bar ${dark ? 'dark' : ''}`}>
       <div className="bar-1">{back && !story ? <button type="button" className="back" aria-label={en ? 'Back' : 'رجوع'} onClick={goBack}><Icon n="back" flip={!en} /></button> : <span className="logo" aria-hidden="true"><Pulse /></span>}
@@ -287,15 +307,16 @@ export default function App() {
     {dark ? <div className="proto"><T x={l('نموذج مقترح، وليس نظامًا رسميًا · بيانات توضيحية', 'Proposed prototype, not an official system · illustrative data')} /></div> : null}
     <main className="wrap" key={s.screen}>{s.screen === 'home' ? <Home /> : shut ? <Closed /> : <>{story ? null : <LawTag ids={BY_SCREEN[s.screen]} />}<Suspense fallback={<p className="muted" role="status"><T ar="جارٍ فتح الصفحة" en="Opening the page" /></p>}>{group.length && !story ? <Tabs<Screen> xs={group} at={s.screen} go={(to) => d({ t: 'nav', to })} /> : null}<View /><PageWork /></Suspense></>}{s.screen === 'home' || shut ? null : <Suggest key={s.screen} />}
       <footer className="author"><span>فكرة وإعداد: <b>{AUTHOR.name.ar}</b></span><span lang="en" className="ltr">Concept and design: <b>{AUTHOR.name.en}</b></span><Contact /><button type="button" className="linkbtn" onClick={() => setPanel('privacy')}><T ar="الخصوصية" en="Privacy" /></button><span className="ltr">© {AUTHOR.year}</span></footer></main>
-    <NextBar /><PassBar />
+    {film ? null : <><NextBar /><PassBar /></>}
     <div className="toasts" role="alert">{s.toast?.tone === 'red' ? note : null}</div><div className="toasts" role="status">{s.toast && s.toast.tone !== 'red' ? note : null}</div>
     {story ? <div className="story"><div><div className="row between small"><b><T x={story.title} /></b><span className="ltr">{step + 1} / {story.steps.length}</span></div><p><T x={story.steps[step].cap} /></p>
-      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} /><Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
+      <div className="row"><Btn kind="sm fill" ar={step === story.steps.length - 1 ? 'النهاية' : 'التالي'} en={step === story.steps.length - 1 ? 'Finish' : 'Next'} go={() => (step === story.steps.length - 1 ? leave() : goStep(story.id, step + 1))} />{step === story.steps.length - 1 && opens(cap, s.screen) ? <Btn kind="sm" ar="افتح الخدمة" en="Open the service" go={openReal} /> : null}<Btn kind="sm" ar="السابق" en="Back" disabled={!step} go={() => goStep(story.id, step - 1)} /><Btn kind="sm" x={auto ? l('أوقف التشغيل التلقائي', 'Stop auto-play') : l('تشغيل تلقائي', 'Auto-play')} pressed={auto} go={() => setAuto(!auto)} /><Btn kind="sm" ar="خروج" en="Exit" go={leave} /></div></div></div> : null}
     {story ? null : <nav className={`tabs ${dark ? 'dark' : ''}`} aria-label={en ? 'Main' : 'التنقل'}>
       <button type="button" aria-current={s.screen === 'home' ? 'page' : undefined} onClick={home}><Icon n="home" /><T ar="الرئيسية" en="Home" /></button>
       <button type="button" aria-current={s.screen === 'roles' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'roles' })}><span className="tab-i"><Icon n="role" /><AlertCount /></span><T x={desk} /></button>
       <button type="button" aria-current={s.screen === 'services' ? 'page' : undefined} onClick={() => d({ t: 'nav', to: 'services' })}><Icon n="services" /><T ar="كل الخدمات" en="All services" /></button>
     </nav>}
+    {film || phone ? <Suspense fallback={null}>{phone ? <LatePhone id={phone} en={en} end={(how) => filmEnd(how, phone)} /> : <LateFilm key={film!.id} x={film!} en={en} start={(i) => filmAt(film!.id, i)} go={raw} end={(how) => filmEnd(how, film!.id)} />}</Suspense> : null}
     {panel === 'privacy' ? <Privacy close={() => setPanel(null)} /> : panel === 'menu' ? <Settings close={() => setPanel(null)} sim={sim ? () => setPanel('sim') : undefined} /> : panel === 'sim' ? <Presenter close={() => setPanel(null)} /> : null}
   </div></Ctx.Provider>
 }

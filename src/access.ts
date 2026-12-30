@@ -40,7 +40,7 @@ export const SCREENS: Partial<Record<Screen, Kind[]>> = {
 /** Who may carry out each action. The type asks for every action, so a new one cannot be forgotten. */
 export const ACTS: Record<Action['t'], Who> = {
   // Moving around, settings and events the presenter simulates
-  try: 'all', nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
+  try: 'all', filmDay: 'all', nav: 'all', lang: 'all', sim: 'all', toast: 'all', reset: 'all', big: 'all', story: 'all', job: 'all', step: 'all', tested: 'all', leave: 'all', clearStop: 'all', door: 'all', sign: 'all', signOut: 'all', passOff: 'all', idea: 'all', tree: 'all', md: 'all', net: 'all', pl: 'all', hub: 'all', seat: 'all', hosp: 'all', hr: 'all',
   docLate: 'all', letterLate: 'all', txLate: 'all', mdDue: 'all', fraudBatch: 'all', voice: 'all', reminder: 'all', reply: 'all', noReply: 'all', sevenDays: 'all', remind: 'all', tip: 'all',
   errNew: ['patient'], errAppeal: ['patient'], payAdd: ['body', 'insurer'], payMove: ['body', 'insurer'], grantUse: ['desk'], fateSet: ['body'], packGive: ['pharm', 'body'], shipNew: ['pharm', 'stock', 'body'], shipGot: ['pharm', 'stock', 'body'], lotTell: ['pharm'], devMove: ['body'], prac: 'all', rotaSet: ['exec', 'body'], pracWhy: [...CARE, 'exec', 'body'], site: 'all', siteVisit: ['office', 'middle'], violTold: ['office', 'middle'], violPub: ['office', 'middle'], visitPlan: ['office', 'middle'], siteOpt: ['minister'],
   // The citizen
@@ -68,7 +68,7 @@ export const ACTS: Record<Action['t'], Who> = {
 }
 
 /** What a read-only seat may do: move around, and nothing that leaves a mark on a record. */
-const READS: Action['t'][] = ['nav', 'lang', 'big', 'story', 'job', 'step', 'tested', 'leave', 'clearStop', 'toast', 'door', 'sign', 'signOut', 'passOff', 'tree', 'reset', 'site', 'tick', 'sound', 'try']
+const READS: Action['t'][] = ['nav', 'lang', 'big', 'story', 'job', 'step', 'tested', 'leave', 'clearStop', 'toast', 'door', 'sign', 'signOut', 'passOff', 'tree', 'reset', 'site', 'tick', 'sound', 'try', 'filmDay']
 type Any = { t: string } & Record<string, unknown>
 const txOf = (s: State, id: unknown) => (id === '@' ? (s.tx.find((x) => holder(x)) ?? s.tx[0]) : s.tx.find((x) => x.id === id))
 /** Bodies outside the Ministry have no demo users, so their answers are part of the simulation. */

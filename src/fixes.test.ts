@@ -58,8 +58,8 @@ describe('part 1: visible errors', () => {
     expect(c.charts.p1.entries.at(-1)!.text.en).toMatch(/chest pain/)
   })
   it('a document keeps its code from one step to the next, and a new issue gets a new one', () => {
-    const code = (s: State, pid: string) => s.charts[pid].docs[0].code, last = STORIES.find((x) => x.id === 'tour')!.steps.length - 1
-    const a = show('tour', 4, NOW), b = show('tour', last, NOW + 45_000, a), c = show('tour', 4, NOW + 90_000, b)
+    const code = (s: State, pid: string) => s.charts[pid].docs[0].code, last = STORIES.find((x) => x.id === 'tourlog')!.steps.length - 1
+    const a = show('tourlog', 4, NOW), b = show('tourlog', last, NOW + 45_000, a), c = show('tourlog', 4, NOW + 90_000, b)
     expect([code(b, 'p1'), code(c, 'p1')]).toEqual([code(a, 'p1'), code(a, 'p1')])
     expect(code(run(a, { t: 'docIssue', pid: 'p1', doc: 'bloodcard' }), 'p1')).not.toBe(code(a, 'p1'))
     const all = fresh().patients.flatMap((p) => DOCS.map((d) => docCode(p.id, d.id)))
@@ -69,17 +69,17 @@ describe('part 1: visible errors', () => {
     for (const p of fresh().patients) for (const v of p.history) expect(v, p.id).toBeLessThan(p.pregnant ? CLINICAL.bpPregnant.redSys : CLINICAL.bp.redSys)
   })
   it('the chart shows the first reading and the repeat, each labelled', () => {
-    const s = show('tour', 2, NOW), r = s.readings.at(-1)!, pts = bpPoints([152, 160, 172], [r])
+    const s = show('tourlog', 2, NOW), r = s.readings.at(-1)!, pts = bpPoints([152, 160, 172], [r])
     expect(pts.map((x) => x.text ?? x.v)).toEqual([152, 160, 172, '186/112', '184/110'])
     expect(pts.slice(-2).map((x) => x.tag!.en)).toEqual(['First', 'Repeat'])
   })
   it('the tour: nobody acts before signing in, and the doctor opens the file after the alert', () => {
-    const s = show('tour', 2, NOW), at = (re: RegExp) => s.log.findIndex((x) => re.test(`${x.who.en}: ${x.what.en}`))
-    expect(show('tour', 0, NOW).log.map((x) => x.who.en)).not.toContain('Dr. Mona Hassan')
+    const s = show('tourlog', 2, NOW), at = (re: RegExp) => s.log.findIndex((x) => re.test(`${x.who.en}: ${x.what.en}`))
+    expect(show('tourlog', 0, NOW).log.map((x) => x.who.en)).not.toContain('Dr. Mona Hassan')
     expect(at(/Soad.*Signed in/)).toBe(0)
     expect(at(/Soad.*Opened the file/)).toBe(1)
     expect(at(/Mona.*Opened the file/)).toBeGreaterThan(at(/Reading saved/))
-    expect(show('tour', 0, NOW).screen).toBe('file')
+    expect(show('tourlog', 0, NOW).screen).toBe('file')
   })
 })
 
@@ -103,7 +103,7 @@ describe('part 2: clinical rules (provisional)', () => {
     for (const x of ['Valsartan', 'Enalapril', 'Ramipril']) expect(FOLLOW_UP.drug.test(x), x).toBe(true)
   })
   it('red with symptoms comes before red without, and an ambulance before both', () => {
-    const s = show('tour', 2, NOW), q = sortAlerts(s.alerts, s.patients).map((x) => x.pid)
+    const s = show('tourlog', 2, NOW), q = sortAlerts(s.alerts, s.patients).map((x) => x.pid)
     expect(q.slice(0, 2)).toEqual(['p5', 'p1'])
     expect(sortAlerts(show('emergency', 4, NOW).alerts, s.patients)[0].pid).toBe('p1')
     expect(QUEUE_RULE.en).toMatch(/symptoms/)

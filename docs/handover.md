@@ -27,11 +27,19 @@ npm run build:onefile
 
 No engine file changes in these steps. If one has to, move the value into the profile instead.
 
+## Change a service
+
+- Its way of delivery is in `profile/main/modes.ts`. A test fails if a service has none.
+- Its place in the five doors is in `profile/main/doors.ts`. Joining or folding a service must not remove it: `counts.test.ts` compares the totals.
+- The words people use for it are in `profile/main/talk.ts`, and `talk.test.ts` holds one hundred sentences.
+- If a page that appears in a film changes, keep its `data-film` marks, then play both films.
+
 ## Before real use
 
 - Replace the browser store with a server that repeats every permission check.
 - Remove `src/profile/sample/`, the demo accounts and the simulated sign-in.
 - Obtain the legal, clinical and security approvals listed at the end of `architecture.md`.
+- Test the camera check on real Android and iPhone devices.
 - Measure the baseline indicators before the first site starts.
 
 ## Ownership

@@ -25,7 +25,7 @@ import { Btn, day, N, NOW, Pill, T, To, useApp, useT, NoReal } from './ui'
 /** A refusal stays on screen until the person acts on it. */
 export function StopCard() {
   const { s, d } = useApp()
-  return s.stop ? <div className="card red" role="alert" data-focus><div className="row between"><h3><Icon n="stop" size={20} /> <T x={controlOf(s.stop.control).name} /></h3><Btn kind="sm" ar="فهمت" en="Got it" go={() => d({ t: 'clearStop' })} /></div><p><T x={s.stop.msg} /></p></div> : null
+  return s.stop ? <div className="card red" role="alert" data-focus data-film="stop"><div className="row between"><h3><Icon n="stop" size={20} /> <T x={controlOf(s.stop.control).name} /></h3><Btn kind="sm" ar="فهمت" en="Got it" go={() => d({ t: 'clearStop' })} /></div><p><T x={s.stop.msg} /></p></div> : null
 }
 export function Tabs<K extends string>({ xs, at, go }: { xs: [K, L, number?][]; at: K; go: (k: K) => void }) {
   return <div className="row" role="group">{xs.map(([k, n, c]) => <button type="button" key={k} className="btn sm" aria-pressed={at === k} onClick={() => go(k)}><span className="row" style={{ gap: 6 }}><T x={n} />{c ? <span className="count">{c}</span> : null}</span></button>)}</div>
@@ -87,13 +87,13 @@ export function NewOrder() {
   const { s, d } = useApp(), t = useT(), [item, setItem] = useState(FIRST[s.dept] ?? 'troponin'), [why, setWhy] = useState(''), [q, setQ] = useState(''), c = chartOf(s, s.hospPid), body = bodyOf(s.patients.find((p) => p.id === s.hospPid), NOW)
   const [dx, setDx] = useState(knownDx(c))
   const list = Object.entries(ITEMS).filter(([, x]) => !(x.group === G.ref && DEPTS[x.to].kind === 'care' && DEPTS[s.dept].site === 'hosp') && (s.dept !== 'dental' || x.to === 'dental' || ['lab', 'img', 'med'].includes(x.kind)) && (!q || x.name.ar.includes(q) || x.name.en.toLowerCase().includes(q.toLowerCase()))), groups = [...new Set(list.map(([, x]) => x.group))], at = list.some(([k]) => k === item) ? item : list[0]?.[0], warn = at ? warnings(at, c, body, NOW) : []
-  return <div className="card"><h3><T ar="طلب جديد" en="New order" /></h3><label className="field"><T ar={`ابحث في ${count(Object.keys(ITEMS).length, 'service', true).ar}`} en={`Search ${count(Object.keys(ITEMS).length, 'service').en}`} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: أشعة', 'e.g. scan'))} /></label>
+  return <div className="card"><h3><T ar="طلب جديد" en="New order" /></h3><label className="field"><T ar={`ابحث في ${count(Object.keys(ITEMS).length, 'service', true).ar}`} en={`Search ${count(Object.keys(ITEMS).length, 'service').en}`} /><input data-film="order.q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: أشعة', 'e.g. scan'))} /></label>
     {at ? <><label className="field"><T ar="الخدمة" en="Service" /><select value={at} onChange={(e) => setItem(e.target.value)}>{groups.map((g) => <optgroup key={g.en} label={t(g)}>{list.filter(([, x]) => x.group === g).map(([k, x]) => <option key={k} value={k}>{t(x.name)}</option>)}</optgroup>)}</select></label>
       {warn.map((w, i) => <div key={i} className={`card ${w.hard ? 'red' : 'yellow'}`}><b><T x={w.msg} /></b></div>)}
       {ITEMS[at].kind === 'med' ? <p className="small muted"><T x={COVERAGE()} /></p> : null}
       {at && needsReason(at) ? <DxPick v={dx} set={setDx} pid={s.hospPid} at={at} /> : null}
       {warn.some((w) => !w.hard) || needsReason(at) ? <label className="field">{needsReason(at) ? <T ar="السبب الطبي" en="Medical reason" /> : <T ar="السبب إن كان لا بد من الاستمرار" en="Reason to go ahead" />}<input value={why} onChange={(e) => setWhy(e.target.value)} /></label> : null}
-      <Btn kind="fill" ar="اطلب" en="Order" go={() => { d({ t: 'order', item: at, why, dx: needsReason(at) ? dx : undefined }); setWhy('') }} /></> : <p className="small muted"><T ar="لا توجد خدمة بهذا الاسم" en="No service by that name" /></p>}</div>
+      <Btn kind="fill" film="order.go" ar="اطلب" en="Order" go={() => { d({ t: 'order', item: at, why, dx: needsReason(at) ? dx : undefined }); setWhy('') }} /></> : <p className="small muted"><T ar="لا توجد خدمة بهذا الاسم" en="No service by that name" /></p>}</div>
 }
 
 export function Glass() {

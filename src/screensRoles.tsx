@@ -163,12 +163,12 @@ function Desk({ c }: { c: Cap }) {
       <div className="row"><span className="code ltr">{f.user}</span>{other.map((x) => <Btn key={x} kind="sm" x={{ ar: `بدّل الصفة: ${face(s, x).title.ar}`, en: `Switch to: ${face(s, x).title.en}` }} go={() => d({ t: 'sign', id: x })} />)}<Btn kind="sm" ar="خروج" en="Sign out" go={() => d({ t: 'signOut' })} /></div></section>
     {c.pid && (s.door5.no || s.door5.ask || s.door5.door) && !taskOf(s, NOW)?.end ? null : <TryIt />}
     {c.pid ? <CitizenDoors key={s.me} /> : c.kind === 'watch' ? <><div className="desk">{tiles.map((b) => <Tile key={b.name.en} b={b} />)}</div>{more}</> : <Now c={c} tiles={tiles} more={more} />}
-    {c.pid && !s.door5.no && !s.door5.ask && !s.door5.door ? <Answers key={s.me} /> : null}
+    {c.pid && !s.door5.no && !s.door5.ask && !s.door5.door ? <Answers key={`a${s.me}`} /> : null}
   </>
 }
 export function Doors() {
   const { d } = useApp()
-  return <div className="who">{DOORS.map((g, i) => <button type="button" key={g.id} data-door={g.id} className={`card pick menu ${i ? '' : 'first'}`} onClick={() => d({ t: 'door', door: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
+  return <div className="who">{DOORS.map((g, i) => <button type="button" key={g.id} data-door={g.id} data-film={`door.${g.id}`} className={`card pick menu ${i ? '' : 'first'}`} onClick={() => d({ t: 'door', door: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
 }
 /** "My desk" once someone is signed in, and the sign-in page before that. */
 export function Roles() {

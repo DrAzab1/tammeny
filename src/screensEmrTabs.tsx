@@ -123,7 +123,7 @@ function Conditions({ pid }: P) {
 
 function Orders({ pid }: P) {
   const { s } = useApp(), c = chartOf(s, pid), care = DEPTS[s.dept].kind === 'care' && role(s) === 'doctor', xs = c.orders.filter((o) => isOpenOrder(o) || waitingAck(o) || !o.id.startsWith('h')).reverse()
-  return <>{care ? <div className="cols two"><OrderSets pid={pid} /><NewOrder key={pid} /></div> : null}<div className="grid wide">{xs.map((o) => <OrderRow key={o.id} o={o} />)}</div>{xs.length ? null : <section className="card">{none}</section>}</>
+  return <>{care ? <div className="cols two"><OrderSets pid={pid} /><NewOrder key={pid} /></div> : null}<div className="grid wide" data-film="order.last">{xs.map((o) => <OrderRow key={o.id} o={o} />)}</div>{xs.length ? null : <section className="card">{none}</section>}</>
 }
 function Operations({ pid }: P) {
   const { s, d } = useApp(), k = clinOf(s, pid), xs = chartOf(s, pid).orders.filter((o) => ITEMS[o.item].kind === 'op'), op = k.op ?? { pre: [] }, [text, setText] = useState(''), me = role(s), can = me === 'doctor' || me === 'nurse'

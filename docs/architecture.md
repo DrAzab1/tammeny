@@ -28,10 +28,27 @@ One reducer (`engine.ts`) handles every action in this order:
 | Medical liability and ambulance | `liability.ts` |
 | Checks that stop a request before it starts or moves | `guards.ts` |
 | Top board: six figures and three lists | `now.ts` |
+| How a service is given (phone, remote, place, home), and what comes next | `modes.ts`, `next.ts` |
+| The citizen's five doors, joined services and word search | `layout.ts`, `talk.ts`, `profile/main/doors.ts` |
+| One important thing at the top of each desk | `first.ts` |
+| Service work and its rules | `work.ts`, `workRules.ts`, `profile/main/work/` |
+| Reports and figures for each role | `report.ts`, `figures.ts`, `profile/main/measures.ts` |
+| Internal audit checks and cases | `checks.ts`, `checksLeft.ts` |
+| Research on data without identity | `study.ts` |
+| Camera: states, errors and stopping | `camera.ts` |
+| Stories and the two films | `profile/sample/stories.ts`, `profile/sample/films.ts`, `Film.tsx` |
 | Local settings and sample records | `profile/` (see below) |
 | Storage | `storage.ts` (the `Store` interface), `files.ts` (attachments) |
 
 `profile/main/data/reference.json` holds names only and loads after the first screen. Lists show one district at a time and cannot be exported.
+
+## Films
+
+`?story=tour` and `?story=tourstaff` play over the real pages. A step carries `film: { scene, who, where, target, move, hold }`, and `target` is a `data-film` mark on the page, never a text or a position. The player waits for the mark, moves the finger, presses, and only then sends the step's actions to the engine. If a mark is missing for two seconds, the scene goes on without a finger.
+
+The film runs on a copy of the data. Closing it restores the visitor's state. On a wide screen it runs in a frame of its own and saves nothing. `films.test.ts` checks the actions, the length, the words and the scenes between people.
+
+`counts.test.ts` fails if any service, role, page, story or control is lost.
 
 ## Profiles
 

@@ -375,6 +375,8 @@ function base(s0: State, a: Action, now: number): State {
       set({ patients: at(s.patients, a.pid, (p) => ({ ...p, withdrawn: !a.on })), todo: a.on ? s.todo : s.todo.filter((x) => x !== a.pid) })
       log(patientOf(s, a.pid).name, a.on ? 'وافق على المتابعة مجددًا' : 'سحب موافقته', a.on ? 'Gave consent again' : 'Withdrew consent')
       toast(a.on ? 'green' : 'yellow', a.on ? 'عادت الموافقة' : 'سُحبت الموافقة، وتوقفت الزيارات الجديدة', a.on ? 'Consent is active again' : 'Consent withdrawn; new visits are stopped'); break
+    // A film moves to the day of the appointment. Nothing else can.
+    case 'filmDay': if (s.story) { const ap = s.appts.filter((x) => x.pid === s.me && x.st === 'on').at(-1), end = new Date(now).setHours(23, 59, 0, 0); set({ appts: s.appts.map((x) => (x === ap ? { ...x, at: Math.min(end, Math.ceil(now / 6e5) * 6e5) } : x)) }) } break
     case 'story': set({ story: a.id ? { id: a.id, step: a.step ?? 0 } : null, toast: null }); break
 
     case 'seat': set({ org: a.org ?? s.org, rank: a.rank ?? s.rank, letterId: a.letter ?? null }); break

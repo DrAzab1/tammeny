@@ -1,4 +1,8 @@
+import { CHECKS } from './checks'
 import { AUTHOR } from './config'
+import { CONTROLS } from './controls'
+import { count } from './count'
+import { MEASURES } from './profile/main/measures'
 import { Icon, type IconName } from './Icon'
 import { l, type L } from './rules'
 import { IDEAS, SERVICES, Share } from './screensGov'
@@ -16,7 +20,10 @@ const PRINCIPLES: [L, L][] = [
   [l('المواعيد والمسئوليات', 'Deadlines and owners'), l('لكل طلب موعد ومسئول، والرفض بسبب مكتوب', 'Every request has a date and an owner; refusals need reasons')],
   [l('التكليف', 'Placement'), l('حركة تكليف لكل نتيجة فيها سببها', 'Placement where each result carries its reason')],
   [l('المستحقات', 'Entitlements'), l('المستحقات تُحسب من البيانات', 'Entitlements come from the data')],
-  [l('الرقابة', 'Oversight'), l('ضوابط توقف المخالفة في حينها، وسجل لا يُعدَّل', 'Controls stop a breach as it happens, with a sealed log')],
+  [l('الرقابة', 'Oversight'), l(`${count(CONTROLS.length, 'control').ar} توقف المخالفة في حينها، وسجل لا يُعدَّل`, `${count(CONTROLS.length, 'control').en} stop a breach as it happens, with a sealed log`)],
+  [l('التقارير', 'Reports'), l(`سؤال مكتوب، وإجابة من السجلات. المؤشرات: ${MEASURES.length}`, `A written question, answered from the records. Indicators: ${MEASURES.length}`)],
+  [l('المراجعة الداخلية', 'Internal audit'), l(`فحوص تقرأ كل السجلات. عددها: ${CHECKS.length}`, `Checks that read every record: ${CHECKS.length}`)],
+  [l('البحث العلمي', 'Research'), l('بيانات بلا هوية، ومن حق المواطن أن يرفض', 'Data without identity, and a person may refuse')],
 ]
 /** Everything about the platform itself, so the working screens do not have to explain it. */
 /** Pages that stand only in the lists of the people whose job they are. */

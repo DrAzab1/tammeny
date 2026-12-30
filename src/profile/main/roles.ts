@@ -47,7 +47,7 @@ const orders = step('أصدر قرارًا', 'Issue a decision', 'between', [{ t
 
 export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job[] }[] = [
   { id: 'citizen', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), line: l('احجز، وتابع ملفك، واطلب وثيقة', 'Book, follow your record, request a document'), jobs: [
-    { id: 'patient', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), stories: ['tour', 'wedding'],
+    { id: 'patient', i: 'citizen', name: l('مواطن أو مريض', 'Citizen or patient'), stories: ['tourlog', 'wedding'],
       start: [step('افتح ملفك', 'Open your record', 'me', [{ t: 'whom', whom: 'self' }, { t: 'me', tab: 'record' }]), step('اعرف أقرب مكان واحجز', 'Find the nearest place and book', 'me', [{ t: 'whom', whom: 'self' }, { t: 'me', tab: 'where' }], { by: does('txStart') }), step('اطلب وثيقة', 'Request a document', 'me', [{ t: 'whom', whom: 'self' }, { t: 'me', tab: 'home' }], { by: does('docIssue', 'docMissing') })],
       menu: { today: [go('pin', 'أقرب مكان', 'Nearest place', 'me', { t: 'whom', whom: 'self' }, { t: 'me', tab: 'where' }), go('me', 'خدماتي', 'My services', 'me', { t: 'whom', whom: null }, { t: 'me', tab: 'services' }), go('papers', 'مواعيدي ووثائقي', 'Dates and documents', 'me', { t: 'me', tab: 'home' })], file: [go('heart', 'ملفي', 'My record', 'me', { t: 'whom', whom: 'self' }, { t: 'me', tab: 'record' }), go('privacy', 'خصوصيتي', 'My privacy', 'me', { t: 'whom', whom: 'self' }, { t: 'me', tab: 'privacy' })], team: [go('family', 'قياس بجهاز الأسرة', 'Measure at home', 'family'), go('physio', 'تمارين العلاج الطبيعي', 'Physiotherapy exercises', 'physio'), go('sms', 'رسائلي', 'My messages', 'sms')] } },
   ] },
@@ -188,14 +188,14 @@ export function menuOf(s: State): Entry[] {
   return [...more, ...all.filter((x) => !off.includes(x.to) && !more.some((m) => m.to === x.to)), ...(c.kind === 'watch' ? [] : common.filter((x) => ![...more, ...all].some((y) => y.name.en === x.name.en || (y.to === x.to && x.to !== 'hub')) && (x !== lic || LICENSED.includes(c.kind))))].map((x) => (x.to === 'hospital' && PATIENTS[post] ? { ...x, name: PATIENTS[post] } : x))
 }
 /** The example that fits the post, when it differs from the job. */
-const EXAMPLE: Record<string, string[]> = { dentist: ['tour'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], cpharm: ['critical'], hpharm: ['critical'], nurse: ['critical', 'chest'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'machines'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
+const EXAMPLE: Record<string, string[]> = { dentist: ['tourlog'], 'head@n36': ['plan'], 'head@n5': ['plan'], 'head@n1': ['placement'], 'spec@n100': ['money'], store: ['money'], cpharm: ['critical'], hpharm: ['critical'], nurse: ['critical', 'chest'], pharm: ['money', 'rescue'], uhead: ['money'], minister: ['state', 'machines'], under: ['letter', 'placement'], dhead: ['letter'], stat: ['letter'], accounts: ['fraud'], desk: ['chest'], visitor: ['rescue', 'offline'] }
 export const examplesOf = (s: State): string[] => { const c = capNow(s); return (c && !c.pid && (EXAMPLE[c.id] ?? EXAMPLE[parse(c.id).post.id])) || (jobOf(s.job)?.stories ?? []) }
 deep(JOB_GROUPS)
 export const JOBS_ALL = JOB_GROUPS.flatMap((g) => g.jobs)
 export const jobOf = (id: JobId | null) => JOBS_ALL.find((x) => x.id === id)
 export const groupOf = (s: Pick<State, 'job' | 'group'>) => JOB_GROUPS.find((g) => (s.job ? g.jobs.some((j) => j.id === s.job) : g.id === s.group))
 /** Every story once, under the people it is about. */
-export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tour', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps', 'audit3', 'thesis', 'reminder'] }
+export const STORY_GROUPS: Record<GroupId, string[]> = { citizen: ['tourlog', 'wedding', 'physio', 'school'], health: ['rescue', 'emergency', 'chest', 'critical', 'offline', 'nutrition', 'antibiotic', 'oncology'], office: ['fraud', 'degree', 'money', 'employee', 'convoy'], lead: ['shortage', 'heat', 'state', 'machines', 'letter', 'placement', 'plan'], oversee: ['transfer', 'doses', 'voices', 'gaps', 'audit3', 'thesis', 'reminder'] }
 /** Only managers and decision makers see the talent and team views. With no job chosen, the demo shows everything. */
 export const manages = (s: State) => !s.job || s.job === 'manager' || s.job === 'decision' || !!capNow(s)?.lead
 /** Ticks belong to the person signed in, or to the role when nobody is. */

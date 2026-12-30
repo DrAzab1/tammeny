@@ -88,7 +88,7 @@ export function CoverScreen() {
 const RX_ST = (x: Rx): [string, L] => (x.o.status === 'accepted' ? ['blue', l('جُهّز، ولم يُصرف', 'Prepared, not dispensed')] : x.o.status === 'done' ? ['green', l('صُرف', 'Dispensed')] : x.o.status === 'rejected' ? ['red', l('أُعيد للطبيب', 'Back with the doctor')] : x.info.short ? ['red', l('غير متوفر', 'Out of stock')] : ['yellow', l('ينتظر الصرف', 'To dispense')])
 function RxCard({ x }: { x: Rx }) {
   const { s, d } = useApp(), it = ITEMS[x.o.item], open = x.o.status === 'new' || x.o.status === 'accepted', st = RX_ST(x), held = open ? rvBlock(s, x.pid, x.o, NOW) : null, prep = !!rvOf(s, x.pid, x.o, NOW) && x.o.status === 'new', warn = open ? rxWarnings(s, x, NOW) : [], alt = altOf(x.o.item), near = pharmsWith(s, x.pharm, x.o.item).filter((f) => f.id !== x.pharm).slice(0, 2)
-  return <div className={`card ${x.info.short && open ? 'edge-red' : ''}`}><div className="row between"><h3><T x={it.name} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><b><T x={nameOf(s, x.pid)} /></b> · <T x={it.dose!} /></p>
+  return <div data-film={open ? `rx.${x.pid}` : undefined} className={`card ${x.info.short && open ? 'edge-red' : ''}`}><div className="row between"><h3><T x={it.name} /></h3><Pill tone={st[0]} x={st[1]} /></div><p><b><T x={nameOf(s, x.pid)} /></b> · <T x={it.dose!} /></p>
     <p className="small muted">{dxName(x.o.dx) ? <><T x={dxName(x.o.dx)!} /> · </> : null}<N>{day(x.o.ts)}</N> · <T x={whereTo(s, x)} /></p>
     {warn.map((w, i) => <div key={i} className={`card ${w.hard ? 'red' : 'yellow'} small`}><T x={w.msg} /></div>)}
     {x.info.same && alt ? <p className="small"><Pill tone="blue" x={l('بديل معتمد', 'Approved alternative')} /></p> : null}

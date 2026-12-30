@@ -11,3 +11,5 @@ export const HEARD: Record<string, string[]> = {
   lab: ['تحليل', 'تحاليل', 'lab test', 'blood test'],
   scan: ['اشعه', 'x-ray', 'xray', 'scan'],
 }
+/** What Hajj Mohamed writes in the first film. */
+export const SAID = { ar: 'عايز دكتور يكلمني', en: 'I want a doctor to call me' }
