@@ -50,7 +50,7 @@ describe('errors found in the review', () => {
 })
 describe('every desk reaches its own affairs', () => {
   it('lets every employee ask for leave from the desk', () => {
-    for (const id of all) { const s = as(id), c = capNow(s)!, xs = menuOf(s); expect(xs.some((x) => x.name.en === 'New request') && opens(c, 'hub'), id).toBe(true); if (c.kind === 'minister' || id.startsWith('owner@')) continue; expect(mayAsk(c, typeOf('leave')), id).toBe(true); const y = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة 3 أيام', data: leaveOf(3, T0) } }, T0), x = y.tx.find((z) => z.owner === id && z.type === 'leave' && z.title === 'إجازة 3 أيام'); expect([y.stop, x?.owner, !!x && !!headFor(x)], id).toEqual([null, id, true]) }
+    for (const id of all) { const s = as(id), c = capNow(s)!, xs = menuOf(s); expect(xs.some((x) => x.name.en === 'New') && opens(c, 'hub'), id).toBe(true); if (c.kind === 'minister' || id.startsWith('owner@')) continue; expect(mayAsk(c, typeOf('leave')), id).toBe(true); const y = reduce(s, { t: 'txStart', type: 'leave', p: { title: 'إجازة 3 أيام', data: leaveOf(3, T0) } }, T0), x = y.tx.find((z) => z.owner === id && z.type === 'leave' && z.title === 'إجازة 3 أيام'); expect([y.stop, x?.owner, !!x && !!headFor(x)], id).toEqual([null, id, true]) }
   })
   it('lets every licensed practitioner reach the licence', () => {
     for (const id of all) { const s = as(id), c = capNow(s)!; if (!['doctor', 'nurse', 'pharm', 'lab', 'rad', 'allied', 'visitor'].includes(c.kind)) continue; expect(menuOf(s).some((x) => x.to === 'pracs') && opens(c, 'pracs'), id).toBe(true) }

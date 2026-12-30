@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { priceOf } from './care'
-import { typeOf } from './catalog'
 import { checks } from './cover'
 import { holder, ROLES } from './flow'
 import { ITEMS } from './hospital'
 import { payerAt, priceOn } from './payer'
 import { SYS } from './profile/main/payer'
+import { seenTx, txName } from './screensNext'
 import { l, type L } from './rules'
 import { FindSite } from './screensSites'
 import { FindPrac } from './screensPrac'
@@ -28,6 +28,6 @@ export function Price() {
     <p><b><T x={sys === 'cash' ? l('تدفع أنت السعر المعلن', 'You pay the published price') : free ? l('يدفع نظامك، وعليك المساهمة إن وُجدت', 'Your system pays. You pay the co-payment, if any') : l('راجع ما سبق قبل أن تبدأ الخدمة', 'Settle the points above before the service starts')} /></b></p></div>
 }
 export function Where() {
-  const { s } = useApp(), xs = s.tx.filter((x) => x.pid === s.me && holder(x))
-  return <div className="card">{xs.length ? xs.map((x) => <div key={x.id} className="line small"><span><b><T x={typeOf(x.type).name} /></b><br /><N>{x.no}</N></span><span><T ar="عند" en="With" /> <b><T x={ROLES[holder(x)!]} /></b><br /><T ar="حتى" en="until" /> <N>{day(x.due)}</N></span></div>) : <p className="small muted"><T ar="لا طلبات مفتوحة لك" en="You have no open requests" /></p>}</div>
+  const { s } = useApp(), xs = seenTx(s).filter((x) => holder(x))
+  return <div className="card">{xs.length ? xs.map((x) => <div key={x.id} className="line small"><span><b><T x={txName(x)} /></b><br /><N>{x.no}</N></span><span><T ar="عند" en="With" /> <b><T x={ROLES[holder(x)!]} /></b><br /><T ar="حتى" en="until" /> <N>{day(x.due)}</N></span></div>) : <p className="small muted"><T ar="لا طلبات مفتوحة لك" en="You have no open requests" /></p>}</div>
 }

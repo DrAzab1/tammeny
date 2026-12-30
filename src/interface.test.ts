@@ -18,7 +18,7 @@ const parts = (x: string) => x.replace(/\b(Dr|Mr)\./g, '$1').split(/(?<=[.؟?!])
 /** Pages where paragraphs are allowed: about, officials' questions and data security. */
 const LONG_PAGES = ['screensAbout.tsx', 'screensSecurity.tsx', 'screensGov.tsx']
 /** Consent, clinical safety, legal and emergency-access wording is kept in full. */
-const KEPT = ['للمتابعة فقط، وليس للتشخيص', 'For follow-up only, not a diagnosis', 'نسجّل القياسات ليتابعك', 'We record readings so', 'ترى {insurer} الأختام فقط', 'The insurer sees only', 'ستتوقف الزيارات والقياسات', 'New visits and readings will stop', 'الملف مغلق. يمكن فتحه', 'The record is locked. In an emergency', 'تجربة محدودة في {directorate.a} واحدة.', 'A limited trial in one {directorate}.']
+const KEPT = ['قل ما تحتاجه، ونحدد لك', 'Say what you need. We set', 'للمتابعة فقط، وليس للتشخيص', 'For follow-up only, not a diagnosis', 'نسجّل القياسات ليتابعك', 'We record readings so', 'ترى {insurer} الأختام فقط', 'The insurer sees only', 'ستتوقف الزيارات والقياسات', 'New visits and readings will stop', 'الملف مغلق. يمكن فتحه', 'The record is locked. In an emergency', 'تجربة محدودة في {directorate.a} واحدة.', 'A limited trial in one {directorate}.']
 
 describe('text on the screens', () => {
   it('reads the source', () => expect(texts.length).toBeGreaterThan(2000))

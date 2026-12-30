@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { capNow, type Cap } from './accounts'
 import { nodeOf } from './org'
 import { titleOf } from './people'
@@ -36,7 +36,7 @@ function Line({ a }: { a: Answer }) {
 }
 const valueOf = (a: Answer): L => (a.none ? l('لا بيانات بعد', 'No data yet') : a.small ? l('أقل من 10', 'Fewer than 10') : a.q.as === 'count' && ['p', 'k'].includes(a.m.unit) ? near(a.f.k) : show(a.m, a.f.v))
 /** The parts of an answer: bars that can be compared, and the same figures as a table. */
-function Parts({ a, go }: { a: Answer; go?: (id: string) => void }) {
+export function Parts({ a, go }: { a: Answer; go?: (id: string) => void }) {
   const t = useT(), why = a.q.by === 'why', many = a.q.as === 'count' && ['p', 'k'].includes(a.m.unit) && !why, size = (p: (typeof a.parts)[number]) => (p.f ? (many ? p.f.k : p.f.v ?? -1) : -1), unit = (v: number): L => (why ? l(`${v}%`, `${v}%`) : show(a.m, v)), xs = a.q.by === 'month' ? a.parts : [...a.parts].sort((x, y) => size(y) - size(x)), max = Math.max(1, ...xs.map(size)), seen = xs.filter((p) => p.f)
   if (a.small || a.none || !xs.length) return null
   return <><div className="bars" role="table" aria-label={t(l('تقسيم الرقم', 'The figure by part'))}>{a.q.by !== 'month' && (seen.length > 1 || xs.length > 1) ? xs.map((p) => <div key={p.id} role="row" className="bar-row"><span role="cell" className="bar-x">{go && p.f ? <button type="button" className="link" onClick={() => go(p.id)}><T x={p.name} /></button> : <T x={p.name} />}</span><span role="cell" className="bar-track">{p.f?.v ? <span className="bar-fill" style={{ inlineSize: `${(Math.max(0, size(p)) / max) * 100}%` }} /> : null}</span><b role="cell" className="bar-v">{p.f && p.f.v !== null ? many ? <><T x={near(p.f.k)} /> <span className="small muted"><T x={unit(p.f.v)} /></span></> : <T x={unit(p.f.v)} /> : <span className="small muted">{p.none ? <T ar="لا بيانات" en="No data" /> : <T ar="أقل من 10" en="Under 10" />}</span>}</b></div>) : null}</div>
@@ -174,18 +174,16 @@ function Files({ c }: { c: Cap | null }) {
 }
 
 const TABS: [string, L][] = [['ask', l('اسأل', 'Ask')], ['mine', l('تقاريري', 'My reports')], ['ready', l('تقارير جاهزة', 'Ready reports')], ['dict', l('المؤشرات', 'Measures')], ['quality', l('جودة البيانات', 'Data quality')], ['files', l('التنزيل والسجل', 'Downloads')]]
+/** A question another page asks to open here. */
+let wanted: Query | null = null
+export const openReport = (d: (a: { t: 'nav'; to: 'reports' }) => void, q: Query) => { wanted = q; d({ t: 'nav', to: 'reports' }) }
 /** In a story, each new question is shown as it is asked. */
 export function Reports() { const { s } = useApp(); return <Page key={s.story ? s.rep.asks.at(-1)?.link ?? '' : ''} /> }
 function Page() {
   const { s } = useApp(), c = capNow(s), none = !!c && scopeOf(c) === 'none', shared = fromKey(new URLSearchParams(location.search).get('ask') ?? ''), told = s.rep.asks.filter((x) => x.by === (c?.id ?? 'demo')).at(-1), story = s.story && told ? fromKey(told.link) : null
-  const [tab, setTab] = useState(none ? 'ready' : 'ask'), [first, setFirst] = useState<Query | null>(story ?? shared), [k, setK] = useState(0), open = (q: Query) => { setFirst(q); setK(k + 1); setTab('ask') }
+  const [tab, setTab] = useState(none ? 'ready' : 'ask'), [first, setFirst] = useState<Query | null>(story ?? wanted ?? shared), [k, setK] = useState(0), open = (q: Query) => { setFirst(q); setK(k + 1); setTab('ask') }
+  useEffect(() => { wanted = null }, [])
   const xs = TABS.filter(([id]) => !none || ['ready', 'dict'].includes(id))
   return <><div className="row" role="group">{xs.map(([id, n]) => <Btn key={id} kind="sm" x={n} pressed={tab === id} go={() => setTab(id)} />)}</div>
     {tab === 'ask' ? <Ask key={k} c={c} first={first} /> : tab === 'mine' ? c ? <Mine c={c} /> : null : tab === 'ready' ? <Ready c={c} go={open} /> : tab === 'dict' ? <Dictionary go={(m) => open(newQuery(m, c ? placesFor(s, scopeOf(c))[0]?.id : 'all'))} /> : tab === 'quality' ? <Quality c={c} /> : <Files c={c} />}</>
 }
-/** On a manager's desk: the first two figures of their own scope, and any task that came from a figure. */
-export function ReportFront({ c }: { c: Cap }) {
-  const { s, d } = useApp(), at = placesFor(s, scopeOf(c))[0]?.id, ms = at === undefined ? [] : LIBRARY.find((x) => x.id === (scopeOf(c) === 'all' ? 'sector' : at.startsWith('d') && at.length === 3 ? 'gov' : 'place'))!.ms.filter((m) => !answer(s, newQuery(m, at)).none).slice(0, 2), n = c.place.startsWith('n') ? MEASURES.filter((m) => m.owner === +c.place.slice(1)).slice(0, 2).map((m) => m.id) : []
-  return <><Tasks c={c} />{at && c.lead ? <section className="card"><h2><T ar="أرقامي" en="My figures" /></h2>{(n.length ? n : ms).map((m) => <Finding key={m} q={newQuery(m, at)} />)}<div><Btn kind="sm" ar="التقارير والإحصائيات" en="Reports and statistics" go={() => d({ t: 'nav', to: 'reports' })} /></div></section> : null}</>
-}
-

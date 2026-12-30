@@ -23,3 +23,9 @@ export function myFigures(s: State, c: Cap): MyFig[] {
     pick('allergy', l('لديهم حساسية مسجلة', 'With a recorded allergy'), xs, (x) => chartOf(s, x).allergies.length > 0),
   ]
 }
+/** Who needs something from this clinician, and what. An allergy alone is information, not a task. */
+export function followUps(xs: MyFig[]): { pid: string; why: L[] }[] {
+  const out = new Map<string, L[]>(), WHY: Record<string, L> = { high: l('آخر ضغط مرتفع', 'Last pressure high'), none: l('بلا قياس', 'No reading'), many: l('راجع أدويته', 'Review the medicines') }
+  for (const x of xs) if (WHY[x.id]) for (const pid of x.xs) out.set(pid, [...(out.get(pid) ?? []), WHY[x.id]])
+  return [...out].map(([pid, why]) => ({ pid, why }))
+}

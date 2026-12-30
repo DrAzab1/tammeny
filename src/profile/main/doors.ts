@@ -224,7 +224,7 @@ export const INITIATIVES: { name: L; ages: [number, number]; next: L; woman?: bo
 /** The 30 affairs every employee shares. `ask` starts a request, `go` opens a page. */
 const STAFF_ROWS = `
 1 | ما ينتظرني اليوم/Waiting for me today | go:work
-2 | معاملة جديدة/New request | go:hub
+2 | جديد/New | go:hub
 3 | إجازة/Leave | ask:leave
 4 | الحضور وتصحيحه/Attendance | ask:e4
 5 | تبديل نوبة/Swap a shift | ask:e5

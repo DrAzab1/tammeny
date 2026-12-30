@@ -18,12 +18,17 @@ import { near } from './near'
 import { nodeOf } from './org'
 import { nameOfPerson } from './people'
 import { facOf } from './places'
-import { fits as suits, personOf } from './person'
+import { personOf } from './person'
 import { chartOf } from './platform'
 import { CitizenAsk } from './screensAsk'
-import { LiveCards } from './screensNext'
+import { Badge, LiveCards } from './screensNext'
 import { NearestEr } from './screensUrgent'
-import { CitizenAhead, MyDay, SayIt } from './screensAhead'
+import { CitizenAhead, Move, MyDay } from './screensAhead'
+import { SayIt } from './screensSay'
+import { doorName, joinedOf, layout, partsOf, type Tile } from './layout'
+import type { Joined } from './profile/main/doorsMap'
+import { MODES, type Mode } from './profile/main/modes'
+import { modeOf } from './modes'
 import { NotFound } from './screensGrid'
 import { ARTICLES, ART_NOTE, DOORS5, INITIATIVES, ONE_NUMBER, REVIEW_MONTHS, SERVICES5, SWITCH, type Article, type DoorId, type Service5 } from './profile/main/doors'
 import { say } from './profile/sample/say'
@@ -167,17 +172,29 @@ function Today() {
 }
 /** The citizen's first page: one thing on top, then the same five doors for everyone. */
 export function Doors5() {
-  const { s, d } = useApp(), x = s.door5, srv = x.no ? service(x.no) : null, kin = (['child', 'spouse', 'parent'] as const).flatMap((k) => relatives(s, s.user, k)), c = chartOf(s, s.me), k = clinOf(s, s.me), can = capOf(s, `pt:${s.user}`)
+  const { s, d } = useApp(), t = useT(), [way, setWay] = useState<Mode | 'all'>('all'), x = s.door5, srv = x.no ? service(x.no) : null, kin = (['child', 'spouse', 'parent'] as const).flatMap((k) => relatives(s, s.user, k)), c = chartOf(s, s.me), k = clinOf(s, s.me), can = capOf(s, `pt:${s.user}`)
   const open = (y: Service5) => { if (y.way === 'go' && opens(can, y.to as Screen)) d({ t: 'nav', to: y.to as Screen }); else if (y.way === 'me') { d({ t: 'whom', whom: s.whom && s.whom !== 'street' ? s.whom : 'self' }); d({ t: 'me', tab: y.to as 'home' }); d({ t: 'nav', to: 'me' }) } else if (y.to === 'sos') { d({ t: 'whom', whom: 'street' }); d({ t: 'me', tab: 'services' }); d({ t: 'nav', to: 'me' }) } else d({ t: 'door5', no: y.no }) }
-  if (srv && (srv.way === 'go' || srv.way === 'me' || srv.to === 'sos')) return <section className="card"><h2><T x={srv.name} /></h2><div className="row"><Btn kind="fill" ar="افتح الخدمة" en="Open the service" go={() => open(srv)} /><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5' })} /></div></section>
-  if (srv || x.ask) return <><div className="row between"><h2><T x={srv ? srv.name : typeOf(x.ask!).name} /></h2><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5', door: x.door })} /></div><StopCard />{x.ask ? <Ask key={x.ask} type={x.ask} /> : srv!.way === 'ask' ? <Ask key={srv!.to + s.me} type={srv!.to} /> : srv!.way === 'art' ? <Articles group={srv!.to} /> : TOOL[srv!.to]()}</>
+  if (srv && (srv.way === 'go' || srv.way === 'me' || srv.to === 'sos')) return <section className="card"><div className="row between"><h2><T x={srv.name} /></h2><Badge w={modeOf(srv)} /></div><div className="row"><Btn kind="fill" ar="افتح الخدمة" en="Open the service" go={() => open(srv)} /><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5' })} /></div></section>
+  const j = joinedOf(x.no)
+  if (srv || x.ask) return <><div className="row between"><h2><T x={j ? j.name : srv ? srv.name : typeOf(x.ask!).name} /></h2><Btn kind="sm" ar="رجوع" en="Back" go={() => d({ t: 'door5', door: x.door })} /></div><StopCard />
+    {j && !['visit', 'mind'].includes(j.id) ? <Parts j={j} no={x.no!} /> : null}
+    {x.ask ? <Ask key={x.ask} type={x.ask} /> : j?.id === 'mind' ? <Talk key={s.me} /> : srv!.way === 'ask' ? <Ask key={srv!.to + s.me} type={srv!.to} /> : srv!.way === 'art' ? <Articles group={srv!.to} /> : TOOL[srv!.to]()}</>
+  const Card = (y: Tile) => <button type="button" key={y.key} className="card pick menu tile" onClick={() => open(service(y.no))}><b><T x={y.name} /></b><Badge w={y.ways} /></button>
+  const doors = x.door ? layout(s, x.door, NOW, way) : null
   return <><StopCard />{kin.length ? <div className="row"><T ar="ملف:" en="Record:" />{[{ pid: s.user }, ...kin].map((y) => <Btn key={y.pid} kind="sm" x={s.patients.find((p) => p.id === y.pid)!.name} pressed={y.pid === s.me} go={() => { const rel = kin.find((z) => z.pid === y.pid); d(rel ? { t: 'whom', whom: (['child', 'spouse', 'parent'] as const).find((w) => relatives(s, s.user, w).some((z) => z.pid === y.pid))!, pid: y.pid } : { t: 'whom', whom: 'self' }) }} />)}</div> : null}
-    {x.door ? null : <><LiveCards /><MyDay rest={<Today />} /><SayIt key={s.me} /></>}
-    {s.patients.find((p) => p.id === s.me)?.pregnant && k.prog.week ? <div className="card yellow"><b><T ar={`الأسبوع ${k.prog.week.n} من الحمل`} en={`Week ${k.prog.week.n} of pregnancy`} /></b></div> : null}{!x.door && c.problems.length ? <Plan /> : null}
+    {x.door ? null : <LiveCards />}
+    {x.door ? null : <SayIt key={s.me} />}
+    <div className="row ways" role="group" aria-label={t(l('كيف تصلك الخدمة', 'How you get the service'))}>{WAYS.map((w) => <button type="button" key={w} className="btn sm" aria-pressed={way === w} onClick={() => setWay(w)}><T x={w === 'all' ? l('الكل', 'All') : w === 'phone' ? l('من هاتفك', 'Your phone') : MODES[w].name} /></button>)}</div>
     <div className="grid wide">{DOORS5.map((y) => <button type="button" key={y.id} className="card pick menu" aria-pressed={x.door === y.id} onClick={() => d({ t: 'door5', door: x.door === y.id ? undefined : y.id })}><Icon n={y.i} size={28} /><b><T x={y.name} /></b></button>)}</div>
-    {x.door ? <section className="stack" data-focus><h2><T x={DOORS5.find((y) => y.id === x.door)!.name} /></h2><div className="grid wide">{SERVICES5.filter((y) => y.door === x.door && (y.way !== 'ask' || suits(s, s.me, { svc: y.to }, NOW).v !== 'no')).map((y) => <button type="button" key={y.no} className="card pick menu" onClick={() => open(y)}><b><T x={y.name} /></b></button>)}</div><NotFound /></section> : null}
-    {x.door ? null : <CitizenAhead key={s.me} />}
-    {x.door ? null : <div><Btn kind="sm" x={service(75).name} go={() => d({ t: 'door5', no: 75 })} /></div>}</>
+    {doors ? <section className="stack" data-focus><h2><T x={doorName(x.door!)} /></h2>{doors.top.length ? <div className="grid wide">{doors.top.map(Card)}</div> : <div className="card"><p><T ar="لا خدمات بهذه الطريقة هنا. اختر «الكل»." en="None given this way here. Choose All." /></p></div>}{doors.folds.map((f) => <details key={f.name.en} className="card fold"><summary><b><T x={f.name} /></b> <span className="count"><N>{f.xs.length}</N></span></summary><div className="grid wide">{f.xs.map(Card)}</div></details>)}</section> : null}
+    {x.door ? null : <><MyDay rest={<Today />} />{s.patients.find((p) => p.id === s.me)?.pregnant && k.prog.week ? <div className="card yellow"><b><T ar={`الأسبوع ${k.prog.week.n} من الحمل`} en={`Week ${k.prog.week.n} of pregnancy`} /></b></div> : null}{c.problems.length ? <Plan /> : null}<CitizenAhead key={s.me} /><Move key={`m${s.me}`} /><div className="row"><Btn kind="sm" x={service(75).name} go={() => d({ t: 'door5', no: 75 })} /><NotFound /></div></>}</>
+}
+const WAYS = ['all', 'phone', 'remote', 'place', 'home'] as const
+/** The parts of a joined entry. After a death they are steps in order. */
+function Parts({ j, no }: { j: Joined; no: number }) {
+  const { s, d } = useApp(), xs = partsOf(s, j, NOW), chip = (n: number, i: number) => <button type="button" key={n} className="btn sm" aria-pressed={n === no} onClick={() => d({ t: 'door5', no: n })}>{j.steps ? <><N>{i + 1}</N> · </> : null}<T x={service(n).name} /></button>
+  if (xs.length < 2) return null
+  return j.id === 'stay' && no === xs[0] ? <details className="card"><summary><b><T ar="خدمات أثناء إقامتي" en="Services during my stay" /></b> <span className="count"><N>{xs.length - 1}</N></span></summary><div className="row">{xs.map(chip)}</div></details> : <div className="row" role="group">{(j.id === 'stay' ? [xs[0], ...xs.filter((n) => n === no)] : xs).map(chip)}</div>
 }
 const wait = (got?: number) => (got ? `${Math.max(0, Math.round((Date.now() - got) / 60_000))} د` : '')
 /** Reception records arrival by two facts or by the entrance machine. The doctor opens the visit by scanning the patient. */

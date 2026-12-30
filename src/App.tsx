@@ -24,12 +24,13 @@ import { dep } from './org'
 import { LawTag, Legal } from './screensLegal'
 import { BY_SCREEN } from './legal'
 import { PROFILE } from './profile/id'
-import { BACK, backOf, Btn, Contact, Ctx, Dialog, Pulse, T, useApp } from './ui'
+import { BACK, backOf, Btn, Contact, Ctx, Dialog, NOW, Pulse, T, useApp } from './ui'
 import { U } from './profile/main/units'
 import { VILLAGE } from './profile/main/places'
+import { taskOf } from './firstTask'
 
 const TITLE: Partial<Record<Screen, L>> = {
-  work: l('شاشة عملي', 'My work screen'), affairs: l('شئوني الوظيفية', 'My job affairs'), bodies: l('الهيئات والجهات', 'Health bodies'), sites: l('سجل المنشآت', 'Facility register'), find: l('تحقق قبل أن تذهب', 'Check before you go'), pracs: l('السجل المهني', 'Professional register'), track: l('تتبع الدواء والأجهزة', 'Medicine and device tracking'), payer: l('من يدفع', 'Who pays'), now: l('صحة {country} الآن', '{country}’s health now'), liab: l('المسئولية الطبية', 'Medical liability'), amb: l('الإسعاف', 'Ambulance'),
+  work: l('عملي', 'My work'), affairs: l('شئوني الوظيفية', 'My job affairs'), bodies: l('الهيئات والجهات', 'Health bodies'), sites: l('سجل المنشآت', 'Facility register'), find: l('تحقق قبل أن تذهب', 'Check before you go'), pracs: l('السجل المهني', 'Professional register'), track: l('تتبع الدواء والأجهزة', 'Medicine and device tracking'), payer: l('من يدفع', 'Who pays'), now: l('صحة {country} الآن', '{country}’s health now'), liab: l('المسئولية الطبية', 'Medical liability'), amb: l('الإسعاف', 'Ambulance'),
   login: l('دخول الرائدة', 'Visitor sign-in'), visits: l('الزيارات المنزلية', 'Home visits'), verify: l('التحقق', 'Verification'), reading: l('القياس والنتيجة', 'Reading and result'), doctor: l('المتابعة عن بعد', 'Remote follow-up'),
   family: l('القياس بجهاز الأسرة', 'Family device readings'), sms: l('الرسائل والمكالمات', 'Messages and calls'), unit: l('تجهيز الأدوية والمستلزمات', 'Medicines and supplies'), claims: l('مطالبات الزيارات', 'Home visit claims'), physio: l('العلاج الطبيعي', 'Physiotherapy'), file: l('ملف المريض', 'Patient file'), log: l('السجل المختوم', 'Sealed log'), audit: dep(U.audit), questions: l('أسئلة المسئولين', "Officials' questions"), ministry: l('أولويات التدخل', 'Where to act'), letters: l('البريد', 'Mail'),
   study: l('بحث على بيانات المنصة', 'Research on platform data'), checks: l('فحوص المراجعة', 'Audit checks'), reports: l('التقارير والإحصائيات', 'Reports and statistics'), dash: l('لوحة القيادة', 'Leadership dashboard'), openings: l('الفتح الطارئ للملفات', 'Emergency openings'), hospital: l('المستشفى والوحدة والعيادة', 'Hospital, unit and clinic'), me: l('ملفي وخدماتي', 'My record and services'), hub: l('المعاملات', 'Requests'), controls: l('اختبر الضوابط', 'Test the controls'), about: l('عن المنصة', 'About the platform'), staff: l('القوى العاملة والتكليف', 'Workforce and placement'), views: l('أرقام كل طرف', 'Figures for each party'), overview: l('لوحة عامة', 'Overview'), connect: l('من يتصل بمن؟', 'Who connects with whom?'), tourism: l('السياحة العلاجية', 'Medical tourism'), flows: l('سير العمل لكل إدارة', 'Each department’s workflow'), healthmap: l('الخريطة الصحية', 'Health map'), kpis: l('مؤشرات الأداء', 'Performance indicators'), checkdoc: l('التحقق من وثيقة', 'Check a document'), before: l('قبل وبعد', 'Before and after'), pilot: l('تجربة 90 يومًا', 'A 90-day pilot'), master: l('البيانات الأساسية', 'Master data'), security: l('أمن البيانات', 'Data security'),
@@ -154,6 +155,7 @@ const post = (w: { name: L; title: L }, k: 'ar' | 'en') => (w.name[k].includes(w
 function Settings({ close, sim }: { close: () => void; sim?: () => void }) {
   const { s, d } = useApp(), [sure, setSure] = useState(false)
   return <Sheet title={l('القائمة', 'Menu')} close={close}>
+    {taskOf(s, NOW) ? <button type="button" className="btn with" onClick={() => { d({ t: 'try', on: true }); close() }}><Icon n="play" size={18} /><T ar="جرّب هذا" en="Try this" /></button> : null}
     {sim ? <button type="button" className="btn with" onClick={sim}><Icon n="sim" size={18} /><T ar="المحاكاة: جرّب ما يحدث" en="Simulation: try what happens" /></button> : null}
     <div className="stack"><b><T ar="اللغة" en="Language" /></b><div className="row" role="group" aria-label="Language">{([['ar', 'العربية'], ['en', 'English'], ['both', 'العربية + English']] as [Lang, string][]).map(([k, n]) => <Btn key={k} kind="sm" x={l(n, n)} pressed={s.lang === k} go={() => d({ t: 'lang', lang: k })} />)}</div></div>
     <div className="stack"><b><T ar="حجم الخط" en="Text size" /></b><div className="row"><Btn kind="sm" ar="عادي" en="Normal" pressed={!s.big} go={() => d({ t: 'big', on: false })} /><Btn kind="sm" ar="كبير" en="Large" pressed={!!s.big} go={() => d({ t: 'big', on: true })} /></div></div>

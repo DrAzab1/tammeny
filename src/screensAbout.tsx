@@ -19,11 +19,14 @@ const PRINCIPLES: [L, L][] = [
   [l('الرقابة', 'Oversight'), l('ضوابط توقف المخالفة في حينها، وسجل لا يُعدَّل', 'Controls stop a breach as it happens, with a sealed log')],
 ]
 /** Everything about the platform itself, so the working screens do not have to explain it. */
+/** Pages that stand only in the lists of the people whose job they are. */
+const SPECIALS: typeof PAGES = [['log', l('السجل المختوم', 'Sealed log'), 'log'], ['controls', l('اختبر الضوابط', 'Test the controls'), 'controls'], ['kpis', l('مؤشرات الأداء', 'Performance indicators'), 'kpis'], ['master', l('البيانات الأساسية', 'Master data'), 'master']]
 export function About() {
   const { d } = useApp(), go = (to: Screen) => () => d({ t: 'nav', to })
   return <>
     <Triangle />
     <div className="grid wide">{PAGES.map(([i, n, to]) => <button type="button" key={to} className="card pick menu" onClick={go(to)}><Icon n={i} size={28} /><b><T x={n} /></b></button>)}</div>
+    <details className="card"><summary><b><T ar="صفحات متخصصة" en="Specialised pages" /></b></summary><div className="grid wide">{SPECIALS.map(([i, n, to]) => <button type="button" key={to} className="card pick menu" onClick={go(to)}><Icon n={i} size={28} /><b><T x={n} /></b></button>)}</div></details>
     <div className="card"><h2><T ar="ما هذه المنصة؟" en="What is this platform?" /></h2><p><T ar="نموذج تجريبي لمنصة طبية موحدة." en="A prototype of a unified medical platform." /></p><p className="small"><T ar="{disclaimer} كل المرضى والأرقام خيالية. وقبل أي استخدام حقيقي تلزم مراجعة طبية وقانونية ومراجعة لأمن المعلومات." en="{disclaimer} All patients and figures are fictional. Real use needs medical, legal and security review first." /></p>
       <p className="small"><T ar="{basis} ربط الخدمات بالإدارات مقترح ويحتاج إلى تأكيد." en="{basis} The link between services and departments is proposed and needs confirming." /></p></div>
     <h2><T ar="المبادئ" en="Principles" /></h2><div className="grid wide">{PRINCIPLES.map(([a, b]) => <div key={a.en} className="card"><h3><T x={a} /></h3><p className="small"><T x={b} /></p></div>)}</div>

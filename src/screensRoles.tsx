@@ -1,7 +1,7 @@
 import { mineNow } from './study'
 import { isReviewer, rvRows } from './review'
 import { claimsIn, WAITING } from './claims'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { hostOf, NO_ACCESS, opens } from './access'
 import { capNow, capOf, capsOf, DEMO, doorOf, face, type Cap, type Door } from './accounts'
 import { Icon, type IconName } from './Icon'
@@ -17,11 +17,14 @@ import { isMine, nearMe } from './duty'
 import { holder, isLateTx, stepName, type Tx } from './flow'
 import { typeOf } from './catalog'
 import { dueSoon } from './practice'
-import { say } from './profile/sample/say'
 import { CitizenDoors } from './lazyAnswers'
 import { l, type L } from './rules'
 import { inAudit, checksLeft } from './checksLeft'
-import { Answers, AuditAsks, LeaderFront, ReportFront, StaffAhead } from './lazyAnswers'
+import { Answers, AuditAsks, FigureTasks, Figures3, LeaderFront, StaffAhead } from './lazyAnswers'
+import { AS, FOUR } from './profile/main/accounts'
+import { hidden, nameTx, RANK, topNow, waitingFor } from './first'
+import { taskOf } from './firstTask'
+import { owns } from './owners'
 import { BODY_DEFS } from './profile/main/bodies'
 import { PRIV } from './profile/sample/sites'
 import type { Action, State } from './state'
@@ -65,21 +68,23 @@ function everyone(): string[] {
 }
 const plain = (x: string) => x.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
 function SignIn({ door }: { door: Door }) {
-  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [at, setAt] = useState(DEMO[door][0]), [body, setBody] = useState(''), all = useMemo(everyone, []), here = DOORS.find((x) => x.id === door)!
+  const { s, d } = useApp(), t = useT(), [q, setQ] = useState(''), [at, setAt] = useState(FOUR[door][0]), [body, setBody] = useState(''), [full, setFull] = useState(false), all = useMemo(everyone, []), here = DOORS.find((x) => x.id === door)!
+  const wait = useMemo(() => new Map(door === 'lead' ? DEMO.lead.map((id) => [id, s.tx.filter((x) => isMine(capOf(s, id), x)).length]) : []), [door, s])
   const hit = (id: string) => { const f = face(s, id), k = plain(q.trim()); return [f.name.ar, f.name.en, f.title.ar, f.title.en, f.unit.ar, f.unit.en, f.user].some((x) => plain(x).includes(k)) }
-  const from = door === 'body' && body ? [...peopleAt(body)] : DEMO[door], short = from.filter((id) => !q.trim() || hit(id)), more = q.trim().length > 1 && door !== 'ask' ? all.filter((id) => !from.includes(id) && doorOf(id) === door && hit(id)).slice(0, 12) : []
+  const from = !full ? FOUR[door] : door === 'body' && body ? [...peopleAt(body)] : door === 'lead' ? [...DEMO.lead].sort((a, b) => +!wait.get(a) - +!wait.get(b)) : DEMO[door], short = from.filter((id) => !q.trim() || hit(id)), more = q.trim().length > 1 && door !== 'ask' ? all.filter((id) => !from.includes(id) && doorOf(id) === door && hit(id)).slice(0, 12) : []
   const Row = (id: string) => { const f = face(s, id); return <label key={id} className={`user ${id === at ? 'on' : ''}`}><input type="radio" name="user" checked={id === at} onChange={() => setAt(id)} /><span className="grow"><b><T x={f.name} /></b><span className="small"><T x={f.title} /> · <T x={f.unit} /></span></span><span className="code ltr">{f.user}</span></label> }
-  const tiers = door === 'lead' ? (Object.keys(TIERS) as Tier[]).map((k) => [k, short.filter((id) => capOf(s, id).tier === k)] as const).filter(([, xs]) => xs.length) : null
+  const tiers = door === 'lead' && full ? (Object.keys(TIERS) as Tier[]).sort((a, b) => +(a === 'state') - +(b === 'state')).map((k) => [k, short.filter((id) => capOf(s, id).tier === k)] as const).filter(([, xs]) => xs.length) : null
   return <>
     <h2><T x={here.name} /></h2>
-    {door === 'body' ? <label className="field"><T ar="الجهة" en="Body" /><select value={body} onChange={(e) => { const v = e.target.value; setBody(v); setAt(v ? peopleAt(v)[0] : DEMO.body[0]) }}><option value="">{t(l('كل الجهات', 'All bodies'))}</option>{[...BODY_DEFS.map((b) => [`b:${b.id}`, b.name] as const), ...PRIV.map((p) => [`p:${p.id}`, p.name] as const)].map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label> : null}
-    <label className="field"><T ar="ابحث بالاسم أو الوظيفة أو اسم المستخدم" en="Search by name, post or username" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(door === 'ask' ? l('مثلًا: كريم', 'e.g. Karim') : l('مثلًا: \u206628.gm.01\u2069', 'e.g. 28.gm.01'))} /></label>
+    {door === 'body' && full ? <label className="field"><T ar="الجهة" en="Body" /><select value={body} onChange={(e) => { const v = e.target.value; setBody(v); setAt(v ? peopleAt(v)[0] : FOUR.body[0]) }}><option value="">{t(l('كل الجهات', 'All bodies'))}</option>{[...BODY_DEFS.map((b) => [`b:${b.id}`, b.name] as const), ...PRIV.map((p) => [`p:${p.id}`, p.name] as const)].map(([k, n]) => <option key={k} value={k}>{t(n)}</option>)}</select></label> : null}
+    {full ? <label className="field"><T ar="ابحث بالاسم أو الوظيفة أو اسم المستخدم" en="Search by name, post or username" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(door === 'ask' ? l('مثلًا: كريم', 'e.g. Karim') : l('مثلًا: \u206628.gm.01\u2069', 'e.g. 28.gm.01'))} /></label> : null}
     <div className="card users" role="radiogroup" aria-label={t(l('المستخدمون', 'Users'))}>
       {tiers ? tiers.map(([k, xs]) => <div key={k} className="stack"><h3><T x={TIERS[k]} /></h3>{xs.map(Row)}</div>) : short.map(Row)}
       {more.length ? <div className="stack"><h3><T ar="مستخدمون آخرون" en="Other users" /></h3>{more.map(Row)}</div> : null}
       {short.length || more.length ? null : <p className="muted"><T ar="لا يوجد مستخدم بهذا الاسم." en="No user by that name." /></p>}
     </div>
-    <div className="enter"><Btn kind="fill" ar="دخول" en="Sign in" go={() => d({ t: 'sign', id: at })} /><span className="small"><T ar="دخول تجريبي" en="Demo sign-in" /> · <b><T x={face(s, at).name} /></b></span></div>
+    {full || (door === 'ask' && FOUR.ask.length === DEMO.ask.length) ? null : <div><Btn ar="ابحث عن وظيفة أخرى" en="Find another job" go={() => setFull(true)} /></div>}
+    <div className="enter"><Btn kind="fill" film="enter" x={AS[at] ?? l(`ادخل: ${face(s, at).title.ar}`, `Enter: ${face(s, at).title.en}`)} go={() => d({ t: 'sign', id: at })} /><span className="small"><T ar="دخول تجريبي" en="Demo sign-in" /> · <b><T x={face(s, at).name} /></b></span></div>
   </>
 }
 
@@ -107,43 +112,63 @@ export function blocks(s: State, c: Cap): Block[] {
 }
 const LISTS: { id: 'decide' | 'follow' | 'know'; name: L }[] = [{ id: 'decide', name: l('أقرر', 'I decide') }, { id: 'follow', name: l('أتابع', 'I follow') }, { id: 'know', name: l('أعلم', 'I should know') }]
 interface Item { x: L; sub: L; due?: number; late?: boolean; go: () => void }
-const Items = ({ xs }: { xs: Item[] }) => <>{xs.slice(0, 5).map((y, i) => <button type="button" key={i} className={`task ${y.late ? 'red' : ''}`} onClick={y.go}><span><b><T x={y.x} /></b><br /><span className="small"><T x={y.sub} /></span></span>{y.due ? <span className="small">{y.late ? <T ar="متأخر" en="Late" /> : <N>{day(y.due)}</N>}</span> : null}</button>)}{xs.length ? null : <p className="small muted"><T ar="لا شيء الآن" en="Nothing now" /></p>}</>
-/** The top of every desk: the most important thing, up to five that wait, the work screen, the team and the three fixed buttons. */
-function Now({ c }: { c: Cap }) {
-  const { s, d } = useApp(), open = (id: string) => () => { d({ t: 'hub', tab: 'mine', sel: id }); d({ t: 'nav', to: 'hub' }) }, hid = (x: Tx) => typeOf(x.type).secret || (c.lead && !!x.pid && !['doctor', 'nurse', 'pharm'].includes(c.kind))
-  const item = (x: Tx): Item => ({ x: hid(x) ? typeOf(x.type).name : say(x.title), sub: l(`${typeOf(x.type).name.ar} · ${stepName(x.type, x.at, x.steps[x.at]?.verb ?? 'check').ar}`, `${typeOf(x.type).name.en} · ${stepName(x.type, x.at, x.steps[x.at]?.verb ?? 'check').en}`), due: x.due, late: isLateTx(x, NOW), go: open(x.id) })
-  const mine = s.tx.filter((x) => isMine(c, x)).sort((a, b) => +isLateTx(b, NOW) - +isLateTx(a, NOW) || a.due - b.due), first = mine[0], near = c.lead ? s.tx.filter((x) => holder(x) && !isMine(c, x) && nearMe(c, x)) : [], late = near.filter((x) => isLateTx(x, NOW)), top = c.kind === 'minister', team = c.lead ? teamOf(c.id) : [], away = s.tx.filter((x) => x.type === 'leave' && x.status === 'done' && !!x.owner && team.includes(x.owner)).length, ends = c.lead ? dueSoon(s, c, NOW).length : 0
-  const run = (xs: Action[]) => () => xs.forEach((a) => d(a)), due3 = top ? three(s, NOW) : [], follow: Item[] = top ? [...s.orders.filter((o) => o.from === 'minister').map((o) => ({ x: o.text, sub: l(`توجيه ${o.no}`, `Directive ${o.no}`), go: run([{ t: 'net', tab: 'orders', sel: o.id } as Action, { t: 'nav', to: 'between' }]) })), ...due3[1].xs.map((y) => ({ x: y.x, sub: y.sub, late: true, go: run(y.run) }))] : []
-  const know: Item[] = top ? [...due3[2].xs.map((y) => ({ x: y.x, sub: y.sub, go: run(y.run) })), ...s.tx.filter((x) => x.type.startsWith('w75_') || x.type === 'outbreak' || x.type === 'shortage').filter((x, i, all) => all.findIndex((y) => y.title === x.title) === i).map((x) => ({ x: say(x.title), sub: typeOf(x.type).name, go: open(x.id) }))] : [], lists = { decide: mine.map(item), follow, know }
+const Items = ({ xs, n = 5 }: { xs: Item[]; n?: number }) => <>{xs.slice(0, n).map((y, i) => <button type="button" key={i} className={`task ${y.late ? 'red' : ''}`} onClick={y.go}><span><b><T x={y.x} /></b><br /><span className="small"><T x={y.sub} /></span></span>{y.due ? <span className="small">{y.late ? <T ar="متأخر" en="Late" /> : <N>{day(y.due)}</N>}</span> : null}</button>)}{xs.length ? null : <p className="small muted"><T ar="لا شيء الآن" en="Nothing now" /></p>}</>
+/** The main thing this job does all day, as one large button. */
+const MAIN = ['visits', 'login', 'review', 'rx', 'samples', 'hospital', 'claims', 'cover', 'audit']
+/** One thing to try, and at its end what happened and who has seen it. */
+export function TryIt() {
+  const { s, d } = useApp(), x = s.story ? null : taskOf(s, NOW), hide = x && s.first?.hide.includes(x.door)
+  if (!x || hide) return null
+  const close = <Btn kind="sm" ar="إغلاق" en="Close" go={() => d({ t: 'try', on: false })} />
+  return x.end ? <section className="card green try" role="status"><h2><Icon n="done" size={22} /> <T ar="تم. هذا ما حدث، ومن رآه" en="Done. What happened, and who saw it" /></h2><div className="line"><T ar="ما حدث" en="What happened" /><b><T x={x.end.what} /></b></div><div className="line"><T ar="عنده الآن" en="With" /><b><T x={x.end.who} /></b></div><div className="line"><T ar="الموعد" en="When" /><b><T x={x.end.when} /></b></div><div className="row">{close}</div></section>
+    : <section className="card try"><span className="small muted"><T ar="جرّب هذا" en="Try this" /></span><b><T x={x.ask} /></b><div className="row"><Btn kind="sm fill" film="try" ar="ابدأ" en="Start" go={() => (x.run.length ? x.run.forEach((a) => d(a)) : document.querySelector('[data-decide]')?.scrollIntoView({ block: 'center' }))} />{close}</div></section>
+}
+/** The first screen of a desk: the most important thing, up to three that wait, the figures a leader decides on, and the main button. The rest is under "More". */
+function Now({ c, tiles, more }: { c: Cap; tiles: Block[]; more: ReactNode }) {
+  const { s, d } = useApp(), open = (id: string) => () => { d({ t: 'hub', tab: 'mine', sel: id }); d({ t: 'nav', to: 'hub' }) }, run = (xs: Action[]) => () => xs.forEach((a) => d(a))
+  const step = (x: Tx) => stepName(x.type, x.at, x.steps[x.at]?.verb ?? 'check'), item = (x: Tx): Item => ({ x: nameTx(c, x), sub: hidden(c, x) ? step(x) : l(`${typeOf(x.type).name.ar} · ${step(x).ar}`, `${typeOf(x.type).name.en} · ${step(x).en}`), due: x.due, late: isLateTx(x, NOW), go: open(x.id) })
+  const mine = waitingFor(s, c, NOW), first = topNow(s, c, NOW), near = c.lead ? s.tx.filter((x) => holder(x) && !isMine(c, x) && nearMe(c, x)) : [], late = near.filter((x) => isLateTx(x, NOW)), top = c.kind === 'minister', team = c.lead ? teamOf(c.id) : [], away = s.tx.filter((x) => x.type === 'leave' && x.status === 'done' && !!x.owner && team.includes(x.owner)).length, ends = c.lead ? dueSoon(s, c, NOW).length : 0
+  const due3 = top ? three(s, NOW) : [], follow: Item[] = top ? [...s.orders.filter((o) => o.from === 'minister').map((o) => ({ x: o.text, sub: l(`توجيه ${o.no}`, `Directive ${o.no}`), go: run([{ t: 'net', tab: 'orders', sel: o.id } as Action, { t: 'nav', to: 'between' }]) })), ...due3[1].xs.map((y) => ({ x: y.x, sub: y.sub, late: true, go: run(y.run) }))] : []
+  const know: Item[] = top ? [...due3[2].xs.map((y) => ({ x: y.x, sub: y.sub, go: run(y.run) })), ...s.tx.filter((x) => x.type.startsWith('w75_') || x.type === 'outbreak' || x.type === 'shortage').filter((x, i, all) => all.findIndex((y) => y.title === x.title) === i).map((x) => ({ x: nameTx(c, x), sub: typeOf(x.type).name, go: open(x.id) }))] : [], lists = { decide: mine.map(item), follow, know }
+  const main = tiles.find((b) => MAIN.includes(b.go.to)), rest = tiles.filter((b) => b !== main && b.go.to !== 'hub')
   return <>
-    <p className="now-line" role="status"><Icon n="bell" size={20} /> <b>{first ? <><T ar="الأهم الآن:" en="Most important now:" /> <T x={item(first).x} /></> : <T ar="لا شيء ينتظرك الآن" en="Nothing is waiting for you now" />}</b></p>
-    {top ? <div className="cols three">{LISTS.map((y) => <section key={y.id} className="card"><h2><T x={y.name} /></h2><Items xs={lists[y.id]} /></section>)}</div> : <section className="card"><h2><T ar={`ينتظرني (${mine.length})`} en={`Waiting for me (${mine.length})`} /></h2><Items xs={mine.map(item)} /></section>}
-    <StaffAhead key={`f${c.id}`} c={c} />
-    {c.lead || c.kind === 'aide' || c.kind === 'upper' ? <LeaderFront key={c.id} c={c} /> : null}
+    {first ? <button type="button" className={`now-line ${first.rank === 'danger' ? 'red' : ''}`} data-film="now" onClick={run(first.run)}><Icon n="bell" size={20} /><span><b><T ar="الأهم الآن:" en="Most important now:" /> <T x={first.x} /></b><br /><span className="small"><T x={RANK[first.rank]} /></span></span></button> : <p className="now-line" role="status"><Icon n="done" size={20} /> <b><T ar="الأهم الآن: لا شيء عاجل" en="Most important now: nothing urgent" /></b></p>}
+    <section className="card"><div className="row between"><h2><T ar={`ينتظرني (${mine.length})`} en={`Waiting for me (${mine.length})`} /></h2>{mine.length > 3 ? <Btn kind="sm" ar="الكل" en="All" go={run([{ t: 'hub', tab: 'mine', sel: null }, { t: 'nav', to: 'hub' }])} /> : null}</div><Items n={3} xs={mine.map(item)} /></section>
+    <Figures3 key={`d${c.id}`} c={c} />
     {s.chk.cases.some((x) => x.to === c.id && ['asked', 'note'].includes(x.st)) ? <AuditAsks key={`q${c.id}`} c={c} /> : null}
-    {(c.lead && !top) || s.rep.tasks.some((x) => x.to === c.id) ? <ReportFront key={`r${c.id}`} c={c} /> : null}
-    <button type="button" className="btn fill with work-btn" onClick={() => d({ t: 'nav', to: 'work' })}><Icon n="office" size={22} /><T ar="شاشة عملي" en="My work screen" /></button>
-    {team.length > 1 ? <section className="card"><h2><T ar="فريقي" en="My team" /></h2><div className="line"><T ar="في إجازة" en="On leave" /><b><N>{away}</N></b></div><div className="line"><T ar="أعمال متأخرة" en="Late work" /><b className={late.length ? 'danger' : ''}><N>{late.length}</N></b></div><div className="line"><T ar="تراخيص تنتهي قريبًا" en="Licences ending soon" /><b><N>{ends}</N></b></div>{late.length ? <details><summary className="small"><T ar="اعرض المتأخر" en="Show late work" /></summary><Items xs={late.map(item)} /></details> : null}</section> : null}
-    <div className="row"><Btn ar="معاملة جديدة" en="New request" go={() => { d({ t: 'hub', tab: 'new', sel: null }); d({ t: 'nav', to: 'hub' }) }} /><Btn ar="شئوني الوظيفية" en="My job affairs" go={() => d({ t: 'nav', to: 'affairs' })} /><Btn ar="البريد" en="Mail" go={() => d({ t: 'nav', to: 'letters' })} /></div>
+    {s.rep.tasks.some((x) => x.to === c.id || x.by === c.id) ? <FigureTasks key={`r${c.id}`} c={c} /> : null}
+    {main ? <button type="button" className="btn fill with work-btn" onClick={() => openEntry(s, d, main.go)}><Icon n={main.i} size={22} /><T x={main.name} />{typeof main.n === 'number' ? <span className="count"><N>{main.n}</N></span> : null}</button> : null}
+    <div className="grid two-up"><button type="button" className={`btn with ${main ? '' : 'fill'}`} onClick={() => d({ t: 'nav', to: 'work' })}><Icon n="office" size={22} /><T ar="عملي" en="My work" /></button><button type="button" className="btn with" onClick={run([{ t: 'hub', tab: 'new', sel: null }, { t: 'nav', to: 'hub' }])}><Icon n="newReq" size={22} /><T ar="جديد" en="New" /></button></div>
+    <details className="card more" open={!!s.story}><summary><b><T ar="المزيد" en="More" /></b></summary><div className="stack">
+      {top ? <div className="cols two">{LISTS.filter((y) => y.id !== 'decide').map((y) => <section key={y.id} className="card"><h2><T x={y.name} /></h2><Items xs={lists[y.id]} /></section>)}</div> : null}
+      <div className="desk">{rest.map((b) => <Tile key={b.name.en} b={b} />)}</div>
+      <StaffAhead key={`f${c.id}`} c={c} />
+      {c.lead || c.kind === 'aide' || c.kind === 'upper' ? <LeaderFront key={c.id} c={c} /> : null}
+      {team.length > 1 ? <section className="card"><h2><T ar="فريقي" en="My team" /></h2><div className="line"><T ar="في إجازة" en="On leave" /><b><N>{away}</N></b></div><div className="line"><T ar="أعمال متأخرة" en="Late work" /><b className={late.length ? 'danger' : ''}><N>{late.length}</N></b></div><div className="line"><T ar="تراخيص تنتهي قريبًا" en="Licences ending soon" /><b><N>{ends}</N></b></div>{late.length ? <details><summary className="small"><T ar="اعرض المتأخر" en="Show late work" /></summary><Items xs={late.map(item)} /></details> : null}</section> : null}
+      {more}
+    </div></details>
   </>
 }
+const Tile = ({ b }: { b: Block }) => { const { s, d } = useApp(); return <button type="button" className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button> }
 function Desk({ c }: { c: Cap }) {
   const { s, d } = useApp(), f = face(s, c.id), boss = c.pid ? null : bossOf(c.id), steps = stepsOf(s), tiles = blocks(s, c), done = s.steps[stepKey(s)] ?? [], now = [0, 1, 2].find((n) => !done.includes(n)), other = capsOf(c.id).filter((x) => x !== c.id)
-  const xs = menuOf(s).filter((x) => fits(c, x) && !tiles.some((b) => b.go.to === x.to)), at = c.kind === 'exec' && parse(c.id).post.seat === 'hosp' ? s.patients.filter((p) => { const w = s.charts[p.id]?.at; return !!w && !['unit', 'clinic', 'home'].includes(w) }).length : null
-  return <>
-    <section className="card me-card"><div className="row between"><div><h2><T x={f.name} /></h2><p><T x={f.title} /> · <T x={f.unit} /></p>{boss ? <p className="small muted"><T ar="الرئيس المباشر:" en="Reports to:" /> <T x={titleOf(boss)} /> · <T x={nameOfPerson(boss)} /></p> : null}</div><span className="code ltr">{f.user}</span></div>
-      <div className="row">{other.map((x) => <Btn key={x} kind="sm" x={{ ar: `بدّل الصفة: ${face(s, x).title.ar}`, en: `Switch to: ${face(s, x).title.en}` }} go={() => d({ t: 'sign', id: x })} />)}<Btn kind="sm" ar="خروج" en="Sign out" go={() => d({ t: 'signOut' })} /></div></section>
-    {c.pid ? <CitizenDoors key={s.me} /> : c.kind === 'watch' ? null : <Now c={c} />}
-    {c.pid ? null : <div className="desk">{tiles.filter((b) => c.kind === 'watch' || b.go.to !== 'hub').map((b) => <button type="button" key={b.name.en} className="card pick" onClick={() => openEntry(s, d, b.go)}><Icon n={b.i} size={26} /><b><T x={b.name} /></b>{b.n === null ? null : typeof b.n === 'number' ? <span className={`big-n ${b.hot && b.n ? 'hot' : ''}`}><N>{b.n}</N></span> : <T x={b.n} />}</button>)}</div>}
+  const xs = menuOf(s).filter((x) => fits(c, x) && owns(c, x.to) && x.run?.[0]?.t !== 'hub' && !tiles.some((b) => b.go.to === x.to)), at = c.kind === 'exec' && parse(c.id).post.seat === 'hosp' ? s.patients.filter((p) => { const w = s.charts[p.id]?.at; return !!w && !['unit', 'clinic', 'home'].includes(w) }).length : null
+  const more = c.pid ? null : <>
     {at === null ? null : <p className="small muted"><T ar="المرضى بالمستشفى الآن:" en="Patients in the hospital now:" /> {((n) => typeof n === 'number' ? <N>{n}</N> : <T x={n} />)(hide(at))}. <T ar="دون أسماء." en="Without names." /></p>}
-    {c.pid || now === undefined ? null : <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>}
-    {c.pid && !s.door5.no && !s.door5.ask ? <Answers key={s.me} /> : null}
-    {c.pid ? null : <details className="card"><summary><b><T ar="كل خدماتي" en="All my services" /></b></summary>{xs.length ? <Menu xs={xs} /> : null}{c.kind === 'watch' ? null : <MyPowers id={c.id} />}</details>}
+    {now === undefined ? null : <section className="stack"><h2><T ar="ابدأ من هنا" en="Start here" /></h2><ol className="start">{steps.map((x, n) => <li key={n}><button type="button" className={`card pick menu ${n === now ? 'now' : ''}`} onClick={() => openStep(s, d, n)}><span className={`badge-n ${done.includes(n) ? 'ok' : ''}`}>{done.includes(n) ? <Icon n="done" size={20} /> : n + 1}</span><b><T x={x.name} /></b>{done.includes(n) ? <span className="sr"><T ar="تم" en="Done" /></span> : null}</button></li>)}</ol></section>}
+    {xs.length ? <Menu xs={xs} /> : null}
+    {c.kind === 'watch' ? null : <><div className="row"><Btn ar="شئوني الوظيفية" en="My job affairs" go={() => d({ t: 'nav', to: 'affairs' })} /></div><MyPowers id={c.id} /></>}</>
+  return <>
+    <section className="card me-card"><div className="row between"><div><h2><T x={f.name} /></h2><p><T x={f.title} /> · <T x={f.unit} /></p>{boss ? <p className="small muted"><T ar="الرئيس المباشر:" en="Reports to:" /> <T x={titleOf(boss)} /> · <T x={nameOfPerson(boss)} /></p> : null}</div></div>
+      <div className="row"><span className="code ltr">{f.user}</span>{other.map((x) => <Btn key={x} kind="sm" x={{ ar: `بدّل الصفة: ${face(s, x).title.ar}`, en: `Switch to: ${face(s, x).title.en}` }} go={() => d({ t: 'sign', id: x })} />)}<Btn kind="sm" ar="خروج" en="Sign out" go={() => d({ t: 'signOut' })} /></div></section>
+    {c.pid && (s.door5.no || s.door5.ask || s.door5.door) && !taskOf(s, NOW)?.end ? null : <TryIt />}
+    {c.pid ? <CitizenDoors key={s.me} /> : c.kind === 'watch' ? <><div className="desk">{tiles.map((b) => <Tile key={b.name.en} b={b} />)}</div>{more}</> : <Now c={c} tiles={tiles} more={more} />}
+    {c.pid && !s.door5.no && !s.door5.ask && !s.door5.door ? <Answers key={s.me} /> : null}
   </>
 }
 export function Doors() {
   const { d } = useApp()
-  return <div className="who">{DOORS.map((g) => <button type="button" key={g.id} className="card pick menu" onClick={() => d({ t: 'door', door: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
+  return <div className="who">{DOORS.map((g, i) => <button type="button" key={g.id} data-door={g.id} className={`card pick menu ${i ? '' : 'first'}`} onClick={() => d({ t: 'door', door: g.id })}><Icon n={g.i} size={34} /><span><b><T x={g.name} /></b><span className="small muted"><T x={g.line} /></span></span></button>)}</div>
 }
 /** "My desk" once someone is signed in, and the sign-in page before that. */
 export function Roles() {

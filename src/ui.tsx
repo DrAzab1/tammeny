@@ -27,8 +27,8 @@ export function T({ ar, en, x }: { ar?: string; en?: string; x?: L }) {
 /** Latin-digit values keep their left-to-right order inside Arabic. */
 export const N = ({ children }: { children: ReactNode }) => <span className="ltr">{children}</span>
 
-export function Btn({ ar, en, x, go, kind = '', disabled, pressed }: { ar?: string; en?: string; x?: L; go: () => void; kind?: string; disabled?: boolean; pressed?: boolean }) {
-  return <button type="button" className={`btn ${kind}`} onClick={go} disabled={disabled} aria-pressed={pressed}><T ar={ar} en={en} x={x} /></button>
+export function Btn({ ar, en, x, go, kind = '', disabled, pressed, film }: { ar?: string; en?: string; x?: L; go: () => void; kind?: string; disabled?: boolean; pressed?: boolean; film?: string }) {
+  return <button type="button" data-film={film} className={`btn ${kind}`} onClick={go} disabled={disabled} aria-pressed={pressed}><T ar={ar} en={en} x={x} /></button>
 }
 /** A table that becomes a list of labelled lines on a phone. */
 export const Rows = ({ heads, rows }: { heads: L[]; rows: L[][] }) => <table className="pub"><thead><tr>{heads.map((h) => <th key={h.en}><T x={h} /></th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}><span className="pub-h small muted"><T x={heads[j]} /></span><span><T x={c} /></span></td>)}</tr>)}</tbody></table>

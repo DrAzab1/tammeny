@@ -12,15 +12,16 @@ export { SAME, DEMO } from './profile/main/accounts'
 import { UNIT_ROLE, UNIT_ORG, FILES, SAME, DEMO } from './profile/main/accounts'
 import { PLAYS, DEPT_POST, ORG_LEAD, ORG_STAFF } from './profile/main/players'
 import { UN } from './profile/main/units'
+import { tries, type First, type FirstAction } from './firstTask'
 import { BIG } from './profile/structure'
 
 // Who is signed in. An account is one post in one unit, or one citizen. Everything it may do follows from that.
 // Sign-in is a simulation: no password is asked for, typed or stored.
 export type Kind = 'patient' | 'doctor' | 'nurse' | 'pharm' | 'lab' | 'rad' | 'allied' | 'visitor' | 'desk' | 'stock' | 'office' | 'exec' | 'middle' | 'upper' | 'aide' | 'minister' | 'insurer' | 'auditor' | 'structure' | 'body' | 'watch'
 export type Door = 'ask' | 'give' | 'work' | 'lead' | 'body'
-export interface AccountState { acct: string | null; door: Door | null; pass: string | null; /** The last sign-in asked for an account that does not exist. */ lost?: boolean }
+export interface AccountState { acct: string | null; door: Door | null; pass: string | null; /** The last sign-in asked for an account that does not exist. */ lost?: boolean; /** The one thing to try after signing in. */ first?: First }
 /** `quiet` keeps the page: it is used when a user is changed in the middle of the work. */
-export type AccountAction = { t: 'door'; door: Door | null } | { t: 'sign'; id: string; quiet?: boolean } | { t: 'signOut' } | { t: 'passOff' }
+export type AccountAction = FirstAction | { t: 'door'; door: Door | null } | { t: 'sign'; id: string; quiet?: boolean } | { t: 'signOut' } | { t: 'passOff' }
 export const seedAccounts = (): AccountState => ({ acct: null, door: null, pass: null })
 
 /** What one account stands for in every part of the platform. */
@@ -108,7 +109,7 @@ export const fileOwner = (emp: string) => Object.keys(FILES).find((k) => FILES[k
 /** Signing in sets every screen for this person: their part, their body, their department and their own file. */
 export function signIn(s: State, id: string): State {
   const c = capOf(s, id), here = c.dept ?? s.dept, at = s.patients.find((p) => s.charts[p.id]?.at === here)?.id
-  return { ...s, stop: null, acct: id, lost: undefined, pass: null, door: null, job: c.job, group: null, role: c.roles[0], sel: null, person: parse2(id), rank: c.rank, ...(c.org ? { org: c.org } : {}), dept: here, ...(c.dept && at ? { hospPid: at } : {}), ...(c.emp ? { hr: { ...s.hr, me: c.emp, view: 'me' as const } } : {}), ...(c.pid ? { user: c.pid, me: c.pid, whom: null, need: null, meTab: 'services' as const } : {}), ...(c.body && c.kind !== 'minister' ? { net: { ...s.net, body: c.body } } : {}) }
+  return { ...s, stop: null, acct: id, lost: undefined, pass: null, door: null, job: c.job, group: null, role: c.roles[0], sel: null, person: parse2(id), rank: c.rank, ...(c.org ? { org: c.org } : {}), dept: here, first: { ts: Date.now(), hide: s.first?.hide ?? [] }, ...(c.dept && at ? { hospPid: at } : {}), ...(c.emp ? { hr: { ...s.hr, me: c.emp, view: 'me' as const } } : {}), ...(c.pid ? { user: c.pid, me: c.pid, whom: null, need: null, meTab: 'services' as const } : {}), ...(c.body && c.kind !== 'minister' ? { net: { ...s.net, body: c.body } } : {}) }
 }
 const parse2 = (id: string) => (id.startsWith('pt:') ? 1 : Math.min(2, parse(id).k))
 /** A colleague in the same post, for work that two different people must do. */
@@ -116,6 +117,7 @@ export const colleague = (id: string, k: number) => { const p = parse(id); retur
 
 export function accounts(s: State, a: { t: string }): State | null {
   const x = a as AccountAction
+  if (x.t === 'try') return tries(s, x)
   if (x.t === 'door') return { ...s, stop: null, acct: null, job: null, group: null, door: x.door, lost: undefined, pass: null, screen: 'roles', next: null, see: null, via: null }
   if (x.t === 'sign' && !realPerson(x.id)) return { ...s, stop: null, acct: null, job: null, group: null, door: null, pass: null, screen: 'roles', next: null, see: null, via: null, lost: true }
   if (x.t === 'sign') return x.quiet ? { ...signIn(s, x.id), sel: s.sel, via: s.via, hospPid: s.hospPid, next: null } : { ...signIn(s, x.id), screen: 'roles', next: null, see: null, via: null }

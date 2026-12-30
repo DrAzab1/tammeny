@@ -9,6 +9,8 @@ import { reduce } from './engine'
 import { isUrgent, modeNow, modeOf, waysOf, decides } from './modes'
 import { near, nearestEr } from './near'
 import { idOf, nextCalls, nextOf, wayOf } from './next'
+import { given } from './layout'
+import { PROFILE } from './profile/id'
 import { SERVICES5 } from './profile/main/doors'
 import { GIVEN } from './profile/main/modes'
 import { Ask, Doors5 } from './screensCitizen'
@@ -25,7 +27,7 @@ it('gives every one of the 166 services one way, once', () => {
   expect(['phone', 'remote', 'remote,place', 'place', 'home', 'remote,home', 'home,place', 'ward', 'urgent'].map(n)).toEqual([23, 40, 28, 46, 7, 1, 2, 11, 8])
 })
 it('never shows a closed place, a deadline or a first form in an urgent service, at any hour', () => {
-  const urgent = SERVICES5.filter((x) => modeOf(x)[0] === 'urgent'); expect(urgent.map((x) => x.no)).toEqual([73, 74, 88, 94, 109, 114, 115, 116])
+  const urgent = SERVICES5.filter((x) => modeOf(x)[0] === 'urgent' && given(x)); expect(urgent.map((x) => x.no)).toEqual(PROFILE === 'main' ? [73, 74, 88, 94, 109, 114, 115, 116] : [73, 74, 88, 109, 114, 115, 116])
   for (let h = 0; h < 24; h++) {
     clock.now = new Date(2026, 11, 25 + (h % 2) * 3, h, 5).getTime()
     const s = citizen(fresh(clock.now)); expect(nearestEr(s, s.me, clock.now)).toMatchObject({ open: true, hours: [0, 24] })
@@ -41,7 +43,7 @@ it('puts the real number first, then the nearest emergency, then first aid, then
   const page = show({ ...citizen(fresh()), door5: { no: 116 } }, Doors5), at = ['tel:', 'أقرب طوارئ', 'ماذا تفعل الآن', 'أرسل طلبًا تجريبيًا'].map((x) => page.indexOf(x)); expect(at.every((x) => x > 0)).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at)
   expect(show({ ...citizen(fresh()), door5: { no: 114 } }, Doors5)).toContain('لا تنتظر الرد هنا. اتصل بالإسعاف الآن، وخذ العبوة معك.')
   const bite = show({ ...citizen(fresh()), door5: { no: 115 } }, Doors5); expect(bite.indexOf('اعرض أقرب مكان')).toBeLessThan(bite.indexOf('tel:')); expect(bite).toContain('اذهب الآن، ولا تؤجل.')
-  for (const no of [94, 109]) expect(show({ ...citizen(fresh()), door5: { no } }, Doors5)).toContain('إخفاء الصفحة')
+  for (const no of [94, 109].filter((n) => given(SERVICES5.find((x) => x.no === n)!))) expect(show({ ...citizen(fresh()), door5: { no } }, Doors5)).toContain('إخفاء الصفحة')
 })
 it('keeps a quiet request out of the log, the lists and a relative’s view', () => {
   const s = start(citizen(fresh()), 'm104', { reach: 'text', call: nextCalls(T0, 1)[0] }), name = typeOf('m104').name.ar; expect([s.stop?.msg.ar, s.tx[0].type]).toEqual([undefined, 'm104'])
@@ -67,11 +69,11 @@ it('books inside the same request, and books nothing when the request was refuse
   const no = run(start(s0, 'm7', { fac: 'mal' }), { t: 'apBook', type: 'unitvisit', fac: 'tun', at, tx: '@' }); expect(no.stop).toBeTruthy(); expect(no.appts.length).toBe(s0.appts.length)
 })
 it('asks for a place only when the first step is in a place', () => {
-  const s = citizen(fresh()); for (const x of SERVICES5.filter((y) => y.way === 'ask' && !isUrgent(y.to))) { const page = show(s, () => createElement(Ask, { type: x.to })), place = page.includes('اختر مكانًا آخر'); if (place) expect(waysOf(x.to)[0], x.to).toBe('place'); expect(page, x.to).not.toMatch(/مغلق الآن|الرد حتى/) }
+  const s = citizen(fresh()); for (const x of SERVICES5.filter((y) => given(y) && y.way === 'ask' && !isUrgent(y.to))) { const page = show(s, () => createElement(Ask, { type: x.to })), place = page.includes('اختر مكانًا آخر'); if (place) expect(waysOf(x.to)[0], x.to).toBe('place'); expect(page, x.to).not.toMatch(/مغلق الآن|الرد حتى/) }
 }, 120_000)
 it('writes a next step for every state of every service', () => {
   const s = fresh()
-  for (const x of SERVICES5.filter((y) => y.way === 'ask')) for (const status of ['open', 'returned', 'done', 'refused', 'closed'] as const) for (const met of [undefined, 'far', 'place'] as const) {
+  for (const x of SERVICES5.filter((y) => given(y) && y.way === 'ask')) for (const status of ['open', 'returned', 'done', 'refused', 'closed'] as const) for (const met of [undefined, 'far', 'place'] as const) {
     const y = typeOf(x.to), base = { id: 'z', no: 'M', type: y.id, by: 'citizen' as const, pid: 'p1', title: '', steps: y.steps, status, ts: T0, due: T0, escalated: false, files: [], trail: [{ ts: T0, role: 'citizen' as const, what: y.name }], fac: 'tun', ...(met && decides(y.id) ? { met } : {}) }
     for (let at = 0; at < y.steps.length; at++) { const n = nextOf(s, { ...base, at } as never, T0); for (const v of [n.did, n.step, n.when, n.where, n.you]) { expect(v.ar.trim(), `${x.to} ${status}`).not.toBe(''); expect(v.ar + v.en).not.toMatch(/undefined|NaN|null/) } }
   }

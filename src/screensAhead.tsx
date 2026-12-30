@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { aboutChild, ASSUME, bundle, fair, falseShare, hear, paper, placeNow, plansOf, readyOf, results, shareOf, todayOf, tryIt, WARN_NAME, warnsOf, type Advice, type WarnKind } from './ahead'
+import { ASSUME, bundle, fair, falseShare, paper, placeNow, plansOf, readyOf, results, shareOf, todayOf, tryIt, WARN_NAME, warnsOf, type Advice, type WarnKind } from './ahead'
 import type { Cap } from './accounts'
-import { relatives } from './family'
 import { typeOf } from './catalog'
 import { count } from './count'
 import { SAMPLE_GOVS } from './places'
@@ -22,16 +21,6 @@ export function MyDay({ rest }: { rest: ReactNode }) {
   if (!x) return rest
   return <section className="card green"><h2><T ar="يومي الصحي" en="My health today" /></h2><Adv a={x}><Btn kind="sm fill" ar="افتح" en="Open" go={() => d({ t: 'door5', no: x.no, ask: x.ask })} /></Adv></section>
 }
-export function SayIt() {
-  const { s, d } = useApp(), [text, setText] = useState(''), [asked, setAsked] = useState(''), r = asked ? hear(asked) : null, kids = aboutChild(asked) && s.me === s.user ? relatives(s, s.user, 'child') : [], er = () => { d({ t: 'whom', whom: 'street' }); d({ t: 'me', tab: 'services' }); d({ t: 'nav', to: 'me' }) }
-  const go = () => { setAsked(text.trim()); if (hear(text)?.red) er() }
-  return <section className="card"><h2><T ar="قل ما تحتاجه" en="Say what you need" /></h2>
-    <label className="field"><T ar="اكتب بكلامك. لا يخرج النص من جهازك." en="Write it your way. It stays on your device." /><input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) go() }} /></label><div><Btn kind="sm fill" ar="ابحث" en="Find" disabled={!text.trim()} go={go} /></div>
-    {asked && !r ? <div role="status"><p><T ar="لم نفهم الطلب. اختر من الأبواب، أو أرسله إلى شخص." en="Not understood. Choose a door, or ask a person." /></p><Btn kind="sm" ar="لم أجد ما أحتاجه" en="I did not find what I need" go={() => d({ t: 'door5', ask: 'm157' })} /></div> : null}
-    {r && !r.red ? <div className="stack" role="status"><b><T x={r.said.name} /></b>{kids.length ? <div className="row"><T ar="لمن؟" en="For whom?" />{kids.map((k) => <Btn key={k.pid} kind="sm" x={s.patients.find((p) => p.id === k.pid)!.name} go={() => d({ t: 'whom', whom: 'child', pid: k.pid })} />)}</div> : null}
-      {r.said.ask.length ? <><p className="small"><T ar="هل يوجد شيء من هذا؟" en="Is any of these happening?" /></p>{r.said.ask.map((q) => <button type="button" key={q.en} className="task red" onClick={er}><T x={q} /></button>)}</> : null}
-      <div><Btn kind="fill" x={l(`لا يوجد. افتح: ${typeOf(r.said.svc).name.ar}`, `None. Open: ${typeOf(r.said.svc).name.en}`)} go={() => d({ t: 'door5', ask: r.said.svc })} /></div></div> : null}</section>
-}
 function Plans() {
   const { s, d } = useApp(), xs = plansOf(s, s.me, NOW), [off, setOff] = useState<string[]>([])
   return <>{xs.map((p) => <section key={p.id} className="card"><h2><T x={p.x} /></h2>{p.said ? p.said.length ? p.said.map((t) => <div key={t} className="line"><T x={typeOf(t).name} /><Btn kind="sm" ar="ابدأ" en="Start" go={() => d({ t: 'door5', ask: t })} /></div>) : <p className="small muted"><T ar="لم تختر شيئًا" en="You chose nothing" /></p>
@@ -40,9 +29,10 @@ function Plans() {
 }
 function Home7() {
   const { s, d } = useApp(), on = !!s.home[s.me], xs = s.sent.filter((x) => x.pid === s.me).slice(-3).reverse(), [sys, setSys] = useState('128'), [dia, setDia] = useState('82')
-  return <details className="card"><summary><b><T ar="قياسات المنزل" en="Home readings" /></b> <Pill tone={on ? 'green' : 'gray'} x={on ? l('تصل إلى طبيبك', 'Sent to your doctor') : l('متوقفة', 'Off')} /></summary>
-    <p className="small"><T ar="يصل القياس من جهازك وحده، وتوقفه متى أردت." en="Your device sends each reading. Stop it at any time." /></p><div><Btn kind="sm fill" x={on ? l('أوقف الإرسال', 'Stop sending') : l('أوافق على الإرسال', 'I agree to send')} go={() => d({ t: 'fwHome', on: !on })} /></div>
-    {on ? <div className="row"><label className="field"><T ar="الانقباضي" en="Systolic" /><input inputMode="numeric" value={sys} onChange={(e) => setSys(e.target.value)} /></label><label className="field"><T ar="الانبساطي" en="Diastolic" /><input inputMode="numeric" value={dia} onChange={(e) => setDia(e.target.value)} /></label><Btn kind="sm" ar="محاكاة: قياس من الجهاز" en="Simulate a device reading" go={() => d({ t: 'fwRead', sys: +sys, dia: +dia })} /></div> : null}
+  if (!on) return <section className="card"><h2><T ar="قياسات المنزل" en="Home readings" /></h2><p className="small"><T ar="يصل القياس من جهازك وحده، وتوقفه متى أردت." en="Your device sends each reading. Stop it at any time." /></p><div><button type="button" className="btn fill" data-film="home.on" onClick={() => d({ t: 'fwHome', on: true })}><T ar="شغّل متابعة قياسات المنزل" en="Turn on home reading follow-up" /></button></div></section>
+  return <details className="card"><summary><b><T ar="قياسات المنزل" en="Home readings" /></b> <Pill tone="green" x={l('تصل إلى طبيبك', 'Sent to your doctor')} /></summary>
+    <p className="small"><T ar="يصل القياس من جهازك وحده، وتوقفه متى أردت." en="Your device sends each reading. Stop it at any time." /></p><div><Btn kind="sm fill" ar="أوقف الإرسال" en="Stop sending" go={() => d({ t: 'fwHome', on: false })} /></div>
+    {<div className="row"><label className="field"><T ar="الانقباضي" en="Systolic" /><input inputMode="numeric" value={sys} onChange={(e) => setSys(e.target.value)} /></label><label className="field"><T ar="الانبساطي" en="Diastolic" /><input inputMode="numeric" value={dia} onChange={(e) => setDia(e.target.value)} /></label><Btn kind="sm" ar="محاكاة: قياس من الجهاز" en="Simulate a device reading" go={() => d({ t: 'fwRead', sys: +sys, dia: +dia })} /></div>}
     {xs.map((x) => <div key={x.ts} className="line small"><N>{x.sys}/{x.dia}</N><N>{day(x.ts)}</N></div>)}</details>
 }
 function Move() {
@@ -51,7 +41,8 @@ function Move() {
     <label className="tick"><input type="checkbox" checked={ok} onChange={() => setOk(!ok)} /><T ar="أوافق على نقل الحساسية والتشخيص والأدوية" en="I agree to share allergies, diagnoses and medicines" /></label><div><Btn kind="sm fill" ar="أنشئ رابطًا لمدة 24 ساعة" en="Make a 24-hour link" go={() => d({ t: 'fwShare', agree: ok })} /></div>
     {live ? <><div className="line"><b className="code ltr">{live.code}</b><span className="small"><T ar="ينتهي" en="Ends" /> <N>{day(live.until)} {clock(live.until)}</N></span></div><div><Btn kind="sm" ar="أوقف الرابط الآن" en="End the link now" go={() => d({ t: 'fwShareEnd', code: live.code })} /></div><details><summary className="small"><T ar="محتوى الملف" en="What the file holds" /></summary><pre className="ltr small json">{JSON.stringify(bundle(s, s.me, live.ts), null, 1)}</pre></details></> : mine ? <p className="small"><T ar="انتهى الرابط السابق" en="The last link has ended" /></p> : null}</details>
 }
-export function CitizenAhead() { return <><Plans /><Home7 /><Move /></> }
+export function CitizenAhead() { return <><Plans /><Home7 /></> }
+export { Move }
 
 /** What may go wrong soon. A person decides, and the share of false alarms is public. */
 function Warns({ c }: { c: Cap }) {

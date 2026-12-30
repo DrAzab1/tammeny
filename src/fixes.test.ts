@@ -123,7 +123,7 @@ describe('part 3: language', () => {
   it('one spelling, and no colloquial words in the interface', () => {
     const bad = /مسؤول|شؤون|الوش['"\s]|كارت|ميعاد|قرّب|رجّعه|مرجّع|دلوقتي|عشان|إزاي/
     // The search file lists words that people type, colloquial ones included. It shows none of them.
-    for (const [f, s] of code) if (!f.endsWith('search.ts')) expect(bad.exec(s)?.[0], f).toBeUndefined()
+    for (const [f, s] of code) if (!/(search|talk)\.ts$/.test(f)) expect(bad.exec(s)?.[0], f).toBeUndefined()
   })
   it('a number and its noun always go through the helper', () => {
     const raw = /\$\{[^{}]*\}\)? (سطر|أسطر|قراءة|قراءات|عدات|تذكير|معاملة|خدمة|خطوات|خطوة|يوم|دقيقة|محاولة|ضابطًا|ملفات|جهة|إجراء|حق|منشأة|خطابات)[ `(،]/
@@ -250,7 +250,8 @@ describe('part 7: honest figures', () => {
     const all = import.meta.glob(['./*.ts', './*.tsx', './profile/**/*.ts', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     const said = /(?<![\u0621-\u0652])(ده|اللي|عشان|علشان|مش|إزاي|ازاي|كده|دلوقتي|عاوز|عايز|مفيش|برضه|لسه)(?![\u0621-\u0652])/
     expect(Object.keys(all).length).toBeGreaterThan(20)
-    for (const [f, x] of Object.entries(all)) expect(said.exec(x)?.[0], f).toBeUndefined()
+    // The words people type to be understood are colloquial. None of them is shown.
+    for (const [f, x] of Object.entries(all)) if (!/(main\/talk|sample\/heard)\.ts$/.test(f)) expect(said.exec(x)?.[0], f).toBeUndefined()
   })
   it('the dashboard works its figures out from the demo data', () => {
     const s = fresh()

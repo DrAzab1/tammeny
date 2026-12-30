@@ -138,7 +138,7 @@ const TEXT: Record<string, string> = {
   'تسوس لم يصل إلى العصب': 'Decay that has not reached the nerve',
   'حشو الضرس، ثم متابعة بعد 6 شهور': 'Fill the molar, then review in 6 months',
   'تسوس في الضرس السفلي الأيسر': 'Decay in the lower left molar',
-  'خلع ضرس': 'Tooth extraction',
+  'خلع ضرس': 'Tooth extraction', 'متابعة التهاب اللثة': 'Gum disease follow-up',
   'تطعيم عمر سنة': 'One-year vaccination',
   'انتظار طويل في العيادة': 'A long wait at the clinic',
   'تأخر صرف العلاج': 'Medicine dispensed late',

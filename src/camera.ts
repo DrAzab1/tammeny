@@ -29,7 +29,7 @@ export async function files(model: string, tell: (pct: number) => void): Promise
     const r = await fetch(url).catch(() => null)
     if (!r?.ok || !r.body || (r.headers.get('content-type') ?? '').includes('html')) throw new Error('model')
     // A packed file reports the packed size, so the share is capped until it ends.
-    all[i] = +(r.headers.get('content-length') ?? 0) || 8_000_000
+    all[i] = +(r.headers.get('content-length') ?? 0) || 8 * 1024 ** 2
     const parts: Uint8Array[] = [], reader = r.body.getReader()
     for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got[i] += value.length; if (all[0] && all[1]) tell(Math.min(99, Math.round((100 * (got[0] + got[1])) / Math.max(all[0] + all[1], got[0] + got[1])))) }
     const out = new Uint8Array(got[i]); let at = 0

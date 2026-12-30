@@ -36,7 +36,7 @@ const refer = go('refer', 'الإحالات', 'Referrals', 'refer'), review = go
 const between = go('between', 'الجهات والعلاقات', 'Bodies and relations', 'between', { t: 'net', tab: 'map' }), plan = go('plan', 'الخطة والتمويل', 'Plan and funding', 'plan', { t: 'pl', tab: 'tree' }), legal = go('legal', 'الأساس القانوني', 'Legal basis', 'legal'), log = go('log', 'السجل المختوم', 'Sealed log', 'log'), controls = go('controls', 'اختبر الضوابط', 'Test the controls', 'controls'), flows = go('flows', 'سير العمل', 'Workflows', 'flows')
 const stock = go('stock', 'رصيد المخزن والأجهزة', 'Stock and devices', 'stock'), money = go('money', 'أين ذهب المال؟', 'Where did the money go?', 'money')
 const team = step('راجع فريقك', 'Review your team', 'hr', [{ t: 'hr', view: 'board' }])
-const newReq = go('newReq', 'معاملة جديدة', 'New request', 'hub', { t: 'hub', tab: 'new', sel: null }), track = go('stock', 'التتبع', 'Tracking', 'track')
+const newReq = go('newReq', 'جديد', 'New', 'hub', { t: 'hub', tab: 'new', sel: null }), track = go('stock', 'التتبع', 'Tracking', 'track')
 const openings = go('lock', 'الفتح الطارئ للملفات', 'Emergency openings', 'openings')
 const circular = step('أصدر تعميمًا داخليًا', 'Issue an internal circular', 'letters', [], { by: does('circNew') })
 const work = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')]), act = (ar: string, en: string) => step(ar, en, 'hub', [hub('emp')], { by: does('txAct') })
@@ -74,16 +74,16 @@ export const JOB_GROUPS: { id: GroupId; i: IconName; name: L; line: L; jobs: Job
   { id: 'office', i: 'office', name: l('موظف إداري', 'Administrative staff'), line: l('المعاملات والمطالبات والمخاطبات', 'Requests, claims and letters'), jobs: [
     { id: 'admin', i: 'admin', name: l('موظف إداري', 'Administrative employee'), stories: ['letter', 'degree'],
       start: [step('افتح معاملاتك', 'Open your requests', 'hub', [hub('budget')]), step('نفّذ خطوة', 'Carry out a step', 'hub', [hub('budget', 'mine', 's5')], { by: does('txAct') }), step('تابع موعدها', 'Follow its due date', 'hub', [hub('budget', 'who')])],
-      menu: { today: [go('hub', 'معاملاتي', 'My requests to handle', 'hub', hub('budget'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')], file: mine('W-08') } },
+      menu: { today: [go('hub', 'ينتظرني', 'Waiting for me', 'hub', hub('budget'))], requests: [go('newReq', 'جديد', 'New', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')], file: mine('W-08') } },
     { id: 'insurer', i: 'insurer', name: l('مراجع التأمين', 'Insurance reviewer'), stories: ['fraud'],
       start: [step('افتح المطالبات', 'Open the claims', 'claims'), step('راجع الأختام', 'Review the stamps', 'claims', [], { see: 'C-104234' }), step('اتخذ القرار', 'Make the decision', 'claims', [], { see: 'C-104234', by: does('examined', 'answer') })],
       menu: { today: [go('cover', 'الموافقات والمطالبات', 'Approvals and claims', 'cover', hub('insurer')), go('claims', 'مطالبات الزيارات', 'Home visit claims', 'claims')], requests: [letters, bodyPage] } },
     { id: 'inspect', i: 'checkdoc', name: l('العلاج الحر والتفتيش', 'Private care and inspection'), stories: ['state'],
       start: [step('سجّل مرورًا على منشأة', 'Record a visit to a facility', 'sites'), act('نفّذ ما ينتظرك', 'Do what is waiting for you'), readMail],
-      menu: { today: [go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, bodyPage] } },
+      menu: { today: [go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'ينتظرني', 'Waiting for me', 'hub', hub('emp'))], requests: [go('newReq', 'جديد', 'New', 'hub', hub('emp', 'new')), letters, bodyPage] } },
     { id: 'body', i: 'between', name: l('موظف بهيئة أو جهة', 'Staff of a health body'), stories: ['state'],
       start: [act('نفّذ ما ينتظرك', 'Do what is waiting for you'), step('افتح صفحة جهتك', 'Open your body’s page', 'bodies'), readMail],
-      menu: { today: [bodyPage, go('card', 'السجل المهني', 'Professional register', 'pracs', { t: 'prac', id: null }), go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'معاملاتي', 'My requests', 'hub', hub('emp'))], requests: [go('newReq', 'معاملة جديدة', 'New request', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
+      menu: { today: [bodyPage, go('card', 'السجل المهني', 'Professional register', 'pracs', { t: 'prac', id: null }), go('home', 'سجل المنشآت', 'Facility register', 'sites'), go('hub', 'ينتظرني', 'Waiting for me', 'hub', hub('emp'))], requests: [go('newReq', 'جديد', 'New', 'hub', hub('emp', 'new')), letters, go('checkdoc', 'التحقق من وثيقة', 'Check a document', 'checkdoc')] } },
   ] },
   { id: 'lead', i: 'lead', name: l('مدير أو متخذ قرار', 'Manager or decision maker'), line: l('المؤشرات والخطة والموارد', 'Indicators, plan and resources'), jobs: [
     { id: 'manager', i: 'manager', name: l('رئيس قسم أو مدير', 'Department head or manager'), stories: ['placement', 'degree'],

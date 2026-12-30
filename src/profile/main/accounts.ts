@@ -1,3 +1,4 @@
+import { l, type L } from '../../rules'
 import type { Door } from '../../accounts'
 import type { Role } from '../../flow'
 import { pick } from '../id'
@@ -25,4 +26,21 @@ export const DEMO: Record<Door, string[]> = {
   work: ['spec@n100', 'spec@n109', 'gspec@gov:dma', 'inspector@gov:dma', 'stat@ds:a1', 'auditor@n28', 'structure@n107', 'privacy@f:mal', ...NEW.work],
   lead: ['watch@st:pres', 'watch@st:cab', 'minister@top', 'vice@top', 'assistant@top', 'aide@top', 'advisor@top', 'head@n5', 'head@n1', 'under@gov:dma', 'governor@gov:dma', 'pcare@gov:dma', 'head@n13', 'head@n57', 'head@n36', 'head@n109', 'head@n112', 'dhead@ds:a1', 'hhead@f:mal', ...NEW.lead, 'uhead@f:tun'],
   body: ['reviewer@b:uhia', 'ucontract@b:uhia', 'ejoin@b:eha', 'areg@b:acc', 'ahigh@b:acc', 'dshort@b:drug', 'bodyhead@b:drug', 'pstore@b:proc', 'irefer@b:hio', 'grefer@b:gothi', 'cprice@b:cco', 'vbeds@b:univ', 'hroll@b:council', 'ssites@b:synd', 'lsub@b:liab', 'bcall@b:amb', ...NEW.body, 'owner@p:pv2', 'pvmgr@p:pv1'],
+}
+
+/** The four people who stand for each entry. The full list is one press away. */
+export const FOUR: Record<Door, string[]> = {
+  ask: ['pt:p1', 'pt:g1', 'pt:p3', 'pt:f1'],
+  give: ['famdoc@f:tun', 'nurse@f:mal/obgyn', 'pharm@f:mal', 'desk@f:mal'],
+  work: ['spec@n100', 'spec@n109', 'inspector@gov:dma', 'auditor@n28'],
+  lead: ['minister@top', 'under@gov:dma', 'hhead@f:mal', 'uhead@f:tun'],
+  body: ['areg@b:acc', 'dshort@b:drug', 'bcall@b:amb', 'ucontract@b:uhia'],
+}
+/** The words on the sign-in button for them. */
+export const AS: Record<string, L> = {
+  'pt:p1': l('ادخل كمريض', 'Enter as a patient'), 'pt:g1': l('ادخل كمواطن', 'Enter as a citizen'), 'pt:p3': l('ادخل كولي أمر', 'Enter as a parent'), 'pt:f1': l('ادخل كمريض', 'Enter as a patient'),
+  'famdoc@f:tun': l('ادخل كطبيبة أسرة', 'Enter as a family doctor'), 'nurse@f:mal/obgyn': l('ادخل كممرضة', 'Enter as a nurse'), 'pharm@f:mal': l('ادخل كصيدلي', 'Enter as a pharmacist'), 'desk@f:mal': l('ادخل كموظف استقبال', 'Enter as a receptionist'),
+  'spec@n100': l('ادخل كأخصائي', 'Enter as a specialist'), 'spec@n109': l('ادخل كأخصائية', 'Enter as a specialist'), 'inspector@gov:dma': l('ادخل كمفتش', 'Enter as an inspector'), 'auditor@n28': l('ادخل كمراجعة داخلية', 'Enter as an internal auditor'),
+  'under@gov:dma': l('ادخل كمديرة {directorate}', 'Enter as {directorate} head'), 'hhead@f:mal': l('ادخل كمدير مستشفى', 'Enter as a hospital manager'), 'uhead@f:tun': l('ادخل كمدير وحدة', 'Enter as a unit manager'),
+  'areg@b:acc': l('ادخل كمديرة التسجيل', 'Enter as the registration manager'), 'dshort@b:drug': l('ادخل كمدير النواقص', 'Enter as the shortages manager'), 'bcall@b:amb': l('ادخل كمتلقي بلاغ', 'Enter as a call taker'), 'ucontract@b:uhia': l('ادخل كمديرة التعاقدات', 'Enter as the contracts manager'),
 }

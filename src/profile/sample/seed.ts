@@ -99,5 +99,8 @@ export function seedPlatform(now: number): Platform & Places & MasterState {
     own(x.type, x.by, x.p, x.steps, x.ago, x.at)
     if (x.at.owner) tx[tx.length - 1].owner = x.at.owner
   }
+  // One question that a doctor answers by phone, so the first patient waiting is real work.
+  own('tele', 'citizen', { title: 'متابعة التهاب اللثة', pid: 'h7' }, 0, 0, { fac: 'tun' })
+  { const y = tx[tx.length - 1]; tx[tx.length - 1] = { ...y, steps: y.steps.map((z) => ({ ...z, role: 'unit' as const })) } }
   return { ...places, ...seedMaster(), charts: seedCharts(now), dept: 'obgyn', hospPid: 'p3', person: 1, tx, role: 'head', tab: 'mine', sel: null, stop: null, blocked: [], flows: {}, wf: freshWorkforce(), rights: [], me: 'g1', meTab: 'home', hospTab: 'sum' }
 }

@@ -15,12 +15,18 @@ import { SERVICES5 } from './profile/main/doors'
 import { Tabs } from './screensHospital'
 import { Btn, RealHelp, T, useApp, useT } from './ui'
 import { U } from './profile/main/units'
+import { given } from './layout'
 import { found } from './search'
+import { owns } from './owners'
+import { openOffer } from './screensSay'
+import { Badge } from './screensNext'
+import { offer, searched } from './talk'
+import type { Mode } from './profile/main/modes'
 
 export function Home() {
   const { d, play } = useApp()
   return <>
-    <div className="top"><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><span className="tag"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></span></div>
+    <div className="top"><h1><T x={APP.platform} /></h1><p className="slogan"><T ar="أسهل للمريض. أيسر لمقدم الخدمة. أوضح لمتخذ القرار." en="Easier for patients. Simpler for providers. Clearer for decision makers." /></p><p className="lead"><T ar="قل ما تحتاجه، ونحدد لك: مكالمة، أو موعد في مكان قريب، أو زيارة في منزلك. ثم تابع طلبك حتى ينتهي." en="Say what you need. We set a call, a nearby visit or a home visit. Then follow it to the end." /></p><span className="tag"><T ar="نموذج مقترح · بيانات توضيحية" en="Proposed prototype · illustrative data" /></span></div>
     <RealHelp />
     <h2><T ar="من أنت؟" en="Who are you?" /></h2>
     <Doors />
@@ -57,7 +63,7 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
     { to: 'hub', i: 'hub', name: l('المعاملات', 'Requests'), sub: l('معاملات وتقارير وتوجيهات بمواعيدها', 'Requests, reports and directives with due dates') },
     { to: 'letters', i: 'letters', name: l('البريد', 'Mail'), sub: l('خطابات بين {sectors} و{directorates}', 'Letters between {sectors} and {directorates}') },
     { to: 'between', i: 'between', name: l('الجهات والعلاقات', 'Bodies and relations'), sub: l('التبعية والمفتوح بين كل جهتين', 'Who reports to whom, and what is open') },
-    { to: 'work', i: 'office', name: l('شاشة عملي', 'My work screen'), sub: l('ما ينتظرني وسجل عملي وتخصصي ولجاني', 'My waiting work, register, specialty and committees') },
+    { to: 'work', i: 'office', name: l('عملي', 'My work'), sub: l('ما ينتظرني وسجل عملي وتخصصي ولجاني', 'My waiting work, register, specialty and committees') },
     { to: 'affairs', i: 'papers', name: l('شئوني الوظيفية', 'My job affairs'), sub: l('إجازة وحضور ونوبات وعهدة وراتب', 'Leave, attendance, shifts, items and pay') },
     { to: 'plan', i: 'plan', name: l('الخطة والتمويل', 'Plan and funding'), sub: l('من الهدف إلى البند إلى التمويل', 'From goal to budget line to funding') },
     { to: 'money', i: 'money', name: l('أين ذهب المال؟', 'Where did the money go?'), sub: l('من البند إلى الخدمة، وبالعكس', 'From the line to the service, and back') },
@@ -95,15 +101,15 @@ export const CATALOG: { name: L; xs: { to: Screen; i: IconName; name: L; sub: L 
 const FOR_ALL: Screen[] = ['me', 'family', 'sms', 'physio', 'find', 'payer', 'liab', 'tourism', 'checkdoc', 'published']
 export function Services() {
   const { s, d } = useApp(), t = useT(), c = capNow(s), [q, setQ] = useState(''), [who, setWho] = useState<'ask' | 'work'>(c && !c.pid ? 'work' : 'ask'), hit = (...xs: L[]) => found(q, ...xs), k = q.trim()
-  const shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => (k ? hit(x.name, x.sub, g.name) : FOR_ALL.includes(x.to) === (who === 'ask'))) })).filter((g) => g.xs.length)
+  const shown = CATALOG.map((g) => ({ ...g, xs: g.xs.filter((x) => (k || owns(c, x.to)) && (k ? hit(x.name, x.sub, g.name) : FOR_ALL.includes(x.to) === (who === 'ask'))) })).filter((g) => g.xs.length)
   // A search finds the service itself, and opens it for whoever may use it.
-  const own = !k ? [] : !c || c.pid ? SERVICES5.filter((x) => hit(x.name)).slice(0, 8).map((x) => ({ id: `c${x.no}`, name: x.name, go: () => { if (!c) d({ t: 'sign', id: 'pt:p1' }); d({ t: 'door5', no: x.no }); d({ t: 'nav', to: 'roles' }) } }))
-    : typesOf(s).filter((x) => x.side === 'staff' && mayAsk(c, x) && hit(x.name)).slice(0, 8).map((x) => ({ id: x.id, name: x.name, go: () => { d({ t: 'hub', tab: 'new', sel: null, want: x.id }); d({ t: 'nav', to: 'hub' }) } }))
+  const own = !k ? [] : !c || c.pid ? [...new Map([...searched(k), ...SERVICES5.filter((x) => given(x) && hit(x.name)).map((x) => offer(String(x.no)))].filter((x) => !x.where).map((x) => [x.id, x])).values()].slice(0, 8).map((x) => ({ id: `c${x.id}`, name: x.name, ways: x.ways as Mode[] | null, go: () => { if (!c) d({ t: 'sign', id: 'pt:p1' }); for (const a of openOffer(x)) d(a); d({ t: 'nav', to: 'roles' }) } }))
+    : typesOf(s).filter((x) => x.side === 'staff' && mayAsk(c, x) && hit(x.name)).slice(0, 8).map((x) => ({ id: x.id, name: x.name, ways: null as Mode[] | null, go: () => { d({ t: 'hub', tab: 'new', sel: null, want: x.id }); d({ t: 'nav', to: 'hub' }) } }))
   const Card = (x: (typeof CATALOG)[number]['xs'][number]) => <button type="button" key={x.to} className="card pick menu" onClick={() => d({ t: 'nav', to: x.to })}><Icon n={x.i} size={28} /><span><b><T x={x.name} /></b><span className="small muted"><T x={x.sub} /></span></span></button>
   return <>
     <label className="field"><T ar="ابحث عن خدمة" en="Find a service" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t(l('مثلًا: روشتة', 'e.g. prescription'))} /></label>
     {k ? null : <Tabs<'ask' | 'work'> at={who} go={setWho} xs={[['ask', l('للمواطن', 'For citizens')], ['work', l('للعاملين', 'For staff')]]} />}
-    {own.length ? <section className="card"><h2><T ar="ابدأ الخدمة" en="Start the service" /></h2><div className="row">{own.map((x) => <Btn key={x.id} kind="sm fill" x={x.name} go={x.go} />)}</div></section> : null}
+    {own.length ? <section className="card"><h2><T ar="ابدأ الخدمة" en="Start the service" /></h2><div className="grid wide">{own.map((x) => <button type="button" key={x.id} className="card pick menu tile" onClick={x.go}><b><T x={x.name} /></b>{x.ways ? <Badge w={x.ways} /> : null}</button>)}</div></section> : null}
     {who === 'work' && !k ? shown.map((g, i) => <details key={g.name.en} className="card" open={!i}><summary><b><T x={g.name} /></b> <span className="count">{g.xs.length}</span></summary><div className="grid wide">{g.xs.map(Card)}</div></details>) : <div className="grid wide">{shown.flatMap((g) => g.xs).map(Card)}</div>}
     {shown.length || own.length ? null : <div className="card center muted"><T ar="لا توجد خدمة بهذا الاسم. جرّب كلمة أخرى." en="No service by that name. Try another word." /></div>}
     <NotFound />
